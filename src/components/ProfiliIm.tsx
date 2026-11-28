@@ -188,23 +188,18 @@ export default function ProfiliIm() {
               nentitulli="Bashkohu me qendrën e universitetit tënd (me zgjedhjen tënde)"
               onPress={() => router.push("/qendra" as Href)}
             />
+            {/* "Plotëso profilin" (rishikimi UX #3): çka s'hyn te 4 ekranet e Njohjes (niveli, studimet, aftësitë, gjuhët,
+                prioritetet, paga) plus emri dhe linqet, me matësin "x nga 10". */}
             <RreshtiLista
               kufi
               ikona={IKONAT.personi}
-              titulli="Ndrysho profilin"
-              nentitulli="Emri, studimet, qyteti, aftësitë, linqet"
-              onPress={() => router.push("/profili/ndrysho" as Href)}
-            />
-            <RreshtiLista
-              kufi
-              ikona={IKONAT.info}
-              titulli="Na trego për veten"
+              titulli="Plotëso profilin"
               nentitulli={
                 hapatEPlotesuar === HAPAT_E_NJOHJES.length
-                  ? "Plotësuar · ndrysho kur të duash"
-                  : `${hapatEPlotesuar} nga ${HAPAT_E_NJOHJES.length} hapa · rreth 2 minuta`
+                  ? "Plotësuar · emri, studimet, aftësitë, linqet"
+                  : `${hapatEPlotesuar} nga ${HAPAT_E_NJOHJES.length} · aftësitë, studimet, gjuhët, linqet`
               }
-              onPress={() => router.push("/njohja" as Href)}
+              onPress={() => router.push("/profili/ndrysho" as Href)}
             />
             <RreshtiLista
               kufi

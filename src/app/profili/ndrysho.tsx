@@ -1,4 +1,4 @@
-// Ndrysho profilin: emri dhe gjithçka nga "Na trego për veten", në seksione. Vetëm ti i sheh (RLS, vetëm pronari);
+// Plotëso profilin (rishikimi UX #3): emri, linqet dhe gjithçka që s'hyn te 4 ekranet e Njohjes, në seksione, me matës. Vetëm ti i sheh (RLS, vetëm pronari);
 // punëdhënësi s'sheh asgjë prej këtyre derisa ta zbulosh vetë identitetin (rregulli i anonimitetit).
 // TODO(foto): expo-image-picker s'është i instaluar; bucket "fotot" + RLS gati te migrimi 20261128235000
 import { Stack, useRouter } from "expo-router";
@@ -22,11 +22,13 @@ import {
   RedaktuesiIStudimeve,
 } from "@/components/njohja/Pjeset";
 import { useNjoftim } from "@/components/Njoftimet";
-import { Karta, T } from "@/components/ui";
+import { Karta, Progresi, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import {
   gabimetEProfilit,
+  HAPAT_E_NJOHJES,
+  hapiKaPergjigje,
   ndryshoEmrin,
   PROFILI_BOSH,
   ruajProfiliDetajet,
@@ -60,6 +62,7 @@ export default function NdryshoProfilin() {
 
   const [ndryshimet, setNdryshimet] = useState<Partial<ProfiliDetajet>>({});
   const d: ProfiliDetajet = { ...(profili ?? PROFILI_BOSH), ...ndryshimet };
+  const plotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, d)).length;
   const [emri, setEmri] = useState<string | null>(null); // null = s'u prek: emri i profilit
   const emriIDukshem = emri ?? profiliIBazes?.emri ?? "";
   const [provoi, setProvoi] = useState(false);
@@ -103,13 +106,22 @@ export default function NdryshoProfilin() {
 
   return (
     <KeyboardAvoidingView style={[styles.flex, { backgroundColor: t.sfondi }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Stack.Screen options={{ title: "Ndrysho profilin" }} />
+      <Stack.Screen options={{ title: "Plotëso profilin" }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.permbajtja}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
+        {/* Matësi: sa nga 10 pjesët e "Na trego për veten" janë plotësuar (opsionale, pa nxitim). */}
+        <View style={styles.matesi} accessible accessibilityLabel={`${plotesuar} nga ${HAPAT_E_NJOHJES.length} pjesë të plotësuara`}>
+          <T pesha="gjysme" madhesia={14}>
+            {plotesuar} nga {HAPAT_E_NJOHJES.length}
+          </T>
+          <View style={styles.flex}>
+            <Progresi vlera={plotesuar / HAPAT_E_NJOHJES.length} />
+          </View>
+        </View>
         <T zbehur madhesia={13.5}>
           Vetëm ti i sheh këto. Punëdhënësit s&apos;i shohin derisa ta zbulosh vetë identitetin.
         </T>
@@ -169,6 +181,7 @@ export default function NdryshoProfilin() {
 }
 
 const styles = StyleSheet.create({
+  matesi: { flexDirection: "row", alignItems: "center", gap: 12 },
   flex: { flex: 1 },
   permbajtja: { padding: 18, gap: 10, paddingBottom: 40 },
   seksioni: { gap: 6, marginTop: 8 },

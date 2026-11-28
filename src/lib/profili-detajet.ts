@@ -1,5 +1,6 @@
 // Leximi dhe ruajtja e "Na trego për veten" (tabela profili_detajet, migrimi 20261128235000). RLS: vetëm pronari.
 // Logjika e pastër (tipet, kontrolli, hapat) është te profili-detajet-logjika.ts.
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
@@ -90,3 +91,40 @@ export function useProfiliDetajet(uid: string | null): { profili: ProfiliDetajet
   return { profili: eKesaj ? (kopja?.profili ?? null) : null, gati: !uid || eKesaj || deshtoi === uid, rilexo };
 }
 
+
+// ---------- Njohja (4 ekranet e bordit 71–74): ku mbeti dhe a u mbyll ----------
+// Vetëm në telefon, për llogari: hapi i fundit i bërë (që të vazhdojë aty) dhe "e mbylli" (Mbaro ose X), që roja te
+// _layout.tsx ta hapë Njohjen vetëm një herë.
+const celesiIHapit = (uid: string) => `karriera.njohja.hapi.${uid}`;
+const celesiIMbarimit = (uid: string) => `karriera.njohja.mbaroi.${uid}`;
+
+export async function lexoHapinENjohjes(uid: string): Promise<number> {
+  const v = Number(await AsyncStorage.getItem(celesiIHapit(uid)).catch(() => null));
+  return Number.isInteger(v) && v >= 0 ? v : 0;
+}
+
+export async function ruajHapinENjohjes(uid: string, hapi: number): Promise<void> {
+  await AsyncStorage.setItem(celesiIHapit(uid), String(hapi)).catch(() => {});
+}
+
+export async function njohjaUMbyll(uid: string): Promise<boolean> {
+  return (await AsyncStorage.getItem(celesiIMbarimit(uid)).catch(() => null)) === "1";
+}
+
+export async function shenoNjohjenTeMbyllur(uid: string): Promise<void> {
+  await AsyncStorage.setItem(celesiIMbarimit(uid), "1").catch(() => {});
+}
+
+/**
+ * A duhet hapur Njohja vetë (roja te _layout.tsx): vetëm kur s'është mbyllur më parë DHE serveri thotë qartë që s'ka
+ * rresht. Tabela që mungon (migrimi i paaplikuar), pa internet ose çdo gabim: jo (kurrë s'e bllokon app-in).
+ */
+export async function duhetHapurNjohja(uid: string): Promise<boolean> {
+  if (await njohjaUMbyll(uid)) return false;
+  try {
+    const { data, error } = await supabase.from("profili_detajet").select("user_id").maybeSingle();
+    return !error && data === null;
+  } catch {
+    return false;
+  }
+}

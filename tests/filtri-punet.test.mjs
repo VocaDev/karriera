@@ -101,7 +101,7 @@ const kp = { kategoria: (p) => kategoriaEPunes(p.titulli), emriIKategorise: (k) 
 test("perputhja: fusha + qyteti = 75, me arsyet", () => {
   const r = perputhja(PUNET[0], profili, kp);
   assert.equal(r.pike, 75);
-  assert.deepEqual(r.arsyet, ["Teknologji", "Në Prishtinë"]);
+  assert.deepEqual(r.arsyet, ["IT · Programim", "Në Prishtinë"]);
 });
 
 test("perputhja: praktikë nga distanca jashtë fushës = 50 (vendi + lloji)", () => {
