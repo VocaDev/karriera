@@ -121,7 +121,6 @@ function SotIKerkuesit() {
   const iAnalizuar = versionet?.find((v) => v.nota !== null) ?? null; // versionet vijnë më i riu i pari
   const ruajtura = teRuajturat?.ok ? teRuajturat.v : null;
   const listaEPuneve = punet?.ok ? punet.v : null;
-  
   // null = ende s'dihet. Nga këto vjen edhe lista e hapave, edhe "Hapi tjetër".
   const kaKontroll = kontrollet?.ok ? kontrollet.v.length > 0 : null;
   const kaIntervista = intervistat?.ok ? intervistat.v > 0 : null;
