@@ -164,7 +164,7 @@ export default function CvIndex() {
       )}
       <View style={styles.kreu}>
         <Titulli>CV-ja ime</Titulli>
-        <T zbehur>Ngarko CV-në ose ndërtoje me AI. AI-ja të thotë çka është mirë dhe çka duhet përmirësuar.</T>
+        <T zbehur>Dy rrugë të barabarta: ngarko PDF-në, ose ndërto një CV me 5 pyetje. Pastaj të themi çka është mirë dhe çka përmirësohet.</T>
       </View>
 
       <Prekshme
@@ -173,35 +173,34 @@ export default function CvIndex() {
         accessibilityRole="button"
         accessibilityLabel="Ngarko CV-në si PDF, deri në 5 MB"
         accessibilityState={{ busy: ngarkohet }}
-        style={[styles.veprimi, { backgroundColor: t.teksti, opacity: ngarkohet ? 0.7 : 1 }]}
+        // Dy rrugë me peshë të njëjtë (UX #2, bordi 03): shumë njerëz s'kanë PDF në telefon.
+        style={[styles.veprimi, styles.veprimiSekondar, { backgroundColor: t.karta, borderColor: t.vija, opacity: ngarkohet ? 0.7 : 1 }]}
       >
         {ngarkohet ? (
-          <ActivityIndicator color={t.sfondi} />
+          <ActivityIndicator color={t.teksti} />
         ) : (
-          <Ikona emri={IKONAT.dokumenti} madhesia={24} ngjyra={t.sfondi} />
+          <Ikona emri={IKONAT.dokumenti} madhesia={24} ngjyra={t.teksti} />
         )}
         <View style={styles.veprimiTeksti}>
-          <T pesha="trashe" ngjyra={t.sfondi}>
-            {ngarkohet ? "Duke ngarkuar…" : "Ngarko CV-në (PDF)"}
-          </T>
-          <T madhesia={12} ngjyra={t.sfondi}>
+          <T pesha="trashe">{ngarkohet ? "Duke ngarkuar…" : "Kam CV · Ngarko PDF-në"}</T>
+          <T madhesia={13} zbehur>
             Deri në 5 MB
           </T>
         </View>
-        {!ngarkohet && <Ikona emri={IKONAT.shigjeta} ngjyra={t.sfondi} />}
+        {!ngarkohet && <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />}
       </Prekshme>
 
       <Prekshme
         onPress={() => router.push("/cv/ndertoje")}
         accessibilityRole="button"
-        accessibilityLabel="Nuk kam CV, ndërtoje me AI. Përgjigju në 5 pyetje të shkurtra."
+        accessibilityLabel="S'kam CV. Ndërto një me 5 pyetje, rreth 3 minuta."
         style={[styles.veprimi, styles.veprimiSekondar, { backgroundColor: t.karta, borderColor: t.vija }]}
       >
-        <Ikona emri={IKONAT.grafiku} madhesia={24} ngjyra={t.teksti} />
+        <Ikona emri={IKONAT.plus} madhesia={24} ngjyra={t.teksti} />
         <View style={styles.veprimiTeksti}>
-          <T pesha="trashe">Nuk kam CV · Ndërtoje me AI</T>
-          <T madhesia={12} zbehur>
-            Përgjigju në 5 pyetje të shkurtra
+          <T pesha="trashe">S&apos;kam CV · Ndërto një</T>
+          <T madhesia={13} zbehur>
+            5 pyetje, rreth 3 minuta
           </T>
         </View>
         <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
