@@ -119,7 +119,10 @@ Edge Function `portalet` sjell punët SWE dhe Asistent/PR nga KosovaJob dhe Port
 | Gjirafa | `Crawl-delay: 300` | – | s'ka më faqe punësh (`/Pune` = 404) | ❌ |
 | SuperPuna | – | – | domeni në shitje | ❌ |
 | PunaIme, LypPune | – | – | u blenë nga KosovaJob | ❌ |
-| APRK (agjencia shtetërore) | s'ka robots.txt | – | lista me JavaScript (`/JobSeeker/Vacancies`) | ⏳ për më vonë |
+| APRK (agjencia shtetërore) | s'ka robots.txt | – | JSON-i publik i listës (`/JobSeeker/Vacancies?page=N`) | ✅ që nga 28.11 |
+| Telegrafi Jobs | lejon `/`, jep `sitemap.xml` | vetëm të drejtat e autorit | sitemap + `JobPosting` në të dhënat Next.js | ✅ që nga 28.11 |
+
+**28.11:** burimet e reja, të gjitha fushat (roli "Tjetër"), mungesat dhe pastrimi: [docs/burimet-e-puneve.md](../../docs/burimet-e-puneve.md) (ka edhe hapat e deploy-it). PortalPune s'lexohet më (kushtet + 403 nga serveri).
 
 Rregullat e sjelljes (`portalet/shfletuesi.ts`): një kërkesë në një kohë për host, të paktën 2 s mes kërkesave (ose `Crawl-delay` i portalit, nëse është më i gjatë), robots.txt lexohet në çdo ekzekutim, User-Agent `KarrieraJobsBot/0.1 (university course project; respects robots.txt)` pa të dhëna personale. Faqja e një shpalljeje hapet vetëm një herë (kur është e re) dhe vetëm nëse titulli i ngjan SWE ose Asistent/PR.
 
@@ -166,3 +169,4 @@ I njëjti kod (`burimet.ts` + `harta.ts`), pa Supabase. Shtyp numrat për çdo p
    - **Kontrolli ditor**: `cron.job_run_details` tregon vetëm që kërkesa u nis (`pg_net` është asinkron). Suksesin e vërtetë e tregojnë `net._http_response` (ruhet 6 orë), log-et e funksionit dhe puna më e re te Punët.
 8. **Prova në telefon**: një punë "Nga KosovaJob" hapet me "Hape në shfletues"; "Ruaje" del te ⭐; importi s'jep njoftime; punët e skaduara s'dalin në listë.
 9. **Më vonë**: "Nga KosovaJob" edhe te karta e listës (`KartaPunes.tsx`).
+10. **Tre burime çdo mëngjes + pastrimi (28.11)**: hapat janë te [docs/burimet-e-puneve.md](../../docs/burimet-e-puneve.md), pjesa "Deploy".

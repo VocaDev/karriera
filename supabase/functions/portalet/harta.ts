@@ -1,14 +1,26 @@
 // Harta: nga një shpallje e portalit te një rresht i tabelës "punet". Vetëm rregulla, pa AI.
 // Pa API të Deno-s: e njëjta skedë punon edhe te prova lokale me Node (scripts/provo-portalet.ts).
+import { KATEGORITE, kategoriaEPunes } from "../_shared/kategorite.ts";
 
-export type Portali = "kosovajob" | "portalpune" | "ofertapune";
-export type Roli = "SWE" | "Asistent/PR";
+export type Portali = "kosovajob" | "portalpune" | "ofertapune" | "telegrafi" | "aprk";
+/** Rolet e HARTA-s (filtri i ngushtë). */
+export type RoliIHartes = "SWE" | "Asistent/PR";
+/** Vlerat e kolonës punet.roli. "Tjetër" = çdo fushë tjetër (WP7: "A jam gati?" dhe intervista punojnë për çdo punë). */
+export type Roli = RoliIHartes | "Tjetër";
 
 export const EMRI_I_PORTALIT: Record<Portali, string> = {
   kosovajob: "KosovaJob",
   portalpune: "PortalPune",
   ofertapune: "OfertaPune",
+  telegrafi: "Telegrafi Jobs",
+  aprk: "APRK",
 };
+
+/**
+ * true = importohen punët e çdo fushe (roli "Tjetër" kur s'janë SWE ose Asistent/PR); false = vetëm HARTA.
+ * Një thirrje mund ta ndërrojë me {"fushat": "harta"}.
+ */
+export const TE_GJITHA_FUSHAT = true;
 
 /**
  * Çka nxjerr AI-ja nga shpallja (supabase/functions/portalet/kerkesat.ts), me fjalët tona dhe në shqip.
@@ -99,11 +111,23 @@ const ASISTENT_DREJTUES =
 // "Administrator i rrjetit / sistemeve / databazës" është punë IT-je, jo zyre.
 const ADMIN_IT = /\b(rrjet\w*|network\w*|sistem\w*|system\w*|server\w*|databaz\w*|database\w*|it)\b/;
 
-// Shpallje që s'janë vende pune: tenderë, thirrje për oferta, konsulencë e jashtme, qira.
+// Shpallje që s'janë vende pune: tenderë, thirrje për oferta, konsulencë e jashtme, qira, trajnime e kurse.
 const JO_PUNE =
-  /\b(procurement|tender|notice|request for (proposals|quotations)|rfp|rfq|thirrje per (propozime|oferta)|shpallje per oferte|ftese per oferte|qiramarrj\w*|terms of reference|ekspert i jashtem)\b/;
+  /\b(procurement|tender|notice|request for (proposals|quotations)|rfp|rfq|thirrje per (propozime|oferta)|shpallje per oferte|ftese per oferte|qiramarrj\w*|terms of reference|ekspert i jashtem|trajnim\w*|webinar\w*|seminar\w*|kursi?|course)\b/;
 
-export function gjejRolin(titulli: string, kategoria: string | null = null): Roli | null {
+/** A është vend pune (jo tender, trajnim, qira)? Filtri i vetëm kur importohen të gjitha fushat. */
+export function eshtePune(titulli: string): boolean {
+  return !JO_PUNE.test(normalizo(titulli));
+}
+
+/** Roli i rreshtit: HARTA (SWE, Asistent/PR) kur titulli i ngjan; përndryshe "Tjetër" (me teGjitha) ose null. */
+export function roliIPunes(titulli: string, kategoria: string | null, teGjitha: boolean): Roli | null {
+  const roli = gjejRolin(titulli, kategoria);
+  if (roli) return roli;
+  return teGjitha && eshtePune(titulli) ? "Tjetër" : null;
+}
+
+export function gjejRolin(titulli: string, kategoria: string | null = null): RoliIHartes | null {
   const t = normalizo(titulli);
   if (JO_PUNE.test(t)) return null;
   const k = kategoria ? normalizo(kategoria) : "";
@@ -162,6 +186,16 @@ const AFTESITE: Record<Roli, [string, RegExp][]> = {
     ["Canva", /\bcanva\b/i],
     ["Adobe", /photoshop|illustrator|adobe/i],
     ["Shërbim ndaj klientit", /customer service|sh[eë]rbim\w* ndaj klient/i],
+  ],
+  // Fushat e tjera: aftësitë e përgjithshme (gjuhët, Office, komunikimi, shërbimi ndaj klientit, patenta).
+  Tjetër: [
+    ["Anglisht", /anglisht|\benglish\b/i],
+    ["Gjermanisht", /gjermanisht|\bgerman\b|deutsch/i],
+    ["Excel", /\bexcel\b/i],
+    ["MS Office", /ms office|microsoft office|\bword\b|powerpoint|office 365/i],
+    ["Komunikim", /komunikim|communication/i],
+    ["Shërbim ndaj klientit", /customer service|sh[eë]rbim\w* ndaj klient/i],
+    ["Patentë shoferi", /patent[eë] (e )?shofer|driving licen[cs]e|kategoria b\b/i],
   ],
 };
 
@@ -243,7 +277,13 @@ function dataShqip(iso: string): string {
 
 /** Përmbledhja e rezervës (pa AI): 1–2 fjali me faktet që kemi. Ekrani i detajeve e përdor vetëm kur s'ka "kerkesat". */
 export function permbledhja(roli: Roli, kompania: string, qyteti: string, s: ShpalljaBruto): string {
-  const fjalia1 = `${roli === "SWE" ? "Punë në zhvillim softueri" : "Punë asistence ose PR"} te ${kompania}, ${qyteti}.`;
+  const lloji =
+    roli === "SWE"
+      ? "Punë në zhvillim softueri"
+      : roli === "Asistent/PR"
+        ? "Punë asistence ose PR"
+        : `Punë në fushën "${KATEGORITE[kategoriaEPunes(s.titulli, roli)].emri}"`;
+  const fjalia1 = `${lloji} te ${kompania}, ${qyteti}.`;
   const pjeset: string[] = [];
   if (s.orari) pjeset.push(`orari ${s.orari}`);
   if (s.afati) pjeset.push(`afati i aplikimit ${dataShqip(s.afati)}`);
@@ -296,9 +336,14 @@ export function sot(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
 }
 
-/** null = jashtë HARTA-s (roli tjetër), ose e skaduar. */
-export function neRresht(s: ShpalljaBruto, tani = new Date().toISOString(), dita = sot()): RreshtiPunes | null {
-  const roli = gjejRolin(s.titulli, s.kategoria);
+/** null = jo vend pune (ose jashtë HARTA-s kur teGjitha = false), ose e skaduar. */
+export function neRresht(
+  s: ShpalljaBruto,
+  tani = new Date().toISOString(),
+  dita = sot(),
+  teGjitha = TE_GJITHA_FUSHAT,
+): RreshtiPunes | null {
+  const roli = roliIPunes(s.titulli, s.kategoria, teGjitha);
   if (!roli) return null;
   if (s.afati && s.afati < dita) return null;
   // HARTA: moduli "jashtë vendit" pret pas Demo Day-t.
@@ -352,7 +397,7 @@ export function hiqDublikatat(rreshtat: RreshtiPunes[]): { unike: RreshtiPunes[]
   const unike: RreshtiPunes[] = [];
   const dublikata: { mbajtur: string; hequr: string }[] = [];
   for (const r of rreshtat) {
-    const ekziston = pare.get(r.gjurma) ?? unike.find((u) => u.id === r.id || eshteENjejta(u, r));
+    const ekziston = pare.get(r.gjurma) ?? unike.find((u) => u.id === r.id || u.linku === r.linku || eshteENjejta(u, r));
     if (ekziston) {
       dublikata.push({ mbajtur: ekziston.id, hequr: r.id });
       continue;

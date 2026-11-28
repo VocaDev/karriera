@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture: struktura e jobs.telegrafi.com/sitemap.xml (28.11.2026), me linqe të sajuara. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://jobs.telegrafi.com</loc><changefreq>daily</changefreq></url>
+  <url><loc>https://jobs.telegrafi.com/jobs/post-a-job</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://jobs.telegrafi.com/companies/studio-shembull/jobs/zhvillues-e-frontend-react-aaaaaaaa00004000800000000000000a</loc></url>
+  <url><loc>https://jobs.telegrafi.com/companies/market-fiktiv/jobs/sektoriste-bbbbbbbb00004000800000000000000b</loc></url>
+  <url><loc>https://jobs.telegrafi.com/companies/market-fiktiv/jobs/sektoriste-bbbbbbbb00004000800000000000000b</loc></url>
+  <url><loc>https://jobs.telegrafi.com/companies/qendra-fiktive/jobs/trajnim-per-shitje-cccccccc00004000800000000000000c</loc></url>
+  <url><loc>https://jobs.telegrafi.com/blog/si-te-shkruash-cv</loc></url>
+</urlset>
