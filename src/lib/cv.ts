@@ -9,6 +9,7 @@
 // Pa filtër për përdoruesin në kod: RLS-i kthen vetëm rreshtat e mi.
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 
+import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
 import { supabase } from "@/lib/supabase";
@@ -289,6 +290,7 @@ export async function ngarkoCV(skedari: SkedariPDF): Promise<CvRresht> {
     await supabase.storage.from("cv").remove([rruga]);
     throw new Error(mesazhiIGabimit(error));
   }
+  ngjarje("cv_ngarkuar");
   return { ...(data as RreshtiCV), nota: null };
 }
 

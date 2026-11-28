@@ -1,6 +1,7 @@
 // Të gjitha thirrjet e Supabase për shpalljet e punës. Ekranet thërrasin vetëm këto funksione.
 import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
+import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { supabase } from "@/lib/supabase";
@@ -173,6 +174,7 @@ export async function shtoPunen(puna: PunaERe, id?: string): Promise<Puna> {
     }
     throw new Error(mesazhiIGabimit(error));
   }
+  ngjarje("puna_shtuar", { burimi: "organizata" });
   return nePune(data);
 }
 
@@ -408,5 +410,6 @@ export async function shtoPunenNgaLinku(
     }
     throw gabimiIShtimit(error);
   }
+  ngjarje("puna_shtuar", { burimi: "linku", roli });
   return { puna: nePune(data), ekzistonte: false };
 }
