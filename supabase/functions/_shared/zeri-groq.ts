@@ -7,6 +7,7 @@
 import type { Gjuha } from "./intervista-ai.ts";
 import { type Degjuesi, GabimIZerit, SHKALLA_STT, shkruajWav, thirrOfruesin } from "./zeri.ts";
 import { mat, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai.ts";
+import { eshtePergjigjeBosh, tekstiNgaSegmentet } from "./zeri-pa-ze.ts";
 
 /** whisper-large-v3 ($0.111/orë) dëgjon më mirë shqip se -turbo ($0.04/orë); ndrysho këtu nëse prova tregon ndryshe. */
 export const MODELI_STT = "whisper-large-v3";
@@ -22,7 +23,8 @@ export function groq(): Degjuesi {
       forma.append("file", new Blob([shkruajWav(pcm, SHKALLA_STT)], { type: "audio/wav" }), "pergjigja.wav");
       forma.append("model", MODELI_STT);
       forma.append("language", gjuha);
-      forma.append("response_format", "json");
+      // verbose_json: segmentet me no_speech_prob dhe avg_logprob, që heshtja të mos bëhet "Thank you." (zeri-pa-ze.ts).
+      forma.append("response_format", "verbose_json");
       forma.append("temperature", "0");
       // Emrat teknikë të punës dhe të CV-së (docs: "prompt" deri në 224 tokena, i përdorur si kontekst drejtshkrimi).
       if (fjalori) forma.append("prompt", fjalori);
@@ -64,9 +66,9 @@ export function groq(): Degjuesi {
         throw new GabimIZerit("Dëgjimi ktheu një përgjigje të paplotë. Provo përsëri.");
       }
       const t = (typeof trupi === "object" && trupi !== null ? trupi : {}) as Record<string, unknown>;
-      const teksti = typeof t.text === "string" ? t.text.trim() : "";
-      // Whisper në heshtje ndonjëherë "shpik" fjalë të shkurtra; një përgjigje pa asnjë shkronjë = s'u dëgjua.
-      return /\p{L}/u.test(teksti) ? teksti : "";
+      const teksti = tekstiNgaSegmentet(t);
+      // Whisper në heshtje "shpik" fjali ("Thank you.", "Faleminderit."): ato dhe teksti pa shkronja = s'u dëgjua.
+      return eshtePergjigjeBosh(teksti) ? "" : teksti;
     },
   };
 }

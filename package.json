@@ -59,7 +59,7 @@
     "lint": "expo lint",
     "test": "npm run test:node && npm run test:deno",
     "test:node": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mjs\"",
-    "test:deno": "deno test --node-modules-dir=none --allow-env --allow-read supabase/functions/_provat/kategorite-testet.ts supabase/functions/_provat/intervista-testet.ts supabase/functions/_provat/zeri-testet.ts supabase/functions/_provat/zeri-rrotullimi-testet.ts supabase/functions/_provat/zeri-zinxhiri-testet.ts supabase/functions/lexo-linkun/lexo-linkun.test.ts supabase/functions/fshi-llogarine/fshi-llogarine.test.ts supabase/functions/_provat/llm-testet.ts"
+    "test:deno": "deno test --node-modules-dir=none --allow-env --allow-read supabase/functions/_provat/kategorite-testet.ts supabase/functions/_provat/intervista-testet.ts supabase/functions/_provat/zeri-testet.ts supabase/functions/_provat/zeri-rrotullimi-testet.ts supabase/functions/_provat/zeri-zinxhiri-testet.ts supabase/functions/lexo-linkun/lexo-linkun.test.ts supabase/functions/fshi-llogarine/fshi-llogarine.test.ts supabase/functions/_provat/llm-testet.ts supabase/functions/_provat/konteksti-testet.ts supabase/functions/_provat/pa-ze-testet.ts"
   },
   "private": true
 }

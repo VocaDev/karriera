@@ -19,6 +19,7 @@ import { z } from "npm:zod@4.6.7";
 
 import { GabimIAI, gjeneroJSON, MODELI, type Perpjekja } from "../_shared/cv-ai.ts";
 import { KATEGORITE, kategoriaEPunes } from "../_shared/kategorite.ts";
+import { lexoKontekstin } from "../_shared/konteksti-perdoruesit.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 const KUFIRI_DITOR = 10;
@@ -39,6 +40,10 @@ type Gati = z.infer<typeof GatiSchema>;
 
 const GJUHET = { sq: "Albanian", en: "English", de: "German" } as const;
 type Gjuha = keyof typeof GJUHET;
+
+// Profili i deklaruar plotëson CV-në, s'e zëvendëson: një aftësi pa dëshmi në CV numërohet, por më pak.
+const UDHEZIMI_I_PROFILIT =
+  'The candidate also self-reported the profile above (not verified). Use its skills and languages alongside the CV: a requirement backed only by the profile may go in "ke" with "deshmia" saying it is self-reported, not in the CV, and it weighs less in "perqindja" than CV evidence. The profile is never evidence of projects or experience. Tie "hapat" to the stated priorities when it fits.';
 
 const SYSTEM_PROMPT = `
 You are an honest career coach who tells a student or graduate how ready they are
@@ -350,6 +355,10 @@ Deno.serve(async (req: Request) => {
       `</job>`,
     ].join("\n");
 
+    // "Na trego për veten" i thirrësit të verifikuar (aftësitë dhe gjuhët e deklaruara, pa emër apo pagë).
+    // Privatësia: shih _shared/konteksti-perdoruesit.ts (blloku u shkon ofruesve të AI-së; në modin falas Groq/Gemini).
+    const blokuIProfilit = await lexoKontekstin(thirresi.klienti, thirresi.userId);
+
     const perdorur: { modeli?: string } = {};
     const rezultati = pastro(
       await gjeneroJSON(
@@ -360,7 +369,10 @@ Deno.serve(async (req: Request) => {
           {
             type: "text",
             text: `${shpallja}
-
+${blokuIProfilit ? `
+${blokuIProfilit}
+${UDHEZIMI_I_PROFILIT}
+` : ""}
 How ready is this candidate for this job? Compare the CV above with this job posting only.
 Write all text fields in ${GJUHET[gjuha]}.`,
           },
