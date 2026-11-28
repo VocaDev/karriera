@@ -136,3 +136,22 @@ test("gjuhët për zgjedhje: më të shpeshtat së pari, pa dyshime; shqipja amt
   assert.deepEqual(GJUHA_E_PARE, { gjuha: "Shqip", niveli: "amtare" });
   assert.deepEqual(gabimetEProfilit(me({ gjuhet: [GJUHA_E_PARE, { gjuha: "Anglisht", niveli: "mesatar" }] })), {});
 });
+
+// Roja e ruajtjes: asnjë mbishkrim mbi profilin e palexuar, vetëm fushat e prekura dërgohen.
+import { fushatPerRuajtje, vetemFushat } from "../src/lib/profili-detajet-logjika.ts";
+
+test("fushatPerRuajtje: profili i palexuar → s'ruhet asgjë (null)", () => {
+  assert.equal(fushatPerRuajtje(false, { qyteti: "Pejë" }), null);
+  assert.equal(fushatPerRuajtje(false, {}), null);
+});
+
+test("fushatPerRuajtje: vetëm fushat e prekura, pa çelësa të huaj", () => {
+  assert.deepEqual(fushatPerRuajtje(true, {}), []);
+  assert.deepEqual(fushatPerRuajtje(true, { qyteti: "Pejë", paga_min: null, panjohur: 1, viti: undefined }), ["qyteti", "paga_min"]);
+});
+
+test("vetemFushat: rreshti përmban vetëm kolonat e dhëna", () => {
+  const d = { ...PROFILI_BOSH, qyteti: "Pejë", aftesite: ["SQL"], paga_min: 500 };
+  assert.deepEqual(vetemFushat(d, ["qyteti"]), { qyteti: "Pejë" });
+  assert.deepEqual(vetemFushat(d, []), {});
+});

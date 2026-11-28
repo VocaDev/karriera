@@ -23,11 +23,13 @@ import {
   RedaktuesiIStudimeve,
 } from "@/components/njohja/Pjeset";
 import { useNjoftim } from "@/components/Njoftimet";
+import { Pulsi, Vije } from "@/components/Skeleti";
 import { Karta, Progresi, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import {
   fshiDraftin,
+  fushatPerRuajtje,
   GabimRuajtjeje,
   gabimetEProfilit,
   GJUHA_E_PARE,
@@ -63,13 +65,13 @@ export default function NdryshoProfilin() {
   const kufijte = useSafeAreaInsets();
   const { sesioni, profili: profiliIBazes, rifreskoProfilin } = useSesioni();
   const uid = sesioni?.user.id ?? null;
-  const { profili, gati } = useProfiliDetajet(uid);
+  const { profili, ngarkuar, deshtoi, rilexo } = useProfiliDetajet(uid);
   const { stili: stiliIDridhjes, dridhu } = useDridhja();
 
   const [ndryshimet, setNdryshimet] = useState<Partial<ProfiliDetajet>>({});
   const baza = profili ?? PROFILI_BOSH;
   // Shqipja amtare vjen e shtuar kur s'ka asnjë gjuhë (ndryshohet ose hiqet; ruhet me "Ruaj").
-  const parazgjedhja: Partial<ProfiliDetajet> = gati && baza.gjuhet.length === 0 ? { gjuhet: [GJUHA_E_PARE] } : {};
+  const parazgjedhja: Partial<ProfiliDetajet> = ngarkuar && baza.gjuhet.length === 0 ? { gjuhet: [GJUHA_E_PARE] } : {};
   const d: ProfiliDetajet = { ...baza, ...parazgjedhja, ...ndryshimet };
   const [gabimIRuajtjes, setGabimIRuajtjes] = useState<string | null>(null);
 
@@ -109,7 +111,9 @@ export default function NdryshoProfilin() {
   const r = { d, ndrysho, gabimet: gabimetEDukshme };
 
   async function ruaj() {
-    if (!uid || duke_ruajtur) return;
+    // Pa profilin e vërtetë s'ruhet asgjë: një formular bosh do ta mbishkruante (butoni është i fikur, kjo është roja e dytë).
+    const fushat = fushatPerRuajtje(ngarkuar, { ...parazgjedhja, ...ndryshimet });
+    if (!uid || duke_ruajtur || fushat === null) return;
     if (kaGabim) {
       setProvoi(true);
       prekja.gabim();
@@ -124,7 +128,7 @@ export default function NdryshoProfilin() {
         const i_ri = await ndryshoEmrin(emriIPastruar);
         if (profiliIBazes) rifreskoProfilin({ ...profiliIBazes, emri: i_ri });
       }
-      const ruajtur = await ruajProfiliDetajet(d);
+      const ruajtur = fushat.length > 0 ? await ruajProfiliDetajet(d, fushat) : baza;
       vendosProfilinNeKujtese(uid, ruajtur);
       await fshiDraftin(uid);
       prekja.sukses();
@@ -167,6 +171,30 @@ export default function NdryshoProfilin() {
           Vetëm ti i sheh këto. Punëdhënësit s&apos;i shohin derisa ta zbulosh vetë identitetin.
         </T>
 
+        {!ngarkuar && (
+          <Karta style={styles.karta}>
+            {deshtoi ? (
+              <>
+                <T pesha="trashe" madhesia={16}>
+                  S&apos;u lexua profili yt
+                </T>
+                <T zbehur madhesia={14}>
+                  Kontrollo internetin. Derisa të lexohet, s&apos;ruajmë asgjë, që të mos humbasë çka ke tashmë.
+                </T>
+                <ButoniKryesor teksti="Provo sërish" onPress={rilexo} />
+              </>
+            ) : (
+              <Pulsi>
+                <View style={styles.karta} accessibilityLabel="Po lexohet profili yt">
+                  <Vije gjeresia="50%" lartesia={16} />
+                  <Vije gjeresia="85%" lartesia={12} />
+                </View>
+              </Pulsi>
+            )}
+          </Karta>
+        )}
+        {ngarkuar && (
+        <>
         <Seksioni titulli="Emri">
           <Fusha
             value={emriIDukshem}
@@ -211,11 +239,13 @@ export default function NdryshoProfilin() {
         <Seksioni titulli="Linqet">
           <RedaktuesiILinqeve {...r} />
         </Seksioni>
+        </>
+        )}
       </ScrollView>
       <View style={[styles.fundi, { paddingBottom: Math.max(kufijte.bottom, 12), borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
         {gabimIRuajtjes && <GabimiIRuajtjes mesazhi={gabimIRuajtjes} riprovo={() => void ruaj()} duke_punuar={duke_ruajtur} />}
         <Animated.View style={stiliIDridhjes}>
-          <ButoniKryesor teksti="Ruaj" duke_punuar={duke_ruajtur} joValid={provoi && kaGabim} onPress={ruaj} />
+          <ButoniKryesor teksti="Ruaj" duke_punuar={duke_ruajtur} joValid={!ngarkuar || (provoi && kaGabim)} onPress={ruaj} />
         </Animated.View>
       </View>
     </KeyboardAvoidingView>

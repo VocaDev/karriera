@@ -31,6 +31,7 @@ import {
   ruajDraftin,
   ruajHapinENjohjes,
   ruajProfiliDetajet,
+  fushatPerRuajtje,
   shenoNjohjenTeMbyllur,
   useProfiliDetajet,
   vendosProfilinNeKujtese,
@@ -143,7 +144,8 @@ export default function Njohja() {
     setDukeRuajtur(true);
     setGabimIRuajtjes(null);
     try {
-      const ruajtur = await ruajProfiliDetajet(d);
+      // Vetëm fushat e prekura: edhe kur profili s'u lexua (pa internet), ruajtja s'fshin çka ishte në server.
+      const ruajtur = await ruajProfiliDetajet(d, fushatPerRuajtje(true, ndryshimet) ?? []);
       vendosProfilinNeKujtese(uid, ruajtur);
       await fshiDraftin(uid);
       setNdryshimet({});

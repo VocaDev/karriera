@@ -69,7 +69,7 @@ export default function Fillimi({ profili }: { profili: Profili }) {
         try {
           const ekziston = (await lexoProfiliDetajet()) ?? PROFILI_BOSH;
           const fushat = [fusha, ...ekziston.fushat.filter((f) => f !== fusha)].slice(0, 3);
-          vendosProfilinNeKujtese(uid, await ruajProfiliDetajet({ ...ekziston, fushat }));
+          vendosProfilinNeKujtese(uid, await ruajProfiliDetajet({ ...ekziston, fushat }, ["fushat"]));
         } catch {
           // fusha zgjidhet sërish te "Na trego për veten"; roli më poshtë mjafton për të vazhduar
         }

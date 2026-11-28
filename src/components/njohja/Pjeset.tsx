@@ -123,7 +123,8 @@ export function RedaktuesiINivelit({ d, ndrysho }: Redaktuesi) {
 }
 
 export function RedaktuesiIStudimeve({ d, ndrysho, gabimet }: Redaktuesi) {
-  const [viti, setViti] = useState(d.viti === null ? "" : String(d.viti));
+  // Vlera vjen gjithmonë nga `d` (edhe kur profili arrin më vonë): një shifër, s'ka nevojë për kopje lokale.
+  const viti = d.viti === null ? "" : String(d.viti);
   return (
     <View style={styles.grupi}>
       <Fusha
@@ -145,7 +146,6 @@ export function RedaktuesiIStudimeve({ d, ndrysho, gabimet }: Redaktuesi) {
         value={viti}
         onChangeText={(v) => {
           const vetemShifra = v.replace(/\D/g, "").slice(0, 1);
-          setViti(vetemShifra);
           ndrysho({ viti: vetemShifra ? Number(vetemShifra) : null });
         }}
         placeholder="Viti (1–8)"

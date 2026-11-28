@@ -315,3 +315,21 @@ export function ngaRreshti(r: Record<string, unknown> | null): ProfiliDetajet {
     },
   };
 }
+
+// ---------- Ruajtja: vetëm fushat e prekura, dhe kurrë mbi një profil të palexuar ----------
+
+/**
+ * Cilat kolona dërgohen te ruajtja. null = ruajtja s'lejohet: profili i serverit ende s'është lexuar (pa internet ose
+ * gabim), dhe një formular bosh do ta mbishkruante. Përndryshe vetëm fushat që përdoruesi i preku.
+ */
+export function fushatPerRuajtje(ngarkuar: boolean, ndryshimet: Partial<ProfiliDetajet>): (keyof ProfiliDetajet)[] | null {
+  if (!ngarkuar) return null;
+  return (Object.keys(ndryshimet) as (keyof ProfiliDetajet)[]).filter((k) => k in PROFILI_BOSH && ndryshimet[k] !== undefined);
+}
+
+/** Rreshti që dërgohet: vetëm kolonat e dhëna (upsert-i s'prek të tjerat). */
+export function vetemFushat(d: ProfiliDetajet, fushat: readonly (keyof ProfiliDetajet)[]): Partial<ProfiliDetajet> {
+  const r: Partial<ProfiliDetajet> = {};
+  for (const k of fushat) (r as Record<string, unknown>)[k] = d[k];
+  return r;
+}

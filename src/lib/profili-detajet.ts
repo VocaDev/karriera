@@ -7,7 +7,7 @@ import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { supabase } from "@/lib/supabase";
 
-import { gabimetEProfilit, ngaRreshti, pastroProfilin, type ProfiliDetajet } from "./profili-detajet-logjika";
+import { vetemFushat, gabimetEProfilit, ngaRreshti, pastroProfilin, type ProfiliDetajet } from "./profili-detajet-logjika";
 
 export * from "./profili-detajet-logjika";
 
@@ -46,7 +46,7 @@ export const MESAZHI_PA_SERVER = "S'u ruajt ende në server. E mbajmë në kët�
  * Ruan profilin (upsert i rreshtit tim). Gabimet e të dhënave dalin me fjalinë e tyre; gabimet e rrjetit/serverit si
  * GabimRuajtjeje (asgjë s'humbet: thirrësi e mban draftin).
  */
-export async function ruajProfiliDetajet(d: ProfiliDetajet): Promise<ProfiliDetajet> {
+export async function ruajProfiliDetajet(d: ProfiliDetajet, fushat?: readonly (keyof ProfiliDetajet)[]): Promise<ProfiliDetajet> {
   const pastruar = pastroProfilin(d);
   const gabimet = gabimetEProfilit(pastruar);
   const iPari = Object.values(gabimet)[0];
@@ -58,7 +58,8 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet): Promise<ProfiliDeta
   try {
     pergjigja = await supabase
       .from("profili_detajet")
-      .upsert({ user_id: uid, ...pastruar }, { onConflict: "user_id" })
+      // Me `fushat`: vetëm kolonat e prekura, që një ruajtje s'mbishkruan kurrë çka s'e ndryshove.
+      .upsert({ user_id: uid, ...(fushat ? vetemFushat(pastruar, fushat) : pastruar) }, { onConflict: "user_id" })
       .select(KOLONAT)
       .single();
   } catch {
@@ -128,7 +129,17 @@ export function vendosProfilinNeKujtese(uid: string, profili: ProfiliDetajet | n
 }
 
 /** Profili i detajuar i përdoruesit (null = pa plotësuar / mysafir). Lexon një herë për llogari. */
-export function useProfiliDetajet(uid: string | null): { profili: ProfiliDetajet | null; gati: boolean; rilexo: () => void } {
+/**
+ * `gati`: s'ka më çka të pritet (u lexua ose dështoi). `ngarkuar`: profili i serverit u lexua vërtet (mund të jetë null
+ * kur s'ka ende rresht). `deshtoi`: leximi dështoi; një formular s'duhet të ruajë mbi të.
+ */
+export function useProfiliDetajet(uid: string | null): {
+  profili: ProfiliDetajet | null;
+  gati: boolean;
+  ngarkuar: boolean;
+  deshtoi: boolean;
+  rilexo: () => void;
+} {
   const [, rifresko] = useState(0);
   const [deshtoi, setDeshtoi] = useState<string | null>(null); // uid-ja për të cilën leximi dështoi
   const rilexo = useCallback(() => {
@@ -151,7 +162,17 @@ export function useProfiliDetajet(uid: string | null): { profili: ProfiliDetajet
     if (uid && kopja?.uid !== uid) rilexo();
   }, [uid, rilexo]);
   const eKesaj = !!uid && kopja?.uid === uid;
-  return { profili: eKesaj ? (kopja?.profili ?? null) : null, gati: !uid || eKesaj || deshtoi === uid, rilexo };
+  return {
+    profili: eKesaj ? (kopja?.profili ?? null) : null,
+    gati: !uid || eKesaj || deshtoi === uid,
+    ngarkuar: eKesaj,
+    deshtoi: !eKesaj && deshtoi === uid,
+    // "Provo sërish": ekrani kthehet te ngarkimi derisa të vijë përgjigjja.
+    rilexo: () => {
+      setDeshtoi(null);
+      rilexo();
+    },
+  };
 }
 
 
