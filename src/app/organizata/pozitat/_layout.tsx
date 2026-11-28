@@ -13,6 +13,17 @@ export default function PozitatLayout() {
     <Stack screenOptions={opsionet}>
       <Stack.Screen name="index" options={{ title: "Pozitat", headerRight: () => <ButoniShto /> }} />
       <Stack.Screen name="[id]" options={{ title: "", headerLargeTitleEnabled: false }} />
+      {/* Forma e gjatë: fletë me dorezë, X-i i rrumbullakët brenda ekranit (AGENTS.md "Native feel" #2). */}
+      <Stack.Screen
+        name="ndrysho"
+        options={{
+          presentation: "formSheet",
+          headerShown: false,
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: [1],
+          sheetCornerRadius: 24,
+        }}
+      />
     </Stack>
   );
 }

@@ -16,6 +16,7 @@ import {
   useKandidatet,
 } from "@/components/Kandidatet";
 import Prekshme from "@/components/Prekshme";
+import { PortaEVerifikimit } from "@/components/rolet/Verifikimi";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { GradientiSiper } from "@/components/TabEkrani";
 import { Chip } from "@/components/ui";
@@ -24,7 +25,16 @@ import { useTema } from "@/lib/tema";
 
 const TE_GJITHA = "__te_gjitha__";
 
+// Pa verifikim (PP04) serveri s'kthen kandidatë: porta tregon gjendjen "në verifikim" në vend të listës.
 export default function Kandidatet() {
+  return (
+    <PortaEVerifikimit lloji="kompani">
+      <RenditjaEKandidateve />
+    </PortaEVerifikimit>
+  );
+}
+
+function RenditjaEKandidateve() {
   const t = useTema();
   const te_dhenat = useKandidatet();
   const { punet, kandidatet, numrat, rifreskim, rifresko, titulliIPunes } = te_dhenat;
