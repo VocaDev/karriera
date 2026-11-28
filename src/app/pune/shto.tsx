@@ -208,14 +208,14 @@ export default function ShtoPunen() {
         )}
 
         <Animated.View style={stiliIButonit}>
-<Prekshme
-  onPress={shto}
-  disabled={duke_ruajtur}
-  accessibilityRole="button"
-  accessibilityHint={valide ? undefined : "Plotëso titullin, kompaninë dhe qytetin"}
-  accessibilityLabel={gabimi && (eshteGabimRrjeti(gabimi) || eshteGabimKohe(gabimi)) ? "Provo përsëri" : "Shto punën"}
-  style={[styles.butoni, { backgroundColor: t.teksti }, !valide && styles.joAktiv]}
->
+          <Prekshme
+            onPress={shto}
+            disabled={duke_ruajtur}
+            accessibilityRole="button"
+            accessibilityHint={valide ? undefined : "Plotëso titullin, kompaninë dhe qytetin"}
+            accessibilityLabel={gabimi && (eshteGabimRrjeti(gabimi) || eshteGabimKohe(gabimi)) ? "Provo përsëri" : "Shto punën"}
+            style={[styles.butoni, { backgroundColor: t.teksti }, !valide && styles.joAktiv]}
+          >
             {duke_ruajtur ? (
               <ActivityIndicator color={t.sfondi} />
             ) : (

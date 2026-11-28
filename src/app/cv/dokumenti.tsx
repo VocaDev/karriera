@@ -429,13 +429,13 @@ export default function DokumentiCV() {
         </T>
       ) : null}
 
-<Prekshme
-          onPress={shkarkoPDF}
-          disabled={dukeGjeneruar}
-          accessibilityRole="button"
-          accessibilityLabel="Shkarko PDF"
-          style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeGjeneruar ? 0.7 : 1 }]}
-        >
+      <Prekshme
+        onPress={shkarkoPDF}
+        disabled={dukeGjeneruar}
+        accessibilityRole="button"
+        accessibilityLabel="Shkarko PDF"
+        style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeGjeneruar ? 0.7 : 1 }]}
+      >
         {dukeGjeneruar ? (
           <ActivityIndicator color={t.sfondi} />
         ) : (

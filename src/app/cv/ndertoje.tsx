@@ -141,29 +141,29 @@ export default function NdertojeCV() {
 
       <View style={styles.poshte}>
         {hapi > 0 && (
-<Prekshme
-        disabled={dukeKrijuar}
-        onPress={() => {
-          setDeshtimi(null);
-          setHapi((h) => h - 1);
-        }}
-        accessibilityRole="button"
-        accessibilityLabel="Prapa te hapi i mëparshëm"
-        style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
-      >
+          <Prekshme
+            disabled={dukeKrijuar}
+            onPress={() => {
+              setDeshtimi(null);
+              setHapi((h) => h - 1);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Prapa te hapi i mëparshëm"
+            style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
+          >
             <T pesha="trashe">Prapa</T>
           </Prekshme>
         )}
 
         <Animated.View style={[styles.flex, stiliIDridhjes]}>
-<Prekshme
-        disabled={dukeKrijuar}
-        onPress={vazhdo}
-        accessibilityRole="button"
-        accessibilityLabel={eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
-        accessibilityState={{ busy: dukeKrijuar }}
-        style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeKrijuar ? 0.7 : 1 }]}
-      >
+          <Prekshme
+            disabled={dukeKrijuar}
+            onPress={vazhdo}
+            accessibilityRole="button"
+            accessibilityLabel={eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
+            accessibilityState={{ busy: dukeKrijuar }}
+            style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeKrijuar ? 0.7 : 1 }]}
+          >
             {dukeKrijuar ? (
               <ActivityIndicator color={t.sfondi} />
             ) : (

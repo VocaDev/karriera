@@ -83,11 +83,10 @@ export default function KreuIPunedhenesit() {
       </Karta>
 
       <Link href="/pune/shto" asChild>
-<Prekshme
-    accessibilityRole="button"
-    accessibilityLabel="Shto një pozitë"
-    style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta, borderColor: t.theksi }])}
-  >
+        <Prekshme
+          accessibilityRole="button"
+          style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta, borderColor: t.theksi }])}
+        >
           <View style={styles.flexGap}>
             <T pesha="trashe" madhesia={16}>
               Shto një pozitë
@@ -105,13 +104,13 @@ export default function KreuIPunedhenesit() {
           {pozita ? `Më të mirët për ${pozita.titulli}` : "Më të mirët"}
         </T>
         {top3.length > 0 && (
-<Prekshme
-    accessibilityRole="button"
-    accessibilityLabel="Hap renditjen e kandidatëve"
-    hitSlop={8}
-    onPress={() => router.navigate("/organizata/kandidatet")}
-    style={styles.lidhja}
-  >
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel="Renditja e kandidatëve"
+            hitSlop={8}
+            onPress={() => router.navigate("/organizata/kandidatet")}
+            style={styles.lidhja}
+          >
             <T pesha="gjysme" madhesia={14} ngjyra={t.theksi}>
               Renditja
             </T>

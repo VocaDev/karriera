@@ -61,10 +61,9 @@ export function ButoniKryesor({
   const t = useTema();
   return (
     <Prekshme
-        accessibilityRole="button"
-        accessibilityLabel={teksti}
-        {...props}
-
+      accessibilityRole="button"
+      accessibilityLabel={teksti}
+      {...props}
       disabled={duke_punuar}
       style={[styles.butoni, { backgroundColor: t.teksti }, joValid && styles.joAktiv]}
     >

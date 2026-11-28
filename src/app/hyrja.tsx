@@ -549,12 +549,12 @@ export default function Hyrja() {
           </>
         )}
 
-<Prekshme
-  onPress={() => ndryshoMenyren(regjistrim ? "hyr" : "regjistrohu")}
-  accessibilityRole="button"
-  accessibilityLabel={regjistrim ? "Ke llogari? Hyr" : "S'ke llogari? Krijo një"}
-  style={styles.lidhja}
->
+        <Prekshme
+          onPress={() => ndryshoMenyren(regjistrim ? "hyr" : "regjistrohu")}
+          accessibilityRole="button"
+          style={styles.lidhja}
+          accessibilityLabel={regjistrim ? "Ke llogari? Hyr" : "S'ke llogari? Krijo një"}
+        >
           <T zbehur madhesia={14}>
             {regjistrim ? "Ke llogari? " : "S'ke llogari? "}
             <T pesha="trashe" madhesia={14}>

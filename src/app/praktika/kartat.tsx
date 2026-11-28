@@ -157,33 +157,33 @@ function Seanca({ uid, roliEtiketa, gjuhaEtiketa, pyetjet, progresi, shenjo, vet
           <Progresi vlera={permbledhja.di / pyetjet.length} />
         </Karta>
         {permbledhja.perserit > 0 && (
-<Prekshme
-  onPress={() => riFillo(true)}
-  accessibilityRole="button"
-  accessibilityLabel={`Përsërit ${permbledhja.perserit} karta`}
-  style={StyleSheet.flatten([styles.butoni, { backgroundColor: t.teksti }])}
->
+          <Prekshme
+            onPress={() => riFillo(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Përsërit ${permbledhja.perserit} karta`}
+            style={StyleSheet.flatten([styles.butoni, { backgroundColor: t.teksti }])}
+          >
             <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
               Përsërit {permbledhja.perserit} karta
             </T>
           </Prekshme>
         )}
-<Prekshme
-  onPress={() => riFillo(false)}
-  accessibilityRole="button"
-  accessibilityLabel="Të gjitha kartat nga e para"
-  style={StyleSheet.flatten([styles.butoniDyte, { borderColor: t.vija }])}
->
+        <Prekshme
+          onPress={() => riFillo(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Të gjitha nga e para"
+          style={StyleSheet.flatten([styles.butoniDyte, { borderColor: t.vija }])}
+        >
           <T pesha="gjysme" madhesia={14.5}>
             Të gjitha nga e para
           </T>
         </Prekshme>
-<Prekshme
-  onPress={() => router.back()}
-  accessibilityRole="button"
-  accessibilityLabel="Mbrapa te zgjedhja e kartave"
-  style={StyleSheet.flatten([styles.butoniDyte, { borderColor: t.vija }])}
->
+        <Prekshme
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Mbrapa te zgjedhja e kartave"
+          style={StyleSheet.flatten([styles.butoniDyte, { borderColor: t.vija }])}
+        >
           <T pesha="gjysme" madhesia={14.5}>
             Mbrapa te zgjedhja
           </T>
