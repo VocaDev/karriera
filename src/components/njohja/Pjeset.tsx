@@ -6,6 +6,7 @@ import { StyleSheet, Switch, View } from "react-native";
 import { Fusha, Udhezimi } from "@/components/Forma";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
+import { celes, kerko, normalizoAftesine, sugjerimet } from "@/data/aftesite";
 import { EMRAT_E_KATEGORIVE, KATEGORITE, type Kategoria } from "@/lib/kategorite";
 import { prekja } from "@/lib/prekja";
 import {
@@ -223,41 +224,58 @@ export function RedaktuesiILlojeve({ d, ndrysho }: Redaktuesi) {
   );
 }
 
+/**
+ * Aftësitë (Genti: "PreMade"): sugjerime të gatshme sipas fushave që zgjodhe + aftësitë e buta, me një prekje shtohen
+ * dhe hiqen; gjatë shkrimit dalin sugjerime nga lista lokale; çka mungon shkruhet me dorë dhe drejtshkruhet
+ * ("java script" → "JavaScript"). Listat: src/data/aftesite.ts.
+ */
 export function RedaktuesiIAftesive({ d, ndrysho, gabimet }: Redaktuesi) {
   const t = useTema();
   const [e_re, setERe] = useState("");
-  const shto = () => {
-    const a = e_re.trim().replace(/\s+/g, " ");
-    if (!a) return;
-    if (a.length > KUFIJTE.aftesia || d.aftesite.length >= KUFIJTE.aftesite || d.aftesite.includes(a)) {
+  const plot = d.aftesite.length >= KUFIJTE.aftesite;
+  const shtoAftesine = (hyrja: string) => {
+    const a = normalizoAftesine(hyrja);
+    if (!a) return false;
+    if (a.length > KUFIJTE.aftesia || plot || d.aftesite.some((x) => celes(x) === celes(a))) {
       prekja.gabim();
-      return;
+      return false;
     }
     prekja.zgjedhje();
     ndrysho({ aftesite: [...d.aftesite, a] });
-    setERe("");
+    return true;
   };
+  const shto = () => {
+    if (shtoAftesine(e_re)) setERe("");
+  };
+  const hiq = (a: string) => ndrysho({ aftesite: d.aftesite.filter((x) => x !== a) });
+  const { sipasFushes, teButa } = sugjerimet(d.fushat, d.aftesite);
+  const gjatShkrimit = e_re.trim() ? kerko(e_re, 6).filter((a) => !d.aftesite.some((x) => celes(x) === celes(a))) : [];
   return (
     <View style={styles.grupi}>
-      <Shenimi>{`Deri në ${KUFIJTE.aftesite}: programe, gjuhë programimi, aftësi pune. Prek një për ta hequr.`}</Shenimi>
-      <View style={styles.chipat}>
-        {d.aftesite.map((a) => (
-          <ChipZgjedhjeje
-            key={a}
-            teksti={a}
-            zgjedhur
-            onPress={() => ndrysho({ aftesite: d.aftesite.filter((x) => x !== a) })}
-          />
-        ))}
-      </View>
+      <Shenimi>{`Prek për ta shtuar, prek përsëri për ta hequr. Deri në ${KUFIJTE.aftesite}.`}</Shenimi>
+
+      {d.aftesite.length > 0 && (
+        <>
+          <T pesha="gjysme" madhesia={14} accessibilityRole="header">
+            {`Të zgjedhura · ${d.aftesite.length}`}
+          </T>
+          <View style={styles.chipat}>
+            {d.aftesite.map((a) => (
+              <ChipZgjedhjeje key={a} teksti={a} zgjedhur onPress={() => hiq(a)} />
+            ))}
+          </View>
+        </>
+      )}
+
       <View style={styles.rreshtiShto}>
         <Fusha
           value={e_re}
           onChangeText={setERe}
-          placeholder="p.sh. Excel, React, Shitje"
-          accessibilityLabel="Shto një aftësi"
+          placeholder="Kërko ose shkruaj një aftësi"
+          accessibilityLabel="Kërko ose shkruaj një aftësi"
           maxLength={KUFIJTE.aftesia}
           returnKeyType="done"
+          autoCorrect={false}
           onSubmitEditing={shto}
           style={styles.flex}
         />
@@ -265,7 +283,46 @@ export function RedaktuesiIAftesive({ d, ndrysho, gabimet }: Redaktuesi) {
           <Ikona emri={IKONAT.plus} madhesia={20} />
         </Prekshme>
       </View>
+      {gjatShkrimit.length > 0 && (
+        <View style={styles.chipat} accessibilityLabel="Sugjerime për çka po shkruan">
+          {gjatShkrimit.map((a) => (
+            <ChipZgjedhjeje
+              key={a}
+              teksti={a}
+              zgjedhur={false}
+              onPress={() => {
+                if (shtoAftesine(a)) setERe("");
+              }}
+            />
+          ))}
+        </View>
+      )}
       <Udhezimi shfaq={!!gabimet.aftesite}>{gabimet.aftesite ?? ""}</Udhezimi>
+
+      {!plot && sipasFushes.length > 0 && (
+        <>
+          <T pesha="gjysme" madhesia={14} accessibilityRole="header" style={styles.titulliISugjerimeve}>
+            {d.fushat.length ? "Për fushën tënde" : "Të shpeshta"}
+          </T>
+          <View style={styles.chipat}>
+            {sipasFushes.map((a) => (
+              <ChipZgjedhjeje key={a} teksti={a} zgjedhur={false} onPress={() => shtoAftesine(a)} />
+            ))}
+          </View>
+        </>
+      )}
+      {!plot && teButa.length > 0 && (
+        <>
+          <T pesha="gjysme" madhesia={14} accessibilityRole="header" style={styles.titulliISugjerimeve}>
+            Aftësi të buta dhe gjuhë
+          </T>
+          <View style={styles.chipat}>
+            {teButa.map((a) => (
+              <ChipZgjedhjeje key={a} teksti={a} zgjedhur={false} onPress={() => shtoAftesine(a)} />
+            ))}
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -424,6 +481,7 @@ export function RedaktuesiILinqeve({ d, ndrysho, gabimet }: Redaktuesi) {
 }
 
 const styles = StyleSheet.create({
+  titulliISugjerimeve: { marginTop: 10 },
   flex: { flex: 1 },
   grupi: { gap: 10 },
   grupiINgushte: { gap: 6 },
