@@ -241,7 +241,7 @@ export function gjendjaEGabimit(te_dhenat: TeDhenatEKandidateve): ReactNode {
     return (
       <MesazhiNeQender
         titulli="Kandidatët s'janë aktivizuar ende"
-        teksti="Pjesa që i rendit kandidatët anonimë s'është ndezur ende në server. Sapo të ndizet, kandidatët e gatshëm për pozitat tuaja shfaqen këtu."
+        teksti="Pjesa që i rendit kandidatët anonimë s'është ndezur ende në server. Sapo të ndizet, kandidatët e gatshëm për pozitat e tua shfaqen këtu."
         butoni="Provo përsëri"
         onPress={te_dhenat.provoPerseri}
       />
@@ -255,9 +255,9 @@ export function gjendjaEGabimit(te_dhenat: TeDhenatEKandidateve): ReactNode {
 }
 
 /** Kur s'ka asnjë kandidat të dukshëm: çka duhet të ndodhë që të shfaqen. */
-export const TEKSTI_PA_KANDIDATE = `Kandidatët shfaqen këtu kur zgjedhin vetë të jenë të dukshëm dhe janë të paktën ${PRAGU_GATI}% gati për një nga pozitat tuaja.`;
+export const TEKSTI_PA_KANDIDATE = `Kandidatët shfaqen këtu kur zgjedhin vetë të jenë të dukshëm dhe janë të paktën ${PRAGU_GATI}% gati për një nga pozitat e tua.`;
 
-/** Shënimi i privatësisë: çka shihni dhe çka jo. */
+/** Shënimi i privatësisë: çka sheh punëdhënësi dhe çka jo. */
 export function ShenimiIPrivatesise() {
   const t = useTema();
   return (
@@ -265,7 +265,7 @@ export function ShenimiIPrivatesise() {
       <View style={styles.rreshtiShenimit}>
         <Ikona emri={IKONAT.kycja} madhesia={16} ngjyra={t.zbehur} />
         <T pesha="gjysme" madhesia={13.5}>
-          Si i shihni kandidatët
+          Si i sheh kandidatët
         </T>
       </View>
       <T zbehur madhesia={12.5}>

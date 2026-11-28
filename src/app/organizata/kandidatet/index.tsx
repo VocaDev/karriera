@@ -2,6 +2,7 @@
 // "Të gjitha": çdo kandidaturë (kandidat × pozitë) me titullin e pozitës. Ose një pozitë e vetme.
 // Serveri i jep secilës pozitë etiketë tjetër, që i njëjti person të mos lidhet mes pozitave: s'i bashkojmë dot, me qëllim.
 // (Kërkimi i talenteve pa shpallje, sipas rolit, s'ekziston: gatishmëria llogaritet gjithmonë për një punë konkrete.)
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
@@ -26,6 +27,7 @@ const TE_GJITHA = "__te_gjitha__";
 
 export default function Kandidatet() {
   const t = useTema();
+  const router = useRouter();
   const te_dhenat = useKandidatet();
   const { punet, kandidatet, numrat, rifreskim, rifresko, titulliIPunes } = te_dhenat;
   const [zgjedhur, setZgjedhur] = useState<string>(TE_GJITHA);
@@ -97,8 +99,10 @@ export default function Kandidatet() {
           <SkeletiIKandidateve />
         ) : punet?.length === 0 ? (
           <MesazhiNeQender
-            titulli="Ende s'keni asnjë pozitë"
-            teksti="Kandidatët renditen gjithmonë për një pozitë konkrete. Shtoni një pozitë te tab-i Pozitat."
+            titulli="Renditja nis me një pozitë"
+            teksti="Kandidatët renditen gjithmonë për një pozitë konkrete, sipas sa gati janë për të."
+            butoni="Shto një pozitë"
+            onPress={() => router.push("/pune/shto")}
           />
         ) : rreshtat.length === 0 ? (
           <MesazhiNeQender titulli="Ende asnjë kandidat i dukshëm" teksti={TEKSTI_PA_KANDIDATE} />

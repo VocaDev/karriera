@@ -9,14 +9,14 @@ export default function StreakKarta({ ditet, sotBere }: { ditet: number; sotBere
   let note: string;
 
   if (ditet === 0) {
-    title = "Nis një varg sot";
-    note = "Një set praktike ose një intervistë e mbyllur e nis.";
+    title = "Nis serinë e ditëve sot";
+    note = "Seria rritet çdo ditë që praktikon: një set kartash ose një intervistë e mbyllur mjafton.";
   } else if (sotBere) {
     title = `${ditet} ditë rresht`;
     note = "Sot e bëre. Shihemi nesër.";
   } else {
     title = `${ditet} ditë rresht`;
-    note = "Praktiko sot që të mos e humbësh vargun.";
+    note = "Praktiko sot që seria të mos ndërpritet.";
   }
 
   const accessibilityLabel = `${title}. ${note}`;

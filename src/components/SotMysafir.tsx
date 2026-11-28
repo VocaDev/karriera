@@ -11,7 +11,9 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, Rruga, T } from "@/components/ui";
+import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
+import { titujtEPare } from "@/components/titujtEPuneve";
+import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { paInternet } from "@/lib/mesazhet";
 import { rrugaEHyrjes, useKycja, type Arsyeja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
@@ -107,7 +109,7 @@ export default function SotMysafir() {
           Karriera e krahason CV-në tënde me një punë konkrete, të tregon çka të mungon dhe të lë ta praktikosh
           intervistën derisa të bëhesh gati.
         </T>
-        <Rruga hapi={0} />
+        <RrugaEMadhe tani={0} />
         <ButoniKryesor
           teksti="Krijo llogari"
           onPress={() => {
@@ -155,10 +157,7 @@ export default function SotMysafir() {
                   <T zbehur madhesia={13} numberOfLines={2}>
                     {lista.length === 0
                       ? "Ende s'ka shpallje"
-                      : lista
-                          .slice(0, 2)
-                          .map((p) => p.titulli)
-                          .join(" · ")}
+                      : titujtEPare(lista)}
                   </T>
                 </>
               )}

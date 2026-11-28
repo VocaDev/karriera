@@ -9,7 +9,9 @@ import RreshtiVecorise, { hapetVecoria } from "@/components/RreshtiVecorise";
 import SotMysafir from "@/components/SotMysafir";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, Rruga, T } from "@/components/ui";
+import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
+import { titujtEPare } from "@/components/titujtEPuneve";
+import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { listoVersionet, type CvRresht } from "@/lib/cv";
 import { kontrolletEFundit, type KontrollEFundit } from "@/lib/gati";
 import { lexoHistorikun } from "@/lib/intervista/klienti";
@@ -203,7 +205,7 @@ function SotIKerkuesit() {
         <T zbehur madhesia={14}>
           Rruga drejt punës
         </T>
-        <Rruga hapi={hapiMbaruar} />
+        <RrugaEMadhe tani={hapiMbaruar} />
         {tjeter === null ? (
           cvt === null || teRuajturat === null || kontrollet === null || intervistat === null ? (
             <Pulsi>
@@ -302,10 +304,7 @@ function SotIKerkuesit() {
                   <T zbehur madhesia={13} numberOfLines={2}>
                     {listaEPuneve.length === 0
                       ? "Ende s'ka shpallje"
-                      : listaEPuneve
-                          .slice(0, 2)
-                          .map((p) => p.titulli)
-                          .join(" · ")}
+                      : titujtEPare(listaEPuneve)}
                   </T>
                 </>
               )}
