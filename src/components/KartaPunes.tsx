@@ -31,6 +31,8 @@ type Props = {
   kurNdryshonRuajtja?: (ruaje: boolean) => void; // pa këtë, ylli s'shfaqet (p.sh. te punëdhënësi)
   /** Mysafiri: ⭐ kërkon llogari. Ylli dridhet; thirrësi jep prekjen e kyçjes dhe fletën. */
   ylliIKycur?: boolean;
+  /** Pse të sugjerohet (përputhja me "Na trego për veten"): fusha, vendi, lloji. Bosh = s'shfaqet. */
+  arsyet?: string[];
 } & Omit<PressableProps, "style">;
 
 const TRE_DITE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -42,6 +44,7 @@ export default function KartaPunes({
   kaCv = false,
   kurNdryshonRuajtja,
   ylliIKycur = false,
+  arsyet,
   ...pressableProps
 }: Props) {
   const t = useTema();
@@ -131,6 +134,15 @@ export default function KartaPunes({
         )}
       </View>
 
+      {!mbyllur && arsyet && arsyet.length > 0 && (
+        <T zbehur madhesia={12.5} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
+          <T pesha="gjysme" madhesia={12.5}>
+            Pse të sugjerohet:{" "}
+          </T>
+          {arsyet.join(" · ")}
+        </T>
+      )}
+
       {mbyllur ? (
         <T zbehur madhesia={12.5} style={styles.mbyllur}>
           S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
@@ -188,4 +200,5 @@ const styles = StyleSheet.create({
   rruga: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   perqindja: { alignItems: "flex-end", paddingBottom: 1 },
   mbyllur: { marginTop: 8 },
+  pse: { marginTop: 4 },
 });
