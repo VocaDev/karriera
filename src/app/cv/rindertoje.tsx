@@ -480,6 +480,7 @@ export default function RindertojeCV() {
             disabled={dukeRuajtur}
             accessibilityRole="button"
             accessibilityState={{ busy: dukeRuajtur }}
+            accessibilityLabel="Ruaje dhe shiko PDF-në"
             style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeRuajtur ? 0.7 : 1 }]}
           >
             {dukeRuajtur ? (
@@ -614,14 +615,14 @@ function Redaktuesi({
         />
         <View style={styles.butonatERedaktimit}>
           {meDore ? (
-            <Prekshme onPress={rikthe} accessibilityRole="button" style={styles.butonTekst}>
+            <Prekshme onPress={rikthe} accessibilityRole="button" accessibilityLabel="Rikthe tekstin e mëparshëm" style={styles.butonTekst}>
               <T pesha="gjysme" madhesia={13} zbehur>
                 Rikthe
               </T>
             </Prekshme>
           ) : null}
           <View style={styles.flex} />
-          <Prekshme onPress={mbyll} accessibilityRole="button" style={styles.butonTekst}>
+          <Prekshme onPress={mbyll} accessibilityRole="button" accessibilityLabel="Anulo ndryshimin" style={styles.butonTekst}>
             <T pesha="gjysme" madhesia={13} zbehur>
               Anulo
             </T>
@@ -629,6 +630,7 @@ function Redaktuesi({
           <Prekshme
             onPress={() => ruaj(teksti)}
             accessibilityRole="button"
+            accessibilityLabel="Gati, ruaje ndryshimin"
             style={[styles.butonIVogel, { backgroundColor: t.teksti }]}
           >
             <T pesha="trashe" madhesia={13} ngjyra={t.sfondi}>

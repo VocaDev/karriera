@@ -106,6 +106,7 @@ export default function KreuIPunedhenesit() {
         {top3.length > 0 && (
           <Prekshme
             accessibilityRole="button"
+            accessibilityLabel="Renditja e kandidatëve"
             hitSlop={8}
             onPress={() => router.navigate("/organizata/kandidatet")}
             style={styles.lidhja}

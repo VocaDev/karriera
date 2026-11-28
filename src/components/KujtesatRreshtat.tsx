@@ -202,6 +202,7 @@ export default function KujtesatRreshtat({ emriIRolit }: { emriIRolit: string })
           </T>
           <Prekshme
             accessibilityRole="button"
+            accessibilityLabel="Hap cilësimet e telefonit"
             hitSlop={6}
             onPress={() => Linking.openSettings().catch(() => {})}
             style={[styles.ora, { backgroundColor: t.karta2 }]}

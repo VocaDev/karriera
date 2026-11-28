@@ -28,6 +28,7 @@ export default function Keshilla() {
             router.back();
           }}
           accessibilityRole="button"
+          accessibilityLabel="Mbrapa te këshillat"
           style={StyleSheet.flatten([styles.butoni, { backgroundColor: t.teksti }])}
         >
           <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>

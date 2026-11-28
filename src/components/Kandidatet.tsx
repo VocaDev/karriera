@@ -225,7 +225,7 @@ export function MesazhiNeQender({
         {teksti}
       </T>
       {butoni && onPress && (
-        <Prekshme onPress={onPress} accessibilityRole="button" style={[styles.provo, { backgroundColor: t.teksti }]}>
+        <Prekshme onPress={onPress} accessibilityRole="button" accessibilityLabel={butoni} style={[styles.provo, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
             {butoni}
           </T>

@@ -346,7 +346,7 @@ export default function Punet() {
           <T zbehur madhesia={14} style={styles.qendroj} accessibilityLiveRegion="polite">
             {tekstiIPlote(PA_INTERNET_PA_LISTE)}
           </T>
-          <Prekshme onPress={provoPerseri} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.teksti }]}>
+          <Prekshme onPress={provoPerseri} accessibilityRole="button" accessibilityLabel="Provo përsëri leximin e punëve" style={[styles.butoni, { backgroundColor: t.teksti }]}>
             <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
               Provo përsëri
             </T>
@@ -360,7 +360,7 @@ export default function Punet() {
           <T zbehur madhesia={14} style={styles.qendroj}>
             {eshteGabimKohe(gabimi) ? `${gabimi} ${VONON.bere}` : gabimi}
           </T>
-          <Prekshme onPress={provoPerseri} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.teksti }]}>
+          <Prekshme onPress={provoPerseri} accessibilityRole="button" accessibilityLabel="Provo përsëri leximin e punëve" style={[styles.butoni, { backgroundColor: t.teksti }]}>
             <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
               Provo përsëri
             </T>
@@ -383,7 +383,7 @@ export default function Punet() {
             ? "Punët nga distanca dalin edhe këtu. Fik \"Afër meje\" ose ndrysho qytetin për të parë të tjerat."
             : "Provo një fjalë tjetër ose një rol tjetër."}
         </T>
-        <Prekshme onPress={pastroFiltrat} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.teksti }]}>
+        <Prekshme onPress={pastroFiltrat} accessibilityRole="button" accessibilityLabel="Pastro filtrat dhe shfaq punët" style={[styles.butoni, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
             Pastro filtrat
           </T>

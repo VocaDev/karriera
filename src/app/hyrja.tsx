@@ -267,7 +267,7 @@ export default function Hyrja() {
             {pamjaProfilit.teksti}
           </T>
           <ButoniKryesor teksti="Provo përsëri" onPress={() => rifreskoProfilin()} />
-          <Prekshme onPress={() => dil().catch(() => {})} accessibilityRole="button" style={styles.lidhja}>
+          <Prekshme onPress={() => dil().catch(() => {})} accessibilityRole="button" accessibilityLabel="Dil nga llogaria" style={styles.lidhja}>
             <T pesha="gjysme" madhesia={15} ngjyra={t.keq}>
               Dil nga llogaria
             </T>
@@ -553,6 +553,7 @@ export default function Hyrja() {
           onPress={() => ndryshoMenyren(regjistrim ? "hyr" : "regjistrohu")}
           accessibilityRole="button"
           style={styles.lidhja}
+          accessibilityLabel={regjistrim ? "Ke llogari? Hyr" : "S'ke llogari? Krijo një"}
         >
           <T zbehur madhesia={14}>
             {regjistrim ? "Ke llogari? " : "S'ke llogari? "}

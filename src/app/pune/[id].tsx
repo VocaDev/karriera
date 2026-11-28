@@ -149,6 +149,7 @@ export default function DetajetEPunes() {
         </T>
         <Prekshme
           accessibilityRole="button"
+          accessibilityLabel="Provo përsëri leximin e punës"
           onPress={() => {
             setGabimi(null);
             setPuna(undefined);
