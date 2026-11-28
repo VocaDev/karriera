@@ -1,5 +1,6 @@
 // Të gjitha thirrjet e Supabase Auth dhe të profilit. Ekranet thërrasin vetëm këto funksione.
 // Roli (lloji) jeton te tabela profiles dhe e mbron RLS-i; nuk lexohet kurrë nga user_metadata.
+import { pastroAnalitiken } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
@@ -85,11 +86,11 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
 
 /**
  * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot) dhe
- * progresi i praktikës. Thirret kur dilet (dil) dhe kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx).
- * Asnjë nga katër s'hedh gabim: secila e kap vetë.
+ * progresi i praktikës, radha e analitikës. Thirret kur dilet (dil) dhe kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx).
+ * Asnjë nga pesë s'hedh gabim: secila e kap vetë.
  */
 export async function pastroTeDhenatELokale(): Promise<void> {
-  await Promise.all([pastroKeshinEPuneve(), pastroProfilinERuajtur(), pastroSnapshot(), pastroPraktiken()]);
+  await Promise.all([pastroKeshinEPuneve(), pastroProfilinERuajtur(), pastroSnapshot(), pastroPraktiken(), pastroAnalitiken()]);
 }
 
 /** Dalja: fshin sesionin nga telefoni. */

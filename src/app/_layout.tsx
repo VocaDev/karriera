@@ -6,12 +6,13 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 
 import Ngarkimi from "@/components/Ngarkimi";
 import { NjoftimetProvider } from "@/components/Njoftimet";
+import { rrugaNgaSegmentet, shenoEkranin, vendosPerdoruesin } from "@/lib/analitika";
 import { fikTeGjitha, useHapjaNgaNjoftimi } from "@/lib/kujtesat";
 import { useKthimi } from "@/lib/mysafiri";
 import { regjistroPerPush } from "@/lib/push";
@@ -92,6 +93,15 @@ function Navigimi({ t }: { t: Tema }) {
   useEffect(() => {
     if (PUSH_NGA_SERVERI && uid && kerkues) regjistroPerPush();
   }, [uid, kerkues]);
+  // Analitika (WP19): vetëm me llogari; mysafiri s'regjistrohet. Ekrani = rruga pa id (/pune/:id).
+  const uidAnalitike = mysafir ? null : uid;
+  const ekrani = rrugaNgaSegmentet(useSegments());
+  useEffect(() => {
+    vendosPerdoruesin(uidAnalitike);
+  }, [uidAnalitike]);
+  useEffect(() => {
+    if (uidAnalitike) shenoEkranin(ekrani);
+  }, [uidAnalitike, ekrani]);
 
   return (
     <>
