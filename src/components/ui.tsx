@@ -6,6 +6,7 @@ import { useContext, useEffect, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  useWindowDimensions,
   ScrollView,
   StyleSheet,
   Text,
@@ -144,11 +145,16 @@ type EmriIkones = { ios: string; android: string };
 /** Ikonë: SF Symbols në iPhone, Material Symbols në Android dhe web. */
 export function Ikona({ emri, madhesia = 20, ngjyra }: { emri: EmriIkones; madhesia?: number; ngjyra?: string }) {
   const t = useTema();
+  const { fontScale } = useWindowDimensions();
+  // Në Android expo-symbols e vizaton ikonën si Text: me font të madh rritet vetë, kutia jo, dhe ikona pritet.
+  // Glifi pakësohet me po aq sa e rrit sistemi, kurse kutia mbetet `madhesia`. iPhone (SF Symbols) s'preket.
+  const glifi = Platform.OS === "android" && fontScale > 1 ? madhesia / fontScale : madhesia;
   return (
     <SymbolView
       // @ts-expect-error emrat vijnë si tekst; lista e plotë e tipeve është shumë e madhe për t'u importuar
       name={{ ios: emri.ios, android: emri.android, web: emri.android }}
-      size={madhesia}
+      size={glifi}
+      style={{ width: madhesia, height: madhesia }}
       tintColor={ngjyra ?? t.teksti}
       fallback={<View style={{ width: madhesia, height: madhesia }} />}
     />
