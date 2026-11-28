@@ -17,16 +17,16 @@ export type Kategoria =
 
 /** Emri i shkurtër për chip-at (sa më i shkurtër, që të hyjnë disa në ekran). */
 export const EMRAT_E_KATEGORIVE: Record<Kategoria, string> = {
-  teknologji: "Teknologji",
-  zyre: "Zyrë dhe PR",
+  teknologji: "IT · Programim",
+  zyre: "Zyrë dhe administratë",
   shitje: "Shitje",
-  hoteleri: "Hoteleri",
+  hoteleri: "Hoteleri dhe restorante",
   shendetesi: "Shëndetësi",
   arsim: "Arsim",
   marketing: "Marketing",
   financa: "Financa",
   transport: "Transport",
-  teknike: "Teknike",
+  teknike: "Teknikë dhe ndërtim",
   tjeter: "Tjetër",
 };
 

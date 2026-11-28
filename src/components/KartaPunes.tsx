@@ -15,6 +15,7 @@ import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
 import { Chip, Ikona, T } from "@/components/ui";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import type { Puna } from "@/lib/punet";
 import { useTema } from "@/lib/tema";
 
@@ -56,7 +57,8 @@ export default function KartaPunes({
   const afati = etiketaEAfatit(puna, new Date(tani));
   const mbyllur = afati?.kaloi === true;
   const eRe = !mbyllur && tani - new Date(puna.krijuar_me).getTime() < TRE_DITE_MS;
-  const roli = puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE";
+  // Fusha me fjalë të thjeshta (UX #15: jo "SWE"), si chip-at e filtrit.
+  const fusha = EMRAT_E_KATEGORIVE[kategoriaEPunes(puna.titulli, puna.private ? null : puna.roli)];
   const hapi = gatishmeria !== null ? 2 : kaCv ? 1 : 0;
 
   function ndryshoRuajtjen() {
@@ -80,20 +82,20 @@ export default function KartaPunes({
 
   return (
     <Prekshme {...pressableProps} style={[styles.karta, { backgroundColor: t.karta, shadowColor: t.hija }]}>
-      {eRe && (
-        <View style={[styles.shiriti, { backgroundColor: t.theksi }]}>
-          <T pesha="shumeTrashe" madhesia={9} ngjyra="#fff" maxFontSizeMultiplier={1.2} style={styles.shiritiTekst}>
-            E RE
-          </T>
-        </View>
-      )}
-
+      {/* Karta kompakte (UX #6): fusha + "E re" · titulli · kompania · burimi, afati dhe ruajtja. Pa shirit të rrotulluar 9 pt. */}
       <View style={styles.koka}>
-        <Chip teksti={roli} />
-        {mbyllur && <Chip teksti="MBYLLUR" />}
+        <Chip teksti={fusha} />
+        {eRe && (
+          <View style={[styles.eRe, { backgroundColor: t.theksiButë }]}>
+            <T pesha="trashe" madhesia={12} ngjyra={t.theksiTekst}>
+              E re
+            </T>
+          </View>
+        )}
+        {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
 
-      <T pesha="trashe" madhesia={16.5} zbehur={mbyllur} style={styles.titulli}>
+      <T pesha="trashe" madhesia={17} zbehur={mbyllur} style={styles.titulli}>
         {puna.titulli}
       </T>
       <T zbehur madhesia={14}>
@@ -144,15 +146,16 @@ export default function KartaPunes({
       )}
 
       {mbyllur ? (
-        <T zbehur madhesia={12.5} style={styles.mbyllur}>
+        <T zbehur madhesia={13} style={styles.mbyllur}>
           S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
         </T>
-      ) : (
+      ) : gatishmeria === null ? null : (
+        // Rruga dhe % vetëm kur ka një rezultat "A jam gati?" për këtë punë: s'përsëritet e njëjta rrugë te 30 karta.
         <View style={styles.rruga}>
           <View style={styles.flex}>
             <RrugaEVogel tani={hapi} />
           </View>
-          {gatishmeria !== null && (
+          {(
             <View style={styles.perqindja} accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
               <T pesha="shumeTrashe" madhesia={18} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
                 {gatishmeria}%
@@ -171,8 +174,8 @@ export default function KartaPunes({
 const styles = StyleSheet.create({
   karta: {
     borderRadius: 22,
-    paddingTop: 16,
-    paddingBottom: 14,
+    paddingTop: 14,
+    paddingBottom: 10,
     paddingHorizontal: 18,
     overflow: "hidden",
     shadowOpacity: 0.08,
@@ -191,7 +194,8 @@ const styles = StyleSheet.create({
   },
   shiritiTekst: { letterSpacing: 0.8 },
   flex: { flex: 1 },
-  koka: { flexDirection: "row", gap: 6, alignItems: "center", paddingRight: 48 },
+  koka: { flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" },
+  eRe: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
   titulli: { marginTop: 8, lineHeight: 21 },
   fundi: { flexDirection: "row", alignItems: "center", marginTop: 2 },
   burimi: { marginTop: 2 },
