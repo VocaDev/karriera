@@ -192,6 +192,7 @@ export default function CvIndex() {
             onPress={provoNgarkimin}
             disabled={ngarkohet}
             accessibilityRole="button"
+            accessibilityLabel="Provo përsëri ngarkimin e CV-së"
             style={[styles.butoniIVogel, { backgroundColor: t.teksti }]}
           >
             <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
@@ -219,6 +220,7 @@ export default function CvIndex() {
               lexo();
             }}
             accessibilityRole="button"
+            accessibilityLabel="Provo përsëri leximin e CV-ve"
             style={[styles.butoniIVogel, { backgroundColor: t.teksti }]}
           >
             <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
