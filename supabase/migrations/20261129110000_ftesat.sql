@@ -884,4 +884,42 @@ begin
   end if;
 end $$;
 
+
+-- ============================================================
+-- 13 · Pastrimi ditor s'prek punët me ftesa. Rishkruan pastro_punet() nga 20261128220000_punet_skadimi.sql: tabela
+-- "ftesat" s'ekziston ende kur ekzekutohet ai migrim, dhe ftesat.puna_id është ON DELETE CASCADE (bisedat do të fshiheshin
+-- bashkë me punën). Nëse 20261128220000 riekzekutohet, riekzekuto edhe këtë pjesë.
+-- ============================================================
+create or replace function public.pastro_punet()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_sot      date := (now() at time zone 'Europe/Belgrade')::date;
+  v_skaduar  integer := 0;
+  v_fshire   integer := 0;
+begin
+  update public.punet
+     set aktive = false
+   where burimi = 'portal' and aktive and afati < v_sot;
+  get diagnostics v_skaduar = row_count;
+
+  delete from public.punet p
+   where p.burimi = 'portal'
+     and not p.aktive
+     and coalesce(p.pare_me, p.krijuar_me) < now() - interval '60 days'
+     and not exists (select 1 from public.punet_e_ruajtura r where r.puna_id = p.id)
+     and not exists (select 1 from public.gatishmeria g where g.puna_id = p.id)
+     and not exists (select 1 from public.intervistat i where i.puna_id = p.id)
+     and not exists (select 1 from public.ftesat f where f.puna_id = p.id);
+  get diagnostics v_fshire = row_count;
+
+  return jsonb_build_object('skaduar', v_skaduar, 'fshire', v_fshire);
+end;
+$$;
+
+revoke execute on function public.pastro_punet() from public, anon, authenticated;
+
 notify pgrst, 'reload schema';

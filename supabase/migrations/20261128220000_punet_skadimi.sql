@@ -13,7 +13,8 @@
 --       ⭐ (punet_e_ruajtura), "A jam gati?" (gatishmeria: ON DELETE CASCADE do t'i fshinte rezultatet!) dhe intervistat.
 --       Ato mbeten joaktive dhe app-i i tregon "Mbyllur" te ai përdorues.
 --    Rreshtat "perdoruesi" (punëdhënësi, linqet private) dhe "seed" s'preken kurrë.
---    KUJDES: një tabelë e re me puna_id → punet duhet shtuar te "not exists" më poshtë.
+--    KUJDES: një tabelë e re me puna_id → punet duhet shtuar te "not exists". Versioni i fundit i pastro_punet() (me
+--    "ftesat") është te 20261129110000_ftesat.sql, pjesa 13.
 --
 -- Kontrolli pas aplikimit:
 --   select public.pastro_punet();   -- kthen {"skaduar": n, "fshire": n}
