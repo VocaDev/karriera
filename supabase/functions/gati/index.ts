@@ -350,6 +350,7 @@ Deno.serve(async (req: Request) => {
       `</job>`,
     ].join("\n");
 
+    const perdorur: { modeli?: string } = {};
     const rezultati = pastro(
       await gjeneroJSON(
         GatiSchema,
@@ -366,6 +367,7 @@ Write all text fields in ${GJUHET[gjuha]}.`,
         ],
         PERPJEKJA,
         8000,
+        { funksioni: "gati", rezultati: perdorur },
       ),
     );
 
@@ -385,7 +387,7 @@ Write all text fields in ${GJUHET[gjuha]}.`,
         mungon: rezultati.mungon,
         hapat: rezultati.hapat,
         arsyeja: rezultati.arsyeja,
-        modeli: MODELI,
+        modeli: perdorur.modeli ?? MODELI,
       })
       .select(FUSHAT_E_RRESHTIT)
       .single();

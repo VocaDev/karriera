@@ -75,6 +75,6 @@ export async function lexoMeAI(k: Konteksti, tekstiIPlote: string): Promise<Fakt
   ]
     .filter((r, i) => r || i > 3)
     .join("\n");
-  const ai = await gjeneroJSON(SkemaELinkut, SYSTEM_I_LINKUT, prompt, "low", 4000);
+  const ai = await gjeneroJSON(SkemaELinkut, SYSTEM_I_LINKUT, prompt, "low", 4000, { funksioni: "lexo-linkun" });
   return pastroPergjigjen(ai, teksti);
 }

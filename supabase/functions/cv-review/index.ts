@@ -252,6 +252,8 @@ ${KERKESA}`,
 
     let ai: AnalizaPaCV;
     let cvStrukturuar: CvStrukturuar;
+    const perdorur: { modeli?: string } = {};
+    const opsionet = { funksioni: "cv-review", rezultati: perdorur };
 
     if (hyrja.lloji === "pdf") {
       const { cv: nxjerre, ...analiza } = await gjeneroJSON(
@@ -260,6 +262,7 @@ ${KERKESA}`,
         hyrja.permbajtja,
         "medium",
         TOKENAT_MAKS,
+        opsionet,
       );
       ai = analiza;
       // CV-ja e nxjerrë nga PDF-ja është teksti i kandidatit: asgjë s'është shkruar nga AI-ja.
@@ -269,7 +272,7 @@ ${KERKESA}`,
         projektet: nxjerre.projektet.map((p) => ({ ...p, nga_ai: false })),
       };
     } else {
-      ai = await gjeneroJSON(AnalizaPaCVSchema, SYSTEM_PROMPT, hyrja.permbajtja, "medium", TOKENAT_MAKS);
+      ai = await gjeneroJSON(AnalizaPaCVSchema, SYSTEM_PROMPT, hyrja.permbajtja, "medium", TOKENAT_MAKS, opsionet);
       cvStrukturuar = hyrja.cv;
     }
 
@@ -286,7 +289,7 @@ ${KERKESA}`,
         user_id: thirresi.userId,
         nota: analiza.nota,
         analiza,
-        modeli: MODELI,
+        modeli: perdorur.modeli ?? MODELI,
       })
       .select("id")
       .single();
