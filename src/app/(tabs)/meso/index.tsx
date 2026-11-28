@@ -60,7 +60,8 @@ export default function Meso() {
 
   return (
     <TabScroll onRefresh={mysafir ? undefined : punet.rifresko} refreshing={progresi.rifreskon || punet.rifreskon}>
-      <Stack.Screen options={{ title: "" }} />
+      {/* Titulli i madh "Mëso" është te koka e tab-it; për një aftësi ose punë, titulli është në përmbajtje. */}
+      <Stack.Screen options={{ title: aftesi || puna ? "" : "Mëso" }} />
       <ShiritiPaInternet teksti={PA_INTERNET} />
       {aftesi ? (
         <PerNjeAftesi
@@ -370,7 +371,6 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
   const nisur = vlerat.length - mbaruar;
   return (
     <>
-      <Titulli>Mëso</Titulli>
       <T zbehur madhesia={14}>
         Burime falas për çka të mungon: video, kurse dhe disa certifikata.
       </T>

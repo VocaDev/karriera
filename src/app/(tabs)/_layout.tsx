@@ -56,9 +56,10 @@ export default function TabLayout() {
 
   return (
     <NativeTabs {...opsionetETabeve(t)}>
-      {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Sot mbetet në URL-në "/". */}
+      {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Kreu mbetet në URL-në "/". */}
+      {/* Pesë tab-a, maksimumi i sistemit: Kreu · Punët · Stërvitja · Mëso · Profili (Genti, 28.11). */}
       <NativeTabs.Trigger name="(sot)">
-        <NativeTabs.Trigger.Label>Sot</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Kreu</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="pune">
@@ -72,6 +73,10 @@ export default function TabLayout() {
       <NativeTabs.Trigger name="stervitja">
         <NativeTabs.Trigger.Label>Stërvitja</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} md="fitness_center" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="meso">
+        <NativeTabs.Trigger.Label>Mëso</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "book", selected: "book.fill" }} md="menu_book" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profili">
         <NativeTabs.Trigger.Label>Profili</NativeTabs.Trigger.Label>

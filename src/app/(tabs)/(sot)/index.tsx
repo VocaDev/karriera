@@ -55,7 +55,7 @@ function hapiIVecorise(v: Vecoria): HapiTjeter {
     : { titulli, pershkrimi, href: null, butoni: "", shenim: tekstiIGjendjes(v.gjendja) };
 }
 
-// Mysafiri sheh Sot-in e vet (çka bën Karriera, "Krijo llogari", punët); kërkuesi gjendjen e tij.
+// Mysafiri sheh Kreun e vet (çka bën Karriera, "Krijo llogari", punët); kërkuesi gjendjen e tij.
 export default function Sot() {
   const { mysafir } = useSesioni();
   return mysafir ? <SotMysafir /> : <SotIKerkuesit />;
