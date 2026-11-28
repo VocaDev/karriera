@@ -150,7 +150,7 @@ export default function PaneliIQendres() {
               {fusha || viti ? "Kjo kohortë ka më pak se 5 studentë" : "Ende më pak se 5 studentë"}
             </T>
             <T zbehur madhesia={14}>
-              Numrat dalin vetëm për grupe me të paktën 5 studentë që kanë zgjedhur vetë ta ndajnë gatishmërinë me qendrën, që askush të mos dallohet. Ftoni studentët ta zgjedhin qendrën te Profili.
+              Numrat dalin vetëm për grupe me të paktën 5 studentë që kanë zgjedhur vetë ta ndajnë gatishmërinë me qendrën, që askush të mos dallohet. Fto studentët ta zgjedhin qendrën te Profili.
             </T>
             <ButoniKryesor teksti="Fto studentët" onPress={ftoStudentet} />
           </Karta>
@@ -179,7 +179,7 @@ export default function PaneliIQendres() {
               <ButoniDyte teksti="Fto studentët" ikona={IKONAT.shkolla} onPress={ftoStudentet} />
             </View>
             <T zbehur madhesia={12.5}>
-              Raporti ka vetëm numra të grumbulluar ({`grupet nën 5: "${NEN_K}"`}), për kohortën që keni zgjedhur: {kohorta}.
+              Raporti ka vetëm numra të grumbulluar ({`grupet nën 5: "${NEN_K}"`}), për grupin që ke zgjedhur: {kohorta}.
             </T>
           </Karta>
         )}
@@ -476,7 +476,7 @@ function KartaEPuneve({ paneli }: { paneli: Paneli }) {
           </View>
         ))
       )}
-      <T zbehur madhesia={12}>Shpalljet publike aktive në Karriera; studentët = sa nga qendra juaj janë në atë fushë.</T>
+      <T zbehur madhesia={12}>Shpalljet publike aktive në Karriera; studentët = sa nga qendra jote janë në atë fushë.</T>
     </Karta>
   );
 }

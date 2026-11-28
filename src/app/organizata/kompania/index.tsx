@@ -41,7 +41,7 @@ export default function Kompania() {
     try {
       await pergjigjuPartneritetit(p.qendra_id, pranon);
       prekja.sukses();
-      njofto(pranon ? `Tani jeni partner me ${p.emri}` : "Ftesa u refuzua", "sukses");
+      njofto(pranon ? `Tani je partner me ${p.emri}` : "Ftesa u refuzua", "sukses");
       setPartneritetet(await partneritetetEMia());
     } catch (e) {
       prekja.gabim();
@@ -104,10 +104,10 @@ export default function Kompania() {
               </T>
               <T zbehur madhesia={13}>
                 {p.gjendja === "pranuar"
-                  ? "Partner. Studentët e saj i shohin pozitat tuaja dhe qendra ju rekomandon te studentët."
+                  ? "Partner. Studentët e saj i shohin pozitat e tua dhe qendra të rekomandon te studentët."
                   : p.gjendja === "refuzuar"
                     ? "E refuzuat ftesën."
-                    : "Ju fton të bëheni partner: qendra i tregon pozitat tuaja studentëve të vet."}
+                    : "Të fton të bëhesh partner: qendra i tregon pozitat e tua studentëve të vet."}
               </T>
               {p.gjendja === "ftuar" && (
                 <View style={styles.butonat}>

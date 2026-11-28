@@ -138,7 +138,7 @@ export default function EkraniIFteses({ id }: { id: string }) {
       ftesa.ana === "kandidati" ? `Ta bllokosh ${ftesa.kompania}?` : `Ta bllokoni ${ftesa.pseudonimi}?`,
       ftesa.ana === "kandidati"
         ? "Biseda mbyllet menjëherë dhe kompania s'të sheh më te kandidatët e saj."
-        : "Biseda mbyllet menjëherë dhe kandidati s'ju shfaqet më.",
+        : "Biseda mbyllet menjëherë dhe kandidati s'të shfaqet më.",
       [
         { text: "Anulo", style: "cancel" },
         {

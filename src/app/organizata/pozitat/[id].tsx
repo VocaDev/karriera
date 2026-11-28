@@ -71,8 +71,8 @@ export default function Pozita() {
     Alert.alert(
       mbyll ? "Ta mbyllni pozitën?" : "Ta rihapni pozitën?",
       mbyll
-        ? "Kandidatët e rinj s'e shohin më dhe s'mund të ftoni të tjerë. Ftesat e hapura vazhdojnë."
-        : "Pozita del sërish te kandidatët dhe mund të ftoni.",
+        ? "Kandidatët e rinj s'e shohin më dhe s'mund të ftosh të tjerë. Ftesat e hapura vazhdojnë."
+        : "Pozita del sërish te kandidatët dhe mund të ftosh.",
       [
         { text: "Anulo", style: "cancel" },
         {
@@ -119,7 +119,7 @@ export default function Pozita() {
           )}
         </View>
 
-        {puna === null && <MesazhiNeQender titulli="Pozita s'u gjet" teksti="Ndoshta u fshi, ose s'është e juaja." />}
+        {puna === null && <MesazhiNeQender titulli="Pozita s'u gjet" teksti="Ndoshta u fshi, ose s'është e jotja." />}
 
         {numrat && (
           <Karta style={styles.numrat}>

@@ -80,7 +80,7 @@ export function KartaEOrganizates({
         </View>
         <View style={styles.flex}>
           <T pesha="trashe" madhesia={17}>
-            {organizata?.emri ?? (kompani ? "Kompania juaj" : "Qendra juaj")}
+            {organizata?.emri ?? (kompani ? "Kompania jote" : "Qendra jote")}
             {organizata?.verifikuar ? " ✓" : ""}
           </T>
           <T zbehur madhesia={13}>
@@ -107,11 +107,11 @@ export function KartaEOrganizates({
         <T madhesia={13.5} style={styles.flex}>
           {gjendja === "verifikuar"
             ? kompani
-              ? "E verifikuar. Shihni kandidatë, ftoni dhe bisedoni."
+              ? "E verifikuar. Shih kandidatët, fto dhe bisedo."
               : "E verifikuar. Paneli i studentëve është i hapur."
             : gjendja === "ne_verifikim"
-              ? `Në verifikim. Ekipi kontrollon ${kompani ? "numrin e biznesit dhe domenin e email-it" : "domenin e universitetit"}, zakonisht brenda 2 ditëve pune. Deri atëherë ${kompani ? "s'shihni kandidatë" : "paneli mbetet i mbyllur"}.`
-              : "Pa profil. Pa verifikim s'shihni kandidatë dhe s'ftoni askënd."}
+              ? `Në verifikim. Ekipi kontrollon ${kompani ? "numrin e biznesit dhe domenin e email-it" : "domenin e universitetit"}, zakonisht brenda 1 dite pune. Ndërkohë ${kompani ? "shto pozitat: kandidatët shfaqen sapo të verifikohesh" : "paneli mbetet i mbyllur"}.`
+              : "Pa profil. Pa verifikim s'sheh kandidatë dhe s'fton askënd."}
         </T>
       </View>
       {organizata?.shenimi_ekipit ? (
@@ -200,7 +200,7 @@ export function FletaEOrganizates({
         iKyçur
           ? "E verifikuar: ndryshon vetëm qyteti. Për të tjerat, shkruaji ekipit."
           : kompani
-            ? "Një llogari për kompani. E verifikojmë me dorë para se të shihni kandidatë."
+            ? "Një llogari për kompani. E verifikojmë me dorë, zakonisht brenda 1 dite pune, para se të shohësh kandidatë."
             : "E verifikojmë me domenin e universitetit para se të hapet paneli."
       }
       poshte={
@@ -238,7 +238,7 @@ export function FletaEOrganizates({
       <Udhezimi shfaq={provoi && mungon.qyteti}>Shkruaj qytetin.</Udhezimi>
       {gabimi ? <Udhezimi shfaq>{gabimi}</Udhezimi> : null}
       <T zbehur madhesia={12.5} style={styles.shenimi}>
-        Verifikimi bëhet me dorë dhe është falas. Email-i i llogarisë duhet të jetë në domenin që shkruani; përndryshe ekipi ju shkruan para se ta pranojë.
+        Verifikimi bëhet me dorë dhe është falas. Email-i i llogarisë duhet të jetë në domenin që shkruan; përndryshe ekipi të shkruan para se ta pranojë.
       </T>
     </Fleta>
   );
@@ -302,7 +302,7 @@ export function PortaEVerifikimit({ lloji, children }: { lloji: Organizata["lloj
             </T>
             <T zbehur madhesia={13.5}>
               {lloji === "kompani"
-                ? "Kandidatët ndajnë me ju gatishmërinë dhe aftësitë e tyre. Verifikimi siguron që pas çdo ftese është një kompani e vërtetë, jo dikush që mbledh të dhëna. Pozitat mund t'i shtoni që tani."
+                ? "Kandidatët ndajnë me ty gatishmërinë dhe aftësitë e tyre. Verifikimi siguron që pas çdo ftese është një kompani e vërtetë, jo dikush që mbledh të dhëna. Pozitat mund t'i shtosh që tani."
                 : "Studentët ndajnë me qendrën gatishmërinë e tyre (vetëm të grumbulluar). Verifikimi siguron që paneli i shkon vetëm qendrës së vërtetë të universitetit."}
             </T>
           </Karta>

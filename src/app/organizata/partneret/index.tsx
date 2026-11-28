@@ -77,7 +77,7 @@ function ListaEPartnereve() {
           Fto një kompani që s&apos;është ende në Karriera
         </T>
         <T zbehur madhesia={13.5}>
-          Dërgojuni një mesazh me WhatsApp, email ose LinkedIn. Pasi të regjistrohen dhe t&apos;i verifikojmë, i shihni këtu dhe i ftoni si partnerë.
+          Dërgoju një mesazh me WhatsApp, email ose LinkedIn. Pasi të regjistrohen dhe t&apos;i verifikojmë, i sheh këtu dhe i fton si partnerë.
         </T>
         <ButoniKryesor teksti="Dërgo ftesën me mesazh" onPress={ftoMeMesazh} />
       </Karta>
@@ -89,7 +89,7 @@ function ListaEPartnereve() {
           <KartaSkelet />
         )
       ) : kompanite.length === 0 ? (
-        <MesazhiNeQender titulli="Ende asnjë kompani e verifikuar" teksti="Kur kompanitë të verifikohen në Karriera, i shihni këtu." />
+        <MesazhiNeQender titulli="Ende asnjë kompani e verifikuar" teksti="Kur kompanitë të verifikohen në Karriera, i sheh këtu." />
       ) : (
         <>
           {partnere.length > 0 && (

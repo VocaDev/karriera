@@ -75,7 +75,7 @@ export default function FletaEFteses({
     >
       <RreshtZgjedhjeje
         teksti="Bisedë"
-        pershkrimi="Pyetni diçka para se ta ftoni të aplikojë."
+        pershkrimi="Pyet diçka para se ta ftosh të aplikojë."
         zgjedhur={lloji === "bisede"}
         onPress={() => {
           prekja.zgjedhje();
@@ -116,7 +116,7 @@ export default function FletaEFteses({
       <View style={[styles.rregulli, { backgroundColor: t.karta2 }]}>
         <Ikona emri={IKONAT.kycja} madhesia={15} ngjyra={t.zbehur} />
         <T madhesia={13} style={styles.flex}>
-          Kandidati mbetet anonim derisa të vendosë vetë. Mos kërkoni kontakt këtu: numrat, email-et dhe linqet s&apos;dërgohen para zbulimit. Një mesazh deri sa të pranojë.
+          Kandidati mbetet anonim derisa të vendosë vetë. Mos kërko kontakt këtu: numrat, email-et dhe linqet s&apos;dërgohen para zbulimit. Një mesazh deri sa të pranojë.
         </T>
       </View>
     </Fleta>

@@ -117,7 +117,7 @@ export default function NdryshoPoziten() {
     );
   }
   if (puna === null) {
-    return <MesazhiNeQender titulli="Pozita s'u gjet" teksti={gabimi ?? "Ndoshta u fshi, ose s'është e juaja."} />;
+    return <MesazhiNeQender titulli="Pozita s'u gjet" teksti={gabimi ?? "Ndoshta u fshi, ose s'është e jotja."} />;
   }
 
   return (
