@@ -6,23 +6,26 @@
 -- dhe historiku i gatishmërisë / intervistave të studentëve demo rikrijohet me data të freskëta).
 --
 -- Çka krijon (çdo gjë e njohshme si demo):
---   30 studentë   demo-student-01..30@karriera.test, "Student Demo 01..30", pa fjalëkalim dhe pa email të konfirmuar:
---                 askush s'hyn dot si ata. Të bashkuar me qendrën demo: teknologji 15 (vitet 2, 3, 4 · 5 secili),
+--   30 studentë   demo-student-01..30@karriera.test, "Student Demo 01..30", pa fjalëkalim, pa email të konfirmuar dhe
+--                 të bllokuar (banned_until +100 vjet): askush s'hyn dot si ata. Të bashkuar me qendrën demo: teknologji 15 (vitet 2, 3, 4 · 5 secili),
 --                 zyrë 5 (viti 3), shitje 5 (viti 4), marketing 5 (viti 2). Çdo grup ka ≥ 5, ndaj numrat shfaqen.
---   2 kompani     demo-kompania-1/2@karriera.test, të verifikuara, me 3 pozita të hapura secila (modeli "demo").
+--   2 kompani     demo-kompania-1/2@karriera.test (të bllokuara si studentët), të verifikuara, me 3 pozita të hapura
+--                 secila, me punet.demo = true: pozitat s'u shfaqen kërkuesve, mysafirëve dhe qendrave të vërteta.
+--   llogarite_demo  qendra demo, studentët dhe kompanitë (burimi 'demo-qendra.sql'): vetëm ato i shohin të dhënat demo.
 --                 E para është partnere e qendrës (pranuar); e dyta s'është ftuar, që ta provosh "Fto".
 --   gatishmëria   8 kontrolle për çdo student e punë, një në javë për 8 javë, që rriten (trend i dukshëm), me aftësi që
 --                 mungojnë e mbivendosen (Testimi, Docker, SQL, Excel, …) dhe zvogëlohen me kohën. modeli = 'demo'.
 --   intervistat   2–3 intervista praktike të përfunduara për çdo student në 6 javët e fundit.
 --
--- Qendra demo: llogaria me profiles.lloji = 'qender' dhe "demo" në emër, organizatë ose email. Nëse kërkimi s'e gjen
--- (ose gjen disa), shkruaj email-in e saj te v_email_i_qendres më poshtë (vetëm në SQL Editor; mos e bëj commit).
+-- Qendra demo: VETËM llogaria me profiles.lloji = 'qender' dhe "demo" në email, emër ose organizatë (kurrë një qendër
+-- tjetër). Nëse ka disa, shkruaj email-in e saj te v_email_i_qendres më poshtë (vetëm në SQL Editor; mos e bëj commit).
+-- Pa asnjë përputhje skripti ndalon me gabim dhe s'krijon asgjë.
 -- Nëse qendra s'ka ende profil organizate, krijohet një ("Qendra e Karrierës · Demo"), i verifikuar; nëse e ka por s'është
 -- e verifikuar, verifikohet. Të dyja shënohen te organizatat.shenimi_ekipit, që pastrimi t'i kthejë saktë.
 
 do $$
 declare
-  v_email_i_qendres text := null;   -- p.sh. 'qendra.demo@…' vetëm nëse kërkimi automatik dështon
+  v_email_i_qendres text := null;   -- vetëm kur ka disa qendra demo: email-i i asaj që do (me "demo" brenda)
   v_qendra_llogaria uuid;
   v_qendra uuid;
   v_n int;
@@ -55,28 +58,25 @@ declare
     array['2', 'p6', 'Koordinator/e Marketingu', 'Asistent/PR', 'Canva,Instagram,Shkrim']
   ];
 begin
-  -- ---------- 1 · Qendra demo ----------
-  if v_email_i_qendres is not null then
-    select p.id into v_qendra_llogaria
-    from public.profiles p join auth.users u on u.id = p.id
-    where p.lloji = 'qender' and lower(u.email) = lower(trim(v_email_i_qendres));
-  else
-    select count(*) into v_n
-    from public.profiles p join auth.users u on u.id = p.id
-    where p.lloji = 'qender'
-      and (p.emri ilike '%demo%' or coalesce(p.organizata, '') ilike '%demo%' or u.email ilike '%demo%');
-    if v_n = 1 then
-      select p.id into v_qendra_llogaria
-      from public.profiles p join auth.users u on u.id = p.id
-      where p.lloji = 'qender'
-        and (p.emri ilike '%demo%' or coalesce(p.organizata, '') ilike '%demo%' or u.email ilike '%demo%');
-    elsif v_n = 0 and (select count(*) from public.profiles p where p.lloji = 'qender') = 1 then
-      select p.id into v_qendra_llogaria from public.profiles p where p.lloji = 'qender';
-    end if;
+  -- ---------- 1 · Qendra demo: VETËM me shenjën "demo" (email, emër ose organizatë), kurrë "qendra e vetme" ----------
+  select count(*) into v_n
+  from public.profiles p join auth.users u on u.id = p.id
+  where p.lloji = 'qender'
+    and (u.email ilike '%demo%' or p.emri ilike '%demo%' or coalesce(p.organizata, '') ilike '%demo%')
+    and (v_email_i_qendres is null or lower(u.email) = lower(trim(v_email_i_qendres)));
+  if v_n <> 1 then
+    raise exception 'Qendra demo s''u gjet pa dyshim: % llogari "qender" me "demo" në email/emër%. Shkruaj email-in e saj te v_email_i_qendres (duhet të ketë "demo" në email ose emër).',
+      v_n, case when v_email_i_qendres is null then '' else ' dhe këtë email' end;
   end if;
-  if v_qendra_llogaria is null then
-    raise exception 'S''u gjet një llogari e vetme demo me lloji = ''qender''. Shkruaj email-in e saj te v_email_i_qendres.';
-  end if;
+  select p.id into v_qendra_llogaria
+  from public.profiles p join auth.users u on u.id = p.id
+  where p.lloji = 'qender'
+    and (u.email ilike '%demo%' or p.emri ilike '%demo%' or coalesce(p.organizata, '') ilike '%demo%')
+    and (v_email_i_qendres is null or lower(u.email) = lower(trim(v_email_i_qendres)));
+
+  -- Llogaria e qendrës demo i sheh të dhënat demo (punet.demo, studentët demo te totalet).
+  insert into public.llogarite_demo (user_id, burimi) values (v_qendra_llogaria, 'demo-qendra.sql')
+  on conflict (user_id) do nothing;
 
   select * into v_org from public.organizatat o where o.llogaria_id = v_qendra_llogaria;
   if v_org.id is null then
@@ -98,13 +98,15 @@ begin
     v_email := format('demo-kompania-%s@karriera.test', v_k);
     v_uid := md5('karriera-demo:' || v_email)::uuid;
     insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data,
-                            confirmation_token, recovery_token, email_change_token_new, email_change, created_at, updated_at)
+                            confirmation_token, recovery_token, email_change_token_new, email_change, banned_until,
+                            created_at, updated_at)
     values ('00000000-0000-0000-0000-000000000000', v_uid, 'authenticated', 'authenticated', v_email,
             '{"provider":"email","providers":["email"]}',
             jsonb_build_object('lloji', 'punedhenes', 'emri', format('Kompania Demo %s', v_k),
                                'organizata', case v_k when 1 then 'Demo Tech SH.P.K.' else 'Demo Shërbime SH.P.K.' end),
-            '', '', '', '', now(), now())
-    on conflict (id) do nothing;   -- trigger-i kur_krijohet_llogaria krijon profilin "punedhenes"
+            '', '', '', '', now() + interval '100 years', now(), now())
+    on conflict (id) do update set banned_until = now() + interval '100 years';   -- trigger-i kur_krijohet_llogaria krijon profilin "punedhenes"
+    insert into public.llogarite_demo (user_id, burimi) values (v_uid, 'demo-qendra.sql') on conflict (user_id) do nothing;
 
     insert into public.organizatat (llogaria_id, lloji, emri, numri_biznesit, domeni, qyteti, verifikuar, verifikuar_me, shenimi_ekipit)
     values (v_uid, 'kompani', case v_k when 1 then 'Demo Tech SH.P.K.' else 'Demo Shërbime SH.P.K.' end,
@@ -117,7 +119,7 @@ begin
   end loop;
 
   for v_j in 1 .. array_length(v_pozitat, 1) loop
-    insert into public.punet (id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, pronari_id, aktive, kerkesat)
+    insert into public.punet (id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, pronari_id, aktive, kerkesat, demo)
     values (
       md5('karriera-demo:puna:' || v_pozitat[v_j][2])::uuid::text,
       v_pozitat[v_j][3],
@@ -129,9 +131,10 @@ begin
       'perdoruesi',
       v_kompani[v_pozitat[v_j][1]::int],
       true,
-      jsonb_build_object('permbledhja', 'Pozitë DEMO (e sajuar).', 'kerkesat', to_jsonb(string_to_array(v_pozitat[v_j][5], ',')))
+      jsonb_build_object('permbledhja', 'Pozitë DEMO (e sajuar).', 'kerkesat', to_jsonb(string_to_array(v_pozitat[v_j][5], ','))),
+      true   -- punet.demo: s'u shfaqet kërkuesve, mysafirëve dhe qendrave të vërteta
     )
-    on conflict (id) do update set aktive = true, krijuar_me = now();
+    on conflict (id) do update set aktive = true, demo = true, krijuar_me = now();
   end loop;
 
   -- Kompania 1 është partnere e qendrës; kompania 2 s'është ftuar (që ta provosh "Fto").
@@ -162,12 +165,14 @@ begin
     v_roli := case v_fusha when 'teknologji' then 'SWE' when 'shitje' then 'Tjetër' else 'Asistent/PR' end;
 
     insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data,
-                            confirmation_token, recovery_token, email_change_token_new, email_change, created_at, updated_at)
+                            confirmation_token, recovery_token, email_change_token_new, email_change, banned_until,
+                            created_at, updated_at)
     values ('00000000-0000-0000-0000-000000000000', v_uid, 'authenticated', 'authenticated', v_email,
             '{"provider":"email","providers":["email"]}',
             jsonb_build_object('lloji', 'kerkues', 'emri', format('Student Demo %s', lpad(v_i::text, 2, '0'))),
-            '', '', '', '', now(), now())
-    on conflict (id) do nothing;   -- trigger-i krijon profilin "kerkues"
+            '', '', '', '', now() + interval '100 years', now(), now())
+    on conflict (id) do update set banned_until = now() + interval '100 years';   -- trigger-i krijon profilin "kerkues"
+    insert into public.llogarite_demo (user_id, burimi) values (v_uid, 'demo-qendra.sql') on conflict (user_id) do nothing;
 
     insert into public.qendra_anetaret (user_id, qendra_id, fusha, viti, ndare_me)
     values (v_uid, v_qendra, v_fusha, v_viti, now() - interval '60 days')
