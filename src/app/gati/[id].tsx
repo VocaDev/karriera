@@ -4,7 +4,7 @@
 // veprime të vërteta. Numrat vijnë vetëm nga rreshtat e vërtetë të tabelës gatishmeria.
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -48,6 +48,9 @@ import {
   type Prova,
 } from "@/lib/gati";
 import { lexoShenjat, ruajShenjat } from "@/lib/gati-hapat";
+import { lexoProgresinMeso, mesoPerPunen, rrugaMesoMe } from "@/lib/meso";
+import { useLeximin } from "@/lib/meso-leximi";
+import { useSesioni } from "@/lib/sesioni";
 import { KOHA, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { lexoGatinPerPune, ruajGatin, type SnapshotGati } from "@/lib/snapshot";
@@ -557,6 +560,10 @@ function Rezultati({
   const njofto = useNjoftim();
   const qetesi = useReducedMotion();
   const fundi = useSafeAreaInsets().bottom;
+  // Mëso: burimet falas për çka mungon, dhe a është bërë hapi "Mëso" i rrugës (src/lib/meso.ts).
+  const { sesioni } = useSesioni();
+  const progresiMeso = useLeximin(lexoProgresinMeso, sesioni?.user.id ?? "mysafir", !!sesioni);
+  const meso = mesoPerPunen(rezultati.mungon, progresiMeso.teDhenat ?? new Map());
   const { stili: stiliIDridhjes, dridhu } = useDridhja();
   const [bere, setBere] = useState<number[]>([]);
   const [teGjithaHapat, setTeGjithaHapat] = useState(false);
@@ -654,7 +661,7 @@ function Rezultati({
         </View>
 
         <Karta style={styles.karta}>
-          <RrugaEMadhe tani={rezultati.burimi === "intervista" ? 3 : 2} />
+          <RrugaEMadhe tani={rezultati.burimi === "intervista" ? (meso.gati ? 4 : 3) : 2} />
         </Karta>
 
         {cvMeERe && (
@@ -727,6 +734,9 @@ function Rezultati({
                 </T>
               </Prekshme>
             )}
+            {meso.gjithsej > 0 && (
+              <Butoni teksti="Mëso çka të mungon" dytesor onPress={() => router.push(rrugaMesoMe({ puna: puna.id }))} />
+            )}
           </Karta>
         )}
 
@@ -794,8 +804,8 @@ function Rezultati({
                 ) : null,
               )}
               {rezultati.mungon.map((m, i) => (
+                <Fragment key={`d-mungon-${i}`}>
                 <View
-                  key={`d-mungon-${i}`}
                   style={styles.rreshtIkone}
                   accessible
                   accessibilityLabel={`Të mungon: ${m.aftesia}. ${m.pse} Si ta mbyllësh: ${m.si}`}
@@ -827,6 +837,23 @@ function Rezultati({
                     ) : null}
                   </View>
                 </View>
+                {/* Rreshti sipër është `accessible`: butoni duhet të jetë vëlla, jo fëmijë, që lexuesi i ekranit ta gjejë. */}
+                {(meso.kerkesat[i]?.burimet.length ?? 0) > 0 && (
+                  <Prekshme
+                    accessibilityRole="button"
+                    accessibilityLabel={`Mëso këtë: ${m.aftesia}`}
+                    onPress={() => {
+                      prekja.zgjedhje();
+                      router.push(rrugaMesoMe({ aftesi: m.aftesia, puna: puna.id }));
+                    }}
+                    style={styles.mesoKete}
+                  >
+                    <T pesha="trashe" madhesia={13.5}>
+                      Mëso këtë
+                    </T>
+                  </Prekshme>
+                )}
+                </Fragment>
               ))}
               {/* Intervista e lexon vetë gatishmërinë e fundit të kësaj pune (intervista-nis) dhe i merr çka të mungon si objektiva. */}
               {rezultati.mungon.length > 0 && (
@@ -942,6 +969,7 @@ const styles = StyleSheet.create({
   shenjaX: { lineHeight: 14 },
   mungon: { gap: 2 },
   rreshtiGjate: { lineHeight: 21 },
+  mesoKete: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginLeft: 30, marginTop: -6 },
   shiritiIVeprimit: {
     position: "absolute",
     left: 0,

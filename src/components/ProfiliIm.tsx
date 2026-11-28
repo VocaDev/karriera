@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import CertifikatatNeProfil from "@/components/meso/CertifikatatNeProfil";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -233,6 +234,9 @@ export default function ProfiliIm() {
           )}
         </Karta>
       )}
+
+      {/* Certifikatat e Mësos: vetëm i sheh vetë kërkuesi (RLS te 20261128233000_meso.sql). */}
+      {kerkues && <CertifikatatNeProfil />}
 
       <ButoniDil />
       {/* Kërkuesi e ka te Cilësimet; punëdhënësi dhe qendra s'kanë ekran cilësimesh. */}
