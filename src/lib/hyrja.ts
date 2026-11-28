@@ -7,7 +7,6 @@ import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
 import { pastroStreakun } from "@/lib/streak-ruajtja";
 import { pastroSnapshot } from "@/lib/snapshot";
-
 import { shenoDaljenVullnetare } from "@/lib/sesioni-skaduar";
 import { supabase } from "@/lib/supabase";
 
@@ -85,11 +84,11 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
   if (!data.session) throw new Error("Llogaria u krijua, por duhet konfirmuar email-i para hyrjes.");
 }
 
-  /**
-   * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot) dhe
-   * progresi i praktikës, dhe ditët e streak-ut. Thirret kur dilet (dil) dhe kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx).
-   * Asnjë nga pesë s'hedh gabim: secila e kap vetë.
-   */
+/**
+ * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot),
+ * progresi i praktikës dhe ditët e streak-ut. Thirret kur dilet (dil) dhe kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx).
+ * Asnjë nga pesë s'hedh gabim: secila e kap vetë.
+ */
 export async function pastroTeDhenatELokale(): Promise<void> {
   await Promise.all([pastroKeshinEPuneve(), pastroProfilinERuajtur(), pastroSnapshot(), pastroPraktiken(), pastroStreakun()]);
 }

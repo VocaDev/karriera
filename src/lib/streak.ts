@@ -1,7 +1,6 @@
 // Streak-u i vërtetë (WP15): sa ditë rresht ka pasur praktikë reale (një kartë praktike e shënuar ose një intervistë
 // e mbyllur). Pa pikë dhe pa numra të shpikur. Një ditë e humbur e kthen në 0.
 // Dita = "YYYY-MM-DD" sipas orës së telefonit. Ky skedar s'ka importe, që ta testojmë me node (tests/streak.test.mjs).
-// 
 
 export type Dita = string;
 
@@ -45,8 +44,7 @@ export function praktikoiSot(ditet: readonly Dita[], sot: Date): boolean {
 /** Shton një ditë pa dyfishe; kthen listë të re, më e reja e para, të shumtën `maks` ditë (60), vetëm më të rejat. S'e ndryshon hyrjen. */
 export function shtoDiten(ditet: readonly Dita[], dita: Dita, maks = 60): Dita[] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dita)) return [...ditet];
-  const withoutDup = ditet.filter(d => d !== dita);
-  const combined = [dita, ...withoutDup];
+  const combined = [...new Set([dita, ...ditet])];
   combined.sort((a, b) => b.localeCompare(a));
   return combined.slice(0, maks);
 }

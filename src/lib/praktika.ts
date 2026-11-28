@@ -128,7 +128,7 @@ export function useProgresin(uid: string | null, roli: RoliPraktikes) {
       else i_ri[id] = kuta;
       setGjendja({ celesi, progresi: i_ri });
       if (uid) shkruajJson(celesiProgresit(uid, roli), i_ri);
-if (uid && kuta !== null) void shenoDiten(uid);
+      if (uid && kuta !== null) void shenoDiten(uid); // streak-u (WP15): një kartë e shënuar = ditë praktike
     },
     [uid, roli, celesi, progresi],
   );

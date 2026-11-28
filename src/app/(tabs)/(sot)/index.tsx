@@ -71,7 +71,7 @@ function SotIKerkuesit() {
   const [teRuajturat, setTeRuajturat] = useState<Burimi<number>>(null);
   const [punet, setPunet] = useState<Burimi<Puna[]>>(null);
   const [kontrollet, setKontrollet] = useState<Burimi<KontrollEFundit[]>>(null);
-  const [intervistat, setIntervistat] = useState<Burimi<number>>(null);
+  const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
 
@@ -85,8 +85,10 @@ function SotIKerkuesit() {
       meKohe(lexoHistorikun(30), KOHA_E_LEXIMIT),
     ]);
     const lokale = uid ? await lexoDitet(uid) : [];
-    const ngaIntervistat = i.status === "fulfilled" ? i.value.map((r) => ditaLokale(new Date(r.data))) : [];
-    setDitetEPraktikes([...lokale, ...ngaIntervistat]);
+    const ngaIntervistat = i.status === "fulfilled" ? i.value.map((r) => ditaLokale(new Date(r.data))) : null;
+    // Kur historiku s'lexohet, ditët e lexuara më parë mbeten: vargu s'bie nga një lexim i dështuar.
+    setDitetEPraktikes((m) => (ngaIntervistat ? [...lokale, ...ngaIntervistat] : [...new Set([...(m ?? []), ...lokale])]));
+    // Një burim që dështon (p.sh. pa internet) e lë atë që e kishim lexuar më parë: ekrani s'zbrazet.
     setCvt((m) => (c.status === "fulfilled" ? { ok: true, v: c.value } : m?.ok ? m : { ok: false }));
     setTeRuajturat((m) => (r.status === "fulfilled" ? { ok: true, v: r.value.size } : m?.ok ? m : { ok: false }));
     setPunet((m) => (p.status === "fulfilled" ? { ok: true, v: p.value } : m?.ok ? m : { ok: false }));
@@ -235,12 +237,8 @@ function SotIKerkuesit() {
                   <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
                     {tjeter.butoni}
                   </T>
-                  </Prekshme>
-                  {ditetEPraktikes !== null && (
-                    <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
-                  )}
-                  </Link>
-
+                </Prekshme>
+              </Link>
             ) : (
               <T pesha="gjysme" madhesia={13.5} ngjyra={t.theksi}>
                 {tjeter.shenim}
@@ -249,6 +247,10 @@ function SotIKerkuesit() {
           </View>
         )}
       </Karta>
+
+      {ditetEPraktikes !== null && (
+        <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
+      )}
 
       {/* "Gatishmëria jote": vetëm kontrollet e vërteta (tabela gatishmeria). Pa asnjë kontroll, blloku s'shfaqet. */}
       {kontrollet?.ok && kontrollet.v.length > 0 && (

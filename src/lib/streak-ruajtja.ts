@@ -30,7 +30,7 @@ export async function shenoDiten(uid: string, data: Date = new Date()): Promise<
     const eRe = shtoDiten(ditet, dita);
     await AsyncStorage.setItem(celesi(uid), JSON.stringify(eRe));
   } catch {
-    // Nuk e rregullojmë siç kërkohet
+    // Streak-u s'e prish app-in: nëse telefoni s'e ruan, vazhdojmë pa gabim.
   }
 }
 
@@ -40,6 +40,6 @@ export async function pastroStreakun(): Promise<void> {
     const celesat = (await AsyncStorage.getAllKeys()).filter(k => k.startsWith(PREFIKSI));
     if (celesat.length) await AsyncStorage.multiRemove(celesat);
   } catch {
-    // Nuk e rregullojmë siç kërkohet
+    // Edhe këtu pa gabim: dalja nga llogaria s'duhet të ndalet.
   }
 }

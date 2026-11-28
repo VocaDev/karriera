@@ -1,6 +1,5 @@
-import React from "react";
 import { View, StyleSheet } from "react-native";
-import { Karta, T, Ikona, IKONAT } from "./ui";
+import { Karta, T, Ikona, IKONAT } from "@/components/ui";
 import { useTema } from "@/lib/tema";
 
 export default function StreakKarta({ ditet, sotBere }: { ditet: number; sotBere: boolean }) {
@@ -24,7 +23,7 @@ export default function StreakKarta({ ditet, sotBere }: { ditet: number; sotBere
 
   return (
     <Karta>
-      <View style={styles.row} accessibilityLabel={accessibilityLabel}>
+      <View style={styles.row} accessible accessibilityLabel={accessibilityLabel}>
         <View style={styles.iconContainer}>
           <Ikona
             emri={IKONAT.flaka}
