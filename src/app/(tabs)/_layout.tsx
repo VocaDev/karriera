@@ -2,6 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useEffect, useState } from "react";
 
+import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import { opsionetETabeve } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { prekja } from "@/lib/prekja";
@@ -12,7 +13,7 @@ import { useSesioni } from "@/lib/sesioni";
 import { useSesioniSkaduar } from "@/lib/sesioni-skaduar";
 import { useTema } from "@/lib/tema";
 
-// Tab-at e Kërkuesit të punës (bordi: Sot · Punët · Stërvitja · Profili). I sheh edhe mysafiri (pa llogari).
+// Tab-at e Kërkuesit të punës: Kreu · Punët · Intervista · Mëso · Profili. I sheh edhe mysafiri (pa llogari).
 // Kur një punëdhënës poston, kërkuesi merr njoftimin dhe shenjën me numrin e vërtetë te "Punët".
 export default function TabLayout() {
   const t = useTema();
@@ -23,6 +24,8 @@ export default function TabLayout() {
   const rruga = usePathname();
   const neListe = rruga === "/pune";
   const [teReja, setTeReja] = useState(0);
+  // Ftesat/mesazhet e reja nga kompanitë: shenja te Profili (aty është "Ftesat dhe bisedat"). 0 = pa shenjë.
+  const ftesatETeReja = useFtesatETeReja();
 
   // Hyrja te "Punët" e pastron shenjën: i ke parë.
   const [rrugaEFundit, setRrugaEFundit] = useState(rruga);
@@ -56,10 +59,15 @@ export default function TabLayout() {
 
   return (
     <NativeTabs {...opsionetETabeve(t)}>
-      {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Sot mbetet në URL-në "/". */}
+      {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Kreu mbetet në URL-në "/". */}
+      {/* Pesë tab-a, maksimumi i sistemit: Kreu · Punët · Intervista · Mëso · Profili. "Intervista" (jo "Stërvitja") që të mos ngatërrohet me Mëso (UX #7); URL-ja mbetet /stervitja. */}
       <NativeTabs.Trigger name="(sot)">
-        <NativeTabs.Trigger.Label>Sot</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Kreu</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
+        {/* Ftesat e reja edhe te Kreu (UX #8): aty del karta e ftesës sipër. */}
+        <NativeTabs.Trigger.Badge hidden={ftesatETeReja === 0}>
+          {ftesatETeReja === 0 ? undefined : ftesatETeReja > 9 ? "9+" : String(ftesatETeReja)}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="pune">
         <NativeTabs.Trigger.Label>Punët</NativeTabs.Trigger.Label>
@@ -70,12 +78,19 @@ export default function TabLayout() {
         </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="stervitja">
-        <NativeTabs.Trigger.Label>Stërvitja</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} md="fitness_center" />
+        <NativeTabs.Trigger.Label>Intervista</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "mic", selected: "mic.fill" }} md="mic" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="meso">
+        <NativeTabs.Trigger.Label>Mëso</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "book", selected: "book.fill" }} md="menu_book" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profili">
         <NativeTabs.Trigger.Label>Profili</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "person", selected: "person.fill" }} md="person" />
+        <NativeTabs.Trigger.Badge hidden={ftesatETeReja === 0}>
+          {ftesatETeReja === 0 ? undefined : ftesatETeReja > 9 ? "9+" : String(ftesatETeReja)}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

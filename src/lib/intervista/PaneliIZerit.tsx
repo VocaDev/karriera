@@ -213,7 +213,7 @@ function ShiritiIVemendjes({ perqind, larg }: { perqind: number | null; larg: bo
 function Statusi({ teksti, radha, mendon }: { teksti: string; radha: "ai" | "ti" | "askush"; mendon: boolean }) {
   const t = useTema();
   return (
-    <View style={styles.statusi} accessibilityLiveRegion="polite" accessibilityLabel={teksti}>
+    <View style={[styles.statusi, { borderBottomColor: t.vija }]} accessibilityLiveRegion="polite" accessibilityLabel={teksti}>
       {mendon ? (
         <Pulsi>
           <View style={styles.pikat}>
@@ -416,7 +416,16 @@ const styles = StyleSheet.create({
   folesiRrethi: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   folesiEtiketa: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   avatari: { marginHorizontal: 16, marginTop: 10, borderRadius: 24, overflow: "hidden" },
-  statusi: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 10, minHeight: 30 },
+  statusi: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 10,
+    minHeight: 40,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   pika: { width: 9, height: 9, borderRadius: 5 },
   pikat: { flexDirection: "row", gap: 4 },
   pikaE: { width: 6, height: 6, borderRadius: 3 },

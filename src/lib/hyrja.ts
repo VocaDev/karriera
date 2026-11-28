@@ -1,5 +1,7 @@
 // Të gjitha thirrjet e Supabase Auth dhe të profilit. Ekranet thërrasin vetëm këto funksione.
 // Roli (lloji) jeton te tabela profiles dhe e mbron RLS-i; nuk lexohet kurrë nga user_metadata.
+import * as Linking from "expo-linking";
+
 import { pastroQytetin } from "@/lib/afer-meje";
 import { pastroAnalitiken } from "@/lib/analitika";
 import { pastroShenjat } from "@/lib/gati-hapat";
@@ -8,6 +10,7 @@ import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
 import { pastroZgjedhjenEIntervistuesit } from "@/lib/pastrimi-intervistuesit";
+import { pastroDraftetEProfilit } from "@/lib/profili-detajet";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
 import { pastroStreakun } from "@/lib/streak-ruajtja";
@@ -90,7 +93,7 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
 }
 
 /**
- * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot),
+ * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili dhe drafti i tij, Përmbledhja ime (snapshot),
  * progresi i praktikës, ditët e streak-ut, radha e analitikës, zgjedhjet e CV-së, shenjat e hapave, qyteti i
  * "Afër meje" dhe intervistuesi. Thirret kur dilet (dil), kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx) dhe pas
  * fshirjes së llogarisë. Asnjëra s'hedh gabim: secila e kap vetë.
@@ -99,6 +102,7 @@ export async function pastroTeDhenatELokale(): Promise<void> {
   await Promise.all([
     pastroKeshinEPuneve(),
     pastroProfilinERuajtur(),
+    pastroDraftetEProfilit(),
     pastroSnapshot(),
     pastroPraktiken(),
     pastroStreakun(),
@@ -108,6 +112,64 @@ export async function pastroTeDhenatELokale(): Promise<void> {
     pastroQytetin(),
     pastroZgjedhjenEIntervistuesit(),
   ]);
+}
+
+// ---------- Fjalëkalimi i harruar (UX #1) ----------
+
+/** Rruga ku hapet linku i email-it ("karriera://fjalekalimi-i-ri" në app; në Expo Go "exp://…/--/fjalekalimi-i-ri"). */
+export function rrugaEFjalekalimitTeRi(): string {
+  return Linking.createURL("/fjalekalimi-i-ri");
+}
+
+/**
+ * Dërgon email-in me linkun për fjalëkalim të ri. Përgjigjja për përdoruesin është gjithmonë e njëjtë ("nëse ka llogari…"),
+ * që askush të mos mësojë nga app-i a ekziston një email; gabim tregohet vetëm kur s'ka internet ose kufiri u arrit.
+ */
+export async function kerkoRivendosjen(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo: rrugaEFjalekalimitTeRi(),
+  });
+  // "User not found" e të ngjashme s'tregohen: vetëm gabimet e rrjetit ose të kufirit.
+  if (error && (error.status === undefined || error.status === 0 || error.status === 429)) {
+    throw new Error(mesazhiIGabimit(error));
+  }
+}
+
+/**
+ * Hap sesionin e rivendosjes nga linku i email-it: tokenat në fragment (#access_token=…&refresh_token=…) ose kodi (?code=…).
+ * Kthen true kur u hap një sesion (ose kishte tashmë një).
+ */
+export async function hapSesioninNgaLinku(url: string | null): Promise<boolean> {
+  if (url) {
+    const [pjesaPara, fragmenti = ""] = url.split("#");
+    const query = pjesaPara.includes("?") ? pjesaPara.slice(pjesaPara.indexOf("?") + 1) : "";
+    const p = new URLSearchParams(fragmenti || query);
+    const q = new URLSearchParams(query);
+    const access_token = p.get("access_token");
+    const refresh_token = p.get("refresh_token");
+    const kodi = q.get("code");
+    const gabimi = p.get("error_description") ?? q.get("error_description");
+    if (gabimi) throw new Error("Linku ka skaduar ose është përdorur. Kërko një link të ri.");
+    if (access_token && refresh_token) {
+      const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+      if (error) throw new Error("Linku ka skaduar ose është përdorur. Kërko një link të ri.");
+      return true;
+    }
+    if (kodi) {
+      const { error } = await supabase.auth.exchangeCodeForSession(kodi);
+      if (error) throw new Error("Linku ka skaduar ose është përdorur. Kërko një link të ri.");
+      return true;
+    }
+  }
+  const { data } = await supabase.auth.getSession();
+  return !!data.session;
+}
+
+/** Vendos fjalëkalimin e ri për llogarinë e hapur nga linku (min. 6 shkronja, si te regjistrimi). */
+export async function vendosFjalekaliminERi(fjalekalimi: string): Promise<void> {
+  if (fjalekalimi.length < 6) throw new Error("Fjalëkalimi duhet të ketë të paktën 6 shkronja.");
+  const { error } = await supabase.auth.updateUser({ password: fjalekalimi });
+  if (error) throw new Error(mesazhiIGabimit(error));
 }
 
 /** Dalja: fshin sesionin nga telefoni. */

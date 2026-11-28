@@ -277,7 +277,7 @@ export default function DokumentiCV() {
 
   const tit = titujt(gjuha);
   const shenjaAI = (
-    <T zbehur pesha="trashe" madhesia={10}>
+    <T zbehur pesha="trashe" madhesia={12}>
       AI
     </T>
   );

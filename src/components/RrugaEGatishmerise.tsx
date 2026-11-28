@@ -121,7 +121,7 @@ export function RrugaEVogel({ tani, gati = false }: { tani: number; gati?: boole
       </View>
       <T zbehur madhesia={12.5} style={styles.etiketa}>
         {gati ? (
-          <T pesha="trashe" madhesia={12.5} ngjyra={t.ok}>
+          <T pesha="trashe" madhesia={12.5} ngjyra={t.okTekst}>
             Gati
           </T>
         ) : (

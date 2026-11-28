@@ -117,6 +117,20 @@ export default function SotMysafir() {
             router.push(rrugaEHyrjes({ menyra: "regjistrohu" }));
           }}
         />
+        {/* Vlera para llogarisë (UX #2): një rezultat shembull, pa AI dhe i shënuar qartë si shembull. */}
+        <Prekshme
+          accessibilityRole="button"
+          accessibilityLabel="Shiko një shembull të rezultatit A jam gati"
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push("/shembull" as Href);
+          }}
+          style={styles.shembull}
+        >
+          <T pesha="trashe" madhesia={15}>
+            Shiko një shembull
+          </T>
+        </Prekshme>
         <T zbehur madhesia={13} style={styles.qendroj}>
           Pa llogari: shiko punët dhe praktiko pa internet.
         </T>
@@ -205,7 +219,12 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
           </T>
         </View>
         {kycur ? (
-          <Ikona emri={IKONAT.kycja} madhesia={13} ngjyra={t.zbehur} />
+          // Jo vetëm një dry: me fjalë, çka e hap (UX #13).
+          <View style={[styles.meLlogari, { backgroundColor: t.karta2 }]}>
+            <T pesha="gjysme" madhesia={12} zbehur>
+              Me llogari
+            </T>
+          </View>
         ) : (
           <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
         )}
@@ -215,6 +234,8 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  shembull: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  meLlogari: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   flex: { flex: 1 },
   hero: { gap: 8 },
   titulli: { letterSpacing: -0.4 },

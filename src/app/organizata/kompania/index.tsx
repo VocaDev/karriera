@@ -1,16 +1,22 @@
-// Kompania (bordi, ekrani 66): kush jeni, çka thonë kandidatët e dukshëm për pozitat tuaja, dhe llogaria.
+// Kompania (bordi, ekrani 66): kush jeni, çka thonë kandidatët e dukshëm për pozitat e tua, dhe llogaria.
 // Analitika llogaritet vetëm nga të dhëna të vërteta (kandidatët anonimë + totalet e serverit).
 // Plani me pagesë, ekipi dhe përmbledhja javore s'ekzistojnë ende: s'shfaqen (pa reklama për gjëra që s'punojnë).
-import { useMemo } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
 import { gjendjaEGabimit, PA_INTERNET_KANDIDATET, useKandidatet } from "@/components/Kandidatet";
+import { useNjoftim } from "@/components/Njoftimet";
+import Prekshme from "@/components/Prekshme";
+import { FletaEOrganizates, KartaEOrganizates, useOrganizata } from "@/components/rolet/Verifikimi";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Karta, T } from "@/components/ui";
 import { aftesiteMeTeShpeshta, MAS_PAK_SE_K, PRAGU_GATI } from "@/lib/kandidatet";
+import { partneritetetEMia, pergjigjuPartneritetit, type FtesaEPartneritetit } from "@/lib/organizata";
+import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -19,6 +25,29 @@ export default function Kompania() {
   const { sesioni, profili } = useSesioni();
   const te_dhenat = useKandidatet();
   const { punet, kandidatet, numrat, rifreskim, rifresko } = te_dhenat;
+  const njofto = useNjoftim();
+  // PP04: profili i kompanisë dhe verifikimi. Pa verifikim, analitika e kandidatëve s'ka të dhëna (serveri: KRV01).
+  const org = useOrganizata();
+  const [fletaOrg, setFletaOrg] = useState(false);
+  const verifikuar = org.gjendja === "verifikuar";
+  // PP15: ftesat e partneritetit nga qendrat e karrierës.
+  const [partneritetet, setPartneritetet] = useState<FtesaEPartneritetit[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      partneritetetEMia().then(setPartneritetet).catch(() => {});
+    }, []),
+  );
+  async function pergjigju(p: FtesaEPartneritetit, pranon: boolean) {
+    try {
+      await pergjigjuPartneritetit(p.qendra_id, pranon);
+      prekja.sukses();
+      njofto(pranon ? `Tani je partner me ${p.emri}` : "Ftesa u refuzua", "sukses");
+      setPartneritetet(await partneritetetEMia());
+    } catch (e) {
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "S'u ruajt", "gabim");
+    }
+  }
 
   const analitika = useMemo(() => {
     if (!kandidatet) return null;
@@ -43,7 +72,7 @@ export default function Kompania() {
     return { shuma: teNjohura.reduce((s, v) => s + v, 0), kaTeFshehura: teNjohura.length < vlerat.length };
   }, [numrat]);
 
-  const gabimi = gjendjaEGabimit(te_dhenat);
+  const gabimi = verifikuar ? gjendjaEGabimit(te_dhenat) : null;
 
   return (
     <ScrollView
@@ -55,28 +84,60 @@ export default function Kompania() {
       <GradientiSiper />
       {kandidatet !== null && <ShiritiPaInternet teksti={PA_INTERNET_KANDIDATET.cfare} />}
 
-      <Karta style={styles.kompania}>
-        <View style={[styles.avatari, { backgroundColor: t.teksti }]}>
-          <Ikona emri={IKONAT.canta} madhesia={24} ngjyra={t.sfondi} />
-        </View>
-        <View style={styles.flexGap}>
-          <T pesha="trashe" madhesia={18}>
-            {profili?.organizata || "Kompania jote"}
+      <KartaEOrganizates organizata={org.organizata} lloji="kompani" onNdrysho={() => setFletaOrg(true)} />
+      <T zbehur madhesia={13} style={styles.kokaEGrupit}>
+        {[profili?.emri, sesioni?.user.email, punet ? `${punet.length} ${punet.length === 1 ? "pozitë" : "pozita"} në Karriera` : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </T>
+
+      {partneritetet.length > 0 && (
+        <>
+          <T pesha="gjysme" madhesia={13} zbehur style={styles.kokaEGrupit} accessibilityRole="header">
+            Qendrat e karrierës
           </T>
-          <T zbehur madhesia={13.5}>
-            {profili?.emri ? `${profili.emri} · ` : ""}
-            {sesioni?.user.email}
-          </T>
-          <T zbehur madhesia={13}>
-            {punet ? `${punet.length} ${punet.length === 1 ? "pozitë" : "pozita"} në Karriera` : " "}
-          </T>
-        </View>
-      </Karta>
+          {partneritetet.map((p) => (
+            <Karta key={p.qendra_id} style={styles.analitika}>
+              <T pesha="gjysme" madhesia={15}>
+                {p.emri}
+                {p.universiteti ? ` · ${p.universiteti}` : ""}
+              </T>
+              <T zbehur madhesia={13}>
+                {p.gjendja === "pranuar"
+                  ? "Partner. Studentët e saj i shohin pozitat e tua dhe qendra të rekomandon te studentët."
+                  : p.gjendja === "refuzuar"
+                    ? "E refuzuat ftesën."
+                    : "Të fton të bëhesh partner: qendra i tregon pozitat e tua studentëve të vet."}
+              </T>
+              {p.gjendja === "ftuar" && (
+                <View style={styles.butonat}>
+                  <Prekshme onPress={() => pergjigju(p, true)} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.teksti }]}>
+                    <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
+                      Prano
+                    </T>
+                  </Prekshme>
+                  <Prekshme onPress={() => pergjigju(p, false)} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.karta2 }]}>
+                    <T pesha="gjysme" madhesia={14}>
+                      Jo tani
+                    </T>
+                  </Prekshme>
+                </View>
+              )}
+            </Karta>
+          ))}
+        </>
+      )}
 
       <T pesha="gjysme" madhesia={13} zbehur style={styles.kokaEGrupit} accessibilityRole="header">
         Kandidatët për pozitat e tua
       </T>
-      {gabimi ?? (
+      {!verifikuar ? (
+        <Karta style={styles.analitika}>
+          <T zbehur madhesia={13.5}>
+            Analitika e kandidatëve hapet pasi kompania të verifikohet.
+          </T>
+        </Karta>
+      ) : gabimi ?? (
         <Karta style={styles.analitika}>
           {analitika === null ? (
             <Pulsi>
@@ -140,6 +201,19 @@ export default function Kompania() {
       )}
 
       <ButoniDil />
+      {fletaOrg && (
+        <FletaEOrganizates
+          hapur
+          lloji="kompani"
+          organizata={org.organizata}
+          onMbyll={() => setFletaOrg(false)}
+          onRuajtur={(o) => {
+            org.setOrganizata(o);
+            setFletaOrg(false);
+            org.rifresko();
+          }}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -148,8 +222,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexGap: { flex: 1, gap: 3 },
   faqja: { padding: 18, gap: 12, paddingBottom: 120 },
-  kompania: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatari: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   kokaEGrupit: { paddingHorizontal: 6, marginTop: 6 },
   analitika: { gap: 10 },
   skeleti: { gap: 10 },
@@ -157,4 +229,6 @@ const styles = StyleSheet.create({
   numri: { flex: 1, gap: 2, alignItems: "center" },
   qendra: { textAlign: "center" },
   rreshti: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  butonat: { flexDirection: "row", gap: 8 },
+  butoni: { flex: 1, borderRadius: 999, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

@@ -115,8 +115,13 @@ export function intervistaReducer(g: Gjendja, n: Ngjarja): Gjendja {
       const biseda = [...g.seanca.biseda.filter((m) => m.id !== `t${nr}`), { id: `t${nr}`, kush: "ti", nr, teksti: n.teksti } as const];
       return { faza: "vlereson", paraqitja, seanca: { ...g.seanca, biseda }, pergjigja: n.teksti };
     }
-    case "s_degjova":
-      return g.faza === "vlereson" ? { faza: "pret_pergjigjen", paraqitja, seanca: g.seanca } : g;
+    case "s_degjova": {
+      if (g.faza !== "vlereson") return g;
+      // Asgjë s'u dëgjua: transkripti që mund të ketë ardhur (p.sh. "Thank you." nga heshtja) s'mbetet si përgjigje.
+      const nr = g.seanca.kthesa?.nr;
+      const biseda = nr === undefined ? g.seanca.biseda : g.seanca.biseda.filter((m) => m.id !== `t${nr}`);
+      return { faza: "pret_pergjigjen", paraqitja, seanca: { ...g.seanca, biseda } };
+    }
     case "u_ngarkua": {
       const seanca = seancaNgaDB(n.info, n.biseda);
       if (n.info.gjendja !== "aktive") return { faza: "perfundon", paraqitja, seanca, mbyllVete: false };

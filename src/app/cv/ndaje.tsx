@@ -89,7 +89,7 @@ export default function NdajeCV() {
             <T ngjyra={KARTA.teksti} pesha="trashe" madhesia={12}>
               KARRIERA
             </T>
-            <T ngjyra={t.theksi} pesha="trashe" madhesia={12}>
+            <T ngjyra={t.theksiTekst} pesha="trashe" madhesia={12}>
               CV ROAST 🔥
             </T>
           </View>
@@ -113,7 +113,7 @@ export default function NdajeCV() {
             “{analiza.fjalia_roast}”
           </T>
 
-          <T ngjyra={KARTA.fundi} madhesia={11}>
+          <T ngjyra={KARTA.fundi} madhesia={12}>
             Sa e bën CV-ja jote?
           </T>
         </View>

@@ -10,7 +10,7 @@
 // funksioni kthen 503 dhe s'fshin asgjë.
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
-import { BUCKET, trajto, type Varesite } from "./logjika.ts";
+import { trajto, type Varesite } from "./logjika.ts";
 
 const PA_SESION = { persistSession: false, autoRefreshToken: false } as const;
 
@@ -42,14 +42,16 @@ function varesite(): Varesite {
       const { data, error } = await publik.auth.getUser(jwt);
       return error || !data.user ? null : { id: data.user.id, email: data.user.email ?? null };
     },
-    async listo(dosja, kufiri) {
-      const { data, error } = await admin.storage.from(BUCKET).list(dosja, { limit: kufiri });
+    async listo(bucket, dosja, kufiri) {
+      const { data, error } = await admin.storage.from(bucket).list(dosja, { limit: kufiri });
+      // Bucket-i "fotot" vjen me migrimin e profilit: ku s'ekziston ende, s'ka çka të fshihet (jo gabim).
+      if (error && bucket === "fotot" && /not.?found/i.test(error.message ?? "")) return [];
       if (error) throw error;
       // Storage i kthen nëndosjet pa id.
       return (data ?? []).map((z) => ({ emri: z.name, dosje: z.id === null }));
     },
-    async fshiSkedaret(rruget) {
-      const { error } = await admin.storage.from(BUCKET).remove(rruget);
+    async fshiSkedaret(bucket, rruget) {
+      const { error } = await admin.storage.from(bucket).remove(rruget);
       if (error) throw error;
     },
     async fshiPerdoruesin(id) {

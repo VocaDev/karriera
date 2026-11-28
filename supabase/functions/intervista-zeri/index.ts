@@ -6,7 +6,8 @@
 //    app-i e kërkon zërin me (2), reagimin dhe pyetjen paralelisht (reagimi i shkurtër nis i pari, < 4 s).
 //    Vetëm kur intervista mbaron, zëri (reagimi i fundit + mbyllja) vjen këtu: reagimi i fundit s'ruhet në DB.
 //    Dalja: { degjuar: true, transkripti, ...dalja e intervista-kthesa, zeri: { fjalite } | null, gabimi_zerit? }
-//           ose { degjuar: false, transkripti: "" } kur s'u dëgjua asnjë fjalë (pyetja s'konsumohet).
+//           ose { degjuar: false, transkripti: "", kodi: "pa_ze" } kur s'u dëgjua asnjë fjalë: heshtje, audio shumë e
+//           shkurtër ose një fjali që Whisper e shpik në heshtje ("Thank you.") (pyetja s'konsumohet).
 //    Kur kthesa dështon PAS STT-së, gabimi kthehet me "transkripti": app-i e ruan dhe e riprovon me intervista-kthesa.
 //
 // 2) Zëri i pyetjes aktuale · POST JSON { veprimi: "fol", intervista_id, nr, pjesa?: "reagimi" | "pyetja" | "mbushesi" }
@@ -48,6 +49,7 @@ import {
 } from "../_shared/intervista-ai.ts";
 import { perpunoKthesen } from "../_shared/intervista-kthesa.ts";
 import { eshteJehonaEPromptit, ndertoPromptinSTT } from "../_shared/zeri-fjalori.ts";
+import { eshteHeshtje, eshtePergjigjeBosh } from "../_shared/zeri-pa-ze.ts";
 import { CORS_HEADERS, json, kontrolloThirresin, type Thirresi } from "../_shared/thirresi.ts";
 import {
   type CopaAudio,
@@ -449,21 +451,22 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
   const pcm = rimostro(wav, SHKALLA_STT);
   const sekonda = pcm.length / SHKALLA_STT;
   if (sekonda > MAKS_SEKONDA_PERGJIGJE) return gabim("Përgjigjja me zë mund të jetë deri në 90 sekonda.", 413);
-  if (sekonda < MIN_SEKONDA_PERGJIGJE) return json({ degjuar: false, transkripti: "" });
+  // "pa_ze": s'ka zë të dëgjueshëm (shumë e shkurtër ose heshtje). Pyetja s'konsumohet; app-i e kërkon sërish.
+  if (sekonda < MIN_SEKONDA_PERGJIGJE || eshteHeshtje(pcm)) return json({ degjuar: false, transkripti: "", kodi: "pa_ze" });
 
   // ---------- STT ----------
   let transkripti: string;
   try {
     const fjalori = ndertoPromptinSTT({ konteksti: iv.konteksti, kerkesat });
     transkripti = (await degjuesi.degjo(pcm, iv.gjuha, fjalori)).replace(/\s+/g, " ").trim().slice(0, MAKS_PERGJIGJJA);
-    if (eshteJehonaEPromptit(transkripti, fjalori)) transkripti = "";
+    if (eshteJehonaEPromptit(transkripti, fjalori) || eshtePergjigjeBosh(transkripti)) transkripti = "";
   } catch (e) {
     if (!(e instanceof GabimIZerit && e.konfigurim)) await regjistro(t, intervistaId, "pergjigje", sekonda, 0);
     return gabimIZerit(e);
   }
   if (!transkripti) {
     await regjistro(t, intervistaId, "pergjigje", sekonda, 0);
-    return json({ degjuar: false, transkripti: "" });
+    return json({ degjuar: false, transkripti: "", kodi: "pa_ze" });
   }
 
   // Raporti duhet ta dijë që disa përgjigje erdhën nga njohja e zërit (një herë për intervistë).

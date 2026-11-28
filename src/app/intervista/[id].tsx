@@ -152,7 +152,16 @@ export default function IntervistaEkrani() {
     if (dergo(teksti)) setTeksti("");
   }
 
-  const pyetjaNr = info ? Math.min(seanca?.nrPyetjeve ?? 1, info.max) : 0;
+  // Numëruesi ndjek përgjigjet e vërteta (bug-u: "Pyetja 1 nga 3–4" pasi intervista kishte mbaruar).
+  const mbaroi = gjendja.faza === "perfundon" || gjendja.faza === "raporti";
+  const pergjigjet = seanca?.biseda.filter((m) => m.kush === "ti").length ?? 0;
+  const pyetjaNr = info ? Math.min(pergjigjet + 1, info.max) : 0;
+  const nenTitulli = !info
+    ? ""
+    : mbaroi
+      ? `${pamja.emri} · Mbaroi · ${pergjigjet} përgjigje`
+      : `${pamja.emri} · Pyetja ${pyetjaNr} nga ${info.min === info.max ? info.max : `${info.min}–${info.max}`}`;
+  const progresi = !info ? 0 : mbaroi ? 1 : Math.min(pergjigjet / info.max, 1);
 
   // Biseda (transkripti i të dyve): e njëjta me shkrim dhe me zë.
   const biseda = (
@@ -241,13 +250,13 @@ export default function IntervistaEkrani() {
             </T>
             {info && (
               <T zbehur madhesia={12.5} style={styles.qendroj}>
-                {pamja.emri} · Pyetja {pyetjaNr} nga {info.min === info.max ? info.max : `${info.min}–${info.max}`}
+                {nenTitulli}
               </T>
             )}
           </View>
           <View style={styles.dil} />
         </View>
-        {info && <Progresi vlera={pyetjaNr / info.max} />}
+        {info && <Progresi vlera={progresi} />}
         {mbeshtetetZeri && gjendja.faza !== "perfundon" && gjendja.faza !== "raporti" && (
           <SegmentedControl
             values={["Shkruaj", "Fol"]}

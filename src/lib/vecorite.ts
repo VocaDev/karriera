@@ -33,8 +33,8 @@ export const VECORITE: Vecoria[] = [
   {
     celesi: "gati",
     titulli: "A jam gati?",
-    pershkrimi: "Zgjidh një punë dhe shih sa i përshtatesh",
-    href: "/pune",
+    pershkrimi: "Punët e tua të ruajtura dhe sa je gati për secilën",
+    href: "/gati" as Href, // rruga e re: typed routes ende pa u rigjeneruar
     gjendja: { lloji: "gati" },
   },
   {

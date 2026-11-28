@@ -31,6 +31,7 @@ import {
   zgjidhGjuhen,
 } from "../_shared/intervista-ai.ts";
 import { kategoriaEPunes, rolIKategorise } from "../_shared/kategorite.ts";
+import { lexoKontekstin } from "../_shared/konteksti-perdoruesit.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 const MAKS_CV = 3000; // shkronja nga CV-ja në kontekst (mjafton për pyetjet, mban koston të ulët)
@@ -243,6 +244,10 @@ Deno.serve(async (req: Request) => {
       gatishmeria = { id: gati.id as string, perqindja: gati.perqindja, mungon };
     }
 
+    // "Na trego për veten" (profili_detajet) i thirrësit të verifikuar; ngrihet si CV-ja. Shih privatësinë te
+    // _shared/konteksti-perdoruesit.ts: blloku u shkon ofruesve të AI-së (në modin falas Groq/Gemini).
+    const blokuIProfilit = await lexoKontekstin(t.klienti, t.userId);
+
     const konteksti: Konteksti = {
       puna: {
         id: puna.id as string,
@@ -258,6 +263,7 @@ Deno.serve(async (req: Request) => {
       cv: cvTekst,
       gatishmeria,
       intervistuesi,
+      ...(blokuIProfilit ? { profili: blokuIProfilit } : {}),
       // Pyetja e parë është gjithmonë hapje e ngrohtë (qasjet e tjera i vendos intervista-kthesa).
       qasjet: [{ nr: 1, qasja: "ngrohje", arsyeja: "Hapja e intervistës." }],
     };

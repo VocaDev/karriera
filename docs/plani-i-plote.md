@@ -431,7 +431,7 @@ Rregulli i bordit: chrome i sistemit, marka në përmbajtje; portokallia vetëm 
 
 | Ekrani | Rruga | Si duket |
 |---|---|---|
-| C1 · Bisedat | `/bisedat`: rresht "Ftesat dhe bisedat" te Profili, me badge të vërtetë te rreshti dhe te tab-i Profili (si bordi 69; s'ka tab të pestë, vendimi i Gentit) | titull i madh; dy grupe: "Kërkesat" dhe "Bisedat"; rresht i listës iOS: inicialet e kompanisë në rreth neutral, emri + ✓, puna, ora, pikë e zezë/e bardhë për të palexuarat; gjendje bosh: "Kur një kompani të shkruan, e sheh këtu. Ti mbetesh anonim." |
+| C1 · Bisedat | `/ftesat` (ndërtuar si "ftesat"): flluska lart djathtas te Kreu dhe Punët me shenjën e të rejave, rreshti "Ftesat dhe bisedat" te Profili dhe shenja te tab-i Profili (vendimi i Gentit, 28.11) | titull i madh; dy grupe: "Kërkesat" dhe "Bisedat"; rresht i listës iOS: inicialet e kompanisë në rreth neutral, emri + ✓, puna, ora, pikë e zezë/e bardhë për të palexuarat; gjendje bosh: "Kur një kompani të shkruan, e sheh këtu. Ti mbetesh anonim." |
 | C2 · Biseda | `/bisedat/[id]` | koka e sistemit: kompania + puna si nëntitull; menyja ⋯ (Çka shohin · Ndaj identitetin · Raporto · Blloko · Fshi); shiriti "Je anonim · Dardania Soft të sheh si Kandidati #K27" (`karta2`, ikona e drynit) që zhduket pas zbulimit; flluskat: të miat me ngjyrën e tekstit si sfond, të tjerat `karta2`; mesazhet e sistemit në mes, të vogla; kompozitori me buton 44 pt dhe mesazhi i kontakteve të bllokuara poshtë tij (3.7); tastiera e trajtuar në Android (QA e gjeti si problem) |
 | C3 · Kërkesa | brenda C2 kur `gjendja = 'kerkese'` | karta: kompania ✓, puna, mesazhi i parë, koha e përgjigjes së kompanisë; "Prano bisedën" (kryesor) · "Jo tani" |
 | C4 · Çka shohin | fletë `fitToContents` | e njëjta kartë që sheh punëdhënësi (3.5), me "Kjo s'u tregohet: emri, email-i, CV-ja…" |
@@ -846,12 +846,17 @@ Pa auth, RLS, migrime, Edge Functions, varësi të reja apo sekrete: **PP00a, PP
 
 ### Të marra (Genti, 28.11)
 
-1. **Ku jeton biseda te kërkuesi:** rresht "Ftesat dhe bisedat" te Profili me badge (bordi 69). S'ka tab të pestë. → 3.9 (C1)
+1. **Ku jeton biseda te kërkuesi (ndryshuar 28.11, zëvendëson "vetëm rresht te Profili"):** flluska e bisedave lart djathtas te koka e Kreut dhe e Punëve, me shenjën e ftesave/mesazheve të reja, që hap `/ftesat`; plus rreshti "Ftesat dhe bisedat" te Profili (me shenjë) dhe e njëjta shenjë te tab-i Profili. Tab-i i pestë është Mëso, jo biseda. Njoftimet push vijnë më vonë. → 3.9 (C1)
 2. **Llogaria e punëdhënësit:** kompania = 1 llogari, e mban personi i HR-it. Verifikimi me dorë nga ekipi (numri i biznesit + domeni) para se të shohë kandidatë apo të bisedojë. Më shumë vende HR më vonë. → 1, 3.2, PP04, PP39
 3. **Provat:** biseda fillimisht vetëm me llogaritë e ekipit; kompanitë e vërteta vetëm pas verifikimit dhe tekstit ligjor (PP20). → 3.12, PP25
 4. **Kontaktet para zbulimit:** të bllokuara në server në të dy drejtimet (telefoni, email-i, linqet, llogaritë sociale), me mesazh të qartë dhe butonin "Ndaj identitetin"; anashkalimet bazë kapen; çka kalon raportohet. → 3.7
+5. **Të ardhurat: paguajnë punëdhënësit, kurrë kërkuesit.** → PP40
+   - Fillimi: nivel falas (1 pozitë + 3 ftesa në muaj), pastaj paketa kreditesh ose plan mujor për kompaninë.
+   - Një tarifë fikse për çdo intervistë në person të pranuar (pas zbulimit të identitetit).
+   - Më vonë: tarifë për punësim dhe "boost" (pozita të theksuara, shenja e verifikimit).
+   - Faturimi B2B, me faturë ose në ueb, jo përmes Google Play (Kosova s'ka llogari tregtari në Play).
 
 ### Të hapura
 
-1. **Pagesat (PP40):** subjekti që faturon dhe procesori i pagesave në ueb, sepse Google Play s'jep llogari tregtari nga Kosova.
+1. **Pagesat (PP40):** modeli është vendosur (pika 5 më lart); mbeten subjekti që faturon dhe procesori i pagesave në ueb.
 2. **Kostot jashtë kodit:** llogaria e zhvilluesit Apple (PP35), domeni dhe hosting-u për certifikatat publike (PP45), çelësi i Google Maps (PP47).

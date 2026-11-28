@@ -183,7 +183,7 @@ export function EtiketaEAftesise({ teksti, ka }: { teksti: string; ka: boolean }
       accessible
       accessibilityLabel={ka ? `E ka: ${teksti}` : `I mungon: ${teksti}`}
     >
-      <T pesha="gjysme" madhesia={12} ngjyra={ka ? t.ok : t.zbehur}>
+      <T pesha="gjysme" madhesia={12} ngjyra={ka ? t.okTekst : t.zbehur}>
         {ka ? "✓ " : "– "}
         {teksti}
       </T>

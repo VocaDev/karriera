@@ -1,8 +1,8 @@
 // portalet: sjell shpalljet e vërteta nga portalet e Kosovës te tabela "punet" (burimi = 'portal').
 //
-// Thirret nga pg_cron (një herë në ditë për çdo portal), jo nga app-i.
-// Hyrja:  POST { "portalet"?: ["kosovajob" | "portalpune" | "ofertapune"], "provo"?: true, "maks_detaje"?: number,
-//                "maks_ai"?: number, "rifresko_kerkesat"?: true }
+// Thirret nga pg_cron (një herë në ditë për çdo portal, 05:00–05:16 UTC), jo nga app-i.
+// Hyrja:  POST { "portalet"?: ["kosovajob" | "telegrafi" | "aprk"], "provo"?: true, "maks_detaje"?: number,
+//                "maks_ai"?: number, "rifresko_kerkesat"?: true, "fushat"?: "harta" | "te_gjitha" }
 //         me header-in "x-portalet-sekreti: <PORTALET_SEKRETI>".
 //         "provo": true = vetëm lexon dhe kthen raportin (me kërkesat e AI-së), s'shkruan asgjë në databazë.
 //         "maks_ai": kufiri i thirrjeve te Haiku në një ekzekutim (parazgjedhja dhe maksimumi: MAKS_AI).
@@ -13,20 +13,38 @@
 //    (titulli i ngjan SWE ose Asistent/PR) → faqja e shpalljes vetëm për kandidatët e rinj.
 // 2. Harta (harta.ts): rregulla, pa AI (roli, qyteti, afati). Pastaj Haiku (kerkesat.ts) nxjerr kërkesat nga teksti i plotë.
 //    Teksti i shpalljes s'ruhet: vetëm faktet, përmbledhja me fjalët tona, linku. Nëse AI-ja dështon, rreshti hyn pa "kerkesat".
-// 3. Dublikatat: e njëjta punë (gjurma = titulli + kompania) mbahet vetëm një herë.
+// 3. Dublikatat: i njëjti link, ose e njëjta punë (titulli + kompania, ose titulli + qyteti + kompania e ngjashme)
+//    mbahet vetëm një herë, edhe mes portaleve.
 // 4. Shkrimi me çelësin sekret (RLS-i s'ia lejon app-it rreshtat "portal").
-// 5. Skadimi: aktive = false kur afati kaloi ose shpallja s'u pa 3 ditë (vetëm për portalet që u lexuan pa gabim).
+// 5. Pas leximit të çdo portali pa gabim (RPC portalet_pas_leximit): të parat marrin mungon_here = 0, të tjerat +1;
+//    3 mungesa radhazi ose afati i kaluar → aktive = false. Pastaj deri në MAKS_LINQE linqe të munguara kontrollohen:
+//    404/410 → aktive = false. Fshirja e të vjetrave bëhet në SQL (public.pastro_punet, 05:30 UTC).
+// AI-ja (kërkesat) vetëm në modin falas (_shared/llm.ts, AI_MODE): në modin me pagesë importi s'e thërret fare.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
-import { BURIMET, RADHA, trupiNgaFaqja, type RezultatiIBurimit } from "./burimet.ts";
-import { eshteENjejta, gjurma, hiqDublikatat, neRresht, sot, type Portali, type Roli, type RreshtiPunes } from "./harta.ts";
+import { modiAI } from "../_shared/llm.ts";
+import { lexoBurimet, RADHA, trupiNgaFaqja } from "./burimet.ts";
+import {
+  eshteENjejta,
+  gjurma,
+  hiqDublikatat,
+  neRresht,
+  sot,
+  TE_GJITHA_FUSHAT,
+  type Portali,
+  type Roli,
+  type RreshtiPunes,
+} from "./harta.ts";
 import { fushatNgaKerkesat, nxirrKerkesat, shtoKerkesat, type RaportiAI } from "./kerkesat.ts";
 import { Shfletuesi } from "./shfletuesi.ts";
 
 const MAKS_DETAJE = 20;
-const MAKS_AI = 30; // thirrje te Haiku në një ekzekutim (kosto + koha: 150 s)
+// Thirrje AI në një ekzekutim. Groq falas: 30 RPM, 8K tokena/min, 1K kërkesa/ditë; me 3 portale × 8 = 24 në ditë.
+const MAKS_AI = 8;
+const MAKS_LINQE = 8; // linqe të munguara që kontrollohen për 404/410 në një ekzekutim (2 s mes tyre)
+const COPA = 100; // id në një filtër "in" (URL-ja e PostgREST-it ka kufi)
 const MAKS_RIFRESKIM = 25; // shpallje të vjetra pa kërkesa që plotësohen në një ekzekutim "rifresko_kerkesat"
 const KOHA_AI_MS = 125_000; // pas kësaj s'nisim thirrje të reja AI (Edge Function ka 150 s)
-const DITE_PA_U_PARE = 3;
+const KOHA_LINQET_MS = 110_000; // pas kësaj s'nis kontroll linku (secili deri 2 s pauzë + 20 s afat, brenda 150 s)
 const HEADERS = { "Content-Type": "application/json" };
 
 function json(data: unknown, status = 200): Response {
@@ -58,7 +76,14 @@ function teBarabarta(a: string, b: string): boolean {
   return ndryshimi === 0;
 }
 
-type Kerkesa = { portalet?: unknown; provo?: unknown; maks_detaje?: unknown; maks_ai?: unknown; rifresko_kerkesat?: unknown };
+type Kerkesa = {
+  portalet?: unknown;
+  provo?: unknown;
+  maks_detaje?: unknown;
+  maks_ai?: unknown;
+  rifresko_kerkesat?: unknown;
+  fushat?: unknown;
+};
 
 type RreshtiIVjeter = { id: string; titulli: string; kompania: string; qyteti: string; roli: Roli; portali: Portali; linku: string; aftesite: string[] };
 
@@ -134,6 +159,74 @@ async function rifreskoKerkesat(
   return { raporti, pergjigjet: provo ? pergjigjet : undefined };
 }
 
+function copat<T>(lista: T[], madhesia = COPA): T[][] {
+  const dalja: T[][] = [];
+  for (let i = 0; i < lista.length; i += madhesia) dalja.push(lista.slice(i, i + madhesia));
+  return dalja;
+}
+
+type RreshtiEkzistues = { id: string; gjurma: string; qyteti: string; aktive: boolean; linku: string };
+
+/** Të gjithë rreshtat "portal" (PostgREST kthen më së shumti 1000 në një kërkesë: lexojmë me faqe). */
+async function rreshtatEPortaleve(admin: SupabaseClient): Promise<RreshtiEkzistues[]> {
+  const te_gjithe: RreshtiEkzistues[] = [];
+  for (let nga = 0; ; nga += 1000) {
+    const { data, error } = await admin
+      .from("punet")
+      .select("id, gjurma, qyteti, aktive, linku")
+      .eq("burimi", "portal")
+      .order("id")
+      .range(nga, nga + 999);
+    if (error) throw new Error(`Leximi i punet: ${error.message}`);
+    te_gjithe.push(...((data ?? []) as RreshtiEkzistues[]));
+    if (!data || data.length < 1000) return te_gjithe;
+  }
+}
+
+type PasLeximit = { rifreskuar: number; munguan: number; mbyllur: number; mbrojtur: boolean };
+
+/**
+ * Linqet e shpalljeve që munguan te lista e sotme: 404 ose 410 = shpallja u hoq → aktive = false.
+ * Të kufizuara (MAKS_LINQE, më të pakontrolluarat së pari) dhe me të njëjtin shfletues të sjellshëm.
+ * Disa faqe (Telegrafi, APRK) kthejnë 200 edhe për shpallje që s'ekzistojnë: aty vepron numëruesi i mungesave.
+ */
+async function kontrolloLinqet(admin: SupabaseClient, shf: Shfletuesi, portali: Portali, afati: number) {
+  const raporti = { kontrolluar: 0, mbyllur: 0, gabime: [] as string[] };
+  const { data, error } = await admin
+    .from("punet")
+    .select("id, linku")
+    .eq("burimi", "portal")
+    .eq("portali", portali)
+    .eq("aktive", true)
+    .gt("mungon_here", 0)
+    .order("linku_kontrolluar_me", { ascending: true, nullsFirst: true })
+    .limit(MAKS_LINQE);
+  if (error) {
+    raporti.gabime.push(`leximi: ${error.message}`);
+    return raporti;
+  }
+  for (const r of (data ?? []) as { id: string; linku: string }[]) {
+    if (Date.now() > afati) break; // funksioni ka 150 s: pjesa tjetër pret nesër
+    let statusi: number;
+    try {
+      statusi = await shf.statusi(r.linku);
+    } catch (e) {
+      raporti.gabime.push(`${r.id}: ${(e as Error).message}`.slice(0, 160));
+      continue;
+    }
+    raporti.kontrolluar++;
+    const mbyllet = statusi === 404 || statusi === 410;
+    const { error: gabim } = await admin
+      .from("punet")
+      .update(mbyllet ? { aktive: false, linku_kontrolluar_me: new Date().toISOString() } : { linku_kontrolluar_me: new Date().toISOString() })
+      .eq("id", r.id)
+      .eq("burimi", "portal");
+    if (gabim) raporti.gabime.push(`${r.id}: ${gabim.message}`.slice(0, 160));
+    else if (mbyllet) raporti.mbyllur++;
+  }
+  return raporti;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Vetëm POST." }, 405);
 
@@ -150,9 +243,13 @@ Deno.serve(async (req) => {
   const teKerkuara = Array.isArray(trupi.portalet) ? trupi.portalet.filter((p): p is Portali => RADHA.includes(p as Portali)) : RADHA;
   const portalet = RADHA.filter((p) => teKerkuara.includes(p));
   const provo = trupi.provo === true;
+  const teGjitha = trupi.fushat === "harta" ? false : trupi.fushat === "te_gjitha" ? true : TE_GJITHA_FUSHAT;
   const maksDetaje = typeof trupi.maks_detaje === "number" ? Math.max(0, Math.min(60, Math.floor(trupi.maks_detaje))) : MAKS_DETAJE;
-  const maksAI = typeof trupi.maks_ai === "number" ? Math.max(0, Math.min(MAKS_AI, Math.floor(trupi.maks_ai))) : MAKS_AI;
-  const afatiIAI = Date.now() + KOHA_AI_MS;
+  // "Gjithçka falas": në modin me pagesë importi s'thërret AI (rreshtat hyjnë pa "kerkesat").
+  const kufiriAI = modiAI() === "falas" ? MAKS_AI : 0;
+  const maksAI = typeof trupi.maks_ai === "number" ? Math.max(0, Math.min(kufiriAI, Math.floor(trupi.maks_ai))) : kufiriAI;
+  const nisja = Date.now();
+  const afatiIAI = nisja + KOHA_AI_MS;
 
   const url = Deno.env.get("SUPABASE_URL");
   if (!url) return json({ error: "Mungon SUPABASE_URL." }, 500);
@@ -174,56 +271,48 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Çka kemi tashmë: id-të (për të mos e hapur sërish faqen) dhe gjurmët (dublikatat mes portaleve).
-  const { data: ekzistuese, error: gabimLeximi } = await admin
-    .from("punet")
-    .select("id, gjurma, qyteti, aktive")
-    .eq("burimi", "portal");
-  if (gabimLeximi) return json({ error: `Leximi i punet: ${gabimLeximi.message}` }, 500);
-  const idTeNjohura = new Set(ekzistuese.map((r) => r.id as string));
-  const aktivet = ekzistuese
-    .filter((r) => r.aktive)
-    .map((r) => ({ id: r.id as string, gjurma: r.gjurma as string, qyteti: r.qyteti as string }));
+  // Çka kemi tashmë: id-të (për të mos e hapur sërish faqen), gjurmët dhe linqet (dublikatat mes portaleve).
+  let ekzistuese: RreshtiEkzistues[];
+  try {
+    ekzistuese = await rreshtatEPortaleve(admin);
+  } catch (e) {
+    return json({ error: (e as Error).message }, 500);
+  }
+  const idTeNjohura = new Set(ekzistuese.map((r) => r.id));
+  const aktivet = ekzistuese.filter((r) => r.aktive);
   const gjurmetAktive = new Set(aktivet.map((r) => r.gjurma));
+  const linqetAktive = new Map(aktivet.map((r) => [r.linku, r.id]));
 
   const fillimi = new Date().toISOString();
   const shf = new Shfletuesi((m) => console.log(`[portalet] ${m}`));
-  const rezultatet: RezultatiIBurimit[] = [];
-  const teDeshtuara: { portali: Portali; gabimi: string }[] = [];
-  for (const portali of portalet) {
-    try {
-      rezultatet.push(
-        await BURIMET[portali](shf, {
-          eshteERe: (p, id) => !idTeNjohura.has(`${p}-${id}`),
-          eshteDublikate: (titulli, kompania) => {
-            const g = gjurma(titulli, kompania);
-            return gjurmetAktive.has(g) || rezultatet.some((r) => r.shpalljet.some((s) => s.kompania && gjurma(s.titulli, s.kompania) === g));
-          },
-          maksDetaje,
-          log: (m) => console.log(`[portalet] ${m}`),
-        }),
-      );
-    } catch (e) {
-      teDeshtuara.push({ portali, gabimi: (e as Error).message });
-    }
-  }
+  // Një portal i rënë (robots, HTTP, faqe e ndryshuar) s'i ndal të tjerët: gabimi shkon te raporti.
+  const { rezultatet, teDeshtuara } = await lexoBurimet(portalet, shf, (deTani) => ({
+    teGjitha,
+    eshteERe: (p, id) => !idTeNjohura.has(`${p}-${id}`),
+    eshteDublikate: (titulli, kompania) => {
+      const g = gjurma(titulli, kompania);
+      return gjurmetAktive.has(g) || deTani.some((r) => r.shpalljet.some((s) => s.kompania && gjurma(s.titulli, s.kompania) === g));
+    },
+    maksDetaje,
+    log: (m) => console.log(`[portalet] ${m}`),
+  }));
 
   const dita = sot();
   const teReja: RreshtiPunes[] = rezultatet
     .flatMap((r) => r.shpalljet)
-    .map((s) => neRresht(s, fillimi, dita))
+    .map((s) => neRresht(s, fillimi, dita, teGjitha))
     .filter((r): r is RreshtiPunes => r !== null);
   const { unike, dublikata } = hiqDublikatat(teReja);
-  // E njëjta punë është tashmë në databazë nga një portal tjetër (p.sh. KosovaJob ↔ PortalPune).
+  // E njëjta punë (ose i njëjti link) është tashmë në databazë nga një portal tjetër.
   const perTeShkruar = unike.filter((r) => {
-    const tjetri = aktivet.find((e) => e.id !== r.id && eshteENjejta(e, r));
+    const meLink = linqetAktive.get(r.linku);
+    const tjetri = meLink && meLink !== r.id ? { id: meLink } : aktivet.find((e) => e.id !== r.id && eshteENjejta(e, r));
     if (tjetri) {
       dublikata.push({ mbajtur: tjetri.id, hequr: r.id });
       return false;
     }
     return true;
   });
-  const teNjohura = rezultatet.flatMap((r) => r.teNjohura);
 
   // Kërkesat nga AI-ja vetëm për rreshtat që do të shkruhen (jo për dublikatat). Teksti i shpalljes lexohet këtu dhe harrohet.
   const trupat = new Map(
@@ -235,69 +324,61 @@ Deno.serve(async (req) => {
   const raporti = {
     provo,
     dita,
+    fushat: teGjitha ? "te_gjitha" : "harta",
     kerkesa_http: shf.kerkesat,
     portalet: rezultatet.map((r) => ({
       portali: r.portali,
       ne_liste: r.neListe,
       kandidate: r.kandidate,
       te_reja: perTeShkruar.filter((x) => x.portali === r.portali).length,
+      pa_detaje: r.paDetaje,
       te_njohura: r.teNjohura.length,
-      dublikata_nga_lista: r.dublikataNgaLista,
+      dublikata_nga_lista: r.dublikataNgaLista.length,
       gabime: r.gabime.slice(0, 10),
     })),
     te_deshtuara: teDeshtuara,
-    dublikata,
+    dublikata: dublikata.slice(0, 50),
     ai,
     shkruar: 0,
-    rifreskuar: 0,
-    skaduar: 0,
+    pas_leximit: {} as Partial<Record<Portali, PasLeximit>>,
+    linqet: {} as Partial<Record<Portali, Awaited<ReturnType<typeof kontrolloLinqet>>>>,
   };
   if (provo) return json({ ...raporti, rreshtat: perTeShkruar });
 
   if (perTeShkruar.length) {
     // id = "<portali>-<id_e_jashtme>": e njëjta shpallje përditësohet, s'dyfishohet. krijuar_me s'dërgohet (mbetet e para).
     // Një id portali e zënë nga një rresht jo-portal (p.sh. i shtuar nga app-i) s'mbishkruhet: ai rresht ka pronar.
-    const { data: teZena, error: gabimZene } = await admin
-      .from("punet")
-      .select("id")
-      .in("id", perTeShkruar.map((r) => r.id))
-      .neq("burimi", "portal");
-    if (gabimZene) return json({ ...raporti, error: `Kontrolli i id-ve: ${gabimZene.message}` }, 500);
-    const zene = new Set((teZena ?? []).map((r) => r.id as string));
+    const zene = new Set<string>();
+    for (const copa of copat(perTeShkruar.map((r) => r.id))) {
+      const { data, error } = await admin.from("punet").select("id").in("id", copa).neq("burimi", "portal");
+      if (error) return json({ ...raporti, error: `Kontrolli i id-ve: ${error.message}` }, 500);
+      for (const r of data ?? []) zene.add(r.id as string);
+    }
     if (zene.size) console.warn(`[portalet] ${zene.size} id portali të zëna nga rreshta jo-portal, u anashkaluan`);
     const perUpsert = perTeShkruar.filter((r) => !zene.has(r.id));
-    const { error } = await admin.from("punet").upsert(perUpsert, { onConflict: "id" });
-    if (error) return json({ ...raporti, error: `Shkrimi: ${error.message}` }, 500);
-    raporti.shkruar = perUpsert.length;
+    for (const copa of copat(perUpsert, 200)) {
+      const { error } = await admin.from("punet").upsert(copa, { onConflict: "id" });
+      if (error) return json({ ...raporti, error: `Shkrimi: ${error.message}` }, 500);
+      raporti.shkruar += copa.length;
+    }
   }
 
-  if (teNjohura.length) {
-    const { error } = await admin
-      .from("punet")
-      .update({ pare_me: fillimi, aktive: true })
-      .in("id", teNjohura.map((r) => r.id));
-    if (error) return json({ ...raporti, error: `Rifreskimi: ${error.message}` }, 500);
-    raporti.rifreskuar = teNjohura.length;
-  }
-
-  // Skadimi: vetëm për portalet që u lexuan (një portal i rënë s'i fik shpalljet e veta).
-  const teLexuara = rezultatet.filter((r) => r.neListe > 0).map((r) => r.portali);
-  if (teLexuara.length) {
-    const kufiri = new Date(Date.now() - DITE_PA_U_PARE * 86400_000).toISOString();
-    const { data, error } = await admin
-      .from("punet")
-      .update({ aktive: false })
-      .eq("burimi", "portal")
-      .eq("aktive", true)
-      .in("portali", teLexuara)
-      .or(`afati.lt.${dita},pare_me.lt."${kufiri}"`)
-      .select("id");
-    if (error) return json({ ...raporti, error: `Skadimi: ${error.message}` }, 500);
-    raporti.skaduar = data?.length ?? 0;
+  // Pas çdo portali që u lexua pa gabim: të parat rifreskohen, të munguarat numërohen, 3 mungesa ose afati → mbyllur.
+  // Një portal që dështoi ose ktheu listë bosh s'prek asgjë (një faqe e rënë s'i fshin shpalljet e veta).
+  // As lista e lexuar pjesërisht (listaEPjesshme): punët te faqet e palexuara s'janë "mungesa".
+  for (const r of rezultatet.filter((x) => x.neListe > 0 && !x.listaEPjesshme)) {
+    const { data, error } = await admin.rpc("portalet_pas_leximit", { p_portali: r.portali, p_te_para: r.teParaIds, p_dita: dita });
+    if (error) {
+      console.error(`[portalet] pas leximit ${r.portali}: ${error.message}`);
+      teDeshtuara.push({ portali: r.portali, gabimi: `pas leximit: ${error.message}`.slice(0, 300) });
+      continue;
+    }
+    raporti.pas_leximit[r.portali] = data as PasLeximit;
+    raporti.linqet[r.portali] = await kontrolloLinqet(admin, shf, r.portali, nisja + KOHA_LINQET_MS);
   }
 
   console.log(
-    `[portalet] ${dita}: ${raporti.shkruar} të reja, ${raporti.rifreskuar} rifreskuar, ${raporti.skaduar} skaduar, ${teDeshtuara.length} portale dështuan`,
+    `[portalet] ${dita}: ${raporti.shkruar} të reja, ${JSON.stringify(raporti.pas_leximit)}, ${teDeshtuara.length} gabime portali`,
   );
-  return json(raporti, teDeshtuara.length === portalet.length ? 502 : 200);
+  return json(raporti, portalet.length > 0 && teDeshtuara.length >= portalet.length ? 502 : 200);
 });

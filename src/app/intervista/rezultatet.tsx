@@ -18,6 +18,7 @@ import { PAMJA_E_INTERVISTUESIT, type IntervistaInfo, type Raporti, type Rreshti
 import { AvatariIntervistuesit, Butoni, KartaEGabimit } from "@/lib/intervista/ui";
 import { lexoStatistiken, vleresoKameren, type VleresimiIKameres } from "@/lib/intervista/kamera";
 import { KOHA } from "@/lib/levizja";
+import { rrugaMesoMe } from "@/lib/meso";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
 
@@ -383,7 +384,7 @@ export default function RezultatetEkrani() {
             {raporti.tri_hapat_e_radhes.map((h, i) => (
               <View key={`h${i}`} style={styles.hapi}>
                 <View style={[styles.numri, { backgroundColor: t.theksiButë }]}>
-                  <T pesha="trashe" madhesia={13} ngjyra={t.theksi}>
+                  <T pesha="trashe" madhesia={13} ngjyra={t.theksiTekst}>
                     {i + 1}
                   </T>
                 </View>
@@ -404,6 +405,14 @@ export default function RezultatetEkrani() {
             router.replace({ pathname: "/intervista", params: { puna: raporti.puna.id, gjuha: raporti.gjuha } })
           }
         />
+        {/* Cikli praktiko → mëso → praktiko (UX #10): nga rezultatet drejt te burimet për çka mungon. */}
+        {g.mungon.length > 0 && (
+          <Butoni
+            teksti="Mëso çka të mungon"
+            lloji="dytesor"
+            onPress={() => router.push(rrugaMesoMe({ puna: raporti.puna.id }))}
+          />
+        )}
         <Butoni
           teksti="Kthehu te puna"
           lloji="dytesor"

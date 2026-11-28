@@ -1,11 +1,14 @@
 // Profili (bordi, ekrani 18): kush je, lloji i llogarisë, dhe "Dil". Për kërkuesin edhe ⭐ të ruajturat:
 // lista private që e kthen RLS-i, pa asnjë filtër në kod (dëshmia e J6 "secili sheh të vetat").
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect, useRouter } from "expo-router";
+import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import CertifikatatNeProfil from "@/components/meso/CertifikatatNeProfil";
+import { IKONA_BISEDA } from "@/components/ftesat/ButoniIBisedave";
+import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -15,6 +18,7 @@ import { etiketaELlogarise } from "@/lib/etiketat";
 import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
 import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { paInternet } from "@/lib/mesazhet";
+import { HAPAT_E_NJOHJES, hapiKaPergjigje, PROFILI_BOSH, useProfiliDetajet } from "@/lib/profili-detajet";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
@@ -28,12 +32,15 @@ function RreshtiLista({
   titulli,
   nentitulli,
   kufi = false,
+  numri = 0,
   onPress,
 }: {
   ikona: EmriIkones;
   titulli: string;
   nentitulli?: string;
   kufi?: boolean;
+  /** Shenja me numrin e të rejave (0 = s'shfaqet). */
+  numri?: number;
   onPress: () => void;
 }) {
   const t = useTema();
@@ -41,7 +48,7 @@ function RreshtiLista({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={nentitulli ? `${titulli}. ${nentitulli}` : titulli}
+      accessibilityLabel={`${titulli}${numri > 0 ? `, ${numri} të reja` : ""}${nentitulli ? `. ${nentitulli}` : ""}`}
       android_ripple={{ color: t.vija }}
       style={({ pressed }) => [
         styles.rreshtiLista,
@@ -60,6 +67,13 @@ function RreshtiLista({
           </T>
         ) : null}
       </View>
+      {numri > 0 && (
+        <View style={[styles.shenja, { backgroundColor: t.keq }]}>
+          <T pesha="trashe" madhesia={12} ngjyra="#FFFFFF" maxFontSizeMultiplier={1.2}>
+            {numri > 9 ? "9+" : numri}
+          </T>
+        </View>
+      )}
       <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
     </Pressable>
   );
@@ -86,6 +100,10 @@ export default function ProfiliIm() {
   const router = useRouter();
   const { sesioni, profili } = useSesioni();
   const kerkues = profili?.lloji === "kerkues";
+  const ftesatETeReja = useFtesatETeReja();
+  // "Na trego për veten": sa hapa janë plotësuar (vetëm kërkuesi; RLS: vetëm i yti).
+  const { profili: detajet } = useProfiliDetajet(kerkues ? (sesioni?.user.id ?? null) : null);
+  const hapatEPlotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, detajet ?? PROFILI_BOSH)).length;
   const [teRuajturat, setTeRuajturat] = useState<PunaERuajtur[] | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
   // Lexon të ruajturat; kthen funksionin që e injoron përgjigjen nëse ekrani u largua.
@@ -157,6 +175,34 @@ export default function ProfiliIm() {
           {/* Brendësia e rrumbullakosur: fonduk i prekur s'del jashtë qosheve (hija e kartës mbetet e padukur-prerë). */}
           <View style={styles.listaBrenda}>
             <RreshtiLista
+              ikona={IKONA_BISEDA}
+              titulli="Ftesat dhe bisedat"
+              nentitulli="Kompanitë të shkruajnë anonimisht; ti vendos kur zbulohesh"
+              numri={ftesatETeReja}
+              onPress={() => router.push("/ftesat" as Href)}
+            />
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.shkolla}
+              titulli="Qendra e karrierës"
+              nentitulli="Bashkohu me qendrën e universitetit tënd (me zgjedhjen tënde)"
+              onPress={() => router.push("/qendra" as Href)}
+            />
+            {/* "Plotëso profilin" (rishikimi UX #3): çka s'hyn te 4 ekranet e Njohjes (niveli, studimet, aftësitë, gjuhët,
+                prioritetet, paga) plus emri dhe linqet, me matësin "x nga 10". */}
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.personi}
+              titulli="Plotëso profilin"
+              nentitulli={
+                hapatEPlotesuar === HAPAT_E_NJOHJES.length
+                  ? "Plotësuar · emri, studimet, aftësitë, linqet"
+                  : `${hapatEPlotesuar} nga ${HAPAT_E_NJOHJES.length} · aftësitë, studimet, gjuhët, linqet`
+              }
+              onPress={() => router.push("/profili/ndrysho" as Href)}
+            />
+            <RreshtiLista
+              kufi
               ikona={IKONAT.dokumenti}
               titulli="CV-ja ime"
               nentitulli="Ngarko, analizo dhe ndërto CV-në"
@@ -234,6 +280,9 @@ export default function ProfiliIm() {
         </Karta>
       )}
 
+      {/* Certifikatat e Mësos: vetëm i sheh vetë kërkuesi (RLS te 20261128233000_meso.sql). */}
+      {kerkues && <CertifikatatNeProfil />}
+
       <ButoniDil />
       {/* Kërkuesi e ka te Cilësimet; punëdhënësi dhe qendra s'kanë ekran cilësimesh. */}
       {!kerkues && <FshiLlogarine lloji={profili.lloji} />}
@@ -251,6 +300,7 @@ const styles = StyleSheet.create({
   gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 320 },
   lista: { padding: 0 },
   listaBrenda: { borderRadius: 22, overflow: "hidden" },
+  shenja: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
   rreshtiLista: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
   provo: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   skeleti: { gap: 16, paddingTop: 4 },

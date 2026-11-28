@@ -1,5 +1,7 @@
-// Onboarding i kërkuesit (bordi, ekrani 02): "Për çfarë pune po përgatitesh?" + gjuha e intervistës (e fshehur sa
-// kohë VETEM_ANGLISHT; gjuha e profilit ruhet siç është).
+// Onboarding i kërkuesit (bordi 02 / 71, rishikimi UX #4): "Çfarë pune kërkon?" me 11 fushat (WP7) si pllaka të mëdha
+// me ikonë dhe emër të thjeshtë, jo dy role në zhargon. Fusha ruhet te profili_detajet (renditja e Punëve, Mëso);
+// roli_synuar mbahet brenda për intervistën dhe filtrin e vjetër: teknologji → SWE, çdo fushë tjetër → Asistent/PR.
+// Gjuha e intervistës është e fshehur sa kohë VETEM_ANGLISHT (gjuha e profilit ruhet siç është).
 // Shfaqet te ekrani i hyrjes sa herë që një kërkues s'e ka zgjedhur ende rolin (pas regjistrimit ose në hyrjen e parë),
 // sepse sesioni.tsx e mban atë llogari "pa profil të gatshëm" derisa roli të ruhet. Punëdhënësit dhe qendrat s'e shohin kurrë.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
@@ -12,35 +14,39 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ButoniKryesor, Udhezimi } from "@/components/Forma";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
-import {
-  dil,
-  EMRAT_E_GJUHEVE,
-  EMRAT_E_ROLEVE,
-  GJUHET,
-  ndryshoProfilin,
-  ROLET,
-  type Gjuha,
-  type Profili,
-  type RoliSynuar,
-} from "@/lib/hyrja";
+import { dil, EMRAT_E_GJUHEVE, GJUHET, ndryshoProfilin, type Gjuha, type Profili, type RoliSynuar } from "@/lib/hyrja";
 import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
+import { EMRAT_E_KATEGORIVE, KATEGORITE, type Kategoria } from "@/lib/kategorite";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
+import { lexoProfiliDetajet, PROFILI_BOSH, ruajProfiliDetajet, vendosProfilinNeKujtese } from "@/lib/profili-detajet";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
-const IKONAT_E_ROLEVE: Record<RoliSynuar, { ios: string; android: string }> = {
-  SWE: IKONAT.canta,
-  "Asistent/PR": IKONAT.dokumenti,
+const IKONAT_E_FUSHAVE: Record<Kategoria, { ios: string; android: string }> = {
+  teknologji: { ios: "laptopcomputer", android: "computer" },
+  zyre: IKONAT.dokumenti,
+  shitje: { ios: "cart.fill", android: "shopping_cart" },
+  hoteleri: { ios: "fork.knife", android: "restaurant" },
+  shendetesi: { ios: "cross.case.fill", android: "medical_services" },
+  arsim: IKONAT.shkolla,
+  marketing: { ios: "megaphone.fill", android: "campaign" },
+  financa: { ios: "eurosign.circle.fill", android: "euro" },
+  transport: { ios: "car.fill", android: "local_shipping" },
+  teknike: { ios: "wrench.and.screwdriver.fill", android: "construction" },
+  tjeter: { ios: "ellipsis.circle.fill", android: "more_horiz" },
 };
+
+/** Roli i brendshëm (kolona profiles.roli_synuar pranon vetëm këto dy). */
+const roliPerFushen = (k: Kategoria): RoliSynuar => (k === "teknologji" ? "SWE" : "Asistent/PR");
 
 export default function Fillimi({ profili }: { profili: Profili }) {
   const t = useTema();
   const kufijte = useSafeAreaInsets();
-  const { rifreskoProfilin } = useSesioni();
+  const { rifreskoProfilin, sesioni } = useSesioni();
   const { stili: stiliIButonit, dridhu } = useDridhja();
 
-  const [roli, setRoli] = useState<RoliSynuar | null>(null);
+  const [fusha, setFusha] = useState<Kategoria | null>(null);
   const [gjuha, setGjuha] = useState<Gjuha>(profili.gjuha);
   const [provoi, setProvoi] = useState(false);
   const [duke_ruajtur, setDukeRuajtur] = useState(false);
@@ -48,7 +54,7 @@ export default function Fillimi({ profili }: { profili: Profili }) {
 
   async function vazhdo() {
     if (duke_ruajtur) return; // pa dërgime të dyfishta
-    if (!roli) {
+    if (!fusha) {
       setProvoi(true);
       prekja.gabim();
       dridhu();
@@ -57,10 +63,22 @@ export default function Fillimi({ profili }: { profili: Profili }) {
     setDukeRuajtur(true);
     setGabimi(null);
     try {
-      const i_ri = await ndryshoProfilin({ roli_synuar: roli, gjuha });
+      // Fusha te profili_detajet: pa e bllokuar hyrjen nëse tabela s'është hapur ende ose s'ka internet.
+      const uid = sesioni?.user.id;
+      if (uid) {
+        try {
+          const ekziston = (await lexoProfiliDetajet()) ?? PROFILI_BOSH;
+          const fushat = [fusha, ...ekziston.fushat.filter((f) => f !== fusha)].slice(0, 3);
+          vendosProfilinNeKujtese(uid, await ruajProfiliDetajet({ ...ekziston, fushat }, ["fushat"]));
+        } catch {
+          // fusha zgjidhet sërish te "Na trego për veten"; roli më poshtë mjafton për të vazhduar
+        }
+      }
+      const i_ri = await ndryshoProfilin({ roli_synuar: roliPerFushen(fusha), gjuha });
       prekja.sukses();
       // Profili tani është i gatshëm: rojet te _layout.tsx e çojnë kërkuesin te tab-at.
       rifreskoProfilin(i_ri);
+      // "Na trego për veten" e hap roja te _layout.tsx (një herë, kur s'ka profil të detajuar), pa vonesë të sajuar.
     } catch (e) {
       prekja.gabim();
       dridhu();
@@ -80,54 +98,44 @@ export default function Fillimi({ profili }: { profili: Profili }) {
           Mirë se vjen{profili.emri ? `, ${profili.emri.split(" ")[0]}` : ""}
         </T>
         <T pesha="trashe" madhesia={28} style={styles.titulli} accessibilityRole="header">
-          Për çfarë pune po përgatitesh?
+          Çfarë pune kërkon?
         </T>
         <T zbehur madhesia={15}>
-          Roli ndryshon pyetjet e intervistës dhe si krahasohesh me një punë. Mund ta ndryshosh te Cilësimet.
+          Na thuaj çfarë pune kërkon. Punët dhe Mëso përshtaten sipas saj. Mund ta ndryshosh kur të duash.
         </T>
 
-        <View style={styles.rolet} accessibilityRole="radiogroup">
-          {ROLET.map((r) => {
-            const zgjedhur = roli === r;
+        <View style={styles.pllakat} accessibilityRole="radiogroup">
+          {KATEGORITE.map((k) => {
+            const zgjedhur = fusha === k;
             return (
               <Prekshme
-                key={r}
+                key={k}
                 onPress={() => {
                   if (zgjedhur || duke_ruajtur) return;
                   prekja.zgjedhje();
-                  setRoli(r);
+                  setFusha(k);
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: zgjedhur, disabled: duke_ruajtur }}
-                accessibilityLabel={`${EMRAT_E_ROLEVE[r].titulli}. ${EMRAT_E_ROLEVE[r].pershkrimi}`}
+                accessibilityLabel={EMRAT_E_KATEGORIVE[k]}
                 style={[
-                  styles.opsioni,
+                  styles.pllaka,
                   {
-                    backgroundColor: t.karta,
+                    backgroundColor: zgjedhur ? t.teksti : t.karta,
                     shadowColor: t.hija,
-                    borderColor: zgjedhur ? t.teksti : provoi ? t.keq : "transparent",
+                    borderColor: zgjedhur ? t.teksti : provoi ? t.keq : t.vija,
                   },
                 ]}
               >
-                <View style={[styles.ikona, { backgroundColor: zgjedhur ? t.theksiButë : t.karta2 }]}>
-                  <Ikona emri={IKONAT_E_ROLEVE[r]} madhesia={22} ngjyra={zgjedhur ? t.theksi : t.teksti} />
-                </View>
-                <View style={styles.flex}>
-                  <T pesha="trashe" madhesia={16.5}>
-                    {EMRAT_E_ROLEVE[r].titulli}
-                  </T>
-                  <T zbehur madhesia={13.5}>
-                    {EMRAT_E_ROLEVE[r].pershkrimi}
-                  </T>
-                </View>
-                <View style={[styles.radio, { borderColor: zgjedhur ? t.teksti : t.vija }]}>
-                  {zgjedhur && <View style={[styles.radioPika, { backgroundColor: t.teksti }]} />}
-                </View>
+                <Ikona emri={IKONAT_E_FUSHAVE[k]} madhesia={24} ngjyra={zgjedhur ? t.sfondi : t.teksti} />
+                <T pesha="trashe" madhesia={15} ngjyra={zgjedhur ? t.sfondi : t.teksti} style={styles.emriIFushes}>
+                  {EMRAT_E_KATEGORIVE[k]}
+                </T>
               </Prekshme>
             );
           })}
         </View>
-        <Udhezimi shfaq={provoi && !roli}>Zgjidh një rol për të vazhduar.</Udhezimi>
+        <Udhezimi shfaq={provoi && !fusha}>Zgjidh një fushë për të vazhduar.</Udhezimi>
 
         {!VETEM_ANGLISHT && (
           <>
@@ -160,7 +168,7 @@ export default function Fillimi({ profili }: { profili: Profili }) {
         )}
 
         <Animated.View style={stiliIButonit}>
-          <ButoniKryesor teksti="Vazhdo" onPress={vazhdo} duke_punuar={duke_ruajtur} joValid={!roli} />
+          <ButoniKryesor teksti="Vazhdo" onPress={vazhdo} duke_punuar={duke_ruajtur} joValid={!fusha} />
         </Animated.View>
 
         <Prekshme
@@ -185,7 +193,22 @@ const styles = StyleSheet.create({
   gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 360 },
   faqja: { paddingHorizontal: 22, gap: 8 },
   titulli: { letterSpacing: -0.6 },
-  rolet: { gap: 10, marginTop: 14 },
+  pllakat: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
+  pllaka: {
+    width: "48%",
+    flexGrow: 1,
+    minHeight: 96,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    padding: 14,
+    gap: 10,
+    justifyContent: "space-between",
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  emriIFushes: { lineHeight: 19 },
   opsioni: {
     flexDirection: "row",
     alignItems: "center",

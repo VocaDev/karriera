@@ -202,7 +202,7 @@ export type RaportiAI = {
   arsyet: string[]; // deri në 5 arsye të dështimit (pa tekst të shpalljes)
 };
 
-const NJE_NJE = 4; // thirrje paralele te Haiku
+const NJE_NJE = 2; // thirrje paralele te AI-ja (Groq falas: 8K tokena në minutë)
 
 /**
  * Nxjerr kërkesat për rreshtat e rinj (maksimumi `maksAI` thirrje, para kohës `afati` në ms) dhe i shton te rreshti:

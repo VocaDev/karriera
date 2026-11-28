@@ -171,7 +171,7 @@ function HapatERadhes({ s }: { s: Snapshot }) {
           {hapat.map((h, i) => (
             <View key={`${i}-${h.teksti}`} style={styles.hapi}>
               <View style={[styles.nr, { backgroundColor: t.theksiButë }]}>
-                <T pesha="trashe" madhesia={13} ngjyra={t.theksi}>
+                <T pesha="trashe" madhesia={13} ngjyra={t.theksiTekst}>
                   {i + 1}
                 </T>
               </View>

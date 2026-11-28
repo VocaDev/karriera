@@ -11,9 +11,11 @@ import Animated, {
 import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
-import { Chip, T } from "@/components/ui";
+import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
+import { Chip, IKONAT, Ikona, T } from "@/components/ui";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import type { Puna } from "@/lib/punet";
 import { useTema } from "@/lib/tema";
 
@@ -30,6 +32,8 @@ type Props = {
   kurNdryshonRuajtja?: (ruaje: boolean) => void; // pa këtë, ylli s'shfaqet (p.sh. te punëdhënësi)
   /** Mysafiri: ⭐ kërkon llogari. Ylli dridhet; thirrësi jep prekjen e kyçjes dhe fletën. */
   ylliIKycur?: boolean;
+  /** Pse të sugjerohet (përputhja me "Na trego për veten"): fusha, vendi, lloji. Bosh = s'shfaqet. */
+  arsyet?: string[];
 } & Omit<PressableProps, "style">;
 
 const TRE_DITE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -41,6 +45,7 @@ export default function KartaPunes({
   kaCv = false,
   kurNdryshonRuajtja,
   ylliIKycur = false,
+  arsyet,
   ...pressableProps
 }: Props) {
   const t = useTema();
@@ -52,7 +57,8 @@ export default function KartaPunes({
   const afati = etiketaEAfatit(puna, new Date(tani));
   const mbyllur = afati?.kaloi === true;
   const eRe = !mbyllur && tani - new Date(puna.krijuar_me).getTime() < TRE_DITE_MS;
-  const roli = puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE";
+  // Fusha me fjalë të thjeshta (UX #15: jo "SWE"), si chip-at e filtrit.
+  const fusha = EMRAT_E_KATEGORIVE[kategoriaEPunes(puna.titulli, puna.private ? null : puna.roli)];
   const hapi = gatishmeria !== null ? 2 : kaCv ? 1 : 0;
 
   function ndryshoRuajtjen() {
@@ -61,7 +67,9 @@ export default function KartaPunes({
       kurNdryshonRuajtja?.(true);
       return;
     }
-    prekja.zgjedhje();
+    // Ruajtja = sukses (puna u ruajt); heqja = vetëm zgjedhje.
+    if (ruajtur) prekja.zgjedhje();
+    else prekja.sukses();
     kurNdryshonRuajtja?.(!ruajtur);
     // ylli "kërcen" një herë: momenti i vogël i kënaqësisë, i vetmi vend ku lejohet pak tepri
     if (!qetesi) {
@@ -76,20 +84,20 @@ export default function KartaPunes({
 
   return (
     <Prekshme {...pressableProps} style={[styles.karta, { backgroundColor: t.karta, shadowColor: t.hija }]}>
-      {eRe && (
-        <View style={[styles.shiriti, { backgroundColor: t.theksi }]}>
-          <T pesha="shumeTrashe" madhesia={9} ngjyra="#fff" maxFontSizeMultiplier={1.2} style={styles.shiritiTekst}>
-            E RE
-          </T>
-        </View>
-      )}
-
+      {/* Karta kompakte (UX #6): fusha + "E re" · titulli · kompania · burimi, afati dhe ruajtja. Pa shirit të rrotulluar 9 pt. */}
       <View style={styles.koka}>
-        <Chip teksti={roli} />
-        {mbyllur && <Chip teksti="MBYLLUR" />}
+        <Chip teksti={fusha} />
+        {eRe && (
+          <View style={[styles.eRe, { backgroundColor: t.theksiButë }]}>
+            <T pesha="trashe" madhesia={12} ngjyra={t.theksiTekst}>
+              E re
+            </T>
+          </View>
+        )}
+        {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
 
-      <T pesha="trashe" madhesia={16.5} zbehur={mbyllur} style={styles.titulli}>
+      <T pesha="trashe" madhesia={17} zbehur={mbyllur} style={styles.titulli}>
         {puna.titulli}
       </T>
       <T zbehur madhesia={14}>
@@ -98,15 +106,27 @@ export default function KartaPunes({
 
       <View style={styles.fundi}>
         <View style={styles.flex}>
-          <T zbehur madhesia={12.5} style={styles.burimi} accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}>
-            {burimiIPunes(puna)}
+          <View
+            style={styles.burimiDheAfati}
+            accessible
+            accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}
+          >
+            <T zbehur madhesia={12.5} style={styles.burimi}>
+              {burimiIPunes(puna)}
+              {afati ? "  ·" : ""}
+            </T>
             {afati && (
-              <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : t.teksti}>
-                {"  ·  "}
-                {afati.teksti}
-              </T>
+              <View style={styles.afati}>
+                {/* Gjendja me ikonë dhe fjalë, jo vetëm me ngjyrë: kaloi = keq, ≤ 3 ditë = kujdes. */}
+                {(afati.kaloi || afati.afer) && (
+                  <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
+                )}
+                <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
+                  {afati.teksti}
+                </T>
+              </View>
             )}
-          </T>
+          </View>
         </View>
         {kurNdryshonRuajtja && (
           <Prekshme
@@ -115,32 +135,41 @@ export default function KartaPunes({
             style={styles.ylli}
             accessibilityRole="button"
             accessibilityState={{ selected: ruajtur }}
-            accessibilityLabel={ruajtur ? "Hiqe nga të ruajturat" : "Ruaje punën"}
-            accessibilityHint={ylliIKycur ? "Kërkon llogari" : undefined}
+            accessibilityLabel={ruajtur ? "E ruajtur" : "Ruaje"}
+            accessibilityHint={ylliIKycur ? "Kërkon llogari" : ruajtur ? "Prek për ta hequr nga të ruajturat" : undefined}
+
             onPress={(event) => {
               event.stopPropagation();
               ndryshoRuajtjen();
             }}
           >
             <Animated.View style={[stiliIYllit, dridhja.stili]}>
-              <T madhesia={22} ngjyra={ruajtur ? t.theksi : t.zbehur}>
-                {ruajtur ? "★" : "☆"}
-              </T>
+              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={22} ngjyra={ruajtur ? t.theksi : t.zbehur} />
             </Animated.View>
           </Prekshme>
         )}
       </View>
 
+      {!mbyllur && arsyet && arsyet.length > 0 && (
+        <T zbehur madhesia={12.5} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
+          <T pesha="gjysme" madhesia={12.5}>
+            Pse të sugjerohet:{" "}
+          </T>
+          {arsyet.join(" · ")}
+        </T>
+      )}
+
       {mbyllur ? (
-        <T zbehur madhesia={12.5} style={styles.mbyllur}>
+        <T zbehur madhesia={13} style={styles.mbyllur}>
           S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
         </T>
-      ) : (
+      ) : gatishmeria === null ? null : (
+        // Rruga dhe % vetëm kur ka një rezultat "A jam gati?" për këtë punë: s'përsëritet e njëjta rrugë te 30 karta.
         <View style={styles.rruga}>
           <View style={styles.flex}>
             <RrugaEVogel tani={hapi} />
           </View>
-          {gatishmeria !== null && (
+          {(
             <View style={styles.perqindja} accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
               <T pesha="shumeTrashe" madhesia={18} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
                 {gatishmeria}%
@@ -157,10 +186,12 @@ export default function KartaPunes({
 }
 
 const styles = StyleSheet.create({
+  burimiDheAfati: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
+  afati: { flexDirection: "row", alignItems: "center", gap: 4 },
   karta: {
     borderRadius: 22,
-    paddingTop: 16,
-    paddingBottom: 14,
+    paddingTop: 14,
+    paddingBottom: 10,
     paddingHorizontal: 18,
     overflow: "hidden",
     shadowOpacity: 0.08,
@@ -179,7 +210,8 @@ const styles = StyleSheet.create({
   },
   shiritiTekst: { letterSpacing: 0.8 },
   flex: { flex: 1 },
-  koka: { flexDirection: "row", gap: 6, alignItems: "center", paddingRight: 48 },
+  koka: { flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" },
+  eRe: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
   titulli: { marginTop: 8, lineHeight: 21 },
   fundi: { flexDirection: "row", alignItems: "center", marginTop: 2 },
   burimi: { marginTop: 2 },
@@ -188,4 +220,5 @@ const styles = StyleSheet.create({
   rruga: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   perqindja: { alignItems: "flex-end", paddingBottom: 1 },
   mbyllur: { marginTop: 8 },
+  pse: { marginTop: 4 },
 });

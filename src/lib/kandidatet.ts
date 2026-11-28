@@ -59,6 +59,8 @@ function eshtePaAktivizim(g: GabimIPostgrest): boolean {
 
 function hidhGabimin(error: GabimIPostgrest): never {
   if (eshtePaAktivizim(error)) throw new GabimPaAktivizim();
+  // KRV01 (migrimi 20261129100000): kompania ende s'është verifikuar nga ekipi. Gjendje, jo prishje.
+  if (error.code === "KRV01") throw new Error("Kompania jote është në verifikim. Kandidatët shfaqen pasi ekipi ta verifikojë.");
   throw new Error(mesazhiIGabimit(error));
 }
 

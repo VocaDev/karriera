@@ -9,7 +9,9 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, Faqja, IKONAT, Ikona, Karta, Rruga, T } from "@/components/ui";
+import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
+import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
@@ -18,6 +20,7 @@ import { hiqePunenNgaKeshi, lexoListenEPunes } from "@/lib/punet-kesh";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
 import { etiketaEAfatit } from "@/components/afati";
+import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -25,7 +28,7 @@ import { useTema } from "@/lib/tema";
 // Ikonat e veprimeve (vetëm në këtë ekran): SF Symbols në iPhone, Material Symbols në Android.
 const IKONA_NDAJE = { ios: "square.and.arrow.up", android: "share" };
 const IKONA_SHFLETUESI = { ios: "safari", android: "open_in_browser" };
-const IKONA_YLLI_BOSH = { ios: "star", android: "star" };
+
 const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
 
 // Detajet e punës (bordi, ekrani 11).
@@ -173,7 +176,8 @@ export default function DetajetEPunes() {
     );
   }
 
-  const roli = puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE";
+  // Fusha me fjalë të thjeshta (UX #15), si te kartat dhe filtri.
+  const roli = EMRAT_E_KATEGORIVE[kategoriaEPunes(puna.titulli, puna.private ? null : puna.roli)];
   const afati = etiketaEAfatit(puna);
   const linku = puna.linku;
   const emriIPortalit = puna.portali ? EMRI_I_PORTALIT[puna.portali] : null;
@@ -261,7 +265,8 @@ export default function DetajetEPunes() {
 
   return (
     <Faqja>
-      <Stack.Screen options={{ title: puna.kompania }} />
+      {/* Pa titull në kokë: titulli i madh poshtë e thotë (s'përsëritet kompania, UX #12). */}
+      <Stack.Screen options={{ title: "" }} />
       <ShiritiPaInternet teksti={paInternet("po ta shfaqim punën që e pe herën e fundit").cfare} />
       {ngaKesh && (
         <View style={[styles.kopja, { backgroundColor: t.karta2, borderColor: t.vija }]}>
@@ -269,7 +274,7 @@ export default function DetajetEPunes() {
             Po shfaqim kopjen e ruajtur
           </T>
           <Prekshme accessibilityRole="button" onPress={lexo} hitSlop={8} style={styles.kopjaButoni}>
-            <T pesha="trashe" madhesia={13.5} ngjyra={t.theksi}>
+            <T pesha="trashe" madhesia={13.5} ngjyra={t.theksiTekst}>
               Provo përsëri
             </T>
           </Prekshme>
@@ -280,8 +285,19 @@ export default function DetajetEPunes() {
         <Chip teksti={roli} />
         {orari && <Chip teksti={orari} />}
         {afati && (
-          <View accessible accessibilityLabel={afati.pershkrimi} style={[styles.etiketa, { backgroundColor: t.karta2 }]}>
-            <T pesha="gjysme" madhesia={12} ngjyra={afati.kaloi ? t.keq : t.teksti}>
+          <View
+            accessible
+            accessibilityLabel={afati.pershkrimi}
+            style={[
+              styles.etiketa,
+              styles.etiketaMeIkone,
+              { backgroundColor: afati.kaloi ? t.keqButë : afati.afer ? t.kujdesButë : t.karta2 },
+            ]}
+          >
+            {(afati.kaloi || afati.afer) && (
+              <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
+            )}
+            <T pesha="gjysme" madhesia={12} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
               {afati.teksti}
             </T>
           </View>
@@ -374,7 +390,7 @@ export default function DetajetEPunes() {
                 // Brenda Animated.View-së (që merr gjerësinë në rresht) butoni s'rritet më vetë: flex 0.
                 style={[styles.veprimi, styles.paRritje, { backgroundColor: t.karta, shadowColor: t.hija }]}
               >
-                <Ikona emri={IKONA_YLLI_BOSH} madhesia={16} ngjyra={t.teksti} />
+                <Ikona emri={IKONA_RUAJ} madhesia={16} ngjyra={t.teksti} />
                 <T pesha="trashe" madhesia={14.5}>
                   Ruaje
                 </T>
@@ -388,10 +404,10 @@ export default function DetajetEPunes() {
               accessibilityLabel={eRuajtur ? "E ruajtur. Hiqe nga të ruajturat" : "Ruaje punën"}
               accessibilityState={{ selected: eRuajtur, busy: dukeRuajtur }}
               onPress={ndryshoRuajtjen}
-              style={[styles.veprimi, { backgroundColor: eRuajtur ? t.teksti : t.karta, shadowColor: t.hija }]}
+              style={[styles.veprimi, { backgroundColor: eRuajtur ? t.theksiButë : t.karta, shadowColor: t.hija }]}
             >
-              <Ikona emri={eRuajtur ? IKONAT.ylli : IKONA_YLLI_BOSH} madhesia={16} ngjyra={eRuajtur ? t.sfondi : t.teksti} />
-              <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.sfondi : t.teksti}>
+              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+              <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.theksiTekst : t.teksti}>
                 {eRuajtur ? "E ruajtur" : "Ruaje"}
               </T>
             </Prekshme>
@@ -462,7 +478,7 @@ export default function DetajetEPunes() {
                 ? 'Prek "A jam gati për këtë?" për të parë sa je gati për këtë punë'
                 : "Ngarko CV-në për të parë sa je gati për këtë punë"}
           </T>
-          <Rruga hapi={gatiPerqindja !== null ? 2 : kaCv ? 1 : 0} />
+          <RrugaEVogel tani={gatiPerqindja !== null ? 2 : kaCv ? 1 : 0} />
         </Karta>
       )}
     </Faqja>
@@ -470,6 +486,7 @@ export default function DetajetEPunes() {
 }
 
 const styles = StyleSheet.create({
+  etiketaMeIkone: { flexDirection: "row", alignItems: "center", gap: 4 },
   flex: { flex: 1 },
   paRritje: { flex: 0 },
   kopja: {

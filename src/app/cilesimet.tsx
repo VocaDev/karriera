@@ -212,13 +212,13 @@ export default function CilesimetEkrani() {
         <Rreshti
           ikona={IKONAT.kycja}
           titulli="Vetëm ti i sheh të dhënat e tua"
-          teksti="Emri, email-i, CV-ja dhe punët me ⭐ janë private: çdo llogari sheh vetëm të dhënat e veta. I vetmi përjashtim është dukshmëria anonime më lart, nëse e ndez vetë."
+          teksti="Emri, email-i, CV-ja, punët e ruajtura dhe profili yt janë private: çdo llogari sheh vetëm të dhënat e veta. I vetmi përjashtim është dukshmëria anonime më lart, nëse e ndez vetë."
         />
         <Rreshti
           kufi
           ikona={IKONAT.dokumenti}
           titulli="Çka ruhet"
-          teksti="Emri, email-i, lloji i llogarisë, roli dhe gjuha, CV-ja që ngarkon dhe punët që ruan me ⭐."
+          teksti="Emri, email-i, lloji i llogarisë, roli dhe gjuha, CV-ja që ngarkon, punët që ruan, çka na tregon për veten, progresi i mësimit te Mëso dhe certifikatat që shton."
         />
         <Rreshti
           kufi

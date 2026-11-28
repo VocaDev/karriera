@@ -8,7 +8,7 @@
 // (robots.txt: 2 s mes kërkesave, 10 s te OfertaPune), kështu që një provë e plotë zgjat disa minuta.
 import { writeFileSync } from "node:fs";
 import { BURIMET, RADHA, type RezultatiIBurimit } from "../supabase/functions/portalet/burimet.ts";
-import { gjejRolin, gjurma, hiqDublikatat, neRresht, sot, type Portali, type RreshtiPunes } from "../supabase/functions/portalet/harta.ts";
+import { gjejRolin, gjurma, hiqDublikatat, neRresht, sot, TE_GJITHA_FUSHAT, type Portali, type RreshtiPunes } from "../supabase/functions/portalet/harta.ts";
 import { Shfletuesi } from "../supabase/functions/portalet/shfletuesi.ts";
 
 const [dalja, maksArg, portaletArg] = process.argv.slice(2);
@@ -29,6 +29,7 @@ for (const portali of portalet) {
   console.log(`\n▶ ${portali}`);
   try {
     const r = await BURIMET[portali](shf, {
+      teGjitha: TE_GJITHA_FUSHAT,
       eshteERe: () => true,
       maksDetaje,
       log,
@@ -67,6 +68,8 @@ const sipasPortalit = Object.fromEntries(
       unike: unike.filter((x) => x.portali === r.portali).length,
       SWE: unike.filter((x) => x.portali === r.portali && x.roli === "SWE").length,
       "Asistent/PR": unike.filter((x) => x.portali === r.portali && x.roli === "Asistent/PR").length,
+      Tjeter: unike.filter((x) => x.portali === r.portali && x.roli === "Tjetër").length,
+      pa_detaje: r.paDetaje,
       dublikata_nga_lista: r.dublikataNgaLista.length,
       gabime: r.gabime,
     },

@@ -49,7 +49,7 @@ export default function Kartat() {
           // Çelësi: një rol ose gjuhë tjetër nis një seancë të re.
           key={`${roli}:${gjuha}`}
           uid={uid}
-          roliEtiketa={roli === "swe" ? "SWE" : "Zyrë"}
+          roliEtiketa={roli === "swe" ? "IT · Programim" : "Zyrë dhe administratë"}
           gjuhaEtiketa={gjuha.toUpperCase()}
           pyetjet={pyetjet}
           progresi={progresi}
