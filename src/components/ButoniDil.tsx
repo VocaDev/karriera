@@ -1,6 +1,6 @@
 // "Dil": fshin sesionin nga telefoni. Rojet te _layout.tsx e kthejnë menjëherë te ekrani i hyrjes.
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
@@ -14,9 +14,16 @@ export default function ButoniDil() {
   const njofto = useNjoftim();
   const [duke_dale, setDukeDale] = useState(false);
 
-  async function dalja() {
+  function pyet() {
     if (duke_dale) return;
     prekja.lehte();
+    Alert.alert("Të dalësh nga llogaria?", "Të dhënat e ruajtura në këtë telefon fshihen. Ato në llogari mbeten.", [
+      { text: "Anulo", style: "cancel" },
+      { text: "Dil", style: "destructive", onPress: dalja },
+    ]);
+  }
+
+  async function dalja() {
     setDukeDale(true);
     try {
       await dil();
@@ -29,7 +36,7 @@ export default function ButoniDil() {
 
   return (
     <Prekshme
-      onPress={dalja}
+      onPress={pyet}
       disabled={duke_dale}
       accessibilityRole="button"
       accessibilityLabel="Dil nga llogaria"

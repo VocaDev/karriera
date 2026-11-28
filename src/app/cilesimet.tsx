@@ -20,6 +20,7 @@ import {
   type Gjuha,
   type RoliSynuar,
 } from "@/lib/hyrja";
+import { neMesTeFjalise } from "@/lib/etiketat";
 import { useIntervistuesiIZgjedhur } from "@/lib/intervista/intervistuesi";
 import { PRAGU_GATI } from "@/lib/kandidatet";
 import { MBESHTETEN_NJOFTIMET } from "@/lib/kujtesat";
@@ -134,7 +135,7 @@ export default function CilesimetEkrani() {
       <ShiritiPaInternet teksti={paInternet("ndryshimet s'mund të ruhen tani", false).cfare} />
       <Grupi
         titulli="Roli për të cilin përgatitesh"
-        shenimi={`${EMRAT_E_ROLEVE[roli].titulli}: ${EMRAT_E_ROLEVE[roli].pershkrimi}. Ndryshon pyetjet e intervistës dhe krahasimin me punët.`}
+        shenimi={`${EMRAT_E_ROLEVE[roli].titulli}: ${EMRAT_E_ROLEVE[roli].pershkrimi}. Zgjidhet paraprakisht te praktika dhe kur shton punë me link. Gatishmëria dhe intervista varen nga puna që zgjedh.`}
       >
         <View style={styles.kontrolli}>
           <SegmentedControl
@@ -190,7 +191,7 @@ export default function CilesimetEkrani() {
             : undefined
         }
       >
-        <KujtesatRreshtat emriIRolit={EMRAT_E_ROLEVE[roli].titulli.toLowerCase()} />
+        <KujtesatRreshtat emriIRolit={neMesTeFjalise(EMRAT_E_ROLEVE[roli].titulli)} />
       </Grupi>
 
       <Grupi
