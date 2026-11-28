@@ -140,7 +140,7 @@ export default function KartaSugjerimit({
       <View style={[styles.ndryshimi, { borderLeftColor: t.vija }]}>
         {s.para ? (
           <View style={styles.pjesa}>
-            <T zbehur pesha="trashe" madhesia={11}>
+            <T zbehur pesha="trashe" madhesia={12}>
               {s.lloji === "hiq" ? "HIQET" : "TANI"}
             </T>
             <T zbehur style={s.lloji === "hiq" ? styles.vize : styles.lartesia}>
@@ -150,7 +150,7 @@ export default function KartaSugjerimit({
         ) : null}
         {s.lloji !== "hiq" ? (
           <View style={styles.pjesa}>
-            <T ngjyra={t.okTekst} pesha="trashe" madhesia={11}>
+            <T ngjyra={t.okTekst} pesha="trashe" madhesia={12}>
               {s.lloji === "shto" ? "SHTOHET" : "BËHET"}
             </T>
             {tekstiIRi}

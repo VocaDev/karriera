@@ -927,7 +927,7 @@ function EtiketaEAftesise({ teksti, lloji }: { teksti: string; lloji: "ke" | "mu
       {ke ? (
         <Ikona emri={IKONAT.check} madhesia={12} ngjyra={t.ok} />
       ) : (
-        <T pesha="trashe" madhesia={11} ngjyra={t.keq}>
+        <T pesha="trashe" madhesia={12} ngjyra={t.keq}>
           ✕
         </T>
       )}

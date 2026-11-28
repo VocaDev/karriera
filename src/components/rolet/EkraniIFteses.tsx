@@ -357,7 +357,7 @@ function KokaEFteses({
           {FAZAT_AKTIVE.map((f, i) => (
             <View key={f} style={styles.faza}>
               <View style={[styles.vijaEFazes, { backgroundColor: i <= iFazes ? t.teksti : t.vija }]} />
-              <T madhesia={11} pesha={i === iFazes ? "trashe" : "normal"} zbehur={i !== iFazes} numberOfLines={1}>
+              <T madhesia={12} pesha={i === iFazes ? "trashe" : "normal"} zbehur={i !== iFazes} numberOfLines={1}>
                 {EMRAT_E_FAZAVE[f]}
               </T>
             </View>

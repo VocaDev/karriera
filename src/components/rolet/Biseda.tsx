@@ -96,7 +96,7 @@ export function Flluska({ mesazhi, imi }: { mesazhi: Mesazhi; imi: boolean }) {
         {mesazhi.teksti}
       </T>
       {ora && !Number.isNaN(ora.getTime()) && (
-        <T madhesia={11} ngjyra={imi ? t.sfondi : t.zbehur} style={styles.ora}>
+        <T madhesia={12} ngjyra={imi ? t.sfondi : t.zbehur} style={styles.ora}>
           {`${String(ora.getHours()).padStart(2, "0")}:${String(ora.getMinutes()).padStart(2, "0")}`}
         </T>
       )}
@@ -112,7 +112,7 @@ export function FlluskaNeDergim({ d, onProvo }: { d: NeDergim; onProvo: () => vo
         {d.teksti}
       </T>
       {d.gjendja === "po_dergohet" ? (
-        <T madhesia={11} ngjyra={t.sfondi} style={styles.ora}>
+        <T madhesia={12} ngjyra={t.sfondi} style={styles.ora}>
           Po dërgohet…
         </T>
       ) : (

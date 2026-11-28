@@ -584,7 +584,7 @@ function Rreshti({
         </T>
       ) : null}
       {ndryshuar ? (
-        <T madhesia={10} pesha="trashe" ngjyra={meDore ? t.teksti : t.okTekst}>
+        <T madhesia={12} pesha="trashe" ngjyra={meDore ? t.teksti : t.okTekst}>
           {iHequr ? "HIQET" : meDore ? "NDRYSHUAR NGA TI" : ngaAI ? "NGA SUGJERIMET" : "NDRYSHUAR"}
         </T>
       ) : null}
@@ -606,7 +606,7 @@ function Redaktuesi({
   const iGjate = iRi.length > 60 || iRi.includes("\n");
     return (
       <View style={[styles.redaktimi, { backgroundColor: t.karta2 }]}>
-        <T zbehur madhesia={11} pesha="trashe">
+        <T zbehur madhesia={12} pesha="trashe">
           {etiketa.toUpperCase()}
         </T>
         <TextInput

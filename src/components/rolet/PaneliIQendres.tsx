@@ -355,7 +355,7 @@ function KartaETrendit({ paneli }: { paneli: Paneli }) {
             <View style={[styles.gjurmaVertikale, { backgroundColor: t.karta2 }]}>
               {w.mesatarja != null && <View style={[styles.mbushjaVertikale, { height: `${w.mesatarja}%`, backgroundColor: t.theksi }]} />}
             </View>
-            <T zbehur madhesia={10} numberOfLines={1}>
+            <T zbehur madhesia={12} numberOfLines={1}>
               {dataEJaves(w.java)}
             </T>
           </View>
@@ -427,7 +427,7 @@ function KartaEIntervistave({ paneli }: { paneli: Paneli }) {
             <T pesha="shumeTrashe" madhesia={v == null ? 13 : 22} maxFontSizeMultiplier={1.3}>
               {numriOseNenK(v)}
             </T>
-            <T zbehur madhesia={11.5} style={styles.qender}>
+            <T zbehur madhesia={12} style={styles.qender}>
               {emri}
             </T>
           </View>
@@ -440,7 +440,7 @@ function KartaEIntervistave({ paneli }: { paneli: Paneli }) {
               <View style={[styles.gjurmaVertikale, { backgroundColor: t.karta2 }]}>
                 {w.intervista != null && <View style={[styles.mbushjaVertikale, { height: `${(w.intervista / maks) * 100}%`, backgroundColor: t.teksti }]} />}
               </View>
-              <T zbehur madhesia={10} numberOfLines={1}>
+              <T zbehur madhesia={12} numberOfLines={1}>
                 {dataEJaves(w.java)}
               </T>
             </View>

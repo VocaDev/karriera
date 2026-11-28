@@ -76,7 +76,7 @@ function ListaEPipelinit() {
                 <T pesha="shumeTrashe" madhesia={20} maxFontSizeMultiplier={1.3}>
                   {numrat.get(f) ?? 0}
                 </T>
-                <T zbehur madhesia={11.5}>
+                <T zbehur madhesia={12}>
                   {EMRAT_E_FAZAVE[f]}
                 </T>
               </View>

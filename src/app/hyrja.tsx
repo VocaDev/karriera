@@ -110,7 +110,7 @@ function HapatERegjistrimit({ hapi }: { hapi: 1 | 2 }) {
                 {kryer ? (
                   <Ikona emri={IKONAT.check} madhesia={11} ngjyra="#fff" />
                 ) : (
-                  <T pesha="trashe" madhesia={11} ngjyra={tani ? t.theksi : t.zbehur}>
+                  <T pesha="trashe" madhesia={12} ngjyra={tani ? t.theksi : t.zbehur}>
                     {nr}
                   </T>
                 )}

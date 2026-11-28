@@ -255,7 +255,7 @@ export function HistoriaERreshtit({ historia, aktualiId }: { historia: Prova[]; 
               <T pesha="trashe" madhesia={14} ngjyra={eTanishme ? t.sfondi : t.teksti}>
                 {p.perqindja}%
               </T>
-              <T madhesia={11.5} ngjyra={eTanishme ? t.sfondi : t.zbehur}>
+              <T madhesia={12} ngjyra={eTanishme ? t.sfondi : t.zbehur}>
                 {dataEShkurter(p.krijuar_me)}
                 {p.burimi === "intervista" ? " · int." : ""}
               </T>

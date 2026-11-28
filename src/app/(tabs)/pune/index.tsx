@@ -417,7 +417,7 @@ export default function Punet() {
           </T>
           {punetAferMeje !== null && (
             <View style={[styles.numri, { backgroundColor: aferMeje ? t.zbehur : t.karta2 }]}>
-              <T pesha="trashe" madhesia={11.5} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+              <T pesha="trashe" madhesia={12} ngjyra={aferMeje ? t.sfondi : t.teksti}>
                 {punetAferMeje.length}
               </T>
             </View>
