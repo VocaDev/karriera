@@ -144,7 +144,7 @@ export default function NdryshoPoziten() {
       <Udhezimi shfaq={provoi && mungon.titulli}>Titulli ka të paktën 3 shkronja.</Udhezimi>
       <Etiketa>Qyteti</Etiketa>
       <Fusha value={qyteti} onChangeText={setQyteti} maxLength={60} gabim={provoi && mungon.qyteti} />
-      <Udhezimi shfaq={provoi && mungon.qyteti}>Shkruaj qytetin ose &quot;Remote&quot;.</Udhezimi>
+      <Udhezimi shfaq={provoi && mungon.qyteti}>Shkruaj qytetin ose &quot;Nga shtëpia&quot;.</Udhezimi>
       <Etiketa>Roli</Etiketa>
       <SegmentedControl
         values={ROLET}

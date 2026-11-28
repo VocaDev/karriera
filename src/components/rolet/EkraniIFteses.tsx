@@ -135,7 +135,7 @@ export default function EkraniIFteses({ id }: { id: string }) {
   function konfirmoBllokimin() {
     if (!ftesa) return;
     Alert.alert(
-      ftesa.ana === "kandidati" ? `Ta bllokosh ${ftesa.kompania}?` : `Ta bllokoni ${ftesa.pseudonimi}?`,
+      ftesa.ana === "kandidati" ? `Ta bllokosh ${ftesa.kompania}?` : `Ta bllokosh ${ftesa.pseudonimi}?`,
       ftesa.ana === "kandidati"
         ? "Biseda mbyllet menjëherë dhe kompania s'të sheh më te kandidatët e saj."
         : "Biseda mbyllet menjëherë dhe kandidati s'të shfaqet më.",

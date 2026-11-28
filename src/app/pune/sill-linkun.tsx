@@ -278,7 +278,7 @@ export default function SillLinkun() {
         ref={qytetiRef}
         value={qyteti}
         onChangeText={setQyteti}
-        placeholder="p.sh. Prishtinë ose Remote"
+        placeholder="p.sh. Prishtinë ose Nga shtëpia"
         maxLength={KUFIJTE_E_LINKUT.qyteti}
         editable={!duke_ruajtur}
         gabim={provoi && mungon.qyteti}

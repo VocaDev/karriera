@@ -10,6 +10,7 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
 import { useKycja } from "@/lib/mysafiri";
@@ -175,7 +176,8 @@ export default function DetajetEPunes() {
     );
   }
 
-  const roli = puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE";
+  // Fusha me fjalë të thjeshta (UX #15), si te kartat dhe filtri.
+  const roli = EMRAT_E_KATEGORIVE[kategoriaEPunes(puna.titulli, puna.private ? null : puna.roli)];
   const afati = etiketaEAfatit(puna);
   const linku = puna.linku;
   const emriIPortalit = puna.portali ? EMRI_I_PORTALIT[puna.portali] : null;

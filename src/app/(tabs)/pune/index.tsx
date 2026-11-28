@@ -297,6 +297,17 @@ export default function Punet() {
           headerRight: () => (
             <ButonatEKokesSePuneve numriIFiltrave={sanFiltrat} kurHapetFiltri={() => setFletaHapur(true)} />
           ),
+          // iOS: kërkimi në shiritin e navigimit, si në app-et e sistemit (UX #14); Android mban fushën me ×.
+          headerSearchBarOptions:
+            Platform.OS === "ios"
+              ? {
+                  placeholder: "Kërko punë, kompani ose qytet",
+                  hideWhenScrolling: false,
+                  autoCapitalize: "none",
+                  onChangeText: (e) => setKerkimi(e.nativeEvent.text),
+                  onCancelButtonPress: () => setKerkimi(""),
+                }
+              : undefined,
         }}
       />
       <FletaEFiltrave
@@ -328,6 +339,7 @@ export default function Punet() {
       {punet !== null && (
         <ShiritiPaInternet teksti={tekstiIPlote(PA_INTERNET_ME_LISTE)} style={styles.shiritiNeListe} />
       )}
+      {Platform.OS !== "ios" && (
       <View style={[styles.kerkimi, { backgroundColor: t.karta, borderColor: t.vija }]}>
         <Ikona emri={IKONAT.kerko} madhesia={17} ngjyra={t.zbehur} />
         <TextInput
@@ -343,7 +355,7 @@ export default function Punet() {
           accessibilityLabel="Kërko punë"
         />
         {/* Android s'ka clearButtonMode: × e vetë, 44 pt (UX #14). */}
-        {Platform.OS !== "ios" && kerkimi !== "" && (
+        {kerkimi !== "" && (
           <Prekshme
             accessibilityRole="button"
             accessibilityLabel="Pastro kërkimin"
@@ -358,6 +370,7 @@ export default function Punet() {
           </Prekshme>
         )}
       </View>
+      )}
       {/* Fushat (WP7) si chip-a që rrëshqasin: 11 fusha s'hyjnë në një kontroll të segmentuar (AGENTS.md: 2–4). */}
       <ScrollView
         horizontal
