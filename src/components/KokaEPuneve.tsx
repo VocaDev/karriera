@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import ButoniHyr from "@/components/ButoniHyr";
+import ButoniIBisedave from "@/components/ftesat/ButoniIBisedave";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { useKycja } from "@/lib/mysafiri";
@@ -23,6 +24,7 @@ export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFilt
   return (
     <View style={styles.rreshti}>
       <ButoniHyr />
+      <ButoniIBisedave />
       {kurHapetFiltri && <ButoniIFiltrave numri={numriIFiltrave} kurPrek={kurHapetFiltri} />}
       <ButoniSillLinkun />
     </View>

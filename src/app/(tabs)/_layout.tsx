@@ -2,6 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useEffect, useState } from "react";
 
+import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import { opsionetETabeve } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { prekja } from "@/lib/prekja";
@@ -23,6 +24,8 @@ export default function TabLayout() {
   const rruga = usePathname();
   const neListe = rruga === "/pune";
   const [teReja, setTeReja] = useState(0);
+  // Ftesat/mesazhet e reja nga kompanitë: shenja te Profili (aty është "Ftesat dhe bisedat"). 0 = pa shenjë.
+  const ftesatETeReja = useFtesatETeReja();
 
   // Hyrja te "Punët" e pastron shenjën: i ke parë.
   const [rrugaEFundit, setRrugaEFundit] = useState(rruga);
@@ -81,6 +84,9 @@ export default function TabLayout() {
       <NativeTabs.Trigger name="profili">
         <NativeTabs.Trigger.Label>Profili</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "person", selected: "person.fill" }} md="person" />
+        <NativeTabs.Trigger.Badge hidden={ftesatETeReja === 0}>
+          {ftesatETeReja === 0 ? undefined : ftesatETeReja > 9 ? "9+" : String(ftesatETeReja)}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

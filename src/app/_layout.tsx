@@ -174,6 +174,10 @@ function Navigimi({ t }: { t: Tema }) {
             {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}
             <Stack.Screen name="njohja/index" options={{ presentation: "modal", headerShown: false }} />
             <Stack.Screen name="profili/ndrysho" options={{ title: "" }} />
+            {/* Ftesat dhe biseda anonime me kompanitë, dhe qendra e karrierës (vetëm kërkuesi; RLS e mbron në server). */}
+            <Stack.Screen name="ftesat/index" options={{ title: "Ftesat dhe bisedat" }} />
+            <Stack.Screen name="ftesat/[id]" options={{ title: "" }} />
+            <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
             {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
             <Stack.Screen
               name="pune/sill-linkun"

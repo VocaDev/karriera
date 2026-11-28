@@ -7,6 +7,8 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
 import CertifikatatNeProfil from "@/components/meso/CertifikatatNeProfil";
+import { IKONA_BISEDA } from "@/components/ftesat/ButoniIBisedave";
+import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -30,12 +32,15 @@ function RreshtiLista({
   titulli,
   nentitulli,
   kufi = false,
+  numri = 0,
   onPress,
 }: {
   ikona: EmriIkones;
   titulli: string;
   nentitulli?: string;
   kufi?: boolean;
+  /** Shenja me numrin e të rejave (0 = s'shfaqet). */
+  numri?: number;
   onPress: () => void;
 }) {
   const t = useTema();
@@ -43,7 +48,7 @@ function RreshtiLista({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={nentitulli ? `${titulli}. ${nentitulli}` : titulli}
+      accessibilityLabel={`${titulli}${numri > 0 ? `, ${numri} të reja` : ""}${nentitulli ? `. ${nentitulli}` : ""}`}
       android_ripple={{ color: t.vija }}
       style={({ pressed }) => [
         styles.rreshtiLista,
@@ -62,6 +67,13 @@ function RreshtiLista({
           </T>
         ) : null}
       </View>
+      {numri > 0 && (
+        <View style={[styles.shenja, { backgroundColor: t.keq }]}>
+          <T pesha="trashe" madhesia={12} ngjyra="#FFFFFF" maxFontSizeMultiplier={1.2}>
+            {numri > 9 ? "9+" : numri}
+          </T>
+        </View>
+      )}
       <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
     </Pressable>
   );
@@ -88,6 +100,7 @@ export default function ProfiliIm() {
   const router = useRouter();
   const { sesioni, profili } = useSesioni();
   const kerkues = profili?.lloji === "kerkues";
+  const ftesatETeReja = useFtesatETeReja();
   // "Na trego për veten": sa hapa janë plotësuar (vetëm kërkuesi; RLS: vetëm i yti).
   const { profili: detajet } = useProfiliDetajet(kerkues ? (sesioni?.user.id ?? null) : null);
   const hapatEPlotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, detajet ?? PROFILI_BOSH)).length;
@@ -162,6 +175,21 @@ export default function ProfiliIm() {
           {/* Brendësia e rrumbullakosur: fonduk i prekur s'del jashtë qosheve (hija e kartës mbetet e padukur-prerë). */}
           <View style={styles.listaBrenda}>
             <RreshtiLista
+              ikona={IKONA_BISEDA}
+              titulli="Ftesat dhe bisedat"
+              nentitulli="Kompanitë të shkruajnë anonimisht; ti vendos kur zbulohesh"
+              numri={ftesatETeReja}
+              onPress={() => router.push("/ftesat" as Href)}
+            />
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.shkolla}
+              titulli="Qendra e karrierës"
+              nentitulli="Bashkohu me qendrën e universitetit tënd (me zgjedhjen tënde)"
+              onPress={() => router.push("/qendra" as Href)}
+            />
+            <RreshtiLista
+              kufi
               ikona={IKONAT.personi}
               titulli="Ndrysho profilin"
               nentitulli="Emri, studimet, qyteti, aftësitë, linqet"
@@ -277,6 +305,7 @@ const styles = StyleSheet.create({
   gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 320 },
   lista: { padding: 0 },
   listaBrenda: { borderRadius: 22, overflow: "hidden" },
+  shenja: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
   rreshtiLista: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
   provo: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   skeleti: { gap: 16, paddingTop: 4 },
