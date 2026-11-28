@@ -8,10 +8,26 @@
 // Sekret opsional LLOGARI_TE_MBROJTURA: email-a me presje (llogaritë demo), që s'fshihen dot.
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
-import { celesi } from "../_shared/thirresi.ts";
 import { BUCKET, trajto, type Varesite } from "./logjika.ts";
 
 const PA_SESION = { persistSession: false, autoRefreshToken: false } as const;
+
+// Kopje e vogël e `celesi` te _shared/thirresi.ts (funksioni mbetet i pavarur nga _shared).
+// Çelësat e rinj vijnë si JSON {"default": "..."}; çelësat e vjetër (anon / service_role) si tekst.
+function celesi(emriIRi: string, emriIVjeter: string): string {
+  const teRinjte = Deno.env.get(emriIRi);
+  if (teRinjte) {
+    try {
+      const vlera = JSON.parse(teRinjte)?.default;
+      if (typeof vlera === "string" && vlera) return vlera;
+    } catch {
+      // vazhdon te çelësi i vjetër
+    }
+  }
+  const iVjetri = Deno.env.get(emriIVjeter);
+  if (iVjetri) return iVjetri;
+  throw new Error(`Mungon ${emriIRi} në Edge Functions.`);
+}
 
 function varesite(): Varesite {
   const url = Deno.env.get("SUPABASE_URL") ?? "";

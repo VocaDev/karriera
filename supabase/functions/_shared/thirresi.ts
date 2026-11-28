@@ -32,7 +32,7 @@ export type Thirresi = {
 };
 
 // Çelësat e rinj vijnë si JSON {"default": "..."}; çelësat e vjetër (anon / service_role) si tekst.
-export function celesi(emriIRi: string, emriIVjeter: string): string {
+function celesi(emriIRi: string, emriIVjeter: string): string {
   const teRinjte = Deno.env.get(emriIRi);
   if (teRinjte) {
     try {
