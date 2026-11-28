@@ -408,7 +408,7 @@ export default function Analiza() {
                 <T zbehur madhesia={13} style={styles.flex}>
                   {grupiIFundit.length === 1 ? "1 gabim u rregullua" : `${grupiIFundit.length} gabime u rregulluan`}
                 </T>
-                <Prekshme onPress={zhbejGrupin} accessibilityRole="button" hitSlop={8} style={styles.zhbej}>
+                <Prekshme onPress={zhbejGrupin} accessibilityRole="button" hitSlop={8} style={styles.zhbej} accessibilityLabel="Zhbëj rregullimin e fundit">
                   <T pesha="gjysme" madhesia={13} zbehur>
                     Zhbëj
                   </T>
@@ -567,17 +567,19 @@ export default function Analiza() {
             onPress={() => router.navigate("/cv")}
             accessibilityRole="button"
             style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
+            accessibilityLabel="Ngarko version të ri të CV-së"
           >
             <T pesha="trashe">Ngarko version të ri</T>
           </Prekshme>
 
           {/* Pas Demo Day-t (HARTA): karta "Ndaje". */}
           {CV_PAS_DEMO_DAY_HAPUR && (
-            <Prekshme
-              onPress={() => router.push("/cv/ndaje")}
-              accessibilityRole="button"
-              style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
-            >
+<Prekshme
+            onPress={() => router.push("/cv/ndaje")}
+            accessibilityRole="button"
+            style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
+            accessibilityLabel="Ndaje rezultatin e analizës"
+          >
               <T pesha="trashe">Ndaje</T>
             </Prekshme>
           )}
