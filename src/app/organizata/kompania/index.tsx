@@ -13,7 +13,7 @@ import { FletaEOrganizates, KartaEOrganizates, useOrganizata } from "@/component
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Karta, T } from "@/components/ui";
 import { aftesiteMeTeShpeshta, MAS_PAK_SE_K, PRAGU_GATI } from "@/lib/kandidatet";
 import { partneritetetEMia, pergjigjuPartneritetit, type FtesaEPartneritetit } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
@@ -222,8 +222,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexGap: { flex: 1, gap: 3 },
   faqja: { padding: 18, gap: 12, paddingBottom: 120 },
-  kompania: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatari: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   kokaEGrupit: { paddingHorizontal: 6, marginTop: 6 },
   analitika: { gap: 10 },
   skeleti: { gap: 10 },
