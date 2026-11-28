@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lexoMesazhinNgaFaqja, koduoPerFaqen } from "../src/lib/intervista/mesazhet.ts";
 
-// 1. Pjesë të pasuar
+// 1. Mesazhet e refuzuara
 
 test("lexoMesazhinNgaFaqja : jo json → null", () => {
   const r = lexoMesazhinNgaFaqja("jo json");
@@ -15,7 +15,8 @@ test("lexoMesazhinNgaFaqja : lloji i panjohur → null", () => {
 });
 
 test("lexoMesazhinNgaFaqja : teksti i gjatë → null", () => {
-  const long = 'a'.repeat(4001);
+  // JSON i vlefshëm: e refuzon vetëm kufiri i gjatësisë.
+  const long = JSON.stringify({ lloji: "ngarkuar", mbushja: "a".repeat(4000) });
   const r = lexoMesazhinNgaFaqja(long);
   assert.strictEqual(r, null);
 });
