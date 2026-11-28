@@ -2,10 +2,12 @@
 //
 // Hyrja:  POST { "konfirmo": "FSHIJE" } me JWT-në e përdoruesit (supabase.functions.invoke e dërgon vetë).
 // Dalja:  200 { "fshire": true } · 400 pa konfirmim · 401 pa sesion · 403 llogari e mbrojtur · 405 · 500 { "error" }
+//         · 503 kur mungon LLOGARI_TE_MBROJTURA
 //
 // Rregullat dhe testet: logjika.ts, fshi-llogarine.test.ts. Deploy me --no-verify-jwt, si funksionet e tjera:
 // funksioni e verifikon vetë thirrësin me auth.getUser. Çelësi sekret përdoret vetëm këtu.
-// Sekret opsional LLOGARI_TE_MBROJTURA: email-a me presje (llogaritë demo), që s'fshihen dot.
+// Sekret i detyrueshëm LLOGARI_TE_MBROJTURA: email-a me presje (llogaritë demo), që s'fshihen dot. Pa të (ose bosh),
+// funksioni kthen 503 dhe s'fshin asgjë.
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 import { BUCKET, trajto, type Varesite } from "./logjika.ts";

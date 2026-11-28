@@ -73,6 +73,12 @@ export async function trajto(req: Request, v: Varesite): Promise<Response> {
   const konfirmo = trupi && typeof trupi === "object" ? (trupi as Record<string, unknown>).konfirmo : undefined;
   if (konfirmo !== KONFIRMIMI) return gabim("Mungon konfirmimi i fshirjes.", 400);
 
+  // Pa listë, llogaritë demo s'do të mbroheshin dot: fshirja mbetet e mbyllur për të gjithë (fail safe).
+  if (v.teMbrojtura.length === 0) {
+    v.shenoGabimin?.("konfigurimi", "mungon LLOGARI_TE_MBROJTURA");
+    return gabim("Fshirja e llogarisë s'është gati ende.", 503);
+  }
+
   if (perdoruesi.email && v.teMbrojtura.includes(perdoruesi.email.toLowerCase())) {
     return gabim("Kjo është llogari prove dhe s'mund të fshihet nga app-i.", 403);
   }

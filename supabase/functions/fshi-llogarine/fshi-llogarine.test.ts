@@ -34,7 +34,7 @@ function bota(nderhyrje: Partial<Varesite> = {}, skedaret: string[] = [`${UNE}/a
       thirrjet.push(`perdoruesi ${id}`);
       perdoruesit.delete(id);
     },
-    teMbrojtura: [],
+    teMbrojtura: ["demo@shembull.com"],
     ...nderhyrje,
   };
   return { v, disku, perdoruesit, thirrjet };
@@ -102,6 +102,14 @@ Deno.test("gabimi i fshirjes së përdoruesit dhe i auth-it kthehet si 500 pa de
   barazo(r.status, 500);
   barazo(JSON.stringify(await r.json()).includes("detaje"), false);
   barazo((await trajto(kerkesa(), bota({ kushEshte: () => Promise.reject(new Error("x")) }).v)).status, 500);
+});
+
+Deno.test("pa listën e llogarive të mbrojtura (LLOGARI_TE_MBROJTURA) s'fshihet asgjë", async () => {
+  const b = bota({ teMbrojtura: [] });
+  const r = await trajto(kerkesa(), b.v);
+  barazo(r.status, 503);
+  barazo(await r.json(), { error: "Fshirja e llogarisë s'është gati ende." });
+  barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [2, 2, 0]);
 });
 
 Deno.test("llogaritë e mbrojtura dhe një id e papritur s'fshihen", async () => {
