@@ -180,6 +180,8 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="cv/ndertoje" options={{ title: "" }} />
             <Stack.Screen name="cv/dokumenti" options={{ title: "" }} />
             {/* Rrugët e javës (placeholder-at): A jam gati?, Intervista, Cilësimet. */}
+            {/* "A jam gati?" për punët e ruajtura (Genti, 28.11). */}
+            <Stack.Screen name="gati/index" options={{ title: "A jam gati?" }} />
             <Stack.Screen name="gati/[id]" options={{ title: "A jam gati?" }} />
             <Stack.Screen name="intervista/index" options={{ title: "Intervista" }} />
             <Stack.Screen name="intervista/[id]" options={{ title: "Intervista" }} />
