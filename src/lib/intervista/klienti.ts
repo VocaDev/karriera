@@ -320,7 +320,8 @@ export async function zeriMeOfruesin(
 export type KuotaEZerit = { ditor: boolean };
 
 /** Fjalia e sinqertë kur zëri s'ka nga kufiri i shërbimit (e njëjta si te serveri). */
-export const ZERI_NGA_KUFIRI = "Zëri s'është i disponueshëm tani (kufiri i shërbimit). Pyetja është në ekran.";
+export const ZERI_NGA_KUFIRI =
+  "Zëri i intervistuesit arriti kufirin e shërbimit. Pyetjet i thotë zëri i telefonit dhe janë edhe në ekran.";
 
 const kuotaNga = (n: Record<string, unknown>): KuotaEZerit | undefined =>
   n.kodi === "kuota" ? { ditor: n.ditor === true } : undefined;

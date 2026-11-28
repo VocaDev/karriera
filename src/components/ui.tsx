@@ -1,9 +1,12 @@
 // Përbërësit e përbashkët të drejtimit D: faqja me gradient, karta, tekstet, chip-at, ikonat, rruga.
 import { LinearGradient } from "expo-linear-gradient";
+import { HeaderHeightContext } from "expo-router/react-navigation";
 import { SymbolView } from "expo-symbols";
-import { useEffect, type ReactNode } from "react";
+import { useContext, useEffect, type ReactNode } from "react";
 import {
+  KeyboardAvoidingView,
   Platform,
+  useWindowDimensions,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,6 +18,7 @@ import {
 } from "react-native";
 
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { SHKRONJAT, useTema } from "@/lib/tema";
@@ -22,17 +26,25 @@ import { SHKRONJAT, useTema } from "@/lib/tema";
 /**
  * Faqja: sfondi me gradientin portokalli lart (si në bord) dhe ScrollView.
  * `me_fusha`: faqe me fusha teksti: tastiera s'e mbulon fushën, dhe një prekje te një buton s'e humb.
+ * `fundi`: butonat kryesorë, të ngulur poshtë; mbeten mbi tastierë.
  */
 export function Faqja({
   children,
   pa_scroll = false,
   me_fusha = false,
+  fundi,
 }: {
   children: ReactNode;
   pa_scroll?: boolean;
   me_fusha?: boolean;
+  fundi?: ReactNode;
 }) {
   const t = useTema();
+  const kufijte = useSafeAreaInsets();
+  const lartesiaKokes = useContext(HeaderHeightContext) ?? 0;
+  // Android (edge-to-edge) s'e zvogëlon vetë dritaren kur del tastiera. Në iPhone mjafton ScrollView-ja
+  // (automaticallyAdjustKeyboardInsets); me `fundi` ngrihet gjithë faqja, që butoni të mos mbetet poshtë tastierës.
+  const ngreFaqen = fundi !== undefined || (me_fusha && Platform.OS === "android");
   const gradienti = (
     <LinearGradient
       colors={[t.theksiButë, t.sfondi]}
@@ -49,19 +61,34 @@ export function Faqja({
       </View>
     );
   }
-  return (
-    <View style={[styles.flex, { backgroundColor: t.sfondi }]}>
+  const permbajtja = (
+    <>
       {gradienti}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.permbajtja}
+        contentContainerStyle={[styles.permbajtja, fundi !== undefined && styles.permbajtjaMeFund]}
         keyboardShouldPersistTaps={me_fusha ? "handled" : undefined}
-        automaticallyAdjustKeyboardInsets={me_fusha}
+        automaticallyAdjustKeyboardInsets={me_fusha && !ngreFaqen}
         keyboardDismissMode={me_fusha ? "interactive" : undefined}
       >
         {children}
       </ScrollView>
-    </View>
+      {fundi !== undefined && (
+        <View style={[styles.fundi, { backgroundColor: t.sfondi, paddingBottom: Math.max(kufijte.bottom, 12) }]}>
+          {fundi}
+        </View>
+      )}
+    </>
+  );
+  if (!ngreFaqen) return <View style={[styles.flex, { backgroundColor: t.sfondi }]}>{permbajtja}</View>;
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={lartesiaKokes}
+      style={[styles.flex, { backgroundColor: t.sfondi }]}
+    >
+      {permbajtja}
+    </KeyboardAvoidingView>
   );
 }
 
@@ -118,11 +145,16 @@ type EmriIkones = { ios: string; android: string };
 /** Ikonë: SF Symbols në iPhone, Material Symbols në Android dhe web. */
 export function Ikona({ emri, madhesia = 20, ngjyra }: { emri: EmriIkones; madhesia?: number; ngjyra?: string }) {
   const t = useTema();
+  const { fontScale } = useWindowDimensions();
+  // Në Android expo-symbols e vizaton ikonën si Text: me font të madh rritet vetë, kutia jo, dhe ikona pritet.
+  // Glifi pakësohet me po aq sa e rrit sistemi, kurse kutia mbetet `madhesia`. iPhone (SF Symbols) s'preket.
+  const glifi = Platform.OS === "android" && fontScale > 1 ? madhesia / fontScale : madhesia;
   return (
     <SymbolView
       // @ts-expect-error emrat vijnë si tekst; lista e plotë e tipeve është shumë e madhe për t'u importuar
       name={{ ios: emri.ios, android: emri.android, web: emri.android }}
-      size={madhesia}
+      size={glifi}
+      style={{ width: madhesia, height: madhesia }}
       tintColor={ngjyra ?? t.teksti}
       fallback={<View style={{ width: madhesia, height: madhesia }} />}
     />
@@ -237,6 +269,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 320 },
   permbajtja: { padding: 18, gap: 12, paddingBottom: 120 },
+  permbajtjaMeFund: { paddingBottom: 18 },
+  fundi: { paddingHorizontal: 18, paddingTop: 12 },
   karta: {
     borderRadius: 22,
     padding: 16,

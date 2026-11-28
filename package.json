@@ -26,6 +26,7 @@
     "expo-print": "~58.0.8",
     "expo-router": "~58.0.24",
     "expo-sharing": "~58.0.22",
+    "expo-speech": "~58.0.4",
     "expo-splash-screen": "~58.0.10",
     "expo-status-bar": "~58.0.3",
     "expo-symbols": "~58.0.4",
@@ -58,7 +59,7 @@
     "lint": "expo lint",
     "test": "npm run test:node && npm run test:deno",
     "test:node": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mjs\"",
-    "test:deno": "deno test --node-modules-dir=none --allow-env --allow-read supabase/functions/_provat/kategorite-testet.ts supabase/functions/_provat/intervista-testet.ts supabase/functions/_provat/zeri-testet.ts supabase/functions/_provat/zeri-rrotullimi-testet.ts supabase/functions/_provat/zeri-zinxhiri-testet.ts supabase/functions/lexo-linkun/lexo-linkun.test.ts"
+    "test:deno": "deno test --node-modules-dir=none --allow-env --allow-read supabase/functions/_provat/kategorite-testet.ts supabase/functions/_provat/intervista-testet.ts supabase/functions/_provat/zeri-testet.ts supabase/functions/_provat/zeri-rrotullimi-testet.ts supabase/functions/_provat/zeri-zinxhiri-testet.ts supabase/functions/lexo-linkun/lexo-linkun.test.ts supabase/functions/fshi-llogarine/fshi-llogarine.test.ts supabase/functions/_provat/llm-testet.ts"
   },
   "private": true
 }

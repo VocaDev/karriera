@@ -404,10 +404,18 @@ export function punaKaKerkesa(puna: PunaPerKerkesa): boolean {
 export function bazaERezultatit(puna: PunaPerKerkesa): { teksti: string; eKufizuar: boolean } {
   const v = kerkesatEVeta(puna);
   if (v.kerkesa > 0) {
-    return {
-      teksti: `Krahasuar me ${v.kerkesa === 1 ? "1 kërkesë" : `${v.kerkesa} kërkesa`} që i thotë shpallja.`,
-      eKufizuar: false,
-    };
+    // B18: AI-ja krahason edhe me pjesët e tjera të shpalljes, prandaj listat "Çka ke" dhe "Çka të mungon" mund të
+    // kenë më shumë rreshta sesa kërkesat e listuara. Fjalia i përmend të gjitha.
+    const tjera = [
+      v.detyra > 0 && "detyrat",
+      v.kaArsim && "arsimin",
+      v.kaPervoje && "përvojën",
+      (puna.kerkesat?.gjuhet.length ?? 0) > 0 && "gjuhët",
+    ].filter((x): x is string => typeof x === "string");
+    const sa = v.kerkesa === 1 ? "1 kërkesë të listuar" : `${v.kerkesa} kërkesa të listuara`;
+    const lista = tjera.length > 1 ? `${tjera.slice(0, -1).join(", ")} dhe ${tjera[tjera.length - 1]}` : tjera.join("");
+    const edhe = lista ? `, si dhe me ${lista}` : "";
+    return { teksti: `Shpallja u krahasua me ${sa}${edhe}.`, eKufizuar: false };
   }
   if (v.detyra > 0 || v.kaArsim || v.kaPervoje) {
     return {

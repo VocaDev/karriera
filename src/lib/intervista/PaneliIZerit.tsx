@@ -2,9 +2,18 @@
 // transkripti i të dyve (children: biseda e ekranit) dhe poshtë: "Përsërit pyetjen" · mikrofoni · "Ndalo".
 // Vizatohet vetëm në Fol: kur kandidati kalon te Shkruaj, hiqet bashkë me avatarin dhe mikrofonin.
 import { CameraView } from "expo-camera";
-import { useRef, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, type SharedValue } from "react-native-reanimated";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 
 import Prekshme from "@/components/Prekshme";
 import { Pulsi } from "@/components/Skeleti";
@@ -27,6 +36,7 @@ const HESHT = { ios: "forward.end.fill", android: "skip_next" };
 const ANULO = { ios: "xmark", android: "close" };
 const KAMERA = { ios: "camera.fill", android: "photo_camera" };
 const KAMERA_E_FIKUR = { ios: "video.slash.fill", android: "videocam_off" };
+const VALA = { ios: "waveform", android: "graphic_eq" };
 
 export function PaneliIZerit({
   intervistaId,
@@ -88,6 +98,8 @@ export function PaneliIZerit({
           onRinisje={z.onRinisje}
           style={styles.flex}
         />
+        {/* Zëri i telefonit (kuota/pa internet): s'ka buzë që lëvizin, prandaj një unazë që pulson tregon "po flet". */}
+        {z.lokal && <UnazaEFolesit emri={emri} />}
         {/* Kamera: opsionale. Pamja e kandidatit vjen nga faqja (matje) ose, si rezervë, nga kamera native (vetëm pasqyrë). */}
         {k.menyra === "native" && (
           <View style={styles.pasqyra} pointerEvents="none" accessibilityLabel="Pamja jote nga kamera">
@@ -144,6 +156,11 @@ export function PaneliIZerit({
       />
       {k.aktive && k.menyra === "faqja" && k.analiza && !mbaroi && <ShiritiIVemendjes perqind={k.vemendja} larg={k.larg} />}
       <Statusi teksti={z.statusi} radha={z.radha} mendon={z.mendon} />
+      {z.lokal && Platform.OS === "ios" && (
+        <T zbehur madhesia={12.5} style={styles.keshillaEZerit}>
+          S&apos;po dëgjon gjë? Ngrije zërin dhe kontrollo çelësin e heshtjes anash iPhone-it.
+        </T>
+      )}
       {children}
       {!mbaroi && (
         <ShiritiPoshte
@@ -211,6 +228,40 @@ function Statusi({ teksti, radha, mendon }: { teksti: string; radha: "ai" | "ti"
       <T pesha={radha === "ti" ? "trashe" : "gjysme"} madhesia={14.5} ngjyra={radha === "ti" ? t.teksti : t.zbehur}>
         {teksti}
       </T>
+    </View>
+  );
+}
+
+/**
+ * "Po flet" me zërin e telefonit: unazë neutrale që pulson ngadalë mbi avatarin (jo e kuqe: e kuqja është mikrofoni yt;
+ * jo portokalli: ajo është vetëm për progres). Me "Reduce Motion": unazë e palëvizshme, kuptimi mbetet te teksti.
+ */
+function UnazaEFolesit({ emri }: { emri: string }) {
+  const t = useTema();
+  const qetesi = useReducedMotion();
+  const pulsi = useSharedValue(0);
+  useEffect(() => {
+    if (qetesi) return;
+    pulsi.set(withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, true));
+    return () => cancelAnimation(pulsi);
+  }, [qetesi, pulsi]);
+  const vala = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + pulsi.get() * 0.18 }],
+    opacity: 0.55 - pulsi.get() * 0.35,
+  }));
+  return (
+    <View style={styles.folesi} pointerEvents="none" accessible accessibilityLabel={`Po flet ${emri}, me zërin e telefonit`}>
+      <View style={styles.folesiQendra}>
+        <Animated.View style={[styles.folesiVala, { borderColor: t.teksti }, vala]} />
+        <View style={[styles.folesiRrethi, { backgroundColor: t.karta, borderColor: t.teksti }]}>
+          <Ikona emri={VALA} madhesia={28} ngjyra={t.teksti} />
+        </View>
+      </View>
+      <View style={[styles.folesiEtiketa, { backgroundColor: t.karta }]}>
+        <T pesha="gjysme" madhesia={12.5}>
+          Po flet {emri} · zëri i telefonit
+        </T>
+      </View>
     </View>
   );
 }
@@ -358,6 +409,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   qendroj: { textAlign: "center" },
+  keshillaEZerit: { paddingHorizontal: 20, paddingTop: 2 },
+  folesi: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", gap: 10 },
+  folesiQendra: { width: 112, height: 112, alignItems: "center", justifyContent: "center" },
+  folesiVala: { position: "absolute", width: 112, height: 112, borderRadius: 56, borderWidth: 2 },
+  folesiRrethi: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  folesiEtiketa: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   avatari: { marginHorizontal: 16, marginTop: 10, borderRadius: 24, overflow: "hidden" },
   statusi: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 10, minHeight: 30 },
   pika: { width: 9, height: 9, borderRadius: 5 },

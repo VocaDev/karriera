@@ -52,6 +52,19 @@ export function useQytetiIm(): string | null {
   return v;
 }
 
+/** Harron qytetin (dalja nga llogaria): as në memorie, as në telefon. Nuk hedh gabim. */
+export async function pastroQytetin(): Promise<void> {
+  qyteti = null;
+  lexuar = true;
+  vendosAferMeje(false);
+  njofto();
+  try {
+    await AsyncStorage.removeItem(CELESI);
+  } catch (e) {
+    if (__DEV__) console.warn("[afer-meje] s'u pastrua", e);
+  }
+}
+
 /** Ruan qytetin (zgjedhur me dorë ose nga vendndodhja). Vlen menjëherë; ruajtja në telefon ndodh pas. */
 export function vendosQytetin(emri: string) {
   if (!eshteKomune(emri)) return;

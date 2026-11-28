@@ -9,6 +9,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
 import { type Kategoria, KATEGORITE, kategoriaNga } from "./kategorite.ts";
+import { GabimLLM, gjeneroFalas, matClaude, modiAI } from "./llm.ts";
 import { type FunksioniAI, json } from "./thirresi.ts";
 
 // ---------- Modelet (ndrysho vetëm këtu) ----------
@@ -177,6 +178,21 @@ const SHENIMI_I_ZERIT_TRAJNERI = `
 
 Disa përgjigje u thanë me zë dhe erdhën nga njohja automatike e zërit: mos e dëno kandidatin për fjalë të gabuara, pikësim ose dialekt; vlerëso përmbajtjen.`;
 
+// Modi falas (28.11): gpt-oss e lexon prompt-in shqip dhe në intervistat në anglisht ndonjëherë e bën pyetjen shqip
+// (prova docs/falas-krahasimi-rezultatet.md). Një rresht i qartë në gjuhën e intervistës e mban te gjuha e duhur.
+// Claude s'e ka këtë problem, ndaj modi "pagese" s'e merr.
+const GJUHA_PER_MODELET_FALAS: Record<Gjuha, string> = {
+  sq: `
+
+GJUHA: "reagimi" dhe "pyetja" shkruhen VETËM në shqip.`,
+  en: `
+
+LANGUAGE: write "reagimi" and "pyetja" ONLY in English, never in Albanian. The instructions above are in Albanian, but this interview is in English.`,
+  de: `
+
+SPRACHE: Schreibe "reagimi" und "pyetja" NUR auf Deutsch, niemals auf Albanisch. Die Anweisungen oben sind albanisch, aber dieses Interview ist auf Deutsch.`,
+};
+
 // ---------- Gabimet ----------
 /** Gabim që funksioni ia kthen app-it me këtë status dhe këtë mesazh (shqip, pa detaje teknike). */
 export class GabimIntervista extends Error {
@@ -230,10 +246,19 @@ async function pyet<T extends z.ZodType>(
   maxTokens: number,
   timeout: number,
   /** Vetëm për kthesën me zë: thirret një herë, sapo fusha "reagimi" e JSON-it përfundon (modeli e shkruan para "pyetja"). */
-  onReagimi?: (reagimi: string) => void,
+  onReagimi: ((reagimi: string) => void) | undefined,
+  /** Etiketa për matësin dhe (dalje) modeli që u përgjigj. */
+  matja: { funksioni: string; rezultati?: { modeli?: string } },
 ): Promise<z.infer<T>> {
+  if (modiAI() === "falas") {
+    return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
+  }
+  if (matja.rezultati) matja.rezultati.modeli = modeli;
   const klienti = merrKlientin(timeout);
-  if (onReagimi) return await pyetMeRrjedhe(klienti, schema, modeli, perpjekja, system, prompt, maxTokens, onReagimi);
+  if (onReagimi) {
+    return await pyetMeRrjedhe(klienti, schema, modeli, perpjekja, system, prompt, maxTokens, onReagimi, matja.funksioni);
+  }
+  const nisja = Date.now();
   let pergjigjja;
   try {
     pergjigjja = await klienti.messages.parse({
@@ -245,8 +270,10 @@ async function pyet<T extends z.ZodType>(
       output_config: { effort: perpjekja, format: zodOutputFormat(schema) },
     });
   } catch (e) {
+    await matClaude({ funksioni: matja.funksioni, modeli, nisja, ok: false, statusi: statusiIClaude(e) });
     throw perktheGabimin(e);
   }
+  await matClaude({ funksioni: matja.funksioni, modeli, nisja, ok: true, statusi: 200, usage: pergjigjja.usage });
   if (pergjigjja.stop_reason === "refusal") {
     throw new GabimIntervista("AI-ja refuzoi ta vazhdojë këtë. Provo me një përgjigje tjetër.", 422, "ai");
   }
@@ -254,6 +281,56 @@ async function pyet<T extends z.ZodType>(
     throw new GabimIntervista("AI-ja ktheu përgjigje të paplotë. Provo përsëri.", 502, "ai");
   }
   return pastroThelle(pergjigjja.parsed_output) as z.infer<T>;
+}
+
+const statusiIClaude = (e: unknown) => (e instanceof Anthropic.APIError ? (e.status ?? null) : null);
+
+/**
+ * Modi falas (AI_MODE, llm.ts): Groq → Gemini, pa rrjedhë (structured outputs i Groq-ut s'kanë rrjedhë). Te zëri,
+ * `onReagimi` thirret sapo vjen gjithë kthesa: zëri nis pak më vonë se me Claude, por teksti është i njëjti që ruhet.
+ * Buxheti i daljes rritet në 3000: te gpt-oss dhe Gemini edhe mendimi numërohet si dalje.
+ */
+async function pyetFalas<T extends z.ZodType>(
+  schema: T,
+  perpjekja: "low" | "medium",
+  system: string,
+  prompt: string,
+  maxTokens: number,
+  timeout: number,
+  onReagimi: ((reagimi: string) => void) | undefined,
+  matja: { funksioni: string; rezultati?: { modeli?: string } },
+): Promise<z.infer<T>> {
+  let p;
+  try {
+    p = await gjeneroFalas({
+      funksioni: matja.funksioni,
+      schema,
+      system,
+      hyrja: prompt,
+      perpjekja,
+      maxTokens: Math.max(maxTokens, 3000),
+      afatiMs: timeout,
+    });
+  } catch (e) {
+    if (e instanceof GabimLLM) {
+      if (e.lloji === "konfigurim") console.error("[intervista] Asnjë ofrues AI falas s'është konfiguruar.");
+      throw new GabimIntervista(e.message, e.status, "ai");
+    }
+    throw new GabimIntervista("Diçka shkoi keq me AI-në. Provo përsëri.", 500, "ai");
+  }
+  if (matja.rezultati) matja.rezultati.modeli = `falas:${p.ofruesi}/${p.modeli}`.slice(0, 80);
+  const rezultati = pastroThelle(p.te_dhenat) as z.infer<T>;
+  if (onReagimi) {
+    const r = (rezultati as { reagimi?: unknown }).reagimi;
+    if (typeof r === "string" && r.trim()) {
+      try {
+        onReagimi(r.trim().slice(0, 600));
+      } catch {
+        // zëri nis kur kthesa mbaron
+      }
+    }
+  }
+  return rezultati;
 }
 
 // Rrallë modeli e dyfishon shkronjën e parë të një fjale në shqip ("ssqarim"; prova 10.11). "ll" dhe "rr" s'preken.
@@ -281,7 +358,9 @@ async function pyetMeRrjedhe<T extends z.ZodType>(
   prompt: string,
   maxTokens: number,
   onReagimi: (reagimi: string) => void,
+  funksioni: string,
 ): Promise<z.infer<T>> {
+  const nisja = Date.now();
   let teksti = "";
   let dhene = false;
   let mesazhi;
@@ -307,8 +386,10 @@ async function pyetMeRrjedhe<T extends z.ZodType>(
     });
     mesazhi = await rrjedha.finalMessage();
   } catch (e) {
+    await matClaude({ funksioni, modeli, nisja, ok: false, statusi: statusiIClaude(e) });
     throw perktheGabimin(e);
   }
+  await matClaude({ funksioni, modeli, nisja, ok: true, statusi: 200, usage: mesazhi.usage });
   if (mesazhi.stop_reason === "refusal") {
     throw new GabimIntervista("AI-ja refuzoi ta vazhdojë këtë. Provo me një përgjigje tjetër.", 422, "ai");
   }
@@ -720,11 +801,14 @@ export async function gjeneroKthesen(opts: {
     KthesaSchema,
     MODELI_KTHESA,
     PERPJEKJA_KTHESA,
-    sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) + (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : ""),
+    sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
+      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
+      (modiAI() === "falas" ? GJUHA_PER_MODELET_FALAS[opts.gjuha] : ""),
     prompt,
     1200,
     60_000,
     opts.onReagimi,
+    { funksioni: "intervista-kthesa" },
   );
 }
 
@@ -760,6 +844,8 @@ Për këtë përgjigje kthe: "cka_ishte_mire" (një fjali), "cka_te_permiresosh"
     prompt,
     1500,
     60_000,
+    undefined,
+    { funksioni: "intervista-vleresimi" },
   );
 }
 
@@ -768,6 +854,8 @@ export async function gjeneroRaportin(opts: {
   intervistuesi: Intervistuesi;
   gjuha: Gjuha;
   kthesat: KthesaDB[]; // vetëm ato me përgjigje
+  /** Dalje: modeli që e shkroi raportin (për intervistat.modeli / gatishmeria.modeli). */
+  rezultati?: { modeli?: string };
 }): Promise<RaportiAI> {
   const vleresimet = opts.kthesat
     .map((k) =>
@@ -804,6 +892,8 @@ Kthe:
     prompt,
     4000,
     120_000,
+    undefined,
+    { funksioni: "intervista-raporti", rezultati: opts.rezultati },
   );
 }
 
@@ -855,6 +945,21 @@ export function kufizo(n: number, min: number, max: number): number {
 
 export function eshteGjuhe(v: unknown): v is Gjuha {
   return typeof v === "string" && (GJUHET as readonly string[]).includes(v);
+}
+
+/**
+ * INTERVISTA_VETEM_EN (parazgjedhja: true, vendimi i Gentit 28.11): intervista bëhet vetëm në anglisht, sepse s'ka
+ * zë shqip falas dhe të besueshëm. "false" / "0" / "jo" e kthen zgjedhjen sq / en / de.
+ */
+export function vetemAnglisht(): boolean {
+  const v = (Deno.env.get("INTERVISTA_VETEM_EN") ?? "").trim().toLowerCase();
+  return !(v === "false" || v === "0" || v === "jo");
+}
+
+/** Gjuha e intervistës së re: anglisht kur flamuri është ndezur; përndryshe kërkesa, profili, pastaj shqip. */
+export function zgjidhGjuhen(kerkuar: unknown, profili: unknown, vetemEn = vetemAnglisht()): Gjuha {
+  if (vetemEn) return "en";
+  return eshteGjuhe(kerkuar) ? kerkuar : eshteGjuhe(profili) ? profili : "sq";
 }
 
 export function eshteRol(v: unknown): v is Roli {

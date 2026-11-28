@@ -1,6 +1,6 @@
-// Kompania (bordi, ekrani 66): kush jeni, çka thonë kandidatët e dukshëm për pozitat tuaja, dhe llogaria.
+// Kompania (bordi, ekrani 66): kush jeni, çka thonë kandidatët e dukshëm për pozitat e tua, dhe llogaria.
 // Analitika llogaritet vetëm nga të dhëna të vërteta (kandidatët anonimë + totalet e serverit).
-// Plani me pagesë dhe ekipi s'janë pjesë e kursit (HARTA): s'shfaqen. Përmbledhja javore s'ekziston ende dhe e thotë.
+// Plani me pagesë, ekipi dhe përmbledhja javore s'ekzistojnë ende: s'shfaqen (pa reklama për gjëra që s'punojnë).
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -129,7 +129,7 @@ export default function Kompania() {
       )}
 
       <T pesha="gjysme" madhesia={13} zbehur style={styles.kokaEGrupit} accessibilityRole="header">
-        Kandidatët për pozitat tuaja
+        Kandidatët për pozitat e tua
       </T>
       {!verifikuar ? (
         <Karta style={styles.analitika}>
@@ -191,26 +191,14 @@ export default function Kompania() {
               {kontrolle !== null && (
                 <T zbehur madhesia={12.5}>
                   {kontrolle.shuma === 0
-                    ? `Kontrollet "A jam gati?" për pozitat tuaja: ${MAS_PAK_SE_K} për secilën pozitë (nën 5 s'tregojmë numër, që të mos dallohet askush).`
-                    : `${kontrolle.kaTeFshehura ? "Të paktën " : ""}${kontrolle.shuma} kontrolle "A jam gati?" për pozitat tuaja (vetëm numri; pozitat me më pak se 5 s'numërohen).`}
+                    ? `Kontrollet "A jam gati?" për pozitat e tua: ${MAS_PAK_SE_K} për secilën pozitë (nën 5 s'tregojmë numër, që të mos dallohet askush).`
+                    : `${kontrolle.kaTeFshehura ? "Të paktën " : ""}${kontrolle.shuma} kontrolle "A jam gati?" për pozitat e tua (vetëm numri; pozitat me më pak se 5 s'numërohen).`}
                 </T>
               )}
             </>
           )}
         </Karta>
       )}
-
-      <Karta style={styles.rreshti}>
-        <Ikona emri={IKONAT.email} madhesia={18} ngjyra={t.zbehur} />
-        <View style={styles.flexGap}>
-          <T pesha="gjysme" madhesia={15}>
-            Përmbledhja javore
-          </T>
-          <T zbehur madhesia={13}>
-            Ende nuk dërgohet. Kur të vijë: çdo të hënë, kandidatët e rinj të gatshëm për pozitat tuaja.
-          </T>
-        </View>
-      </Karta>
 
       <ButoniDil />
       {fletaOrg && (

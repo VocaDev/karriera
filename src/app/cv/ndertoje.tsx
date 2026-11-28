@@ -1,8 +1,8 @@
 // Ndërto CV-në me AI (pa CV): 5 pyetje → cv-create → ruhet si version i ri → dokumenti.
 // Del tani (vendimi i Gentit, 11.11), vetëm për kërkuesin (_layout.tsx). Formati: Kosovë, shqip.
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { usePreventRemove, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { useNjoftim } from "@/components/Njoftimet";
@@ -11,6 +11,7 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Faqja, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { krijoCV, ruajCV } from "@/lib/cv";
 import { useDridhja } from "@/lib/levizja";
+import { veprimiMbrapa } from "@/lib/ndertuesi";
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
@@ -40,6 +41,43 @@ export default function NdertojeCV() {
   const [dukeKrijuar, setDukeKrijuar] = useState(false);
   // Përpjekja e fundit dështoi: "rrjeti" (s'ka internet) ose "kohe" (s'mbaroi në kohë). Përgjigjet mbeten në ekran.
   const [deshtimi, setDeshtimi] = useState<"rrjeti" | "kohe" | null>(null);
+
+  // Dalja e braktis ekranin: një krijim që mbaron më vonë s'duhet të ruajë e as të hapë gjë.
+  const iHapur = useRef(true);
+  useEffect(() => {
+    iHapur.current = true;
+    return () => {
+      iHapur.current = false;
+    };
+  }, []);
+
+  // Butoni mbrapa i Android-it, shigjeta lart dhe rrëshqitja: një hap pas, ose pyet para se të humbasin përgjigjet.
+  const [poDel, setPoDel] = useState(false); // dalja u lejua: roja fiket bashkë me navigimin
+  const eRuhet = !poDel && veprimiMbrapa(hapi, pergjigjet, dukeKrijuar) !== "dil";
+  const lejoDaljen = usePreventRemove(eRuhet, ({ repeat }) => {
+    if (veprimiMbrapa(hapi, pergjigjet, dukeKrijuar) === "hapi_meparshem") {
+      kthehuNjeHap();
+      return;
+    }
+    Alert.alert("Ta lëmë CV-në pa mbaruar?", "Përgjigjet që shkrove fshihen.", [
+      { text: "Vazhdo CV-në", style: "cancel" },
+      {
+        text: "Dil",
+        style: "destructive",
+        onPress: () => {
+          iHapur.current = false;
+          setPoDel(true);
+          repeat(); // e fik vetë rojën dhe e kryen kthimin e ndalur
+        },
+      },
+    ]);
+  });
+
+  function kthehuNjeHap() {
+    setDeshtimi(null);
+    setProvoi(false);
+    setHapi((h) => Math.max(0, h - 1));
+  }
 
   const pyetja = PYETJET[hapi];
   const pergjigjja = pergjigjet[hapi];
@@ -77,11 +115,16 @@ export default function NdertojeCV() {
     setDeshtimi(null);
     try {
       const cv = await meKohe(krijoCV({ pergjigjet }, "ks", "sq"), KOHA_E_AI, VONON.krijimi);
+      if (!iHapur.current) return;
       const versioni = await meKohe(ruajCV(cv, "ks", "sq"), KOHA_E_NGARKIMIT, VONON.ruajtja);
+      if (!iHapur.current) return;
       prekja.sukses();
       njofto("CV-ja u krijua", "sukses");
+      setPoDel(true);
+      lejoDaljen(); // zëvendësimi i ekranit s'është "dalje pa mbaruar"
       router.replace({ pathname: "/cv/dokumenti", params: { id: versioni.id } });
     } catch (e) {
+      if (!iHapur.current) return;
       prekja.gabim();
       if (eshteGabimRrjeti(e)) setDeshtimi("rrjeti");
       else if (eshteGabimKohe(e)) setDeshtimi("kohe");
@@ -91,8 +134,43 @@ export default function NdertojeCV() {
     }
   }
 
+  const butonat = (
+    <View style={styles.poshte}>
+      {hapi > 0 && (
+        <Prekshme
+          disabled={dukeKrijuar}
+          onPress={kthehuNjeHap}
+          accessibilityRole="button"
+          accessibilityLabel="Prapa te hapi i mëparshëm"
+          style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
+        >
+          <T pesha="trashe">Prapa</T>
+        </Prekshme>
+      )}
+
+      <Animated.View style={[styles.flex, stiliIDridhjes]}>
+        <Prekshme
+          disabled={dukeKrijuar}
+          onPress={vazhdo}
+          accessibilityRole="button"
+          accessibilityLabel={eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
+          accessibilityState={{ busy: dukeKrijuar }}
+          style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeKrijuar ? 0.7 : 1 }]}
+        >
+          {dukeKrijuar ? (
+            <ActivityIndicator color={t.sfondi} />
+          ) : (
+            <T ngjyra={t.sfondi} pesha="trashe">
+              {eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
+            </T>
+          )}
+        </Prekshme>
+      </Animated.View>
+    </View>
+  );
+
   return (
-    <Faqja>
+    <Faqja me_fusha fundi={butonat}>
       <ShiritiPaInternet teksti={paInternet("përgjigjet e tua mbeten këtu", false).cfare} />
       <View style={styles.krye}>
         <T zbehur pesha="gjysme" madhesia={12}>
@@ -138,42 +216,6 @@ export default function NdertojeCV() {
           </T>
         )}
       </View>
-
-      <View style={styles.poshte}>
-        {hapi > 0 && (
-          <Prekshme
-            disabled={dukeKrijuar}
-            onPress={() => {
-              setDeshtimi(null);
-              setHapi((h) => h - 1);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Prapa te hapi i mëparshëm"
-            style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
-          >
-            <T pesha="trashe">Prapa</T>
-          </Prekshme>
-        )}
-
-        <Animated.View style={[styles.flex, stiliIDridhjes]}>
-          <Prekshme
-            disabled={dukeKrijuar}
-            onPress={vazhdo}
-            accessibilityRole="button"
-            accessibilityLabel={eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
-            accessibilityState={{ busy: dukeKrijuar }}
-            style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeKrijuar ? 0.7 : 1 }]}
-          >
-            {dukeKrijuar ? (
-              <ActivityIndicator color={t.sfondi} />
-            ) : (
-              <T ngjyra={t.sfondi} pesha="trashe">
-                {eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
-              </T>
-            )}
-          </Prekshme>
-        </Animated.View>
-      </View>
     </Faqja>
   );
 }
@@ -184,7 +226,7 @@ const styles = StyleSheet.create({
   permbajtja: { gap: 16 },
   karta: { minHeight: 190, padding: 16 },
   input: { minHeight: 155, fontSize: 15, lineHeight: 24, padding: 0, fontFamily: SHKRONJAT.normal },
-  poshte: { flexDirection: "row", gap: 10, paddingTop: 20 },
+  poshte: { flexDirection: "row", gap: 10 },
   buton: {
     minHeight: 52,
     flex: 1,

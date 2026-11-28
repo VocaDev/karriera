@@ -12,6 +12,24 @@ export type Intervistuesi = "arta" | "arber";
 export const GJUHET: readonly Gjuha[] = ["sq", "en", "de"];
 export const EMRAT_E_GJUHEVE: Record<Gjuha, string> = { sq: "Shqip", en: "English", de: "Deutsch" };
 
+/**
+ * Intervista vetëm në anglisht (vendimi i Gentit, 28.11): s'ka ende zë shqip falas dhe të besueshëm. Serveri e detyron
+ * anglishten edhe vetë (flamuri INTERVISTA_VETEM_EN). Për ta rikthyer shqipen dhe gjermanishten: `false`, asgjë tjetër.
+ */
+export const VETEM_ANGLISHT = true;
+
+/** Gjuhët që mund të zgjidhen sot për intervistën. */
+export const GJUHET_E_INTERVISTES: readonly Gjuha[] = VETEM_ANGLISHT ? ["en"] : GJUHET;
+
+/** Gjuha e intervistës nga dëshirat me radhë (parametri, profili); me VETEM_ANGLISHT gjithmonë "en". */
+export function gjuhaEIntervistes(...deshirat: unknown[]): Gjuha {
+  if (VETEM_ANGLISHT) return "en";
+  for (const d of deshirat) if (eshteGjuhe(d)) return d;
+  return "sq";
+}
+
+export const SHENIMI_I_GJUHEVE = "Shqip dhe gjermanisht vijnë më vonë.";
+
 /** E njëjta tabelë si GJATESITE te supabase/functions/_shared/intervista-ai.ts (pyetje kryesore, pa vazhdimet). */
 export const GJATESITE: Record<Gjatesia, { min: number; max: number; emri: string }> = {
   shkurter: { min: 3, max: 4, emri: "E shkurtër" },

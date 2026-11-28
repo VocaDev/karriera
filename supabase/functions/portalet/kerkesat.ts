@@ -182,7 +182,7 @@ export async function nxirrKerkesat(per: PerShpalljen, trupi: string): Promise<P
     "</posting>",
   ].join("\n");
   try {
-    const ai = await gjeneroJSON(SkemaAI, SYSTEM, prompt, "low", 4000);
+    const ai = await gjeneroJSON(SkemaAI, SYSTEM, prompt, "low", 4000, { funksioni: "portalet" });
     const k = pastroKerkesat(ai, tekst);
     return k ? { kerkesat: k, arsyeja: null } : { kerkesat: null, arsyeja: "përgjigjja s'kaloi validimin" };
   } catch (e) {

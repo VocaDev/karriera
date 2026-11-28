@@ -1,5 +1,6 @@
 import { Link } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { IKONAT, Ikona, T } from "@/components/ui";
@@ -59,6 +60,7 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
     </Animated.View>
   );
 
+  const [shtypur, setShtypur] = useState(false);
   const stiliIShtypjes = ({ pressed }: { pressed: boolean }) => [
     !iFundit && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija },
     pressed && { backgroundColor: t.karta2 },
@@ -82,7 +84,18 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
   }
   return (
     <Link href={vecoria.href} asChild>
-      <Pressable style={StyleSheet.flatten([!iFundit && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija }])} accessibilityRole="button" accessibilityLabel={`${vecoria.titulli}, ${gjendja}`}>
+      {/* Link asChild s'pranon stil-funksion as varg (AGENTS.md): gjendja e shtypjes mbahet vetë dhe stili rrafshohet. */}
+      <Pressable
+        onPressIn={() => setShtypur(true)}
+        onPressOut={() => setShtypur(false)}
+        android_ripple={{ color: t.karta2 }}
+        style={StyleSheet.flatten([
+          !iFundit && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija },
+          shtypur && Platform.OS === "ios" && { backgroundColor: t.karta2 },
+        ])}
+        accessibilityRole="button"
+        accessibilityLabel={`${vecoria.titulli}, ${gjendja}`}
+      >
         {permbajtja}
       </Pressable>
     </Link>

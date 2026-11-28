@@ -2,7 +2,7 @@
 // Çelësat janë për përdorues: praktika:<uid>:<çka>. Dalja e fshin gjithçka (pastroPraktiken), si te punet-kesh.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Href } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { shenoDiten } from "@/lib/streak-ruajtja";
 
 import {
@@ -95,46 +95,57 @@ export function ruajKohen(uid: string, koha: KohaPraktikes): Promise<void> {
   return shkruajJson(celesiKohes(uid), koha);
 }
 
+// Një depo për të gjitha ekranet: lista e praktikës dhe kartat shohin menjëherë të njëjtat shenja.
+const depoja = new Map<string, Progresi>();
+const degjuesit = new Set<() => void>();
+
+function vendosNeDepo(celesi: string, progresi: Progresi) {
+  depoja.set(celesi, progresi);
+  for (const d of degjuesit) d();
+}
+
+function abonohu(d: () => void) {
+  degjuesit.add(d);
+  return () => {
+    degjuesit.delete(d);
+  };
+}
+
 /**
- * Progresi i një roli, i ngarkuar nga telefoni. `shenjo` e ndryshon menjëherë në ekran dhe e ruan;
- * `null` e heq shenjën. Pa `uid` (mysafiri) progresi mbahet vetëm në memorie dhe s'shkruhet kurrë në telefon:
- * kështu s'përzihet me progresin e një llogarie, dhe humbet kur mbyllet app-i.
+ * Progresi i një roli. `shenjo` e ndryshon menjëherë në çdo ekran dhe e ruan; `null` e heq shenjën.
+ * Pa `uid` (mysafiri) progresi mbahet vetëm në memorie dhe s'shkruhet kurrë në telefon: kështu s'përzihet me
+ * progresin e një llogarie, dhe humbet kur mbyllet app-i.
  */
 export function useProgresin(uid: string | null, roli: RoliPraktikes) {
-  const [gjendja, setGjendja] = useState<{ celesi: string; progresi: Progresi } | null>(null);
   const celesi = uid ? `${uid}:${roli}` : `mysafir:${roli}`;
+  const merr = useCallback(() => depoja.get(celesi), [celesi]);
+  const ruajtur = useSyncExternalStore(abonohu, merr, merr);
 
   useEffect(() => {
-    if (!uid) return;
-    let aktiv = true;
+    if (!uid || depoja.has(celesi)) return;
     lexoProgresin(uid, roli).then((p) => {
-      if (aktiv) setGjendja({ celesi, progresi: p });
+      if (!depoja.has(celesi)) vendosNeDepo(celesi, p); // një shenjë e vënë ndërkohë fiton mbi leximin
     });
-    return () => {
-      aktiv = false;
-    };
   }, [uid, roli, celesi]);
 
-  // Kur ndërrohet roli, deri sa të vijë leximi i ri nuk tregojmë progresin e rolit tjetër.
-  const lexuar = gjendja !== null && gjendja.celesi === celesi;
-  const progresi: Progresi = lexuar && gjendja ? gjendja.progresi : BOSH;
+  const progresi: Progresi = ruajtur ?? BOSH;
   // Pa sesion s'ka çfarë të lexohet: gati menjëherë (me progres bosh, ose atë të kësaj seance në memorie).
-  const gati = uid === null || lexuar;
+  const gati = uid === null || ruajtur !== undefined;
 
   const shenjo = useCallback(
     (id: string, kuta: Kuta | null) => {
-      const i_ri: Progresi = { ...progresi };
+      const i_ri: Progresi = { ...(depoja.get(celesi) ?? BOSH) };
       if (kuta === null) delete i_ri[id];
       else i_ri[id] = kuta;
-      setGjendja({ celesi, progresi: i_ri });
+      vendosNeDepo(celesi, i_ri);
       if (uid) shkruajJson(celesiProgresit(uid, roli), i_ri);
       if (uid && kuta !== null) void shenoDiten(uid); // streak-u (WP15): një kartë e shënuar = ditë praktike
     },
-    [uid, roli, celesi, progresi],
+    [uid, roli, celesi],
   );
 
   const fshij = useCallback(() => {
-    setGjendja({ celesi, progresi: {} });
+    vendosNeDepo(celesi, {});
     if (uid) AsyncStorage.removeItem(celesiProgresit(uid, roli)).catch(() => {});
   }, [uid, roli, celesi]);
 
@@ -154,6 +165,8 @@ export function numro(progresi: Progresi, idte: readonly string[]): { di: number
 
 /** Fshin progresin dhe zgjedhjet e praktikës të të gjithë përdoruesve në këtë telefon (thirret kur dilet nga llogaria). */
 export async function pastroPraktiken(): Promise<void> {
+  depoja.clear();
+  for (const d of degjuesit) d();
   try {
     const celesat = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIKSI));
     if (celesat.length > 0) await AsyncStorage.multiRemove(celesat);

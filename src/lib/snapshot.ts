@@ -178,6 +178,16 @@ export async function ruajCv(analiza: AnalizaCV, cv?: { emri_skedarit: string | 
 
 export const lexoCv = () => lexo("cv", eshteCv);
 
+/** Heq analizën e ruajtur të CV-së (kur CV-ja fshihet). Nuk hedh gabim. */
+export async function hiqCvNgaSnapshot(): Promise<void> {
+  try {
+    const u = await uid();
+    if (u) await AsyncStorage.removeItem(`${PREFIKSI}${u}:cv`);
+  } catch (e) {
+    if (__DEV__) console.warn("[snapshot] s'u hoq CV-ja", e);
+  }
+}
+
 // ---------- Intervista ----------
 
 /** Pas një raporti të lexuar me sukses (intervista/rezultatet). `biseda`: pyetjet dhe përgjigjet e tua nga lexoIntervisten. */

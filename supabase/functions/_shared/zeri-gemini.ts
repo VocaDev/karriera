@@ -21,6 +21,7 @@ import {
   shkruajWav,
   thirrOfruesin,
 } from "./zeri.ts";
+import { mat, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai.ts";
 
 export const MODELI_TTS = "gemini-3.8-flash-tts";
 /**
@@ -154,9 +155,9 @@ const MAKS_PRITJA_429_MS = 8_000;
  * Thirrja te Gemini me NJË riprovim pas një 429 (kufiri i kërkesave në minutë, i parë në prodhim 25.11), me vonesën që
  * thotë vetë Google-i, vetëm nëse është e shkurtër. Në log shkruhet emri i kufirit dhe vonesa (asnjë tekst).
  */
-async function thirrGemini(init: RequestInit, afatiMs: number, riprovo: boolean): Promise<Response> {
+async function thirrGemini(init: RequestInit, afatiMs: number, riprovo: boolean, modeli: string): Promise<Response> {
   try {
-    return await thirrOfruesin(URL, init, "Zëri", "zeri-gemini", afatiMs);
+    return await thirrMeMatje(init, afatiMs, modeli);
   } catch (e) {
     if (!(e instanceof GabimIZerit) || e.detaje?.status !== 429) throw e;
     const { vonesaMs, kufiri } = lexoKufirin(e.detaje);
@@ -167,7 +168,36 @@ async function thirrGemini(init: RequestInit, afatiMs: number, riprovo: boolean)
     const pritja = vonesaMs ?? 3_000;
     if (!riprovo || pritja > MAKS_PRITJA_429_MS) throw e;
     await new Promise((r) => setTimeout(r, pritja + 250));
-    return await thirrOfruesin(URL, init, "Zëri", "zeri-gemini", afatiMs);
+    return await thirrMeMatje(init, afatiMs, modeli);
+  }
+}
+
+/** Një kërkesë TTS te Gemini, e shënuar te perdorimi_ai (matesi-ai.ts): koha deri te header-at, ok / 429 / gabim. */
+async function thirrMeMatje(init: RequestInit, afatiMs: number, modeli: string): Promise<Response> {
+  const nisja = Date.now();
+  let statusi: number | null = null;
+  try {
+    const r = await thirrOfruesin(URL, init, "Zëri", "zeri-gemini", afatiMs);
+    statusi = r.status;
+    return r;
+  } catch (e) {
+    statusi = e instanceof GabimIZerit ? (e.detaje?.status ?? null) : null;
+    throw e;
+  } finally {
+    const ok = statusi !== null && statusi >= 200 && statusi < 300;
+    await mat(matesiIParazgjedhur, {
+      funksioni: "intervista-zeri:tts",
+      ofruesi: "gemini",
+      modeli,
+      modi: "falas",
+      rezultati: rezultatiNga(statusi, ok),
+      statusi_http: statusi,
+      vonesa_ms: Date.now() - nisja,
+      tokena_hyrje: null,
+      tokena_dalje: null,
+      sekonda_audio: null,
+      riparim: false,
+    });
   }
 }
 
@@ -192,6 +222,7 @@ async function* rrjedhaGemini(
     },
     60_000,
     riprovo,
+    modeli,
   );
   if (!r.body) throw new GabimIZerit("Zëri ktheu një përgjigje të paplotë. Provo përsëri.");
   const lexuesi = r.body.getReader();
@@ -290,6 +321,7 @@ export function gemini(modeli: string = MODELI_TTS, { riprovo = true }: { riprov
         },
         45_000,
         riprovo,
+        modeli,
       );
       const kufijte = headerAtEKufijve(r.headers);
       let json: unknown;

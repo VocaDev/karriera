@@ -13,7 +13,8 @@ import Svg, { Circle } from "react-native-svg";
 
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Faqja, IKONAT, Ikona, Karta, Rruga, T } from "@/components/ui";
+import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
+import { Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import type { CvEFundit, Prova } from "@/lib/gati";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import type { Puna } from "@/lib/punet";
@@ -29,7 +30,8 @@ const PERIMETRI = 2 * Math.PI * R;
 const RrethiIAnimuar = Animated.createAnimatedComponent(Circle);
 export const KOHA_E_UNAZES = 600;
 
-export function UnazaEGatishmerise({ perqindja }: { perqindja: number }) {
+export function UnazaEGatishmerise({ perqindja, madhesia = 136 }: { perqindja: number; madhesia?: number }) {
+  const shkalla = madhesia / 176;
   const t = useTema();
   const qetesi = useReducedMotion();
   const v = perqindja / 100;
@@ -43,13 +45,13 @@ export function UnazaEGatishmerise({ perqindja }: { perqindja: number }) {
 
   return (
     <View
-      style={styles.unaza}
+      style={[styles.unaza, { width: madhesia, height: madhesia }]}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={`Gati ${perqindja} për qind për këtë punë`}
       accessibilityValue={{ min: 0, max: 100, now: perqindja }}
     >
-      <Svg width={176} height={176} viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
+      <Svg width={madhesia} height={madhesia} viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
         <Circle cx={50} cy={50} r={R} stroke={t.karta2} strokeWidth={7} fill="none" />
         <RrethiIAnimuar
           cx={50}
@@ -64,9 +66,9 @@ export function UnazaEGatishmerise({ perqindja }: { perqindja: number }) {
           transform="rotate(-90 50 50)"
         />
       </Svg>
-      <T pesha="shumeTrashe" madhesia={52} maxFontSizeMultiplier={1.15} style={styles.numriIMadh}>
+      <T pesha="shumeTrashe" madhesia={Math.round(52 * shkalla)} maxFontSizeMultiplier={1.15} style={[styles.numriIMadh, { lineHeight: Math.round(58 * shkalla) }]}>
         {perqindja}
-        <T pesha="trashe" madhesia={22} maxFontSizeMultiplier={1.15}>
+        <T pesha="trashe" madhesia={Math.round(22 * shkalla)} maxFontSizeMultiplier={1.15}>
           %
         </T>
       </T>
@@ -124,7 +126,7 @@ export function Pritja({ puna, cv }: { puna: Puna; cv: CvEFundit }) {
         </T>
         {/* Bordi 25: rruga tregon ku jemi, CV-ja është kryer dhe po bëhet përputhja. */}
         <View style={styles.rrugaEPritjes}>
-          <Rruga hapi={1} />
+          <RrugaEMadhe tani={1} />
         </View>
       </View>
 
@@ -416,8 +418,8 @@ const styles = StyleSheet.create({
   qendroj: { textAlign: "center" },
   qendra: { alignItems: "center", gap: 12, paddingTop: 48, paddingHorizontal: 8 },
   koka: { alignItems: "center", gap: 10, paddingTop: 4, marginBottom: 6 },
-  unaza: { width: 176, height: 176, alignItems: "center", justifyContent: "center" },
-  unazaBosh: { borderRadius: 88, borderWidth: 12 },
+  unaza: { width: 136, height: 136, alignItems: "center", justifyContent: "center" },
+  unazaBosh: { borderRadius: 68, borderWidth: 9 },
   numriIMadh: { letterSpacing: -1.5, lineHeight: 58 },
   rrugaEPritjes: { alignSelf: "stretch" },
   fazat: { gap: 14 },

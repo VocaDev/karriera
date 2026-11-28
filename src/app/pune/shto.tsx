@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,7 +15,7 @@ import { Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
-import { T } from "@/components/ui";
+import { IKONAT, Ikona, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { paInternet, VONON } from "@/lib/mesazhet";
@@ -95,8 +95,25 @@ export default function ShtoPunen() {
   return (
     <KeyboardAvoidingView
       style={[styles.flex, { backgroundColor: t.sfondi }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      {/* Fleta mbyllet me X të rrumbullakët (AGENTS.md, "Native feel" #2), jo vetëm me rrëshqitje. */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Prekshme
+              accessibilityRole="button"
+              accessibilityLabel="Mbyll"
+              hitSlop={8}
+              shkalla={0.9}
+              onPress={() => router.back()}
+              style={styles.mbyll}
+            >
+              <Ikona emri={IKONAT.mbyll} madhesia={30} ngjyra={t.zbehur} />
+            </Prekshme>
+          ),
+        }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.faqja}
@@ -231,6 +248,7 @@ export default function ShtoPunen() {
 }
 
 const styles = StyleSheet.create({
+  mbyll: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   faqja: { padding: 20, gap: 6 },
   etiketa: { marginTop: 10 },

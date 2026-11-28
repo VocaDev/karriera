@@ -12,9 +12,11 @@
 //   "Ndalo"               → avatari hesht, radha jote; "Përsërit pyetjen" → e njëjta audio, pa thirrje të re
 //
 // Çdo dështim i zërit e lë intervistën të paprekur: pyetja është në ekran si tekst dhe kandidati mund të provojë sërish
-// ose të kalojë te Shkruaj. Leja e mikrofonit kërkohet vetëm kur fillon Fol, pasi shpjegohet pse.
+// ose të kalojë te Shkruaj. Kur serveri s'jep zë (kuota, pa internet, ofruesi ra), pyetjen e thotë zëri i telefonit
+// (expo-speech, folesiLokal.ts) dhe ekrani tregon unazën "po flet" në vend të buzëve. Leja e mikrofonit kërkohet vetëm
+// kur fillon Fol, pasi shpjegohet pse.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Linking } from "react-native";
+import { AppState, Linking } from "react-native";
 
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { prekja } from "@/lib/prekja";
@@ -22,12 +24,14 @@ import { prekja } from "@/lib/prekja";
 import type { AvatariRef } from "./Avatari";
 import type { Gjendja } from "./gjendja";
 import type { FazaELejes } from "./LejaModal";
+import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
 import type { FjaliaMeZe } from "./mesazhet";
 import { PAMJA_E_INTERVISTUESIT, type Intervistuesi, type Shprehja } from "./tipet";
 import type { CelesiIZerit, RezultatiIZerit, ZeriRrjedhe } from "./useIntervista";
 import { fshiRegjistrimin, kerkoLejen, lexoLejen, useRegjistruesi } from "./useRegjistruesi";
+import { sekondaTeFoluara, tekstiPerTeFolur, veprimiPasDeshtimit, type KodiIDeshtimit } from "./zeriLokal";
 
 const PRITJA_E_AVATARIT_MS = 25_000;
 /** Pranimi luhet vetëm pas një përgjigjeje të vërtetë, jo pas një prekjeje të shkurtër. */
@@ -80,6 +84,19 @@ export function useZeri(opts: {
   const [mbaroiHerë, setMbaroiHerë] = useState(0); // rritet sa herë avatari mbaron (për efektin e rezultateve)
   const [duhetPrekje, setDuhetPrekje] = useState(false);
   const [dergon, setDergon] = useState(false);
+  // Pyetja po thuhet me zërin e telefonit (jo të avatarit): ekrani tregon unazën që pulson, jo buzët.
+  const [lokal, setLokal] = useState(false);
+  const lokalRef = useRef(false);
+  /** Rrjedha u pre nga kuota pasi nisi: kur avatari mbaron pjesën që erdhi, pjesën tjetër e thotë telefoni. */
+  const lokalPas = useRef<CelesiIZerit | null>(null);
+  // Pyetja dhe gjuha aktuale, për zërin e telefonit (teksti që thuhet është ai në ekran).
+  const seancaTani = "seanca" in gjendja ? gjendja.seanca : null;
+  const kthesaRef = useRef(seancaTani?.kthesa ?? null);
+  const gjuhaRef = useRef(seancaTani?.info.gjuha ?? "en");
+  useEffect(() => {
+    kthesaRef.current = seancaTani?.kthesa ?? null;
+    if (seancaTani) gjuhaRef.current = seancaTani.info.gjuha;
+  });
   const thenia = useRef<Thenia | null>(null); // çka po thotë avatari tani
   const thenePer = useRef<CelesiIZerit | null>(null); // çka është kërkuar ose thënë (kundër dyfishimit)
   const pyetjaMeZe = useRef<{ nr: number; fjalite: FjaliaMeZe[] } | null>(null); // për "Përsërit pyetjen" (një herë e kërkuar)
@@ -132,6 +149,7 @@ export function useZeri(opts: {
     return () => {
       mounted.current = false;
       if (sigurimi.current) clearTimeout(sigurimi.current);
+      if (lokalRef.current) ndaloLokalisht(); // dalja ("Dil") ose kalimi te Shkruaj: telefoni hesht
     };
   }, []);
 
@@ -147,8 +165,14 @@ export function useZeri(opts: {
       thenia.current = null;
       rrjedha.current = null;
       rezerva.current = null;
+      lokalPas.current = null;
       if (sigurimi.current) clearTimeout(sigurimi.current);
       sigurimi.current = null;
+      if (lokalRef.current) {
+        lokalRef.current = false;
+        ndaloLokalisht(); // p.sh. siguria e kohës: zëri s'vazhdon pasi radha kaloi
+      }
+      setLokal(false);
       setFlet(false);
       setDuhetPrekje(false);
       setMbaroiHerë((n) => n + 1);
@@ -190,6 +214,49 @@ export function useZeri(opts: {
       vendosSigurine(celesi, sekondaTe(fjalite));
     },
     [avatari, pjesaMbaroi, vendosSigurine],
+  );
+
+  // ---------- Zëri i telefonit (rezerva e fundit) ----------
+  /** Thotë pyetjen aktuale me zërin e telefonit; `false` kur s'ka çka/kë të thotë (thirrësi e kalon radhën vetë). */
+  const folPyetjenLokalisht = useCallback(
+    (celesi: CelesiIZerit): boolean => {
+      const th = thenia.current;
+      const k = kthesaRef.current;
+      if (!th || th.celesi !== celesi || th.ndalur || !k || `a${k.nr}` !== celesi) return false;
+      const teksti = tekstiPerTeFolur(k);
+      if (!teksti) return false;
+      lokalRef.current = true;
+      setLokal(true);
+      setDuhetPrekje(false);
+      setFlet(true);
+      vendosSigurine(celesi, sekondaTeFoluara(teksti));
+      void folLokalisht(teksti, gjuhaRef.current, {
+        kurMbaron: () => {
+          if (!mounted.current) return;
+          lokalRef.current = false;
+          setLokal(false);
+          pjesaMbaroi(celesi);
+        },
+      });
+      return true;
+    },
+    [pjesaMbaroi, vendosSigurine],
+  );
+
+  /** Zëri i serverit s'erdhi: a e thotë telefoni (vendimi te zeriLokal.ts)? `true` = po flet, radha kalon kur mbaron. */
+  const provoZerinETelefonit = useCallback(
+    (celesi: CelesiIZerit, kodi: KodiIDeshtimit, uLuajtPjeserisht = false): boolean => {
+      const th = thenia.current;
+      const k = kthesaRef.current;
+      const veprimi = veprimiPasDeshtimit({
+        kodi,
+        teksti: k && `a${k.nr}` === celesi ? tekstiPerTeFolur(k) : null,
+        ndalur: !th || th.celesi !== celesi || th.ndalur,
+        uLuajtPjeserisht,
+      });
+      return veprimi === "zeri_i_telefonit" && folPyetjenLokalisht(celesi);
+    },
+    [folPyetjenLokalisht],
   );
 
   // ---------- Zëri në rrjedhë ----------
@@ -236,33 +303,43 @@ export function useZeri(opts: {
           },
           (e: unknown) => {
             if (!mounted.current) return;
+            const kuota = e instanceof GabimIIntervistes && e.kodi === "kuota";
+            if (kuota) shenoKuoten(e.kufiriDitor);
+            // Edhe rezerva e serverit ra: pyetjen e thotë telefoni.
+            if (provoZerinETelefonit(celesi, kuota ? "kuota" : "rezerva_deshtoi")) return;
             pjesaMbaroi(celesi);
-            if (e instanceof GabimIIntervistes && e.kodi === "kuota") shenoKuoten(e.kufiriDitor);
-            else njofto(`Zëri i ${pamja.gjenitivi} u ndërpre. Lexoje pyetjen në ekran.`, "info");
+            if (!kuota) njofto(`Zëri i ${pamja.gjenitivi} u ndërpre. Lexoje pyetjen në ekran.`, "info");
           },
         );
       }, PRITJA_E_REZERVES_MS);
     },
-    [dergoPjesen, intervistaId, njofto, pamja.gjenitivi, pjesaMbaroi, shenoKuoten, vendosSigurine],
+    [dergoPjesen, intervistaId, njofto, pamja.gjenitivi, pjesaMbaroi, provoZerinETelefonit, shenoKuoten, vendosSigurine],
   );
   const rrjedhaMbaroi = useCallback(
     (celesi: CelesiIZerit) => {
       const r = rrjedha.current;
       if (!r || r.celesi !== celesi) return;
-      const duhetRezerva =
-        r.deshtoi && !r.kuota && !paZeSot.current && celesi !== "mbyllja" && !!thenia.current && !thenia.current.ndalur;
+      const aktive = celesi !== "mbyllja" && !!thenia.current && !thenia.current.ndalur;
+      const duhetRezerva = r.deshtoi && !r.kuota && !paZeSot.current && aktive;
+      // Kuota (sot s'ka më zë nga serveri): pyetjen e thotë telefoni, jo zëri rezervë i serverit (do të godiste të njëjtin kufi).
+      const duhetLokal = r.deshtoi && (r.kuota || paZeSot.current) && aktive;
       if (duhetRezerva && thenia.current) thenia.current.pjeset = 2;
       else if (r.deshtoi && !r.kuota && !paZeSot.current) njofto("Zëri u ndërpre. Teksti është në ekran.", "info");
       if (!r.filloi) {
-        // Pa asnjë copë zëri: pjesa e rrjedhës numërohet menjëherë.
+        // Pa asnjë copë zëri: pjesa e rrjedhës numërohet menjëherë (ose e merr përsipër telefoni).
+        if (duhetLokal && provoZerinETelefonit(celesi, "kuota")) return;
         pjesaMbaroi(celesi);
         if (duhetRezerva) luajRezerven(celesi);
         return;
       }
       if (duhetRezerva) rezerva.current = celesi;
+      if (duhetLokal && thenia.current) {
+        thenia.current.pjeset = 2;
+        lokalPas.current = celesi;
+      }
       avatari.current?.rrjedheMbaroi(r.id);
     },
-    [avatari, luajRezerven, njofto, pjesaMbaroi],
+    [avatari, luajRezerven, njofto, pjesaMbaroi, provoZerinETelefonit],
   );
   const zeriRrjedhe = useMemo<ZeriRrjedhe>(
     () => ({
@@ -300,7 +377,8 @@ export function useZeri(opts: {
     const pershendetje = !gjendja.seanca.biseda.some((m) => m.kush === "ti");
     nisRrjedhen(celesi, k.shprehja, pershendetje);
     if (paZeSot.current) {
-      pjesaMbaroi(celesi); // pa zë sot: pyetja është në ekran, radha kalon menjëherë te kandidati
+      // Pa zë nga serveri sot: pyetjen e thotë telefoni; pa të, pyetja është në ekran dhe radha kalon te kandidati.
+      if (!provoZerinETelefonit(celesi, "pa_ze_sot")) pjesaMbaroi(celesi);
       return;
     }
     // Gjatë pritjes (~2 s te byte-i i parë) avatari "mendon" dhe teksti i pyetjes është tashmë në ekran.
@@ -333,7 +411,7 @@ export function useZeri(opts: {
         const g = e instanceof GabimIIntervistes ? e : null;
         if (g?.kodi === "kuota") {
           shenoKuoten(g.kufiriDitor);
-          pjesaMbaroi(celesi);
+          if (!provoZerinETelefonit(celesi, "kuota")) pjesaMbaroi(celesi);
           return;
         }
         // Dështim i ofruesit të zërit para copës së parë (p.sh. 429): provohet zëri rezervë pa rrjedhë.
@@ -343,11 +421,18 @@ export function useZeri(opts: {
           luajRezerven(celesi);
           return;
         }
-        pjesaMbaroi(celesi);
-        if (g && (g.kodi === "zeri_pa_konfigurim" || g.kodi === "kufiri_zerit")) kaloTeShkruaj(g.message);
-        else if (g?.kodi === "rrjeti") njofto(tekstiIPlote(PA_INTERNET_ZERI), "info");
-        else if (g?.kodi === "vonese") njofto(`${VONON.titulli}. Pyetja është në ekran: përgjigju me zë ose me shkrim.`, "info");
-        else njofto(`Zëri i ${pamja.gjenitivi} s'erdhi. Lexoje pyetjen dhe përgjigju me zë.`, "info");
+        if (g && (g.kodi === "zeri_pa_konfigurim" || g.kodi === "kufiri_zerit")) {
+          pjesaMbaroi(celesi);
+          kaloTeShkruaj(g.message);
+          return;
+        }
+        // Pa internet, vonesë ose gabim tjetër: pyetjen e thotë telefoni (punon edhe pa internet).
+        const kodi: KodiIDeshtimit = g?.kodi === "rrjeti" ? "rrjeti" : g?.kodi === "vonese" ? "vonese" : "tjeter";
+        const flet = provoZerinETelefonit(celesi, kodi);
+        if (!flet) pjesaMbaroi(celesi);
+        if (g?.kodi === "rrjeti") njofto(tekstiIPlote(PA_INTERNET_ZERI), "info");
+        else if (!flet && g?.kodi === "vonese") njofto(`${VONON.titulli}. Pyetja është në ekran: përgjigju me zë ose me shkrim.`, "info");
+        else if (!flet) njofto(`Zëri i ${pamja.gjenitivi} s'erdhi. Lexoje pyetjen dhe përgjigju me zë.`, "info");
       },
     );
   }, [
@@ -363,6 +448,7 @@ export function useZeri(opts: {
     nisRrjedhen,
     pamja.gjenitivi,
     pjesaMbaroi,
+    provoZerinETelefonit,
     rrjedhaMbaroi,
     rrjedhaPcm,
     shenoKuoten,
@@ -402,6 +488,20 @@ export function useZeri(opts: {
     );
     return () => clearTimeout(ora);
   }, [faqjaGati, kaloTeShkruaj, pamja.emri]);
+
+  // App-i në sfond: zëri i telefonit hesht dhe radha kalon te kandidati (pyetja mbetet në ekran).
+  useEffect(() => {
+    const abonimi = AppState.addEventListener("change", (s) => {
+      if (s === "active" || !lokalRef.current) return;
+      const th = thenia.current;
+      ndaloLokalisht();
+      if (th) {
+        th.ndalur = true;
+        mbaroiThenia(th.celesi);
+      }
+    });
+    return () => abonimi.remove();
+  }, [mbaroiThenia]);
 
   // ---------- Leja e mikrofonit: vetëm kur fillon Fol, me arsyen ----------
   // Fletë që shpjegon pse (bordi 38) para dritares së sistemit; nëse refuzohet ose është e bllokuar, ekrani "leja u refuzua"
@@ -540,6 +640,7 @@ export function useZeri(opts: {
     prekja.zgjedhje();
     th.ndalur = true;
     avatari.current?.ndalo();
+    if (lokalRef.current) ndaloLokalisht();
     mbaroiThenia(th.celesi);
   }
 
@@ -569,14 +670,29 @@ export function useZeri(opts: {
       luaj(pyetjaMeZe.current.fjalite);
       return;
     }
+    // Pa zë nga serveri (kuota sot, ose kërkesa dështon): e përsërit telefoni.
+    const meTelefon = (kodi: KodiIDeshtimit): boolean => {
+      thenia.current = { celesi, pjeset: 1, mbaruan: 0, ndalur: false };
+      if (provoZerinETelefonit(celesi, kodi)) return true;
+      thenia.current = null;
+      return false;
+    };
+    if (paZeSot.current) {
+      meTelefon("pa_ze_sot");
+      return;
+    }
     zeriIPyetjes(intervistaId, nr, "pyetja")
       .then((f) => {
         pyetjaMeZe.current = { nr, fjalite: f };
         luaj(f);
       })
       .catch((e: unknown) => {
-        if (e instanceof GabimIIntervistes && e.kodi === "kuota") shenoKuoten(e.kufiriDitor);
-        else njofto(`Zëri i ${pamja.gjenitivi} s'erdhi. Pyetja është në ekran.`, "info");
+        if (!mounted.current) return;
+        const kuota = e instanceof GabimIIntervistes && e.kodi === "kuota";
+        if (kuota) shenoKuoten(e.kufiriDitor);
+        if (!meTelefon(kuota ? "kuota" : "tjeter") && !kuota) {
+          njofto(`Zëri i ${pamja.gjenitivi} s'erdhi. Pyetja është në ekran.`, "info");
+        }
       });
   }
 
@@ -624,9 +740,13 @@ export function useZeri(opts: {
       if (pjesa === "0" && rezerva.current === celesi) {
         rezerva.current = null;
         luajRezerven(celesi as CelesiIZerit);
+      } else if (pjesa === "0" && lokalPas.current === celesi) {
+        // Rrjedha u pre nga kuota: pyetjen e plotë e thotë telefoni (pjesa e dytë e thënies).
+        lokalPas.current = null;
+        if (!provoZerinETelefonit(celesi as CelesiIZerit, "kuota", true)) pjesaMbaroi(celesi as CelesiIZerit);
       }
     },
-    [luajRezerven, pjesaMbaroi],
+    [luajRezerven, pjesaMbaroi, provoZerinETelefonit],
   );
   const onFoliFilloi = useCallback((id: string) => {
     // Pranimi s'e ndryshon statusin ("po mendon" mbetet); vetëm pjesët e thënies aktuale e bëjnë "Po flet".
@@ -653,6 +773,8 @@ export function useZeri(opts: {
     niveli: regjistruesi.niveli,
     radhaJote,
     flet,
+    /** Pyetja po thuhet me zërin e telefonit: unaza "po flet" në vend të buzëve, dhe këshilla për zërin në iPhone. */
+    lokal,
     mendon,
     statusi,
     radha,

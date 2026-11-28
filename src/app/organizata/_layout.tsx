@@ -2,6 +2,7 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
+import { opsionetETabeve } from "@/components/ngjyratESistemit";
 import { numriIFtesaveTeReja } from "@/lib/ftesat";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -33,7 +34,7 @@ export default function OrganizataLayout() {
     };
   }, [punedhenes]);
   return (
-    <NativeTabs tintColor={t.theksi}>
+    <NativeTabs {...opsionetETabeve(t)}>
       <NativeTabs.Trigger name="(kreu)">
         <NativeTabs.Trigger.Label>{punedhenes ? "Kreu" : "Paneli"}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

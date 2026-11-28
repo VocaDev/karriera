@@ -12,7 +12,9 @@ import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@s
 import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
+import { hiqCvNgaSnapshot } from "@/lib/snapshot";
 import { supabase } from "@/lib/supabase";
+import { pastroZgjedhjet } from "@/lib/zgjedhjet";
 
 // ---------- Tipet ----------
 
@@ -249,6 +251,33 @@ const FUSHAT_CV = "id, burimi, emri_skedarit, versioni, krijuar_me";
 type RreshtiCV = Omit<CvRresht, "nota">;
 
 // ---------- Funksionet ----------
+
+/**
+ * Fshin një version të CV-së: PDF-në, rreshtin (analizat e tij zhduken me "on delete cascade") dhe kopjet në telefon.
+ * "A jam gati?" dhe intervistat mbeten (cv_id bëhet null). RLS: vetëm pronari (cvs_fshi_own, cv_storage_fshi_own).
+ */
+export async function fshiCV(cvId: string): Promise<void> {
+  const { data: rreshti, error: gabimiLeximit } = await supabase
+    .from("cvs")
+    .select("storage_path")
+    .eq("id", cvId)
+    .maybeSingle();
+  if (gabimiLeximit) throw new Error(mesazhiIGabimit(gabimiLeximit));
+  if (!rreshti) return; // e fshirë tashmë (p.sh. nga një telefon tjetër)
+  const { data: analizat } = await supabase.from("cv_reviews").select("id").eq("cv_id", cvId);
+
+  // PDF-ja e para: nëse dështon, rreshti mbetet dhe prova tjetër e gjen. E kundërta do të linte PDF pa rresht.
+  const rruga = (rreshti as { storage_path: string | null }).storage_path;
+  if (rruga) {
+    const { error } = await supabase.storage.from("cv").remove([rruga]);
+    if (error) throw new Error(mesazhiIGabimit(error));
+  }
+  const { data, error } = await supabase.from("cvs").delete().eq("id", cvId).select("id");
+  if (error) throw new Error(mesazhiIGabimit(error));
+  if (!data || data.length === 0) throw new Error("Kjo CV s'mund të fshihet nga llogaria jote.");
+
+  await Promise.all([pastroZgjedhjet((analizat ?? []).map((a: { id: string }) => a.id)), hiqCvNgaSnapshot()]);
+}
 
 /** Ruan PDF-në në Storage (privat) dhe krijon rreshtin. Hedh Error me mesazh në shqip nëse dështon. */
 export async function ngarkoCV(skedari: SkedariPDF): Promise<CvRresht> {

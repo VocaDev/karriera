@@ -1,8 +1,11 @@
 // Të gjitha thirrjet e Supabase për shpalljet e punës. Ekranet thërrasin vetëm këto funksione.
 import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
+import { filtriIAfatit } from "@/lib/afati";
 import { ngjarje } from "@/lib/analitika";
+import { etiketaEBurimit } from "@/lib/etiketat";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { emriUnikIKanalit } from "@/lib/kanalet";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { supabase } from "@/lib/supabase";
 
@@ -87,6 +90,10 @@ export const EMRI_I_PORTALIT: Record<Portali, string> = {
   ofertapune: "OfertaPune",
 };
 
+/** Teksti i burimit për kartën e punës: emri i portalit, punëdhënësi, ose "vetëm ti". */
+export const burimiIPunes = (puna: Pick<Puna, "private" | "burimi" | "portali">): string =>
+  etiketaEBurimit(puna, EMRI_I_PORTALIT);
+
 const FUSHAT =
   "id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, krijuar_me, pronari_id, linku, portali, afati, aktive, kerkesat, private";
 
@@ -97,13 +104,15 @@ const FUSHAT_PUBLIKE =
 
 const fushat = (mysafir: boolean) => (mysafir ? FUSHAT_PUBLIKE : FUSHAT);
 
-// M1: lexon listën nga tabela "punet" (më të rejat lart). Vetëm punët aktive: shpalljet e skaduara
-// të portaleve mbeten në tabelë (që ⭐ të mos humbasin), por s'dalin më në listë.
+// M1: lexon listën nga tabela "punet" (më të rejat lart). Vetëm punët aktive me afat të hapur: shpalljet e skaduara
+// të portaleve mbeten në tabelë (që ⭐ të mos humbasin), por s'dalin më në listë. Afati kontrollohet edhe këtu, se
+// "aktive" e përditëson vetëm importi ditor.
 export async function listoPunet(mysafir = false): Promise<Puna[]> {
   const { data, error } = await supabase
     .from("punet")
     .select(fushat(mysafir))
     .eq("aktive", true)
+    .or(filtriIAfatit())
     .order("krijuar_me", { ascending: false });
   if (error) throw new Error(mesazhiIGabimit(error));
   return data.map(nePune);
@@ -118,6 +127,7 @@ export async function numroPunetERe(roli: Puna["roli"], pas: string): Promise<nu
     .from("punet")
     .select("id", { count: "exact", head: true })
     .eq("aktive", true)
+    .or(filtriIAfatit())
     .eq("private", false)
     .eq("roli", roli)
     .gt("krijuar_me", pas);
@@ -218,9 +228,10 @@ export async function ruajTekstinEShpalljes(id: string, teksti: string): Promise
 // Realtime-i zbaton të njëjtin RLS: vetëm llogaritë e kyçura i marrin ngjarjet. Kthen funksionin për t'u shkëputur.
 // Vetëm burimi = "perdoruesi": importi i përditshëm nga portalet shton dhjetëra rreshta njëherësh,
 // dhe secili do të jepte një njoftim dhe një dridhje. Ato dalin në listë me rifreskimin e radhës.
-export function degjoPunetERe(emriIKanalit: string, kurVjen: (puna: Puna) => void): () => void {
+// `baza` është vetëm etiketa e ekranit: çdo thirrje merr kanalin e vet (src/lib/kanalet.ts).
+export function degjoPunetERe(baza: string, kurVjen: (puna: Puna) => void): () => void {
   const kanali = supabase
-    .channel(emriIKanalit)
+    .channel(emriUnikIKanalit(baza))
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "punet", filter: "burimi=eq.perdoruesi" }, (ngjarja) => {
       kurVjen(nePune(ngjarja.new));
     })
