@@ -121,10 +121,11 @@ function SotIKerkuesit() {
   const iAnalizuar = versionet?.find((v) => v.nota !== null) ?? null; // versionet vijnë më i riu i pari
   const ruajtura = teRuajturat?.ok ? teRuajturat.v : null;
   const listaEPuneve = punet?.ok ? punet.v : null;
-  const hapiMbaruar = iAnalizuar ? 1 : 0; // vetëm CV-ja ka të dhëna të vërteta; Përputhja vjen me "A jam gati?"
+  
   // null = ende s'dihet. Nga këto vjen edhe lista e hapave, edhe "Hapi tjetër".
   const kaKontroll = kontrollet?.ok ? kontrollet.v.length > 0 : null;
   const kaIntervista = intervistat?.ok ? intervistat.v > 0 : null;
+  const hapiMbaruar = !iAnalizuar ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3; // hapat me radhë: CV, Përputhja, Intervista
 
   const cvVecoria = veco("cv");
   const gatiVecoria = veco("gati");
