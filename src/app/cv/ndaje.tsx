@@ -125,6 +125,7 @@ export default function NdajeCV() {
         onPress={() => ndaj(analiza)}
         disabled={dukeNdare}
         accessibilityRole="button"
+        accessibilityLabel="Ndaje kartën"
         style={[styles.buton, { backgroundColor: t.teksti }]}
       >
         {dukeNdare ? (
