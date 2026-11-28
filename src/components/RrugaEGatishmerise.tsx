@@ -71,7 +71,10 @@ export function RrugaEMadhe({ tani, gati = false }: { tani: number; gati?: boole
               madhesia={11.5}
               zbehur={!bere && !kjo}
               numberOfLines={1}
-              maxFontSizeMultiplier={1.35}
+              // Pesë emra në gjerësinë e telefonit: me tekst të madh zvogëlohen pak, s'priten me "…" (QA, 130%).
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              maxFontSizeMultiplier={1.2}
               style={styles.emri}
             >
               {emri}
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pikaETanishme: { width: 6, height: 6, borderRadius: 3 },
-  emri: { marginTop: 6, textAlign: "center" },
+  emri: { marginTop: 6, textAlign: "center", alignSelf: "stretch", paddingHorizontal: 1 },
   vogel: { flexDirection: "row", alignItems: "center", marginTop: 10 },
   hapiIVogel: { flex: 1, flexDirection: "row", alignItems: "center" },
   paRritje: { flex: 0 },

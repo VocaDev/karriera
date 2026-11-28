@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-native-reanimated";
 
+import { etiketaEAfatit } from "@/components/afati";
 import KartaPunes from "@/components/KartaPunes";
 import ButonatEKokesSePuneve from "@/components/KokaEPuneve";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -116,7 +117,14 @@ export default function Punet() {
       .sort((a, b) => (a.r ?? 0) - (b.r ?? 0))
       .map((x) => x.p);
   }, [punetPaVendin, qytetiIm]);
-  const punetEFiltruara = aferMeje ? punetAferMeje : punetPaVendin;
+  const punetEZgjedhura = aferMeje ? punetAferMeje : punetPaVendin;
+  // Punët që s'pranojnë më aplikime (afati kaloi) shkojnë në fund: lista nis me ato ku mund të aplikosh (QA B2).
+  const punetEFiltruara = useMemo(() => {
+    if (punetEZgjedhura === null) return null;
+    const sot = new Date();
+    const mbyllur = (p: Puna) => etiketaEAfatit(p, sot)?.kaloi === true;
+    return [...punetEZgjedhura.filter((p) => !mbyllur(p)), ...punetEZgjedhura.filter(mbyllur)];
+  }, [punetEZgjedhura]);
   const kaFiltra = kerkimi.trim() !== "" || iRolit !== 0 || aferMeje || vetemTeRuajturat;
 
   function pastroFiltrat() {
