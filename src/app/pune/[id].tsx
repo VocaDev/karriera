@@ -147,15 +147,16 @@ export default function DetajetEPunes() {
         <T zbehur madhesia={14} style={styles.qendroj} accessibilityLiveRegion="polite">
           {pamjaEGabimit(gabimi, "S'u lexua puna", "s'kemi ende këtë punë të ruajtur për ta shfaqur").teksti}
         </T>
-        <Prekshme
-          accessibilityRole="button"
-          onPress={() => {
-            setGabimi(null);
-            setPuna(undefined);
-            lexo();
-          }}
-          style={[styles.butoniVogel, { backgroundColor: t.teksti }]}
-        >
+<Prekshme
+            accessibilityRole="button"
+            accessibilityLabel="Provo përsëri leximin e punës"
+            onPress={() => {
+              setGabimi(null);
+              setPuna(undefined);
+              lexo();
+            }}
+            style={[styles.butoniVogel, { backgroundColor: t.teksti }]}
+          >
           <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
             Provo përsëri
           </T>
