@@ -1,7 +1,7 @@
 // PP15 · Studenti zgjedh vetë të ndajë gatishmërinë e grumbulluar me qendrën e karrierës së universitetit të tij.
 // Qendra s'e sheh kurrë një student: vetëm grupe me të paktën 5. Largimi e heq menjëherë nga çdo numër.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { useFocusEffect } from "expo-router";
+import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
@@ -10,6 +10,7 @@ import { ButoniKryesor } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import Fleta, { RreshtZgjedhjeje } from "@/components/rolet/Fleta";
+import VetemKerkuesi from "@/components/rolet/VetemKerkuesi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
@@ -30,7 +31,16 @@ import { useTema } from "@/lib/tema";
 
 const VITET = [1, 2, 3, 4, 5, 6] as const;
 
-export default function QendraIme() {
+export default function Qendra() {
+  return (
+    <VetemKerkuesi>
+      <Stack.Screen options={{ title: "Qendra e karrierës" }} />
+      <QendraIme />
+    </VetemKerkuesi>
+  );
+}
+
+function QendraIme() {
   const t = useTema();
   const njofto = useNjoftim();
   const [anetaresia, setAnetaresia] = useState<AnetaresiaIme | null | undefined>(undefined);

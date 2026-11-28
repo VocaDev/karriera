@@ -1,10 +1,11 @@
 // C1 · Ftesat dhe bisedat e kërkuesit: "Kërkesat" (ftesa që presin përgjigje) dhe "Bisedat". Ti mbetesh anonim.
-import { useFocusEffect } from "expo-router";
+import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { MesazhiNeQender } from "@/components/Kandidatet";
 import RreshtiIFteses, { oraERreshtit } from "@/components/rolet/RreshtiIFteses";
+import VetemKerkuesi from "@/components/rolet/VetemKerkuesi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
@@ -14,7 +15,16 @@ import { pershkrimiIFazes } from "@/lib/pipeline";
 import { useRrjeti } from "@/lib/rrjeti";
 import { useTema } from "@/lib/tema";
 
-export default function FtesatEMia() {
+export default function Ftesat() {
+  return (
+    <VetemKerkuesi>
+      <Stack.Screen options={{ title: "Ftesat dhe bisedat" }} />
+      <FtesatEMia />
+    </VetemKerkuesi>
+  );
+}
+
+function FtesatEMia() {
   const t = useTema();
   const [ftesat, setFtesat] = useState<FtesaIme[] | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
