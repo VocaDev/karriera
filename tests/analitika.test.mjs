@@ -9,14 +9,15 @@ const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
 
 function telefoni({ ruajtur = null, pergjigjet = [] } = {}) {
-  const gjendja = { ruajtur, paketat: [], ora: Date.parse("2026-12-10T10:00:00Z") };
+  const gjendja = { ruajtur, paketat: [], pronaret: [], ora: Date.parse("2026-12-10T10:00:00Z") };
   const radha = krijoRadhen({
     lexo: async () => gjendja.ruajtur,
     shkruaj: async (v) => {
       gjendja.ruajtur = v;
     },
-    dergo: async (rreshtat) => {
+    dergo: async (rreshtat, uid) => {
       gjendja.paketat.push(rreshtat);
+      gjendja.pronaret.push(uid);
       const p = pergjigjet.length ? pergjigjet.shift() : "ok";
       if (p === "hedh") throw new Error("Network request failed");
       return p;
@@ -113,6 +114,17 @@ test("dy thirrje zbraz njëkohësisht = një dërgim", async () => {
   const [x, y] = await Promise.all([radha.zbraz(A), radha.zbraz(A)]);
   assert.equal(x && y, true);
   assert.equal(gjendja.paketat.length, 1);
+});
+
+test("dërgimi i një llogarie s'ndahet me një tjetër: secila paketë shkon me pronarin e vet", async () => {
+  const { radha, gjendja } = telefoni();
+  radha.shto(A, "app_hapur");
+  radha.shto(B, "puna_ruajtur");
+  const [a, b] = await Promise.all([radha.zbraz(A), radha.zbraz(B)]);
+  assert.equal(a && b, true);
+  assert.deepEqual(gjendja.pronaret, [A, B]);
+  assert.deepEqual(gjendja.paketat.map((p) => p.map((r) => r.emri)), [["app_hapur"], ["puna_ruajtur"]]);
+  assert.equal(await radha.sa(), 0);
 });
 
 test("ruajtësi i dëmtuar s'e prish radhën", async () => {

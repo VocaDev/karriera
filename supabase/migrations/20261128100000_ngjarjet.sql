@@ -18,6 +18,24 @@
 
 
 -- ============================================================
+-- te_dhena: vetëm çelësat e listës së app-it (CELESAT te src/lib/analitika-radha.ts), secila vlerë tekst ≤ 40
+-- shkronja, numër ose po/jo. Kështu edhe një klient i shkruar me dorë s'fut dot tekst CV-je ose përgjigje këtu.
+-- ============================================================
+create or replace function public.ngjarjet_te_dhena_ok(j jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select j is null or (
+    jsonb_typeof(j) = 'object'
+    and j - array['burimi', 'roli', 'gjuha', 'menyra', 'ekzistonte'] = '{}'::jsonb
+    and not exists (
+      select 1 from jsonb_each(j) e
+      where jsonb_typeof(e.value) not in ('string', 'number', 'boolean')
+         or char_length(e.value #>> '{}') > 40
+    )
+  )
+$$;
+
+
+-- ============================================================
 -- Tabela
 -- ============================================================
 create table if not exists public.ngjarjet (
@@ -31,7 +49,7 @@ create table if not exists public.ngjarjet (
               )),
   -- Rruga e ekranit pa grupet dhe pa id: vetëm shkronja të vogla latine, shifra, _ - / :
   ekrani      text check (ekrani ~ '^/[a-z0-9_:/-]{0,79}$'),
-  te_dhena    jsonb check (te_dhena is null or (jsonb_typeof(te_dhena) = 'object' and pg_column_size(te_dhena) <= 256)),
+  te_dhena    jsonb check (public.ngjarjet_te_dhena_ok(te_dhena) and pg_column_size(te_dhena) <= 256),
   -- Koha e ngjarjes në telefon (ngjarjet offline dërgohen më vonë). Trigger-i më poshtë e mban brenda 7 ditëve.
   krijuar_me  timestamptz not null default now()
 );
@@ -113,6 +131,9 @@ notify pgrst, 'reload schema';
 --     7. insert (emri) values ('cv_teksti')                                        → DENY  new row violates row-level security policy
 --     8. insert (emri, ekrani) values ('ekrani', '/pune/Punë e mirë')              → DENY  check constraint ngjarjet_ekrani_check
 --     9. insert (emri, te_dhena) values ('ekrani', '"tekst"')                      → DENY  check constraint (jo objekt)
+--    9a. insert (emri, te_dhena) values ('ekrani', '{"pergjigja":"x"}')           → DENY  check constraint (çelës jashtë listës)
+--    9b. insert (emri, te_dhena) values ('ekrani', '{"roli":"<41 shkronja>"}')    → DENY  check constraint (vlerë > 40)
+--    9c. insert (emri, te_dhena) values ('ekrani', '{"roli":{"a":1}}')            → DENY  check constraint (vlerë jo e thjeshtë)
 --    10. insert (emri, krijuar_me) values ('ekrani', now() + interval '1 day')    → ALLOW, krijuar_me = now()
 --    11. insert (emri, krijuar_me) values ('ekrani', now() - interval '30 days')  → 0 rreshta (trigger-i e hedh), pa gabim
 --    12. select / update / delete on ngjarjet                                     → DENY  permission denied (edhe për rreshtat e mi)

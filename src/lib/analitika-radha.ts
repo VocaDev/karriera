@@ -30,7 +30,8 @@ export type PergjigjaEDergimit = "ok" | "perkohshem" | "perhershem";
 export type Varesite = {
   lexo: () => Promise<string | null>;
   shkruaj: (vlera: string) => Promise<void>;
-  dergo: (rreshtat: RreshtiPerServer[]) => Promise<PergjigjaEDergimit>;
+  /** `uid`: kujt i përkasin rreshtat; dërgimi duhet të kontrollojë që ai është ende i kyçur (serveri përdor auth.uid()). */
+  dergo: (rreshtat: RreshtiPerServer[], uid: string) => Promise<PergjigjaEDergimit>;
   tani?: () => number;
 };
 
@@ -105,7 +106,8 @@ export function krijoRadhen(v: Varesite): Radha {
   let radha: Ngjarja[] = [];
   let ngarkimi: Promise<void> | null = null;
   let ruajtja: Promise<void> = Promise.resolve();
-  let dergimi: Promise<boolean> | null = null;
+  // Një dërgim në të njëjtën kohë për secilën llogari (jo i përbashkët mes llogarive).
+  const dergimet = new Map<string, Promise<boolean>>();
 
   // Radha e ruajtur lexohet një herë; ngjarjet e shtuara ndërkohë mbeten pas saj.
   function ngarko(): Promise<void> {
@@ -166,7 +168,10 @@ export function krijoRadhen(v: Varesite): Radha {
       if (paketa.length === 0) return true;
       let pergjigja: PergjigjaEDergimit;
       try {
-        pergjigja = await v.dergo(paketa.map(({ emri, ekrani, te_dhena, krijuar_me }) => ({ emri, ekrani, te_dhena, krijuar_me })));
+        pergjigja = await v.dergo(
+          paketa.map(({ emri, ekrani, te_dhena, krijuar_me }) => ({ emri, ekrani, te_dhena, krijuar_me })),
+          uid,
+        );
       } catch {
         pergjigja = "perkohshem";
       }
@@ -178,14 +183,17 @@ export function krijoRadhen(v: Varesite): Radha {
     }
   }
 
-  // Një dërgim në të njëjtën kohë: thirrjet e tjera presin të njëjtin rezultat.
+  // Thirrjet e tjera për të njëjtën llogari presin të njëjtin rezultat.
   function zbraz(uid: string): Promise<boolean> {
     if (!uid) return Promise.resolve(false);
-    dergimi ??= dergoPaketat(uid)
+    const nePritje = dergimet.get(uid);
+    if (nePritje) return nePritje;
+    const dergimi = dergoPaketat(uid)
       .catch(() => false)
       .finally(() => {
-        dergimi = null;
+        dergimet.delete(uid);
       });
+    dergimet.set(uid, dergimi);
     return dergimi;
   }
 

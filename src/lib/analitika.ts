@@ -27,7 +27,10 @@ function eshteGabimIPerhershem(kodi: string | undefined): boolean {
   return !!kodi && (kodi.startsWith("23") || kodi.startsWith("22") || kodi === "42501");
 }
 
-async function dergo(rreshtat: RreshtiPerServer[]): Promise<PergjigjaEDergimit> {
+async function dergo(rreshtat: RreshtiPerServer[], uid: string): Promise<PergjigjaEDergimit> {
+  // user_id e vendos serveri nga sesioni: nëse ndërkohë u kyç një llogari tjetër, prit (ngjarjet mbeten të pronarit).
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user.id !== uid) return "perkohshem";
   // Pa .select(): serveri s'kthen asgjë (return=minimal), ndaj app-it s'i duhet leje leximi te `ngjarjet`.
   const { error } = await supabase.from("ngjarjet").insert(rreshtat);
   if (!error) return "ok";
