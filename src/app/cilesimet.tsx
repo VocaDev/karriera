@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import FshiLlogarine from "@/components/FshiLlogarine";
 import DukshmeriaRreshti from "@/components/DukshmeriaRreshti";
 import KujtesatRreshtat from "@/components/KujtesatRreshtat";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -235,6 +236,7 @@ export default function CilesimetEkrani() {
         <Rreshti ikona={IKONAT.email} titulli={sesioni?.user.email ?? "Llogaria ime"} teksti="Ke hyrë me këtë email." />
       </Grupi>
       <ButoniDil />
+      <FshiLlogarine lloji="kerkues" />
     </Faqja>
   );
 }

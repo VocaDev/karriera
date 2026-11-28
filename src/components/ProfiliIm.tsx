@@ -6,10 +6,12 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
+import { etiketaELlogarise } from "@/lib/etiketat";
 import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
 import { paInternet } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
@@ -136,8 +138,7 @@ export default function ProfiliIm() {
           </T>
           <View style={[styles.lloji, { backgroundColor: t.theksiButë }]}>
             <T pesha="gjysme" madhesia={12} ngjyra={t.theksi}>
-              {EMRAT_E_LLOJEVE[profili.lloji]}
-              {profili.organizata ? ` · ${profili.organizata}` : ""}
+              {etiketaELlogarise(EMRAT_E_LLOJEVE[profili.lloji], profili.organizata)}
             </T>
           </View>
           {/* Roli dhe gjuha: vetëm për kërkuesin (punëdhënësi dhe qendra s'i kanë). */}
@@ -232,6 +233,8 @@ export default function ProfiliIm() {
       )}
 
       <ButoniDil />
+      {/* Kërkuesi e ka te Cilësimet; punëdhënësi dhe qendra s'kanë ekran cilësimesh. */}
+      {!kerkues && <FshiLlogarine lloji={profili.lloji} />}
     </ScrollView>
   );
 }
