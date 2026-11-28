@@ -1,20 +1,10 @@
 // Gabimet e hyrjes në shqip: fjalëkalim i gabuar, llogari që ekziston, pa internet.
 // Mesazhi teknik nuk i shfaqet përdoruesit; mbetet vetëm në log-un e zhvillimit.
 
+import { eshtePaInternet, type GabimISupabase } from "@/lib/gabimet-rrjeti";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 
-type GabimISupabase = { name?: string; code?: string; status?: number; message?: string };
-
-/** Gabimet që vijnë nga mungesa e lidhjes (pa internet), jo nga serveri. */
-export function eshtePaInternet(g: GabimISupabase): boolean {
-  const m = (g.message ?? "").toLowerCase();
-  return (
-    g.name === "AuthRetryableFetchError" ||
-    m.includes("network request failed") ||
-    m.includes("failed to fetch") ||
-    m.includes("network error")
-  );
-}
+export { eshtePaInternet };
 
 /** Kthen një fjali të qartë në shqip për çdo gabim të Supabase (hyrja, regjistrimi, të dhënat). */
 export function mesazhiIGabimit(gabimi: unknown): string {
