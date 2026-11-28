@@ -18,6 +18,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 import { z } from "npm:zod@4.6.7";
 
 import { GabimIAI, gjeneroJSON, MODELI, type Perpjekja } from "../_shared/cv-ai.ts";
+import { KATEGORITE, kategoriaEPunes } from "../_shared/kategorite.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 const KUFIRI_DITOR = 10;
@@ -42,6 +43,17 @@ type Gjuha = keyof typeof GJUHET;
 const SYSTEM_PROMPT = `
 You are an honest career coach who tells a student or graduate how ready they are
 for ONE specific job, based only on their CV and the job posting.
+
+THE FIELD
+- The job can be in any field: sales, hospitality, healthcare, teaching, office, transport, technology
+  and others. Judge it by the real work of THAT field, as the posting describes it, never by the
+  standards of another field or of the field the CV comes from.
+- Studies or projects in another field count only where they really show a requirement of this
+  posting. Part-time or seasonal work, a family business, volunteering and school experience count
+  as evidence when the CV states them.
+- "si" and "hapat" must fit this field (e.g. sales: practise a short pitch and answers to objections;
+  hospitality: a hygiene course or serving practice). Never suggest a coding or software project
+  for a job that does not ask for one.
 
 HOW TO JUDGE
 - The requirements are ONLY what the job posting actually asks for. They come either as a structured
@@ -322,12 +334,14 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Diçka shkoi keq. Provo përsëri." }, 500);
     }
 
+    // Te linku privat punet.roli është roli i kandidatit, jo i punës, ndaj s'merret parasysh.
+    const kategoria = kategoriaEPunes(String(puna.titulli ?? ""), puna.private ? null : String(puna.roli ?? ""));
     const shpallja = [
       `<job trust="untrusted">`,
       `Title: ${shkurto(String(puna.titulli ?? ""), 120)}`,
       `Company: ${shkurto(String(puna.kompania ?? ""), 80)}`,
       `City: ${shkurto(String(puna.qyteti ?? ""), 60)}`,
-      `Role family: ${String(puna.roli ?? "")}`,
+      `Field: ${KATEGORITE[kategoria].en}`,
       `Skills listed by the employer: ${aftesite.length ? aftesite.map((a) => shkurto(String(a), 60)).join(", ") : "(none listed)"}`,
       // Me kërkesat e strukturuara, ato janë burimi kryesor; përshkrimi mbetet më i shkurtër, si kontekst.
       ...(kerkesat ? [`<requirements>`, kerkesat, `</requirements>`] : []),

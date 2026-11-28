@@ -134,6 +134,7 @@ export default function ZgjidhQytetin() {
             <Pressable
               key={k.emri}
               accessibilityRole="button"
+              accessibilityLabel={k.emri}
               accessibilityState={{ selected: zgjedhur }}
               onPress={() => {
                 prekja.zgjedhje();

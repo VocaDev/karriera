@@ -14,7 +14,6 @@
 import {
   ETIKETA_E_THIRRESIT,
   eshteGjuhe,
-  eshteRol,
   gabim,
   GJATESITE,
   type Gjatesia,
@@ -27,8 +26,8 @@ import {
   KUFIRI_DITOR_INTERVISTAVE,
   kthesaPerApp,
   pyetjaEPare,
-  type Roli,
 } from "../_shared/intervista-ai.ts";
+import { kategoriaEPunes, rolIKategorise } from "../_shared/kategorite.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 const MAKS_CV = 3000; // shkronja nga CV-ja në kontekst (mjafton për pyetjet, mban koston të ulët)
@@ -122,7 +121,7 @@ Deno.serve(async (req: Request) => {
     // Puna, me JWT-në e përdoruesit (RLS: kërkuesi i lexon shpalljet).
     const { data: puna, error: gabimiPunes } = await t.klienti
       .from("punet")
-      .select("id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, kerkesat")
+      .select("id, titulli, kompania, qyteti, roli, private, pershkrimi, aftesite, kerkesat")
       .eq("id", punaId)
       .maybeSingle();
     if (gabimiPunes) {
@@ -131,12 +130,11 @@ Deno.serve(async (req: Request) => {
     }
     if (!puna) return gabim("Kjo punë nuk u gjet.", 404);
 
-    // Profili: "*" që funksioni të punojë edhe para migrimit të WP2 (roli_synuar mund të mos ekzistojë ende).
-    const { data: profili } = await t.klienti.from("profiles").select("*").eq("id", t.userId).maybeSingle();
-    const p = eshteObjekt(profili) ? profili : {};
-    const gjuha: Gjuha = eshteGjuhe(b.gjuha) ? b.gjuha : eshteGjuhe(p.gjuha) ? p.gjuha : "sq";
-    const roli: Roli =
-      p.roli_synuar === "SWE" || p.roli_synuar === "Asistent/PR" ? p.roli_synuar : eshteRol(puna.roli) ? puna.roli : "Tjetër";
+    const { data: profili } = await t.klienti.from("profiles").select("gjuha").eq("id", t.userId).maybeSingle();
+    const gjuha: Gjuha = eshteGjuhe(b.gjuha) ? b.gjuha : eshteGjuhe(profili?.gjuha) ? profili.gjuha : "sq";
+    // Fushën e vendos puna, jo roli i profilit. Te linku privat punet.roli është roli i kandidatit, ndaj s'merret parasysh.
+    const kategoria = kategoriaEPunes(puna.titulli as string, puna.private ? null : (puna.roli as string));
+    const roli = rolIKategorise(kategoria);
 
     const nje24OreMePare = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { min, max } = GJATESITE[gjatesia];
@@ -244,7 +242,8 @@ Deno.serve(async (req: Request) => {
         titulli: puna.titulli as string,
         kompania: puna.kompania as string,
         qyteti: puna.qyteti as string,
-        roli: eshteRol(puna.roli) ? puna.roli : "Tjetër",
+        roli,
+        kategoria,
         pershkrimi: tekst(puna.pershkrimi),
         aftesite: liste(puna.aftesite).map(tekst).filter(Boolean),
         kerkesat: kerkesatEShpalljes(puna.kerkesat),

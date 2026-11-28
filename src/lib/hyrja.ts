@@ -1,10 +1,12 @@
 // Të gjitha thirrjet e Supabase Auth dhe të profilit. Ekranet thërrasin vetëm këto funksione.
 // Roli (lloji) jeton te tabela profiles dhe e mbron RLS-i; nuk lexohet kurrë nga user_metadata.
+import { pastroAnalitiken } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
+import { pastroStreakun } from "@/lib/streak-ruajtja";
 import { pastroSnapshot } from "@/lib/snapshot";
 import { shenoDaljenVullnetare } from "@/lib/sesioni-skaduar";
 import { supabase } from "@/lib/supabase";
@@ -84,12 +86,19 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
 }
 
 /**
- * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot) dhe
- * progresi i praktikës. Thirret kur dilet (dil) dhe kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx).
- * Asnjë nga katër s'hedh gabim: secila e kap vetë.
+ * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot),
+ * progresi i praktikës, ditët e streak-ut dhe radha e analitikës. Thirret kur dilet (dil) dhe kur sesioni mbaron vetë
+ * (SIGNED_OUT te sesioni.tsx). Asnjë nga gjashtë s'hedh gabim: secila e kap vetë.
  */
 export async function pastroTeDhenatELokale(): Promise<void> {
-  await Promise.all([pastroKeshinEPuneve(), pastroProfilinERuajtur(), pastroSnapshot(), pastroPraktiken()]);
+  await Promise.all([
+    pastroKeshinEPuneve(),
+    pastroProfilinERuajtur(),
+    pastroSnapshot(),
+    pastroPraktiken(),
+    pastroStreakun(),
+    pastroAnalitiken(),
+  ]);
 }
 
 /** Dalja: fshin sesionin nga telefoni. */

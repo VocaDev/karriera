@@ -57,7 +57,7 @@ Rendi i vetëm për degën e bashkuar (7 degët e javës 14–15.11). **Migrimet
    `supabase functions deploy intervista-zeri --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr`
    `supabase functions deploy portalet --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr`
    (`cv-create` s'ka ndryshuar në këtë bashkim; deploy-o vetëm nëse s'është live. `cv-review` ka ndryshuar: kontrata e re me `cv` dhe `sugjerimet`.)
-4. **Prova** me dy llogari demo (`.env.demo`): kërkuesi ngarkon PDF dhe merr analizë; punëdhënësi merr 403; kërkuesi s'e sheh CV-në e tjetrit; analiza e 6-të brenda 24 orëve merr 429. Pastaj `gati` (CV, pa CV → `pa_cv`, punëdhënës 403, thirrja e 11-të 429) dhe intervista nga fillimi në fund (seksionet e tyre më poshtë dhe te `gati/README.md`). Portalet: shih "Go-live" te pjesa e tyre (provë pa shkrim, importi i parë një portal në një kohë, pastaj `supabase/portalet-orari.sql`).
+4. **Prova** me dy llogari demo (`.env.demo`): kërkuesi ngarkon PDF dhe merr analizë; punëdhënësi merr 403; kërkuesi s'e sheh CV-në e tjetrit; analiza e 6-të brenda 24 orëve merr 429. Pastaj `gati` (CV, pa CV → `pa_cv`, punëdhënës 403, thirrja e 11-të 429) dhe intervista nga fillimi në fund (seksionet e tyre më poshtë dhe te `gati/README.md`). Portalet: shih "Go-live" te pjesa e tyre (provë pa shkrim, importi i parë një portal në një kohë, pastaj `migrations/20261128170000_portalet_orari.sql`).
 5. **Pastaj** te `src/lib/vecorite.ts`: CV-ja, "A jam gati?" dhe Intervista bëhen `{ lloji: "gati" }` (me `href`) vetëm pasi rrjedha përkatëse punon në telefon.
 
 ## Intervista me zë: intervista-zeri
@@ -156,6 +156,9 @@ I njëjti kod (`burimet.ts` + `harta.ts`), pa Supabase. Shtyp numrat për çdo p
 5b. **Provë me AI**: i njëjti trup me `"maks_ai": 3, "maks_detaje": 3` kthen `ai` dhe `kerkesat` për 3 shpallje (3 thirrje te Haiku).
 6. **Importi i parë**, një portal në një kohë (`{"portalet": ["kosovajob"]}`, pastaj `portalpune`), sepse funksioni ka 150 s. Me `maks_detaje` 20 (parazgjedhja) importi i parë mund të mbarojë në dy ditë.
 6b. **Shpalljet që hynë para kërkesave** (nëse ka): `{"rifresko_kerkesat": true}` një ose dy herë, derisa `te_gjetura` bie në 0.
-7. **Orari**: `supabase/portalet-orari.sql` (pg_cron, çdo ditë 06:00 dhe 06:10 në Kosovë).
+7. **Orari** (WP21, vetëm me OK-në e Gentit): `migrations/20261128170000_portalet_orari.sql` (pg_cron, **vetëm KosovaJob**, çdo ditë 06:00 në Kosovë në dimër; PortalPune pret lejen).
+   - **Para migrimit, sekreti te Vault** (Dashboard → Vault → sekret i ri me emrin `portalet_sekreti`), me të njëjtën vlerë si `PORTALET_SEKRETI`. Supabase s'e tregon më vlerën e vjetër të një sekreti: nëse s'e ke ruajtur, krijo një të re dhe vendose te të dyja vendet. Vlera s'shkruhet në SQL, në git apo në chat. Kjo e vendos një të re në clipboard (PowerShell): `([guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')) | Set-Clipboard`
+   - **Prova pa pritur orarin**: `select public.thirr_portalet('kosovajob');` te SQL Editor-i (import i vërtetë), pas rreth 2 minutash `select status_code, left(content, 500) from net._http_response order by id desc limit 1;` → duhet `200`.
+   - **Kontrolli ditor**: `cron.job_run_details` tregon vetëm që kërkesa u nis (`pg_net` është asinkron). Suksesin e vërtetë e tregojnë `net._http_response` (ruhet 6 orë), log-et e funksionit dhe puna më e re te Punët.
 8. **Prova në telefon**: një punë "Nga KosovaJob" hapet me "Hape në shfletues"; "Ruaje" del te ⭐; importi s'jep njoftime; punët e skaduara s'dalin në listë.
 9. **Më vonë**: "Nga KosovaJob" edhe te karta e listës (`KartaPunes.tsx`).

@@ -1,5 +1,6 @@
 // ⭐ Punët e ruajtura (tabela punet_e_ruajtura). Pa filtër për përdoruesin në kod:
 // RLS-i kthen dhe lejon vetëm rreshtat e mi, dhe pronari_id e vendos serveri.
+import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { supabase } from "@/lib/supabase";
 
@@ -14,6 +15,7 @@ export async function ruajPunen(punaId: string): Promise<void> {
   const { error } = await supabase.from("punet_e_ruajtura").insert({ puna_id: punaId });
   // 23505 = e ruajtur tashmë (p.sh. dy prekje shumë shpejt): s'është gabim për përdoruesin.
   if (error && error.code !== "23505") throw new Error(mesazhiIGabimit(error));
+  if (!error) ngjarje("puna_ruajtur");
 }
 
 export async function hiqeNgaTeRuajturat(punaId: string): Promise<void> {

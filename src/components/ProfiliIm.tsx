@@ -193,6 +193,7 @@ export default function ProfiliIm() {
               </T>
               <Prekshme
                 accessibilityRole="button"
+                accessibilityLabel="Provo përsëri leximin e profilit"
                 onPress={() => {
                   setGabimi(null);
                   lexo();
@@ -213,7 +214,7 @@ export default function ProfiliIm() {
           ) : (
             teRuajturat.map((p) => (
               <Link key={p.puna_id} href={`/pune/${p.puna_id}`} asChild>
-                <Prekshme style={StyleSheet.flatten([styles.puna, { borderTopColor: t.vija }])} accessibilityRole="button">
+                <Prekshme style={StyleSheet.flatten([styles.puna, { borderTopColor: t.vija }])} accessibilityRole="button" accessibilityLabel={`${p.titulli}, ${p.kompania}, ${p.qyteti}`}>
                   <View style={styles.flex}>
                     <T pesha="gjysme" madhesia={15}>
                       {p.titulli}

@@ -171,7 +171,7 @@ export default function PunetEMia() {
       {/* Punëdhënësi e ka "+" te koka e tab-it "Pozitat"; qendra e ka këtu (tab-i i saj s'ka buton në kokë). */}
       {(qender || punet?.length === 0) && (
         <Link href="/pune/shto" asChild>
-          <Prekshme accessibilityRole="button" style={StyleSheet.flatten([styles.shto, { backgroundColor: t.teksti }])}>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Shto një punë" style={StyleSheet.flatten([styles.shto, { backgroundColor: t.teksti }])}>
             <Ikona emri={IKONAT.plus} madhesia={18} ngjyra={t.sfondi} />
             <T pesha="trashe" madhesia={16} ngjyra={t.sfondi}>
               Shto një punë
@@ -195,7 +195,7 @@ export default function PunetEMia() {
             <T zbehur madhesia={14} style={styles.tekstNeQender} accessibilityLiveRegion="polite">
               {pamjaEGabimit(gabimi ?? PA_INTERNET_SHKURT, "S'u lexuan punët", PA_INTERNET_PA_LISTE).teksti}
             </T>
-            <Prekshme onPress={rifresko} accessibilityRole="button" style={[styles.provo, { backgroundColor: t.teksti }]}>
+            <Prekshme accessibilityRole="button" accessibilityLabel="Provo përsëri leximin e punëve të mia" onPress={rifresko} style={[styles.provo, { backgroundColor: t.teksti }]}>
               <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
                 Provo përsëri
               </T>

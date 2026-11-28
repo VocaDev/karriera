@@ -148,6 +148,7 @@ export default function NdertojeCV() {
               setHapi((h) => h - 1);
             }}
             accessibilityRole="button"
+            accessibilityLabel="Prapa te hapi i mëparshëm"
             style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
           >
             <T pesha="trashe">Prapa</T>
@@ -159,6 +160,7 @@ export default function NdertojeCV() {
             disabled={dukeKrijuar}
             onPress={vazhdo}
             accessibilityRole="button"
+            accessibilityLabel={eFundit ? (deshtimi ? "Provo përsëri" : "Krijo CV-në") : "Vazhdo"}
             accessibilityState={{ busy: dukeKrijuar }}
             style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeKrijuar ? 0.7 : 1 }]}
           >

@@ -408,7 +408,7 @@ export default function Analiza() {
                 <T zbehur madhesia={13} style={styles.flex}>
                   {grupiIFundit.length === 1 ? "1 gabim u rregullua" : `${grupiIFundit.length} gabime u rregulluan`}
                 </T>
-                <Prekshme onPress={zhbejGrupin} accessibilityRole="button" hitSlop={8} style={styles.zhbej}>
+                <Prekshme onPress={zhbejGrupin} accessibilityRole="button" accessibilityLabel="Zhbëj rregullimin e fundit" hitSlop={8} style={styles.zhbej}>
                   <T pesha="gjysme" madhesia={13} zbehur>
                     Zhbëj
                   </T>
@@ -567,6 +567,7 @@ export default function Analiza() {
             onPress={() => router.navigate("/cv")}
             accessibilityRole="button"
             style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
+            accessibilityLabel="Ngarko version të ri të CV-së"
           >
             <T pesha="trashe">Ngarko version të ri</T>
           </Prekshme>
@@ -576,6 +577,7 @@ export default function Analiza() {
             <Prekshme
               onPress={() => router.push("/cv/ndaje")}
               accessibilityRole="button"
+              accessibilityLabel="Ndaje rezultatin e analizës"
               style={[styles.buton, styles.butonDyte, { borderColor: t.vija }]}
             >
               <T pesha="trashe">Ndaje</T>

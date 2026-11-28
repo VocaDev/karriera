@@ -23,7 +23,6 @@ import {
   MODELI_RAPORTI,
   presioniIRaportit,
   QIRAJA_MS,
-  type Roli,
   UUID,
   type Vleresimi,
   vleresoPergjigjen,
@@ -71,7 +70,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: intervista, error: gabimiLeximit } = await t.admin
       .from("intervistat")
-      .select("id, puna_id, cv_id, gjuha, roli, gjendja, konteksti, raporti")
+      .select("id, puna_id, cv_id, gjuha, gjendja, konteksti, raporti")
       .eq("id", intervistaId)
       .eq("user_id", t.userId)
       .maybeSingle();
@@ -120,7 +119,6 @@ Deno.serve(async (req: Request) => {
 
     const konteksti = intervista.konteksti as Konteksti;
     const intervistuesi = intervistuesiNga(konteksti); // intervistat e vjetra pa fushën: "arta"
-    const roli = intervista.roli as Roli;
     const gjuha = intervista.gjuha as Gjuha;
 
     // ---------- Përgjigjet pa vlerësim (AI-ja dështoi gjatë intervistës) ----------
@@ -128,7 +126,7 @@ Deno.serve(async (req: Request) => {
     if (paVleresim.length) {
       const rezultatet = await Promise.allSettled(
         paVleresim.map((k) =>
-          vleresoPergjigjen({ konteksti, intervistuesi, roli, gjuha, kthesa: { reagimi: k.reagimi, pyetja: k.pyetja, pergjigja: k.pergjigja ?? "" } }),
+          vleresoPergjigjen({ konteksti, intervistuesi, gjuha, kthesa: { reagimi: k.reagimi, pyetja: k.pyetja, pergjigja: k.pergjigja ?? "" } }),
         ),
       );
       await Promise.all(
@@ -143,7 +141,7 @@ Deno.serve(async (req: Request) => {
     // ---------- Raporti ----------
     let ai;
     try {
-      ai = await gjeneroRaportin({ konteksti, intervistuesi, roli, gjuha, kthesat });
+      ai = await gjeneroRaportin({ konteksti, intervistuesi, gjuha, kthesat });
     } catch (e) {
       await liro();
       if (e instanceof GabimIntervista) return gabim(e.message, e.status, e.kodi);
