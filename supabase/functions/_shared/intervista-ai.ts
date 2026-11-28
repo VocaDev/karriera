@@ -178,6 +178,21 @@ const SHENIMI_I_ZERIT_TRAJNERI = `
 
 Disa përgjigje u thanë me zë dhe erdhën nga njohja automatike e zërit: mos e dëno kandidatin për fjalë të gabuara, pikësim ose dialekt; vlerëso përmbajtjen.`;
 
+// Modi falas (28.11): gpt-oss e lexon prompt-in shqip dhe në intervistat në anglisht ndonjëherë e bën pyetjen shqip
+// (prova docs/falas-krahasimi-rezultatet.md). Një rresht i qartë në gjuhën e intervistës e mban te gjuha e duhur.
+// Claude s'e ka këtë problem, ndaj modi "pagese" s'e merr.
+const GJUHA_PER_MODELET_FALAS: Record<Gjuha, string> = {
+  sq: `
+
+GJUHA: "reagimi" dhe "pyetja" shkruhen VETËM në shqip.`,
+  en: `
+
+LANGUAGE: write "reagimi" and "pyetja" ONLY in English, never in Albanian. The instructions above are in Albanian, but this interview is in English.`,
+  de: `
+
+SPRACHE: Schreibe "reagimi" und "pyetja" NUR auf Deutsch, niemals auf Albanisch. Die Anweisungen oben sind albanisch, aber dieses Interview ist auf Deutsch.`,
+};
+
 // ---------- Gabimet ----------
 /** Gabim që funksioni ia kthen app-it me këtë status dhe këtë mesazh (shqip, pa detaje teknike). */
 export class GabimIntervista extends Error {
@@ -786,7 +801,9 @@ export async function gjeneroKthesen(opts: {
     KthesaSchema,
     MODELI_KTHESA,
     PERPJEKJA_KTHESA,
-    sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) + (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : ""),
+    sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
+      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
+      (modiAI() === "falas" ? GJUHA_PER_MODELET_FALAS[opts.gjuha] : ""),
     prompt,
     1200,
     60_000,
