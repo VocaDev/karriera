@@ -25,7 +25,6 @@ import {
   MAKS_VAZHDIME,
   meQasjen,
   QIRAJA_MS,
-  type Roli,
   vazhdimetRadhazi,
   vendosKthesen,
   vendosMenyren,
@@ -82,7 +81,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     // prandaj pronari kontrollohet qartë me user_id.
     const { data: intervista, error: gabimiIntervistes } = await t.admin
       .from("intervistat")
-      .select("id, gjuha, roli, gjatesia, gjendja, nr_pyetjeve, konteksti")
+      .select("id, gjuha, gjatesia, gjendja, nr_pyetjeve, konteksti")
       .eq("id", intervistaId)
       .eq("user_id", t.userId)
       .maybeSingle();
@@ -153,7 +152,6 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
 
     const konteksti = intervista.konteksti as Konteksti;
     const intervistuesi = intervistuesiNga(konteksti); // intervistat e vjetra pa fushën: "arta"
-    const roli = intervista.roli as Roli;
     const gjuha = intervista.gjuha as Gjuha;
     const meZe = hyrja.meZe === true; // përgjigjja erdhi nga njohja e zërit (intervista-zeri)
     // Deri në MAKS_VAZHDIME pyetje vazhduese radhazi për të njëjtën pyetje kryesore.
@@ -165,7 +163,6 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     const vleresimiP = vleresoPergjigjen({
       konteksti,
       intervistuesi,
-      roli,
       gjuha,
       meZe,
       kthesa: { reagimi: aktuale.reagimi, pyetja: aktuale.pyetja, pergjigja },
@@ -173,7 +170,6 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     const kthesaP = gjeneroKthesen({
       konteksti,
       intervistuesi,
-      roli,
       gjuha,
       gjatesia,
       kthesat: meKetePergjigje,
@@ -207,7 +203,6 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       lejohetVazhdim,
       konteksti,
       gjuha,
-      roli,
       nrPyetjeve,
       nrAktual: aktuale.nr,
       pyetjetEMeparshme: kthesat.map((k) => k.pyetja),

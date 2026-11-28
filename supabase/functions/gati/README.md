@@ -35,7 +35,7 @@ App-i: `llogaritGatishmerine(punaId)` në `src/lib/gati.ts`, ekrani `src/app/gat
 
 1. `_shared/thirresi.ts`: sesion i vërtetë dhe llogari `kerkues`. Kufiri i tij (`cv_ai_thirrjet`) pranon vetëm funksionet e CV-së, ndaj `gati` e numëron vetë te `gati_thirrjet`.
 2. Puna lexohet me `select("*")` (jo listë fushash): nëse `punet.kerkesat` ekziston (kërkesat e nxjerra me AI: `detyrat`, `kerkesat`, `perparesi`, `arsimi`, `pervoja`, `gjuhet`) shkon te modeli si burim kryesor, përndryshe `pershkrimi` + `aftesite`; pa kolonën funksioni punon si më parë. Puna dhe CV-ja lexohen me JWT-në e përdoruesit (RLS). CV-ja e fundit sipas `versioni`: nëse ka `permbajtja` (CV e strukturuar), dërgohet ajo pa emër, email, telefon dhe datëlindje; përndryshe PDF-ja nga bucket-i `cv`.
-3. Gjuha e teksteve: `profiles.gjuha` (`sq` / `en` / `de`), përndryshe shqip.
+3. Gjuha e teksteve: `profiles.gjuha` (`sq` / `en` / `de`), përndryshe shqip. Fusha e punës (`_shared/kategorite.ts`, e njëjta si te intervista) del nga titulli, pastaj nga `punet.roli` (jo te linqet private, ku ai është roli i kandidatit); te modeli shkon si `Field: …`.
 4. AI-ja: `MODELI` te `_shared/cv-ai.ts` (`claude-haiku-5-5`), `PERPJEKJA = "medium"` këtu. Structured output me zod; listat priten në kufijtë e kontratës (`ke` ≤ 10, `mungon` ≤ 8, `hapat` 1–3).
 5. Rreshti shkruhet me çelësin sekret. Log-et s'kanë tekst CV-je, pune apo AI-je.
 

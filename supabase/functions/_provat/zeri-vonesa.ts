@@ -94,7 +94,6 @@ async function rrjedhaERe(): Promise<Matja> {
   const vleresimiNeSfond = vleresoPergjigjen({
     konteksti,
     intervistuesi: "arta",
-    roli: "SWE",
     gjuha: "sq",
     meZe: true,
     kthesa: { reagimi: null, pyetja: pyetjaEPare, pergjigja: transkripti },
@@ -102,7 +101,6 @@ async function rrjedhaERe(): Promise<Matja> {
   const ai = await gjeneroKthesen({
     konteksti,
     intervistuesi: "arta",
-    roli: "SWE",
     gjuha: "sq",
     gjatesia: "shkurter",
     kthesat: kthesat(transkripti),
@@ -139,7 +137,6 @@ async function rrjedhaMeReagimTeHershem(): Promise<Matja> {
   const vleresimiNeSfond = vleresoPergjigjen({
     konteksti,
     intervistuesi: "arta",
-    roli: "SWE",
     gjuha: "sq",
     meZe: true,
     kthesa: { reagimi: null, pyetja: pyetjaEPare, pergjigja: transkripti },
@@ -152,7 +149,6 @@ async function rrjedhaMeReagimTeHershem(): Promise<Matja> {
   const ai = await gjeneroKthesen({
     konteksti,
     intervistuesi: "arta",
-    roli: "SWE",
     gjuha: "sq",
     gjatesia: "shkurter",
     kthesat: kthesat(transkripti),
@@ -198,7 +194,6 @@ async function rrjedhaEVjeter(): Promise<Matja> {
     vleresoPergjigjen({
       konteksti,
       intervistuesi: "arta",
-      roli: "SWE",
       gjuha: "sq",
       meZe: true,
       kthesa: { reagimi: null, pyetja: pyetjaEPare, pergjigja: transkripti },
@@ -206,7 +201,6 @@ async function rrjedhaEVjeter(): Promise<Matja> {
     gjeneroKthesen({
       konteksti,
       intervistuesi: "arta",
-      roli: "SWE",
       gjuha: "sq",
       gjatesia: "shkurter",
       kthesat: kthesat(transkripti),

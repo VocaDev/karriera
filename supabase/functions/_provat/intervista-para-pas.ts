@@ -52,7 +52,7 @@ for (const s of skenaret) {
     const konteksti = { puna, cv, gatishmeria: null, qasjet, intervistuesi: "arta" as const };
     const hyrja = { konteksti, intervistuesi: "arta" as const, roli: "SWE" as const, gjuha: "sq" as const, gjatesia: "shkurter" as const, kthesat: s.kthesat, nrPyetjeve: 3, menyra: "zgjedh" as const, lejohetVazhdim: true, meZe: true };
     const ai = await m.gjeneroKthesen(hyrja);
-    const v = m.vendosKthesen({ ai, menyra: "zgjedh", lejohetVazhdim: true, konteksti, gjuha: "sq", roli: "SWE", nrPyetjeve: 3, nrAktual: 3, pyetjetEMeparshme: s.kthesat.map((k) => k.pyetja) });
+    const v = m.vendosKthesen({ ...hyrja, ai, nrAktual: 3, pyetjetEMeparshme: s.kthesat.map((k) => k.pyetja) });
     console.log(`${emri} [${v.lloji}, qasja ${v.qasja?.qasja ?? "-"}]: ${v.reagimi ?? ""} ${v.vazhdon ? v.pyetja : "(mbyllet)"}`);
   }
 }
