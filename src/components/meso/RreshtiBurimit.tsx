@@ -1,7 +1,7 @@
 // Një burim i Mëso-s si kartë e prekshme (bordi, ekrani 16): foto ose ikonë, titulli, kush e ofron, çka dihet për
 // certifikatën dhe gjendja jote. Portokallia vetëm për "e nisur" (progres), e gjelbra për "e mbaruar".
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
@@ -81,12 +81,14 @@ export function ShenjaEGjendjes({ gjendja }: { gjendja: GjendjaEBurimit | undefi
 export default function RreshtiBurimit({ burimi, gjendja }: { burimi: Burimi; gjendja?: GjendjaEBurimit }) {
   const t = useTema();
   const router = useRouter();
+  const { puna } = useLocalSearchParams<{ puna?: string }>();
   const certifikata = ETIKETA_E_CERTIFIKATES[burimi.certifikata];
   return (
     <Prekshme
       onPress={() => {
         prekja.zgjedhje();
-        router.push(rrugaMeso(`/meso/burimi/${burimi.id}`));
+        // Puna (kur Mëso u hap për një punë) shkon me burimin: pas "E mbarova" rruga kthehet te ajo punë (UX #10).
+        router.push(rrugaMeso(puna ? `/meso/burimi/${burimi.id}?puna=${encodeURIComponent(puna)}` : `/meso/burimi/${burimi.id}`));
       }}
       accessibilityRole="button"
       accessibilityLabel={[

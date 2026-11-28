@@ -1,7 +1,7 @@
 // Mëso: detajet e një burimi. Hapet te faqja e ofruesit (shfletuesi brenda app-it); "e nisa / e mbarova" e shënon
 // vetë përdoruesi, hapja e linkut s'e shënon asgjë.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useRef, useState } from "react";
 import { Linking, Share, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -61,6 +61,7 @@ export default function BurimiIMesos() {
 function Detajet({ burimi }: { burimi: Burimi }) {
   const t = useTema();
   const router = useRouter();
+  const { puna } = useLocalSearchParams<{ puna?: string }>();
   const njofto = useNjoftim();
   const { width } = useWindowDimensions();
   const { sesioni, mysafir } = useSesioni();
@@ -202,6 +203,22 @@ function Detajet({ burimi }: { burimi: Burimi }) {
           <T zbehur madhesia={13}>
             E shënon vetë, kur e ke bërë vërtet.
           </T>
+          {/* Pas "E mbarova": hapi tjetër, jo rrugë qorre (UX #10). */}
+          {gjendja === "mbaruar" &&
+            (puna ? (
+              <>
+                <ButoniIVogel
+                  teksti="Praktiko intervistën përsëri"
+                  onPress={() => router.push({ pathname: "/intervista", params: { puna } } as unknown as Href)}
+                />
+                <ButoniIVogel
+                  teksti="Kthehu te puna"
+                  onPress={() => router.push({ pathname: "/pune/[id]", params: { id: puna } })}
+                />
+              </>
+            ) : (
+              <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.back()} />
+            ))}
           {gjendja === "mbaruar" && burimi.certifikata !== "jo" && (
             <ButoniIVogel
               teksti="E more certifikatën? Shtoje"
