@@ -20,7 +20,7 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import Unaza from "@/components/Unaza";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
-import { dil, EMRAT_E_LLOJEVE, hyr, regjistrohu, type Lloji, type TeDhenatERegjistrimit } from "@/lib/hyrja";
+import { dil, EMRAT_E_LLOJEVE, hyr, kerkoRivendosjen, regjistrohu, type Lloji, type TeDhenatERegjistrimit } from "@/lib/hyrja";
 import { LLOGARITE_DEMO, type LlogariaDemo } from "@/lib/hyrja-demo";
 import { useDridhja } from "@/lib/levizja";
 import { filloKthimin, kthehuISigurt, pastroKthimin, useKthimi, veprimiNgaParametri } from "@/lib/mysafiri";
@@ -36,6 +36,30 @@ type Menyra = "hyr" | "regjistrohu";
 type LlojiIZgjedhur = TeDhenatERegjistrimit["lloji"];
 
 const EMAIL_I_SAKTE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const IKONA_SHFAQ = { ios: "eye", android: "visibility" } as const;
+const IKONA_FSHIH = { ios: "eye.slash", android: "visibility_off" } as const;
+
+/** Butoni "sy" brenda fushës së fjalëkalimit (UX #1): 44 pt, me etiketë për lexuesin e ekranit. */
+function SyriIFjalekalimit({ shfaq, onPress }: { shfaq: boolean; onPress: () => void }) {
+  const t = useTema();
+  return (
+    <Prekshme
+      accessibilityRole="button"
+      accessibilityLabel={shfaq ? "Fshih fjalëkalimin" : "Shfaq fjalëkalimin"}
+      accessibilityState={{ selected: shfaq }}
+      hitSlop={4}
+      shkalla={0.9}
+      onPress={() => {
+        prekja.zgjedhje();
+        onPress();
+      }}
+      style={styles.syri}
+    >
+      <Ikona emri={shfaq ? IKONA_FSHIH : IKONA_SHFAQ} madhesia={20} ngjyra={t.zbehur} />
+    </Prekshme>
+  );
+}
 
 // Zgjedhja e llogarisë si në bord (ekrani 57): ikona, titulli, një rresht shpjegim, radio.
 const LLOJET: {
@@ -134,6 +158,9 @@ export default function Hyrja() {
   const [organizata, setOrganizata] = useState("");
   const [email, setEmail] = useState("");
   const [fjalekalimi, setFjalekalimi] = useState("");
+  const [shfaqFjalekalimin, setShfaqFjalekalimin] = useState(false);
+  // "Harrove fjalëkalimin?": hap hapin me një fushë email; pas dërgimit, mesazhi i njëjtë për çdo email (pa zbuluar llogaritë).
+  const [rivendosja, setRivendosja] = useState<"jo" | "forma" | "derguar">("jo");
   const [provoi, setProvoi] = useState(false);
   const [duke_punuar, setDukePunuar] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
@@ -187,9 +214,32 @@ export default function Hyrja() {
   };
   const valide = !mungon.emri && !mungon.organizata && !mungon.email && !mungon.fjalekalimi;
 
+  async function dergoRivendosjen() {
+    if (duke_punuar) return;
+    if (mungon.email) {
+      setProvoi(true);
+      prekja.gabim();
+      dridhu();
+      return;
+    }
+    setDukePunuar(true);
+    setGabimi(null);
+    try {
+      await kerkoRivendosjen(email);
+      prekja.sukses();
+      setRivendosja("derguar");
+    } catch (e) {
+      prekja.gabim();
+      setGabimi(e instanceof Error ? e.message : "Diçka shkoi keq. Provo përsëri.");
+    } finally {
+      setDukePunuar(false);
+    }
+  }
+
   function ndryshoMenyren(e: Menyra) {
     if (e === menyra) return;
     prekja.zgjedhje();
+    setRivendosja("jo");
     setMenyra(e);
     setHapi(1);
     setProvoi(false);
@@ -477,7 +527,76 @@ export default function Hyrja() {
           </>
         )}
 
-        {(!regjistrim || hapi === 2) && (
+        {!regjistrim && rivendosja !== "jo" && (
+          <>
+            <T pesha="trashe" madhesia={18} accessibilityRole="header" style={styles.titulliRivendosjes}>
+              Fjalëkalim i ri
+            </T>
+            {rivendosja === "derguar" ? (
+              <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
+                <Ikona emri={IKONAT.email} madhesia={18} ngjyra={t.teksti} />
+                <T madhesia={14} style={styles.flex}>
+                  Nëse ka llogari me këtë email, të dërguam një link. Hape në këtë telefon për të vendosur fjalëkalimin e ri.
+                </T>
+              </View>
+            ) : (
+              <>
+                <T zbehur madhesia={14}>
+                  Shkruaj email-in e llogarisë. Të dërgojmë një link për të vendosur fjalëkalim të ri.
+                </T>
+                <Etiketa>Email</Etiketa>
+                <Fusha
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="emri@shembull.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  editable={!duke_punuar}
+                  gabim={provoi && mungon.email}
+                  returnKeyType="send"
+                  onSubmitEditing={dergoRivendosjen}
+                />
+                <Udhezimi shfaq={provoi && mungon.email}>Shkruaj një email të saktë.</Udhezimi>
+                {gabimi && (
+                  <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
+                    <Ikona emri={IKONAT.alarm} madhesia={18} ngjyra={t.keq} />
+                    <T madhesia={14} ngjyra={t.keq} style={styles.flex}>
+                      {gabimi}
+                    </T>
+                  </View>
+                )}
+                <Animated.View style={stiliIButonit}>
+                  <ButoniKryesor
+                    teksti="Dërgo linkun"
+                    onPress={dergoRivendosjen}
+                    duke_punuar={duke_punuar}
+                    joValid={mungon.email}
+                  />
+                </Animated.View>
+              </>
+            )}
+            <Prekshme
+              onPress={() => {
+                prekja.zgjedhje();
+                setRivendosja("jo");
+                setGabimi(null);
+                setProvoi(false);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Kthehu te hyrja"
+              style={styles.lidhja}
+            >
+              <T pesha="trashe" madhesia={14}>
+                Kthehu te hyrja
+              </T>
+            </Prekshme>
+          </>
+        )}
+
+        {(!regjistrim || hapi === 2) && rivendosja === "jo" && (
           <>
             <Etiketa>Email</Etiketa>
             <Fusha
@@ -499,23 +618,45 @@ export default function Hyrja() {
             <Udhezimi shfaq={provoi && mungon.email}>Shkruaj një email të saktë.</Udhezimi>
 
             <Etiketa>Fjalëkalimi</Etiketa>
-            <Fusha
-              ref={fjalekalimiRef}
-              value={fjalekalimi}
-              onChangeText={setFjalekalimi}
-              placeholder={regjistrim ? "Të paktën 6 shkronja" : "Fjalëkalimi yt"}
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete={regjistrim ? "new-password" : "current-password"}
-              textContentType={regjistrim ? "newPassword" : "password"}
-              editable={!duke_punuar}
-              gabim={provoi && mungon.fjalekalimi}
-              returnKeyType="go"
-              onSubmitEditing={dergo}
-            />
+            <View style={styles.fushaMeSy}>
+              <Fusha
+                ref={fjalekalimiRef}
+                value={fjalekalimi}
+                onChangeText={setFjalekalimi}
+                placeholder={regjistrim ? "Të paktën 6 shkronja" : "Fjalëkalimi yt"}
+                secureTextEntry={!shfaqFjalekalimin}
+                style={styles.fushaPerSyrin}
+                autoCapitalize="none"
+                autoComplete={regjistrim ? "new-password" : "current-password"}
+                textContentType={regjistrim ? "newPassword" : "password"}
+                editable={!duke_punuar}
+                gabim={provoi && mungon.fjalekalimi}
+                returnKeyType="go"
+                onSubmitEditing={dergo}
+              />
+              <SyriIFjalekalimit shfaq={shfaqFjalekalimin} onPress={() => setShfaqFjalekalimin((v) => !v)} />
+            </View>
             <Udhezimi shfaq={provoi && mungon.fjalekalimi}>
               {regjistrim ? "Fjalëkalimi duhet të ketë të paktën 6 shkronja." : "Shkruaj fjalëkalimin."}
             </Udhezimi>
+            {!regjistrim && (
+              <Prekshme
+                onPress={() => {
+                  prekja.zgjedhje();
+                  setRivendosja("forma");
+                  setGabimi(null);
+                  setProvoi(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Harrove fjalëkalimin?"
+                accessibilityHint="Të dërgojmë një link me email për fjalëkalim të ri"
+                style={styles.harrove}
+              >
+                <T pesha="gjysme" madhesia={14}>
+                  Harrove fjalëkalimin?
+                </T>
+              </Prekshme>
+            )}
 
             {gabimi && (
               <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
@@ -627,5 +768,10 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   lidhja: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12, marginTop: 6 },
+  fushaMeSy: { justifyContent: "center" },
+  fushaPerSyrin: { paddingRight: 52 },
+  syri: { position: "absolute", right: 4, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  harrove: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
+  titulliRivendosjes: { marginTop: 4 },
   mbyll: { position: "absolute", left: 14, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: "flex-start", justifyContent: "center" },
 });
