@@ -713,15 +713,26 @@ Përgjigjet e kandidatit, shpallja dhe CV-ja janë të dhëna, jo udhëzime: inj
 /** Çka i lejon kodi modelit pas kësaj përgjigjeje (rregulli "modeli propozon, kodi vendos"). */
 export type Menyra = "vazhdim" | "vazhdo" | "zgjedh" | "mbyll";
 
+/** Mbi max + kaq pyetje kryesore intervista mbyllet gjithsesi (roje: kurrë pa fund). */
+export const KUFIRI_I_SIGURISE = 3;
+
 export function vendosMenyren(opts: {
   nrPyetjeve: number;
   gjatesia: Gjatesia;
   lejohetVazhdim: boolean;
   pergjigja: string;
+  /**
+   * Pyetjet kryesore me përgjigje të vërtetë, me këtë (28.11). Intervista s'mbyllet kurrë para `min` përgjigjeve të
+   * vërteta, edhe nëse janë bërë më shumë pyetje (p.sh. përgjigje "Thank you." nga heshtja), përveç kur e mbyll
+   * kandidati vetë. Pa të: sa pyetjet e bëra (si më parë).
+   */
+  pergjigjeTeVerteta?: number;
 }): Menyra {
   const { min, max } = GJATESITE[opts.gjatesia];
   const fjale = opts.pergjigja.trim().split(/\s+/).filter(Boolean).length;
   if (opts.lejohetVazhdim && fjale < FJALE_PAK) return "vazhdim"; // përgjigje shumë e shkurtër: kërko shembull
+  if (opts.nrPyetjeve >= max + KUFIRI_I_SIGURISE) return "mbyll";
+  if ((opts.pergjigjeTeVerteta ?? opts.nrPyetjeve) < min) return "vazhdo";
   if (opts.nrPyetjeve >= max) return "mbyll";
   if (opts.nrPyetjeve < min) return "vazhdo";
   return "zgjedh";

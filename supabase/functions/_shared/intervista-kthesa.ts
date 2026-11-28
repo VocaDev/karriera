@@ -31,6 +31,7 @@ import {
   vleresoPergjigjen,
 } from "./intervista-ai.ts";
 import type { Thirresi } from "./thirresi.ts";
+import { eshtePergjigjeBosh, PERSERITJA } from "./zeri-pa-ze.ts";
 
 export type HyrjaEKthesës = {
   intervistaId: string;
@@ -57,6 +58,17 @@ const gabimi = (mesazhi: string, status: number, kodi?: string): RezultatiIKthes
   status,
   trupi: kodi ? { error: mesazhi, kodi } : { error: mesazhi },
 });
+
+/**
+ * Pyetjet kryesore me përgjigje të vërtetë, duke llogaritur edhe përgjigjen që po vjen (ajo s'është bosh: rojet e
+ * mësipërme e kanë kontrolluar). Një përgjigje te pyetja vazhduese i përket pyetjes kryesore, që u numërua një herë.
+ */
+export function pergjigjeTeVerteta(kthesat: Pick<KthesaDB, "id" | "lloji" | "pergjigja">[], aktuale: Pick<KthesaDB, "id" | "lloji">): number {
+  const teMeparshme = kthesat.filter(
+    (k) => k.id !== aktuale.id && k.lloji === "pyetje" && typeof k.pergjigja === "string" && !eshtePergjigjeBosh(k.pergjigja),
+  ).length;
+  return teMeparshme + (aktuale.lloji === "pyetje" ? 1 : 0);
+}
 
 export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promise<RezultatiIKthesës> {
   const { intervistaId, nr, perfundo } = hyrja;
@@ -131,6 +143,22 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       };
     }
 
+    // ---------- Përgjigje pa përmbajtje: s'ruhet, s'numërohet, e njëjta pyetje përsëritet butë ----------
+    // P.sh. "Thank you." që Whisper e shpik në heshtje, ose "..." me shkrim. Asgjë s'shkruhet në DB: pyetja mbetet
+    // aktuale (i njëjti nr) dhe intervista s'mund të mbyllet nga përgjigje të tilla.
+    if (eshtePergjigjeBosh(pergjigja)) {
+      const gj = intervista.gjuha as Gjuha;
+      return ok({
+        fund: false,
+        kthesa: kthesaPerApp({ nr: aktuale.nr, lloji: aktuale.lloji, reagimi: PERSERITJA[gj] ?? PERSERITJA.en, pyetja: aktuale.pyetja }, "empati"),
+        nr_pyetjeve: nrPyetjeve,
+        min,
+        max,
+        perseritje: true,
+        kodi: "pa_ze",
+      });
+    }
+
     // ---------- Zë kthesën (vetëm një kërkesë fiton) ----------
     const tani = new Date();
     const afati = new Date(tani.getTime() - QIRAJA_MS).toISOString();
@@ -156,7 +184,13 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     const meZe = hyrja.meZe === true; // përgjigjja erdhi nga njohja e zërit (intervista-zeri)
     // Deri në MAKS_VAZHDIME pyetje vazhduese radhazi për të njëjtën pyetje kryesore.
     const lejohetVazhdim = vazhdimetRadhazi(kthesat) < MAKS_VAZHDIME;
-    const menyra = vendosMenyren({ nrPyetjeve, gjatesia, lejohetVazhdim, pergjigja });
+    const menyra = vendosMenyren({
+      nrPyetjeve,
+      gjatesia,
+      lejohetVazhdim,
+      pergjigja,
+      pergjigjeTeVerteta: pergjigjeTeVerteta(kthesat, aktuale),
+    });
     const meKetePergjigje = kthesat.map((k) => (k.id === aktuale.id ? { ...k, pergjigja } : k));
 
     // Vlerësimi dhe pyetja tjetër njëherësh: kandidati pret vetëm sa më e ngadalta.
