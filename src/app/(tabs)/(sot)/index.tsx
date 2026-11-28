@@ -21,6 +21,9 @@ import { listoTeRuajturat } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
+import StreakKarta from "@/components/StreakKarta";
+import { ditaLokale, llogaritStreakun, praktikoiSot } from "@/lib/streak";
+import { lexoDitet } from "@/lib/streak-ruajtja";
 
 const DITET = ["E diel", "E hënë", "E martë", "E mërkurë", "E enjte", "E premte", "E shtunë"];
 const MUAJT = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
@@ -58,16 +61,18 @@ export default function Sot() {
 
 // Kreu (bordi, ekrani 41): gjendja e vërtetë e përdoruesit te rruga CV → Përputhja → Intervista → Mëso → Gati,
 // hapi tjetër, dhe punët e fundit.
-// Pa streak dhe pa numra të shpikur: kur ka streak të vërtetë (Demo Day), vjen këtu.
+// Streak-u i vërtetë (WP15): ditët me kartë praktike (telefoni) ose intervistë të mbyllur. Pa numra të shpikur.
 function SotIKerkuesit() {
-  const { profili } = useSesioni();
+  const { profili, sesioni } = useSesioni();
+  const uid = sesioni?.user.id ?? null;
   const t = useTema();
   const njofto = useNjoftim();
   const [cvt, setCvt] = useState<Burimi<CvRresht[]>>(null);
   const [teRuajturat, setTeRuajturat] = useState<Burimi<number>>(null);
   const [punet, setPunet] = useState<Burimi<Puna[]>>(null);
   const [kontrollet, setKontrollet] = useState<Burimi<KontrollEFundit[]>>(null);
-  const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
+  const [intervistat, setIntervistat] = useState<Burimi<number>>(null);
+  const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
 
   // Lexon burimet nga Supabase (RLS kthen vetëm të miat). Kthen true nëse të gjitha u lexuan.
@@ -77,16 +82,18 @@ function SotIKerkuesit() {
       meKohe(listoTeRuajturat(), KOHA_E_LEXIMIT),
       meKohe(listoPunet(), KOHA_E_LEXIMIT),
       meKohe(kontrolletEFundit(3), KOHA_E_LEXIMIT),
-      meKohe(lexoHistorikun(1), KOHA_E_LEXIMIT),
+      meKohe(lexoHistorikun(30), KOHA_E_LEXIMIT),
     ]);
-    // Një burim që dështon (p.sh. pa internet) e lë atë që e kishim lexuar më parë: ekrani s'zbrazet.
+    const lokale = uid ? await lexoDitet(uid) : [];
+    const ngaIntervistat = i.status === "fulfilled" ? i.value.map((r) => ditaLokale(new Date(r.data))) : [];
+    setDitetEPraktikes([...lokale, ...ngaIntervistat]);
     setCvt((m) => (c.status === "fulfilled" ? { ok: true, v: c.value } : m?.ok ? m : { ok: false }));
     setTeRuajturat((m) => (r.status === "fulfilled" ? { ok: true, v: r.value.size } : m?.ok ? m : { ok: false }));
     setPunet((m) => (p.status === "fulfilled" ? { ok: true, v: p.value } : m?.ok ? m : { ok: false }));
     setKontrollet((m) => (g.status === "fulfilled" ? { ok: true, v: g.value } : m?.ok ? m : { ok: false }));
-    setIntervistat((m) => (i.status === "fulfilled" ? { ok: true, v: i.value.length } : m?.ok ? m : { ok: false }));
+    setIntervistat((m) => (i.status === "fulfilled" ? { ok: true, v: Math.min(i.value.length, 1) } : m?.ok ? m : { ok: false }));
     return [c, r, p, g, i].every((x) => x.status === "fulfilled");
-  }, []);
+  }, [uid]);
 
   useFocusEffect(
     useCallback(() => {
@@ -228,8 +235,12 @@ function SotIKerkuesit() {
                   <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
                     {tjeter.butoni}
                   </T>
-                </Prekshme>
-              </Link>
+                  </Prekshme>
+                  {ditetEPraktikes !== null && (
+                    <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
+                  )}
+                  </Link>
+
             ) : (
               <T pesha="gjysme" madhesia={13.5} ngjyra={t.theksi}>
                 {tjeter.shenim}
