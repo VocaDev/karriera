@@ -82,7 +82,7 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
   }
   return (
     <Link href={vecoria.href} asChild>
-      <Pressable style={stiliIShtypjes} accessibilityRole="button" accessibilityLabel={`${vecoria.titulli}, ${gjendja}`}>
+      <Pressable style={StyleSheet.flatten([!iFundit && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija }])} accessibilityRole="button" accessibilityLabel={`${vecoria.titulli}, ${gjendja}`}>
         {permbajtja}
       </Pressable>
     </Link>
