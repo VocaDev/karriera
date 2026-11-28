@@ -429,12 +429,13 @@ export default function DokumentiCV() {
         </T>
       ) : null}
 
-      <Prekshme
-        onPress={shkarkoPDF}
-        disabled={dukeGjeneruar}
-        accessibilityRole="button"
-        style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeGjeneruar ? 0.7 : 1 }]}
-      >
+<Prekshme
+          onPress={shkarkoPDF}
+          disabled={dukeGjeneruar}
+          accessibilityRole="button"
+          accessibilityLabel="Shkarko PDF"
+          style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeGjeneruar ? 0.7 : 1 }]}
+        >
         {dukeGjeneruar ? (
           <ActivityIndicator color={t.sfondi} />
         ) : (
@@ -474,6 +475,7 @@ export default function DokumentiCV() {
           onPress={ruaje}
           disabled={dukeRuajtur}
           accessibilityRole="button"
+          accessibilityLabel="Ruaje versionin"
           style={[styles.butonDyte, { borderColor: t.vija }]}
         >
           {dukeRuajtur ? <ActivityIndicator color={t.teksti} /> : <T pesha="trashe">Ruaje versionin</T>}
