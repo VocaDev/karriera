@@ -5,11 +5,13 @@ import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import Prekshme from "@/components/Prekshme";
+import { IKONAT_E_MESOS } from "@/components/meso/RreshtiBurimit";
 import { hapetVecoria } from "@/components/RreshtiVecorise";
 import { TabScroll } from "@/components/TabEkrani";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { lexoHistorikun } from "@/lib/intervista/klienti";
 import { useDridhja } from "@/lib/levizja";
+import { rrugaMeso } from "@/lib/meso";
 import { useKycja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
 import { prekja } from "@/lib/prekja";
@@ -141,6 +143,31 @@ export default function Stervitja() {
           )
         )}
       </Karta>
+
+      {/* Mëso (hapi i katërt i rrugës): burime falas për çka të mungon. Katalogu është në app, hapet edhe për mysafirin. */}
+      <Prekshme
+        onPress={() => {
+          prekja.zgjedhje();
+          router.push(rrugaMeso("/meso"));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Mëso: burime falas për çka të mungon, progresi dhe certifikatat e tua"
+      >
+        <Karta style={styles.rresht}>
+          <View style={[styles.ikona, { backgroundColor: t.karta2 }]}>
+            <Ikona emri={IKONAT_E_MESOS.libri} madhesia={20} ngjyra={t.teksti} />
+          </View>
+          <View style={styles.flex}>
+            <T pesha="trashe" madhesia={16}>
+              Mëso
+            </T>
+            <T zbehur madhesia={13.5}>
+              Burime falas për çka të mungon, progresi dhe certifikatat e tua.
+            </T>
+          </View>
+          <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+        </Karta>
+      </Prekshme>
 
       {/* Praktika pa internet: pyetje, karta dhe këshilla të paketuara në app (src/app/praktika). */}
       <Prekshme
