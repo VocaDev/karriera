@@ -8,6 +8,7 @@ import Prekshme from "@/components/Prekshme";
 import { hapetVecoria } from "@/components/RreshtiVecorise";
 import { TabScroll } from "@/components/TabEkrani";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { lexoHistorikun } from "@/lib/intervista/klienti";
 import { useDridhja } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
@@ -106,6 +107,7 @@ export default function Stervitja() {
               setIGjuhes(e.nativeEvent.selectedSegmentIndex);
             }}
             appearance={t.errët ? "dark" : "light"}
+            tintColor={ngjyraESegmentit(t)}
             accessibilityLabel="Gjuha e intervistës"
           />
           <T zbehur madhesia={13}>

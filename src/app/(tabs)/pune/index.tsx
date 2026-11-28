@@ -11,6 +11,7 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { KartaSkelet } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
 import { IKONAT, Ikona, T } from "@/components/ui";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import {
   gjejQytetinTim,
   lejaEVendndodhjes,
@@ -282,6 +283,7 @@ export default function Punet() {
           setIRolit(e.nativeEvent.selectedSegmentIndex);
         }}
         appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
         accessibilityLabel="Filtri i rolit"
       />
       <View style={styles.chipet}>

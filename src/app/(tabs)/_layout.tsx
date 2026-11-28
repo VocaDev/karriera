@@ -2,6 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useEffect, useState } from "react";
 
+import { opsionetETabeve } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { prekja } from "@/lib/prekja";
 import { HYR_PERSERI, tekstiIPlote } from "@/lib/mesazhet";
@@ -54,7 +55,7 @@ export default function TabLayout() {
   useNjoftimiIPuneveTeReja({ aktiv: !mysafir, roli: profili?.roli_synuar ?? null, neListe });
 
   return (
-    <NativeTabs tintColor={t.theksi}>
+    <NativeTabs {...opsionetETabeve(t)}>
       {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Sot mbetet në URL-në "/". */}
       <NativeTabs.Trigger name="(sot)">
         <NativeTabs.Trigger.Label>Sot</NativeTabs.Trigger.Label>
