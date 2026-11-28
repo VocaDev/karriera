@@ -1,10 +1,11 @@
-import { Link, useFocusEffect, useRouter } from "expo-router";
+import { Link, Stack, useFocusEffect, useRouter } from "expo-router";
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-native-reanimated";
 
 import KartaPunes from "@/components/KartaPunes";
+import ButonatEKokesSePuneve from "@/components/KokaEPuneve";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -34,7 +35,7 @@ import { SHKRONJAT, useTema } from "@/lib/tema";
 
 // Kur lista ndryshon (p.sh. erdhi një punë e re lart), kartat e tjera rrëshqasin poshtë në vend që të kërcejnë.
 const LEVIZJA_E_LISTES = LinearTransition.duration(KOHA.mesme).easing(LEHTESIMI.levizje);
-const HYRJA_E_PUNES_SE_RE = FadeIn.duration(320).easing(LEHTESIMI.hyrje);
+const HYRJA_E_PUNES_SE_RE = FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje); // 220 ms (AGENTS.md, "Motion")
 
 // Filtri i rolit (AGENTS.md, "Native feel" #6): kontrolli i segmentuar i sistemit, 3 zgjedhje.
 // "Zyrë" = Asistent/PR. Punët "Tjetër" dalin vetëm te "Të gjitha".
@@ -83,6 +84,7 @@ export default function Punet() {
   const [teRuajturat, setTeRuajturat] = useState<Set<string>>(() => new Set());
   const [kerkimi, setKerkimi] = useState("");
   const [iRolit, setIRolit] = useState(0); // indeksi te ROLET
+  const [vetemTeRuajturat, setVetemTeRuajturat] = useState(false); // ★ në kokë
   // "A jam gati?" te kartat: përqindja e fundit për çdo punë dhe a ka CV. Shtesë: pa internet kartat mbeten si më parë.
   const [gatiPerPune, setGatiPerPune] = useState<Map<string, number>>(() => new Map());
   const [kaCv, setKaCv] = useState(false);
@@ -101,9 +103,10 @@ export default function Punet() {
     return punet.filter(
       (p) =>
         (roli === null || p.roli === roli) &&
+        (!vetemTeRuajturat || teRuajturat.has(p.id)) &&
         (fjala === "" || normalizo(`${p.titulli} ${p.kompania} ${p.qyteti}`).includes(fjala)),
     );
-  }, [punet, kerkimi, iRolit]);
+  }, [punet, kerkimi, iRolit, vetemTeRuajturat, teRuajturat]);
   const punetAferMeje = useMemo(() => {
     if (punetPaVendin === null || qytetiIm === null) return null;
     // Qyteti yt lart, pastaj punët nga distanca; brenda secilit grup mbetet renditja (më të rejat lart).
@@ -114,12 +117,13 @@ export default function Punet() {
       .map((x) => x.p);
   }, [punetPaVendin, qytetiIm]);
   const punetEFiltruara = aferMeje ? punetAferMeje : punetPaVendin;
-  const kaFiltra = kerkimi.trim() !== "" || iRolit !== 0 || aferMeje;
+  const kaFiltra = kerkimi.trim() !== "" || iRolit !== 0 || aferMeje || vetemTeRuajturat;
 
   function pastroFiltrat() {
     prekja.zgjedhje();
     setKerkimi("");
     setIRolit(0);
+    setVetemTeRuajturat(false);
     vendosAferMeje(false);
   }
 
@@ -256,6 +260,14 @@ export default function Punet() {
   // Koka e listës: titulli "Punët" është titulli i madh i Stack-ut të tab-it. Pa "+": kërkuesi s'poston punë.
   const koka = (
     <View style={styles.kokaEPlote}>
+      {/* ★ në kokë filtron listën te të ruajturat (Stack.Screen i jep gjendjen butonit të kokës). */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <ButonatEKokesSePuneve vetemTeRuajturat={vetemTeRuajturat} kurNdryshonFiltri={setVetemTeRuajturat} />
+          ),
+        }}
+      />
       <GradientiSiper brenda={18} />
       {punet !== null && (
         <ShiritiPaInternet teksti={tekstiIPlote(PA_INTERNET_ME_LISTE)} style={styles.shiritiNeListe} />
@@ -378,12 +390,18 @@ export default function Punet() {
     ) : kaFiltra && punet.length > 0 ? (
       <View style={styles.bosh}>
         <T pesha="trashe" madhesia={16}>
-          {aferMeje ? `Asnjë punë në ${qytetiIm} ende` : "Asnjë punë s'përputhet"}
+          {vetemTeRuajturat && teRuajturat.size === 0
+            ? "Ende s'ke punë të ruajtura"
+            : aferMeje
+              ? `Asnjë punë në ${qytetiIm} ende`
+              : "Asnjë punë s'përputhet"}
         </T>
         <T zbehur madhesia={14} style={styles.qendroj}>
-          {aferMeje
-            ? "Punët nga distanca dalin edhe këtu. Fik \"Afër meje\" ose ndrysho qytetin për të parë të tjerat."
-            : "Provo një fjalë tjetër ose një rol tjetër."}
+          {vetemTeRuajturat && teRuajturat.size === 0
+            ? "Prek ☆ te një kartë për ta ruajtur. Këtu i gjen me ★ lart."
+            : aferMeje
+              ? "Punët nga distanca dalin edhe këtu. Fik \"Afër meje\" ose ndrysho qytetin për të parë të tjerat."
+              : "Provo një fjalë tjetër ose një rol tjetër."}
         </T>
         <Prekshme onPress={pastroFiltrat} accessibilityRole="button" accessibilityLabel="Pastro filtrat dhe shfaq punët" style={[styles.butoni, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
