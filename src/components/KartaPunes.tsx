@@ -67,7 +67,9 @@ export default function KartaPunes({
       kurNdryshonRuajtja?.(true);
       return;
     }
-    prekja.zgjedhje();
+    // Ruajtja = sukses (puna u ruajt); heqja = vetëm zgjedhje.
+    if (ruajtur) prekja.zgjedhje();
+    else prekja.sukses();
     kurNdryshonRuajtja?.(!ruajtur);
     // ylli "kërcen" një herë: momenti i vogël i kënaqësisë, i vetmi vend ku lejohet pak tepri
     if (!qetesi) {
@@ -130,7 +132,7 @@ export default function KartaPunes({
             }}
           >
             <Animated.View style={[stiliIYllit, dridhja.stili]}>
-              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={21} ngjyra={ruajtur ? t.teksti : t.zbehur} />
+              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={22} ngjyra={ruajtur ? t.theksi : t.zbehur} />
             </Animated.View>
           </Prekshme>
         )}

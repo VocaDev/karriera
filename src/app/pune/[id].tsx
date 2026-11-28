@@ -393,10 +393,10 @@ export default function DetajetEPunes() {
               accessibilityLabel={eRuajtur ? "E ruajtur. Hiqe nga të ruajturat" : "Ruaje punën"}
               accessibilityState={{ selected: eRuajtur, busy: dukeRuajtur }}
               onPress={ndryshoRuajtjen}
-              style={[styles.veprimi, { backgroundColor: eRuajtur ? t.teksti : t.karta, shadowColor: t.hija }]}
+              style={[styles.veprimi, { backgroundColor: eRuajtur ? t.theksiButë : t.karta, shadowColor: t.hija }]}
             >
-              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={16} ngjyra={eRuajtur ? t.sfondi : t.teksti} />
-              <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.sfondi : t.teksti}>
+              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+              <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.theksiTekst : t.teksti}>
                 {eRuajtur ? "E ruajtur" : "Ruaje"}
               </T>
             </Prekshme>
