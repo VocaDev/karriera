@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  BREZAT_E_GJUHES,
+  breziINivelit,
+  emriINivelit,
   gabimetEProfilit,
+  GJUHA_E_PARE,
+  GJUHET_PER_ZGJEDHJE,
   HAPAT_E_NJOHJES,
   hapiKaPergjigje,
   KUFIJTE,
@@ -87,7 +92,7 @@ test("ngaRreshti: null → profili bosh; vlerat e gabuara hidhen", () => {
     fushat: ["teknologji", 5, "jo"],
     niveli: "drejtor",
     llojet: ["praktike", "freelance"],
-    gjuhet: [{ gjuha: "Anglisht", niveli: "B2" }, { gjuha: "X", niveli: "Z9" }, "jo"],
+    gjuhet: [{ gjuha: "Anglisht", niveli: "B2" }, { gjuha: "Gjermanisht", niveli: "mesatar" }, { gjuha: "X", niveli: "Z9" }, "jo"],
     prioritetet: ["paga", "fama"],
     remote: "po",
     linqet: { linkedin: "https://www.linkedin.com/in/a", tjeter: "x" },
@@ -95,8 +100,39 @@ test("ngaRreshti: null → profili bosh; vlerat e gabuara hidhen", () => {
   assert.deepEqual(p.fushat, ["teknologji"]);
   assert.equal(p.niveli, null);
   assert.deepEqual(p.llojet, ["praktike"]);
-  assert.deepEqual(p.gjuhet, [{ gjuha: "Anglisht", niveli: "B2" }]);
+  assert.deepEqual(p.gjuhet, [
+    { gjuha: "Anglisht", niveli: "B2" },
+    { gjuha: "Gjermanisht", niveli: "mesatar" },
+  ]);
   assert.deepEqual(p.prioritetet, ["paga"]);
   assert.equal(p.remote, false);
   assert.deepEqual(p.linqet, { linkedin: "https://www.linkedin.com/in/a" });
+});
+
+// 5. Nivelet e gjuhës: brezi me fjalë, CEFR i saktë vetëm kur dihet
+
+test("emriINivelit: brezi tregon gamën, niveli i saktë vetëm veten", () => {
+  assert.equal(emriINivelit("fillestar"), "Fillestar (A1–A2)");
+  assert.equal(emriINivelit("mesatar"), "Mesatar (B1–B2)");
+  assert.equal(emriINivelit("avancuar"), "Avancuar (C1–C2)");
+  assert.equal(emriINivelit("B2"), "Mesatar (B2)");
+  assert.equal(emriINivelit("A1"), "Fillestar (A1)");
+  assert.equal(emriINivelit("C2"), "Avancuar (C2)");
+  assert.equal(emriINivelit("amtare"), "Amtare");
+});
+
+test("breziINivelit: CEFR → brezi; brezat dhe amtarja mbeten vetvetja", () => {
+  assert.equal(breziINivelit("A2"), "fillestar");
+  assert.equal(breziINivelit("B1"), "mesatar");
+  assert.equal(breziINivelit("C1"), "avancuar");
+  assert.equal(breziINivelit("mesatar"), "mesatar");
+  assert.equal(breziINivelit("amtare"), "amtare");
+  for (const b of BREZAT_E_GJUHES) for (const c of b.cefr) assert.equal(breziINivelit(c), b.kodi);
+});
+
+test("gjuhët për zgjedhje: më të shpeshtat së pari, pa dyshime; shqipja amtare si e para", () => {
+  assert.equal(GJUHET_PER_ZGJEDHJE[0], "Anglisht");
+  assert.equal(new Set(GJUHET_PER_ZGJEDHJE).size, GJUHET_PER_ZGJEDHJE.length);
+  assert.deepEqual(GJUHA_E_PARE, { gjuha: "Shqip", niveli: "amtare" });
+  assert.deepEqual(gabimetEProfilit(me({ gjuhet: [GJUHA_E_PARE, { gjuha: "Anglisht", niveli: "mesatar" }] })), {});
 });

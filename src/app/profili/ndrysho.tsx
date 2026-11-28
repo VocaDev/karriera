@@ -2,13 +2,14 @@
 // punëdhënësi s'sheh asgjë prej këtyre derisa ta zbulosh vetë identitetin (rregulli i anonimitetit).
 // TODO(foto): expo-image-picker s'është i instaluar; bucket "fotot" + RLS gati te migrimi 20261128235000
 import { Stack, useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ButoniKryesor, Fusha, Udhezimi } from "@/components/Forma";
 import {
+  GabimiIRuajtjes,
   RedaktuesiIAftesive,
   RedaktuesiIFushave,
   RedaktuesiIGjuheve,
@@ -26,11 +27,16 @@ import { Karta, Progresi, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import {
+  fshiDraftin,
+  GabimRuajtjeje,
   gabimetEProfilit,
+  GJUHA_E_PARE,
   HAPAT_E_NJOHJES,
   hapiKaPergjigje,
+  lexoDraftin,
   ndryshoEmrin,
   PROFILI_BOSH,
+  ruajDraftin,
   ruajProfiliDetajet,
   useProfiliDetajet,
   vendosProfilinNeKujtese,
@@ -57,11 +63,33 @@ export default function NdryshoProfilin() {
   const kufijte = useSafeAreaInsets();
   const { sesioni, profili: profiliIBazes, rifreskoProfilin } = useSesioni();
   const uid = sesioni?.user.id ?? null;
-  const { profili } = useProfiliDetajet(uid);
+  const { profili, gati } = useProfiliDetajet(uid);
   const { stili: stiliIDridhjes, dridhu } = useDridhja();
 
   const [ndryshimet, setNdryshimet] = useState<Partial<ProfiliDetajet>>({});
-  const d: ProfiliDetajet = { ...(profili ?? PROFILI_BOSH), ...ndryshimet };
+  const baza = profili ?? PROFILI_BOSH;
+  // Shqipja amtare vjen e shtuar kur s'ka asnjë gjuhë (ndryshohet ose hiqet; ruhet me "Ruaj").
+  const parazgjedhja: Partial<ProfiliDetajet> = gati && baza.gjuhet.length === 0 ? { gjuhet: [GJUHA_E_PARE] } : {};
+  const d: ProfiliDetajet = { ...baza, ...parazgjedhja, ...ndryshimet };
+  const [gabimIRuajtjes, setGabimIRuajtjes] = useState<string | null>(null);
+
+  // Drafti në telefon: lexohet një herë kur hapet (çka shkrove para një ruajtjeje të dështuar), pastaj ruhet në çdo ndryshim.
+  const [draftiPer, setDraftiPer] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let aktiv = true;
+    void lexoDraftin(uid).then((drafti) => {
+      if (!aktiv) return;
+      if (drafti) setNdryshimet((n) => ({ ...drafti, ...n }));
+      setDraftiPer(uid);
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, [uid]);
+  useEffect(() => {
+    if (uid && draftiPer === uid) void ruajDraftin(uid, ndryshimet);
+  }, [uid, draftiPer, ndryshimet]);
   const plotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, d)).length;
   const [emri, setEmri] = useState<string | null>(null); // null = s'u prek: emri i profilit
   const emriIDukshem = emri ?? profiliIBazes?.emri ?? "";
@@ -74,7 +102,10 @@ export default function NdryshoProfilin() {
   const kaGabim = Object.keys(gabimet).length > 0;
   const gabimetEDukshme = provoi ? gabimet : {};
 
-  const ndrysho = (p: Partial<ProfiliDetajet>) => setNdryshimet((n) => ({ ...n, ...p }));
+  const ndrysho = (p: Partial<ProfiliDetajet>) => {
+    setGabimIRuajtjes(null);
+    setNdryshimet((n) => ({ ...n, ...p }));
+  };
   const r = { d, ndrysho, gabimet: gabimetEDukshme };
 
   async function ruaj() {
@@ -87,6 +118,7 @@ export default function NdryshoProfilin() {
       return;
     }
     setDukeRuajtur(true);
+    setGabimIRuajtjes(null);
     try {
       if (emri !== null && emriIPastruar !== (profiliIBazes?.emri ?? "")) {
         const i_ri = await ndryshoEmrin(emriIPastruar);
@@ -94,12 +126,21 @@ export default function NdryshoProfilin() {
       }
       const ruajtur = await ruajProfiliDetajet(d);
       vendosProfilinNeKujtese(uid, ruajtur);
+      await fshiDraftin(uid);
       prekja.sukses();
       njofto("Profili u ruajt", "sukses");
       if (router.canGoBack()) router.back();
     } catch (e) {
       prekja.gabim();
-      njofto(e instanceof Error ? e.message : "Profili s'u ruajt. Provo përsëri.", "gabim");
+      if (e instanceof GabimRuajtjeje) {
+        // Asgjë s'humbet: fushat mbeten si i shkrove dhe drafti mbetet në telefon.
+        void ruajDraftin(uid, { ...parazgjedhja, ...ndryshimet });
+        setGabimIRuajtjes(e.message);
+      } else {
+        njofto(e instanceof Error ? e.message : "S'u ruajt. Kontrollo internetin dhe provo sërish.", "gabim");
+      }
+    } finally {
+      // Butoni kthehet gjithmonë: gjendja e tij varet vetëm nga vlefshmëria, jo nga gabimi i fundit.
       setDukeRuajtur(false);
     }
   }
@@ -172,6 +213,7 @@ export default function NdryshoProfilin() {
         </Seksioni>
       </ScrollView>
       <View style={[styles.fundi, { paddingBottom: Math.max(kufijte.bottom, 12), borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
+        {gabimIRuajtjes && <GabimiIRuajtjes mesazhi={gabimIRuajtjes} riprovo={() => void ruaj()} duke_punuar={duke_ruajtur} />}
         <Animated.View style={stiliIDridhjes}>
           <ButoniKryesor teksti="Ruaj" duke_punuar={duke_ruajtur} joValid={provoi && kaGabim} onPress={ruaj} />
         </Animated.View>
@@ -187,5 +229,5 @@ const styles = StyleSheet.create({
   seksioni: { gap: 6, marginTop: 8 },
   kokaESeksionit: { paddingHorizontal: 6 },
   karta: { gap: 10 },
-  fundi: { paddingHorizontal: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  fundi: { paddingHorizontal: 18, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
 });

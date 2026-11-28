@@ -22,7 +22,13 @@ const eshteKategori = (v: unknown): v is Kategoria => typeof v === "string" && F
 export type Niveli = "student" | "i_diplomuar" | "0_2_vjet";
 export type LlojiIPunes = "praktike" | "full_time" | "part_time" | "remote";
 export type Prioriteti = "paga" | "mesimi" | "stabiliteti" | "fleksibiliteti";
-export type NiveliIGjuhes = "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "amtare";
+/**
+ * Niveli i gjuhës: brezi me fjalë të thjeshta (Fillestar / Mesatar / Avancuar) kur s'e di nivelin e saktë, ose niveli CEFR
+ * kur e di ("Saktëso"), ose "amtare". Ruhet si tekst te profili_detajet.gjuhet (jsonb), pa ndryshim në bazë.
+ */
+export type BreziIGjuhes = "fillestar" | "mesatar" | "avancuar";
+export type NiveliCefr = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+export type NiveliIGjuhes = NiveliCefr | BreziIGjuhes | "amtare";
 export type GjuhaEProfilit = { gjuha: string; niveli: NiveliIGjuhes };
 export type Linqet = { linkedin?: string; github?: string; portfolio?: string };
 
@@ -98,7 +104,71 @@ export const PIKAT_E_FORTA = [
   "Udhëheqje",
 ] as const;
 
-export const NIVELET_E_GJUHES: NiveliIGjuhes[] = ["A1", "A2", "B1", "B2", "C1", "C2", "amtare"];
+export const NIVELET_E_GJUHES: NiveliIGjuhes[] = [
+  "fillestar",
+  "mesatar",
+  "avancuar",
+  "A1",
+  "A2",
+  "B1",
+  "B2",
+  "C1",
+  "C2",
+  "amtare",
+];
+
+/** Brezat me fjalë (zgjedhja e parë, për të gjithë) dhe nivelet CEFR që përfshin secili ("Saktëso"). */
+export const BREZAT_E_GJUHES: { kodi: BreziIGjuhes | "amtare"; emri: string; cefr: NiveliCefr[] }[] = [
+  { kodi: "fillestar", emri: "Fillestar", cefr: ["A1", "A2"] },
+  { kodi: "mesatar", emri: "Mesatar", cefr: ["B1", "B2"] },
+  { kodi: "avancuar", emri: "Avancuar", cefr: ["C1", "C2"] },
+  { kodi: "amtare", emri: "Amtare", cefr: [] },
+];
+
+/** Brezi i një niveli (B2 → mesatar, "mesatar" → mesatar, amtare → amtare). */
+export function breziINivelit(n: NiveliIGjuhes): BreziIGjuhes | "amtare" {
+  if (n === "amtare" || n === "fillestar" || n === "mesatar" || n === "avancuar") return n;
+  return n.startsWith("A") ? "fillestar" : n.startsWith("B") ? "mesatar" : "avancuar";
+}
+
+/** Teksti i nivelit: "Mesatar (B1–B2)" kur dihet vetëm brezi, "Mesatar (B2)" kur dihet i sakti, "Amtare". */
+export function emriINivelit(n: NiveliIGjuhes): string {
+  const brezi = BREZAT_E_GJUHES.find((b) => b.kodi === breziINivelit(n));
+  if (!brezi || brezi.kodi === "amtare") return "Amtare";
+  const cefr = n === brezi.kodi ? `${brezi.cefr[0]}–${brezi.cefr[brezi.cefr.length - 1]}` : n;
+  return `${brezi.emri} (${cefr})`;
+}
+
+/** Gjuhët për zgjedhje: më të shpeshtat në Kosovë së pari, pastaj të tjerat. */
+export const GJUHET_PER_ZGJEDHJE = [
+  "Anglisht",
+  "Gjermanisht",
+  "Italisht",
+  "Frëngjisht",
+  "Turqisht",
+  "Serbisht",
+  "Spanjisht",
+  "Shqip",
+  "Kroatisht",
+  "Boshnjakisht",
+  "Maqedonisht",
+  "Greqisht",
+  "Rusisht",
+  "Arabisht",
+  "Holandisht",
+  "Suedisht",
+  "Norvegjisht",
+  "Danisht",
+  "Polonisht",
+  "Portugalisht",
+  "Rumanisht",
+  "Kinezisht",
+  "Japonisht",
+  "Koreanisht",
+] as const;
+
+/** Gjuha që shtohet vetë herën e parë: shqipja amtare (ndryshohet ose hiqet). */
+export const GJUHA_E_PARE: { gjuha: string; niveli: NiveliIGjuhes } = { gjuha: "Shqip", niveli: "amtare" };
 
 export const KUFIJTE = {
   fushat: 3,

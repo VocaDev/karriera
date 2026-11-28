@@ -25,7 +25,27 @@ export async function lexoProfiliDetajet(): Promise<ProfiliDetajet | null> {
   return data ? ngaRreshti(data as Record<string, unknown>) : null;
 }
 
-/** Ruan profilin (upsert i rreshtit tim). Hedh gabim me fjali shqip kur diçka s'është në rregull. */
+/**
+ * Ruajtja dështoi pa faj të përdoruesit: s'ka internet, serveri s'u përgjigj, ose tabela s'është hapur ende në server.
+ * Të dhënat mbeten në ekran dhe në telefon (drafti më poshtë); ekrani tregon `message` dhe "Provo sërish".
+ */
+export class GabimRuajtjeje extends Error {
+  constructor(
+    message: string,
+    readonly lloji: "rrjeti" | "pa_server",
+  ) {
+    super(message);
+    this.name = "GabimRuajtjeje";
+  }
+}
+
+export const MESAZHI_PA_RUAJTJE = "S'u ruajt. Kontrollo internetin dhe provo sërish.";
+export const MESAZHI_PA_SERVER = "S'u ruajt ende në server. E mbajmë në këtë telefon dhe e dërgojmë sapo të jetë gati.";
+
+/**
+ * Ruan profilin (upsert i rreshtit tim). Gabimet e të dhënave dalin me fjalinë e tyre; gabimet e rrjetit/serverit si
+ * GabimRuajtjeje (asgjë s'humbet: thirrësi e mban draftin).
+ */
 export async function ruajProfiliDetajet(d: ProfiliDetajet): Promise<ProfiliDetajet> {
   const pastruar = pastroProfilin(d);
   const gabimet = gabimetEProfilit(pastruar);
@@ -34,13 +54,56 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet): Promise<ProfiliDeta
   const { data: s } = await supabase.auth.getSession();
   const uid = s.session?.user.id;
   if (!uid) throw new Error(HYR_PERSERI.cfare);
-  const { data, error } = await supabase
-    .from("profili_detajet")
-    .upsert({ user_id: uid, ...pastruar }, { onConflict: "user_id" })
-    .select(KOLONAT)
-    .single();
-  if (error) throw new Error(mesazhiIGabimit(error));
+  let pergjigja;
+  try {
+    pergjigja = await supabase
+      .from("profili_detajet")
+      .upsert({ user_id: uid, ...pastruar }, { onConflict: "user_id" })
+      .select(KOLONAT)
+      .single();
+  } catch {
+    throw new GabimRuajtjeje(MESAZHI_PA_RUAJTJE, "rrjeti");
+  }
+  const { data, error } = pergjigja;
+  if (error) {
+    // Migrimi s'është aplikuar ende: s'është faji i përdoruesit, drafti mbetet në telefon.
+    if (error.code === "42P01" || error.code === "PGRST205") throw new GabimRuajtjeje(MESAZHI_PA_SERVER, "pa_server");
+    // Kufijtë e bazës (check): fjalia e serverit; çdo gjë tjetër (rrjet, kohë, server): fjalia e qartë me "provo sërish".
+    if (error.code === "23514" || error.code === "22023") throw new Error(mesazhiIGabimit(error));
+    throw new GabimRuajtjeje(MESAZHI_PA_RUAJTJE, "rrjeti");
+  }
   return ngaRreshti(data as Record<string, unknown>);
+}
+
+// ---------- Drafti në telefon: asgjë e shkruar s'humbet kur ruajtja dështon ----------
+const celesiIDraftit = (uid: string) => `karriera.profili.draft.${uid}`;
+
+/** Ndryshimet e paruajtura (vetëm fushat e prekura), ose null. */
+export async function lexoDraftin(uid: string): Promise<Partial<ProfiliDetajet> | null> {
+  try {
+    const v = await AsyncStorage.getItem(celesiIDraftit(uid));
+    if (!v) return null;
+    const o = JSON.parse(v) as unknown;
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    // E njëjta kontroll si për rreshtin e serverit; mbahen vetëm fushat që ishin në draft.
+    const pastruar = ngaRreshti(o as Record<string, unknown>);
+    const draft: Partial<ProfiliDetajet> = {};
+    for (const k of Object.keys(o) as (keyof ProfiliDetajet)[]) {
+      if (k in pastruar) (draft as Record<string, unknown>)[k] = pastruar[k];
+    }
+    return Object.keys(draft).length ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function ruajDraftin(uid: string, ndryshimet: Partial<ProfiliDetajet>): Promise<void> {
+  if (Object.keys(ndryshimet).length === 0) return;
+  await AsyncStorage.setItem(celesiIDraftit(uid), JSON.stringify(ndryshimet)).catch(() => {});
+}
+
+export async function fshiDraftin(uid: string): Promise<void> {
+  await AsyncStorage.removeItem(celesiIDraftit(uid)).catch(() => {});
 }
 
 /** Emri te `profiles` (RLS: vetëm rreshti im, grant-i lejon `emri`). Kthen emrin e ruajtur. */

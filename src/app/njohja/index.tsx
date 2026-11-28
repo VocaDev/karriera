@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { etiketaEAfatit } from "@/components/afati";
 import { ButoniKryesor } from "@/components/Forma";
-import { RedaktuesiIFushave, RedaktuesiILlojeve, RedaktuesiIQytetit } from "@/components/njohja/Pjeset";
+import { GabimiIRuajtjes, RedaktuesiIFushave, RedaktuesiILlojeve, RedaktuesiIQytetit } from "@/components/njohja/Pjeset";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
@@ -22,9 +22,13 @@ import { fikKujtesenDitore, fikPunetERe, ndizKujtesenDitore, ndizPunetERe, useCi
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import {
+  fshiDraftin,
+  GabimRuajtjeje,
   gabimetEProfilit,
+  lexoDraftin,
   lexoHapinENjohjes,
   PROFILI_BOSH,
+  ruajDraftin,
   ruajHapinENjohjes,
   ruajProfiliDetajet,
   shenoNjohjenTeMbyllur,
@@ -65,6 +69,25 @@ export default function Njohja() {
   const [kaCv, setKaCv] = useState<boolean | null>(null);
   const [provoi, setProvoi] = useState(false);
   const [duke_ruajtur, setDukeRuajtur] = useState(false);
+  const [gabimIRuajtjes, setGabimIRuajtjes] = useState<string | null>(null);
+
+  // Drafti në telefon (i njëjti si te "Plotëso profilin"): lexohet kur hapet, ruhet në çdo ndryshim, fshihet pas ruajtjes.
+  const [draftiPer, setDraftiPer] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let aktiv = true;
+    void lexoDraftin(uid).then((drafti) => {
+      if (!aktiv) return;
+      if (drafti) setNdryshimet((n) => ({ ...drafti, ...n }));
+      setDraftiPer(uid);
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, [uid]);
+  useEffect(() => {
+    if (uid && draftiPer === uid) void ruajDraftin(uid, ndryshimet);
+  }, [uid, draftiPer, ndryshimet]);
 
   // Ku mbeti: hapi i parë bosh. Pa fushë/qytet/lloj → 1; përndryshe hapi i ruajtur (min. 2); me CV, kapërce CV-në.
   useEffect(() => {
@@ -84,7 +107,10 @@ export default function Njohja() {
     };
   }, [uid, profiliGati, profili, i]);
 
-  const ndrysho = (p: Partial<ProfiliDetajet>) => setNdryshimet((n) => ({ ...n, ...p }));
+  const ndrysho = (p: Partial<ProfiliDetajet>) => {
+    setGabimIRuajtjes(null);
+    setNdryshimet((n) => ({ ...n, ...p }));
+  };
 
   async function mbyll() {
     if (uid) await shenoNjohjenTeMbyllur(uid);
@@ -115,15 +141,28 @@ export default function Njohja() {
       return;
     }
     setDukeRuajtur(true);
+    setGabimIRuajtjes(null);
     try {
       const ruajtur = await ruajProfiliDetajet(d);
       vendosProfilinNeKujtese(uid, ruajtur);
+      await fshiDraftin(uid);
       setNdryshimet({});
       prekja.zgjedhje();
       await shkoTe(kaCv ? 2 : 1);
     } catch (e) {
-      prekja.gabim();
-      njofto(e instanceof Error ? e.message : "S'u ruajt. Provo përsëri.", "gabim");
+      if (e instanceof GabimRuajtjeje && e.lloji === "pa_server") {
+        // Serveri s'e ka ende tabelën: zgjedhjet mbeten në telefon (drafti) dhe Njohja vazhdon pa të bllokuar.
+        void ruajDraftin(uid, ndryshimet);
+        njofto(e.message);
+        await shkoTe(kaCv ? 2 : 1);
+      } else if (e instanceof GabimRuajtjeje) {
+        prekja.gabim();
+        void ruajDraftin(uid, ndryshimet);
+        setGabimIRuajtjes(e.message);
+      } else {
+        prekja.gabim();
+        njofto(e instanceof Error ? e.message : "S'u ruajt. Kontrollo internetin dhe provo sërish.", "gabim");
+      }
     } finally {
       setDukeRuajtur(false);
     }
@@ -215,6 +254,11 @@ export default function Njohja() {
         </View>
       </ScrollView>
 
+      {hapi === "profili" && gabimIRuajtjes && (
+        <View style={[styles.gabimi, { backgroundColor: t.sfondi }]}>
+          <GabimiIRuajtjes mesazhi={gabimIRuajtjes} riprovo={() => void ruajHapinEPare()} duke_punuar={duke_ruajtur} />
+        </View>
+      )}
       <View style={[styles.fundi, { paddingBottom: Math.max(kufijte.bottom, 12), borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
         <Prekshme
           accessibilityRole="button"
@@ -435,6 +479,7 @@ function HapiINjoftimeve() {
 }
 
 const styles = StyleSheet.create({
+  gabimi: { paddingHorizontal: 18, paddingBottom: 8 },
   flex: { flex: 1 },
   qendra: { alignItems: "center", justifyContent: "center" },
   qendroj: { textAlign: "center" },
