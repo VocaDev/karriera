@@ -77,7 +77,8 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet, fushat?: readonly (k
 }
 
 // ---------- Drafti në telefon: asgjë e shkruar s'humbet kur ruajtja dështon ----------
-const celesiIDraftit = (uid: string) => `karriera.profili.draft.${uid}`;
+const PREFIKSI_I_DRAFTIT = "karriera.profili.draft.";
+const celesiIDraftit = (uid: string) => `${PREFIKSI_I_DRAFTIT}${uid}`;
 
 /** Ndryshimet e paruajtura (vetëm fushat e prekura), ose null. */
 export async function lexoDraftin(uid: string): Promise<Partial<ProfiliDetajet> | null> {
@@ -105,6 +106,16 @@ export async function ruajDraftin(uid: string, ndryshimet: Partial<ProfiliDetaje
 
 export async function fshiDraftin(uid: string): Promise<void> {
   await AsyncStorage.removeItem(celesiIDraftit(uid)).catch(() => {});
+}
+
+/** Te dalja: fshin draftet e çdo llogarie në këtë telefon (te SIGNED_OUT id-ja s'dihet më). S'hedh kurrë gabim. */
+export async function pastroDraftetEProfilit(): Promise<void> {
+  try {
+    const celesat = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIKSI_I_DRAFTIT));
+    if (celesat.length > 0) await AsyncStorage.multiRemove(celesat);
+  } catch {
+    // pa ruajtje lokale: s'ka çka të fshihet
+  }
 }
 
 /** Emri te `profiles` (RLS: vetëm rreshti im, grant-i lejon `emri`). Kthen emrin e ruajtur. */

@@ -10,6 +10,7 @@ import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
 import { pastroZgjedhjenEIntervistuesit } from "@/lib/pastrimi-intervistuesit";
+import { pastroDraftetEProfilit } from "@/lib/profili-detajet";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
 import { pastroStreakun } from "@/lib/streak-ruajtja";
@@ -92,7 +93,7 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
 }
 
 /**
- * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili, Përmbledhja ime (snapshot),
+ * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili dhe drafti i tij, Përmbledhja ime (snapshot),
  * progresi i praktikës, ditët e streak-ut, radha e analitikës, zgjedhjet e CV-së, shenjat e hapave, qyteti i
  * "Afër meje" dhe intervistuesi. Thirret kur dilet (dil), kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx) dhe pas
  * fshirjes së llogarisë. Asnjëra s'hedh gabim: secila e kap vetë.
@@ -101,6 +102,7 @@ export async function pastroTeDhenatELokale(): Promise<void> {
   await Promise.all([
     pastroKeshinEPuneve(),
     pastroProfilinERuajtur(),
+    pastroDraftetEProfilit(),
     pastroSnapshot(),
     pastroPraktiken(),
     pastroStreakun(),
