@@ -1,6 +1,7 @@
 // intervista-nis: nis një intervistë me tekst për një punë konkrete dhe kthen pyetjen e parë.
 //
 // Hyrja:  POST { "puna_id": "p1", "gjuha"?: "sq" | "en" | "de", "gjatesia"?: "shkurter" | "plote",
+//         (me INTERVISTA_VETEM_EN, parazgjedhja true, "gjuha" injorohet dhe intervista është gjithmonë "en")
 //                "intervistuesi"?: "arta" | "arber" }   (pa të: "arta"; ruhet te intervistat.konteksti)
 // Dalja:  { "intervista": IntervistaInfo (me "intervistuesi"), "kthesa": { nr, lloji, reagimi, pyetja, shprehja }, "rifilluar": boolean }
 //
@@ -26,6 +27,8 @@ import {
   KUFIRI_DITOR_INTERVISTAVE,
   kthesaPerApp,
   pyetjaEPare,
+  vetemAnglisht,
+  zgjidhGjuhen,
 } from "../_shared/intervista-ai.ts";
 import { kategoriaEPunes, rolIKategorise } from "../_shared/kategorite.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
@@ -130,8 +133,12 @@ Deno.serve(async (req: Request) => {
     }
     if (!puna) return gabim("Kjo punë nuk u gjet.", 404);
 
-    const { data: profili } = await t.klienti.from("profiles").select("gjuha").eq("id", t.userId).maybeSingle();
-    const gjuha: Gjuha = eshteGjuhe(b.gjuha) ? b.gjuha : eshteGjuhe(profili?.gjuha) ? profili.gjuha : "sq";
+    // INTERVISTA_VETEM_EN (parazgjedhja true): çdo intervistë e re është në anglisht, çfarëdo që kërkon app-i.
+    const vetemEn = vetemAnglisht();
+    const profili = vetemEn
+      ? null
+      : (await t.klienti.from("profiles").select("gjuha").eq("id", t.userId).maybeSingle()).data;
+    const gjuha: Gjuha = zgjidhGjuhen(b.gjuha, profili?.gjuha, vetemEn);
     // Fushën e vendos puna, jo roli i profilit. Te linku privat punet.roli është roli i kandidatit, ndaj s'merret parasysh.
     const kategoria = kategoriaEPunes(puna.titulli as string, puna.private ? null : (puna.roli as string));
     const roli = rolIKategorise(kategoria);
