@@ -1,4 +1,4 @@
-// Cilësimet e kërkuesit (bordi, ekrani 40): roli, gjuha e intervistës, çka ruajmë, dalja.
+// Cilësimet e kërkuesit (bordi, ekrani 40): roli, gjuha e intervistës (e fshehur sa kohë VETEM_ANGLISHT), çka ruajmë, dalja.
 // Pamja e listës së grupuar të sistemit: kokat e vogla mbi kartat, rreshta të ndarë me vijë të hollë.
 // Ndryshimet ruhen menjëherë (segmentet), me dridhje zgjedhjeje dhe njoftim; nëse dështon, kthehet vlera e vjetër.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
@@ -6,8 +6,10 @@ import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import FshiLlogarine from "@/components/FshiLlogarine";
 import DukshmeriaRreshti from "@/components/DukshmeriaRreshti";
 import KujtesatRreshtat from "@/components/KujtesatRreshtat";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { Faqja, IKONAT, Ikona, T } from "@/components/ui";
 import {
@@ -19,10 +21,11 @@ import {
   type Gjuha,
   type RoliSynuar,
 } from "@/lib/hyrja";
+import { neMesTeFjalise } from "@/lib/etiketat";
 import { useIntervistuesiIZgjedhur } from "@/lib/intervista/intervistuesi";
 import { PRAGU_GATI } from "@/lib/kandidatet";
 import { MBESHTETEN_NJOFTIMET } from "@/lib/kujtesat";
-import { PAMJA_E_INTERVISTUESIT } from "@/lib/intervista/tipet";
+import { PAMJA_E_INTERVISTUESIT, VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { ZgjidhIntervistuesin } from "@/lib/intervista/ui";
 import { prekja } from "@/lib/prekja";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -81,6 +84,7 @@ function Rreshti({ ikona, titulli, teksti, kufi = false }: { ikona: EmriIkones; 
 }
 
 export default function CilesimetEkrani() {
+  const t = useTema();
   const njofto = useNjoftim();
   const { sesioni, profili, rifreskoProfilin } = useSesioni();
   // Këtu hyn vetëm kërkuesi me rol të zgjedhur (rojet te _layout.tsx), prandaj roli s'është kurrë null.
@@ -133,7 +137,7 @@ export default function CilesimetEkrani() {
       <ShiritiPaInternet teksti={paInternet("ndryshimet s'mund të ruhen tani", false).cfare} />
       <Grupi
         titulli="Roli për të cilin përgatitesh"
-        shenimi={`${EMRAT_E_ROLEVE[roli].titulli}: ${EMRAT_E_ROLEVE[roli].pershkrimi}. Ndryshon pyetjet e intervistës dhe krahasimin me punët.`}
+        shenimi={`${EMRAT_E_ROLEVE[roli].titulli}: ${EMRAT_E_ROLEVE[roli].pershkrimi}. Zgjidhet paraprakisht te praktika dhe kur shton punë me link. Gatishmëria dhe intervista varen nga puna që zgjedh.`}
       >
         <View style={styles.kontrolli}>
           <SegmentedControl
@@ -148,29 +152,34 @@ export default function CilesimetEkrani() {
               ruaj({ roli_synuar: i_ri }, "Roli u ruajt", () => setRoli(i_vjeter));
             }}
             enabled={!duke_ruajtur}
+            tintColor={ngjyraESegmentit(t)}
             style={styles.segmenti}
           />
         </View>
       </Grupi>
 
-      <Grupi titulli="Gjuha e intervistës" shenimi="Intervista bëhet në këtë gjuhë. App-i mbetet në shqip.">
-        <View style={styles.kontrolli}>
-          <SegmentedControl
-            values={GJUHET.map((g) => EMRAT_E_GJUHEVE[g])}
-            selectedIndex={GJUHET.indexOf(gjuha)}
-            onValueChange={(v) => {
-              const i_ri = GJUHET.find((g) => EMRAT_E_GJUHEVE[g] === v);
-              if (!i_ri || i_ri === gjuha) return;
-              const i_vjeter = gjuha;
-              prekja.zgjedhje();
-              setGjuha(i_ri);
-              ruaj({ gjuha: i_ri }, "Gjuha u ruajt", () => setGjuha(i_vjeter));
-            }}
-            enabled={!duke_ruajtur}
-            style={styles.segmenti}
-          />
-        </View>
-      </Grupi>
+      {/* Me një gjuhë të vetme s'ka çka të zgjidhet (VETEM_ANGLISHT te lib/intervista/tipet.ts). */}
+      {!VETEM_ANGLISHT && (
+        <Grupi titulli="Gjuha e intervistës" shenimi="Intervista bëhet në këtë gjuhë. App-i mbetet në shqip.">
+          <View style={styles.kontrolli}>
+            <SegmentedControl
+              values={GJUHET.map((g) => EMRAT_E_GJUHEVE[g])}
+              selectedIndex={GJUHET.indexOf(gjuha)}
+              onValueChange={(v) => {
+                const i_ri = GJUHET.find((g) => EMRAT_E_GJUHEVE[g] === v);
+                if (!i_ri || i_ri === gjuha) return;
+                const i_vjeter = gjuha;
+                prekja.zgjedhje();
+                setGjuha(i_ri);
+                ruaj({ gjuha: i_ri }, "Gjuha u ruajt", () => setGjuha(i_vjeter));
+              }}
+              enabled={!duke_ruajtur}
+              tintColor={ngjyraESegmentit(t)}
+              style={styles.segmenti}
+            />
+          </View>
+        </Grupi>
+      )}
 
       <Grupi
         titulli="Kush të interviston"
@@ -189,7 +198,7 @@ export default function CilesimetEkrani() {
             : undefined
         }
       >
-        <KujtesatRreshtat emriIRolit={EMRAT_E_ROLEVE[roli].titulli.toLowerCase()} />
+        <KujtesatRreshtat emriIRolit={neMesTeFjalise(EMRAT_E_ROLEVE[roli].titulli)} />
       </Grupi>
 
       <Grupi
@@ -235,6 +244,7 @@ export default function CilesimetEkrani() {
         <Rreshti ikona={IKONAT.email} titulli={sesioni?.user.email ?? "Llogaria ime"} teksti="Ke hyrë me këtë email." />
       </Grupi>
       <ButoniDil />
+      <FshiLlogarine lloji="kerkues" />
     </Faqja>
   );
 }

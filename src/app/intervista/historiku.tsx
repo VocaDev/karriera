@@ -127,7 +127,7 @@ export default function HistorikuEkrani() {
 function Rreshti({ r, kufi, onPress }: { r: RreshtiIHistorikut; kufi: boolean; onPress: () => void }) {
   const t = useTema();
   const data = formatoDaten(r.data);
-  const nenteksti = [data, `${r.nrPyetjeve} pyetje`, EMRAT_E_GJUHEVE[r.gjuha]].filter(Boolean).join(" · ");
+  const nenteksti = [data, `${r.nrPyetjeve} pyetje kryesore`, EMRAT_E_GJUHEVE[r.gjuha]].filter(Boolean).join(" · ");
   const titulli = r.puna ?? "Punë e hequr";
   return (
     <Prekshme

@@ -21,6 +21,16 @@ export async function lexoShenjat(punaId: string, rezultatiId: string): Promise<
   }
 }
 
+/** Fshin shenjat e të gjitha punëve (dalja nga llogaria). Nuk hedh gabim. */
+export async function pastroShenjat(): Promise<void> {
+  try {
+    const celesat = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIKSI));
+    if (celesat.length > 0) await AsyncStorage.multiRemove(celesat);
+  } catch (e) {
+    if (__DEV__) console.warn("[gati-hapat] s'u pastruan", e);
+  }
+}
+
 /** Ruan shenjat. Dështimi s'e prish ekranin: shenja mbetet në memorie derisa të mbyllet app-i. */
 export function ruajShenjat(punaId: string, rezultatiId: string, bere: number[]): void {
   const vlera: Ruajtja = { rezultati: rezultatiId, bere };

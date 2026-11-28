@@ -45,6 +45,21 @@ function ruaj(reviewId: string, z: Zgjedhjet) {
   });
 }
 
+/** Fshin zgjedhjet e këtyre analizave; pa listë, të të gjithave (dalja nga llogaria). Nuk hedh gabim. */
+export async function pastroZgjedhjet(reviewIds?: readonly string[]): Promise<void> {
+  try {
+    const celesat = reviewIds
+      ? reviewIds.map((id) => PREFIKSI + id)
+      : (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIKSI));
+    if (reviewIds) for (const id of reviewIds) gjendjet.delete(id);
+    else gjendjet.clear();
+    if (celesat.length > 0) await AsyncStorage.multiRemove(celesat);
+    njofto();
+  } catch (e) {
+    if (__DEV__) console.warn("[zgjedhjet] s'u pastruan", e);
+  }
+}
+
 /**
  * Zgjedhjet e një analize. `gati` = u lexuan nga telefoni (para kësaj, butonat presin).
  * `ndrysho` merr gjendjen e fundit, kështu dy prekje të shpejta s'e fshijnë njëra-tjetrën.

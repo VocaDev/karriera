@@ -27,7 +27,8 @@ type Props = {
   kurMbaron: () => void;
 };
 
-const DALJA = FadeOut.duration(220).easing(LEHTESIMI.dalje);
+// Gjithsej ~0,6 s (AGENTS.md, "Motion"): harku 220 + ngritja 220 + dalja 160 (≈70% e hyrjes).
+const DALJA = FadeOut.duration(160).easing(LEHTESIMI.dalje);
 
 export default function Ngarkimi({ gati, kurShfaqet, kurMbaron }: Props) {
   const t = useTema();
@@ -43,7 +44,7 @@ export default function Ngarkimi({ gati, kurShfaqet, kurMbaron }: Props) {
       return;
     }
     progresi.set(
-      withTiming(1, { duration: KOHA.ngadale, easing: LEHTESIMI.levizje }, (mbaroi) => {
+      withTiming(1, { duration: KOHA.mesme, easing: LEHTESIMI.levizje }, (mbaroi) => {
         if (mbaroi) scheduleOnRN(setHarkuPlot, true);
       }),
     );
@@ -57,8 +58,8 @@ export default function Ngarkimi({ gati, kurShfaqet, kurMbaron }: Props) {
     }
     ngritja.set(
       withSequence(
-        withTiming(1.06, { duration: KOHA.shpejt, easing: LEHTESIMI.hyrje }),
-        withTiming(1, { duration: 140, easing: LEHTESIMI.levizje }, (mbaroi) => {
+        withTiming(1.06, { duration: 100, easing: LEHTESIMI.hyrje }),
+        withTiming(1, { duration: KOHA.shpejt, easing: LEHTESIMI.levizje }, (mbaroi) => {
           if (mbaroi) scheduleOnRN(kurMbaron);
         }),
       ),

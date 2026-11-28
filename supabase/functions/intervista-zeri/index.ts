@@ -29,6 +29,7 @@
 // Ofruesit e zërit (25.11): Azure → Gemini 3.8 Flash TTS → Flash-Lite (en/de) → teksti. Te rrjedha, para copës së parë
 // vjen {"e":"zeri_nga","ofruesi"}. Kufiri i shërbimit (429 ose numëruesi mujor): HTTP 429 / "gabim_zerit" me
 // {"kodi":"kuota","ditor"} dhe fjalinë "Zëri s'është i disponueshëm tani (kufiri i shërbimit). Pyetja është në ekran."
+// Te "fol" (28.11) 429 "kuota" mban edhe {"teksti","gjuha"}: fjalia që s'u tha, që telefoni ta thotë me zërin e vet.
 //
 // Gabimet e zërit: 502 "zeri" (riprovo ose shkruaj), 503 "zeri_pa_konfigurim" (vazhdo me shkrim),
 // 429 "kufiri_zerit" (minutat e zërit për sot mbaruan). Të tjerat si te intervista-kthesa.
@@ -125,11 +126,16 @@ function ngjarjaEGabimitTeZerit(e: unknown): Objekt {
   return { e: "gabim_zerit", mesazhi: p.mesazhi, kodi: p.kodi, ditor: p.ditor };
 }
 
-function gabimIZerit(e: unknown): Response {
+/**
+ * `teksti`: te "fol", fjalia që s'u tha. Me kodi "kuota" i shkon app-it bashkë me gjuhën, që telefoni ta thotë me zërin e
+ * vet (expo-speech) kur kufiri falas i Gemini-t mbaron (28.11).
+ */
+function gabimIZerit(e: unknown, teksti?: { teksti: string; gjuha: Gjuha }): Response {
   if (!(e instanceof GabimIZerit)) console.error("[intervista-zeri] Gabim i papritur te zëri.");
   const p = pamjaEGabimitTeZerit(e);
   if (p.kodi === "kuota") console.error(`[intervista-zeri] kuota: asnjë ofrues zëri i lirë (ditor: ${p.ditor}).`);
-  return json({ error: p.mesazhi, kodi: p.kodi, ditor: p.ditor }, p.status);
+  const meTekst = p.kodi === "kuota" && teksti?.teksti ? { teksti: teksti.teksti, gjuha: teksti.gjuha } : {};
+  return json({ error: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst }, p.status);
 }
 
 const meZinxhir = (zinxhiri: ZinxhiriIZerit) => ({ folesi: zinxhiri as Folesi, zinxhiri });
@@ -370,8 +376,9 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
         : pjesa === "mbushesi"
           ? [MBUSHESIT[iv.gjuha]]
           : [iv.kthesa.reagimi, iv.kthesa.pyetja];
+  const pershkrimi = { teksti: bashkoTekstet(tekstet), gjuha: iv.gjuha };
   if (b.rrjedhe === true) {
-    const teksti = bashkoTekstet(tekstet);
+    const teksti = pershkrimi.teksti;
     if (!teksti) return rrjedhaNdjson((d) => Promise.resolve(d({ e: "mbaroi" })));
     // Copa e parë merret para përgjigjes: një gabim i ofruesit del si status HTTP, si më parë.
     const copat = copatE(teksti, iv);
@@ -379,7 +386,7 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
     try {
       e1 = await copat.next();
     } catch (e) {
-      return gabimIZerit(e);
+      return gabimIZerit(e, pershkrimi);
     }
     if (e1.done) return gabimIZerit(new GabimIZerit("Zëri doli bosh. Provo përsëri."));
     const copaEPare = e1.value;
@@ -405,7 +412,7 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
   } catch (e) {
     // S'kishte vend të lirë për parapërgatitjen: s'është gabim; app-i e kërkon sërish te pyetja tjetër.
     if (pjesa === "mbushesi" && e instanceof GabimIZerit && e.kuota) return json({ zeri: { fjalite: [] } });
-    return gabimIZerit(e);
+    return gabimIZerit(e, pershkrimi);
   }
 }
 

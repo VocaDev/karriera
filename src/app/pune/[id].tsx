@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Share, StyleSheet, View } from "react-native";
+import { Alert, Platform, Share, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import KerkesatEPunes from "@/components/KerkesatEPunes";
@@ -17,6 +17,7 @@ import { paInternet, VONON } from "@/lib/mesazhet";
 import { hiqePunenNgaKeshi, lexoListenEPunes } from "@/lib/punet-kesh";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
+import { etiketaEAfatit } from "@/components/afati";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -26,29 +27,6 @@ const IKONA_NDAJE = { ios: "square.and.arrow.up", android: "share" };
 const IKONA_SHFLETUESI = { ios: "safari", android: "open_in_browser" };
 const IKONA_YLLI_BOSH = { ios: "star", android: "star" };
 const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
-
-/** "2026-11-27" → "27.11.2026" dhe sa ditë mbeten (0 = sot, negativ = kaloi). */
-function afatiIPunes(afati: string): { data: string; diteMbeten: number } {
-  const [v, m, d] = afati.split("-").map(Number);
-  const sot = new Date();
-  const fillimiISotit = new Date(sot.getFullYear(), sot.getMonth(), sot.getDate()).getTime();
-  const diteMbeten = Math.round((new Date(v, m - 1, d).getTime() - fillimiISotit) / 86_400_000);
-  return { data: `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${v}`, diteMbeten };
-}
-
-/** Chip-i i afatit: "Edhe 5 ditë · 27.11", i kuq kur kaloi. `pershkrimi` është për lexuesit e ekranit (data e plotë). */
-function etiketaEAfatit(puna: Puna): { teksti: string; kaloi: boolean; pershkrimi: string } | null {
-  if (!puna.aktive) {
-    return { teksti: "S'është më aktive", kaloi: true, pershkrimi: "Kjo shpallje s'është më aktive te portali" };
-  }
-  if (!puna.afati) return null;
-  const { data, diteMbeten } = afatiIPunes(puna.afati);
-  const shkurt = data.slice(0, 5);
-  if (diteMbeten < 0) return { teksti: `Afati kaloi · ${shkurt}`, kaloi: true, pershkrimi: `Afati kaloi më ${data}` };
-  if (diteMbeten === 0) return { teksti: "Afati: sot", kaloi: false, pershkrimi: `Afati i aplikimit është sot, ${data}` };
-  const ditet = diteMbeten === 1 ? "1 ditë" : `${diteMbeten} ditë`;
-  return { teksti: `Edhe ${ditet} · ${shkurt}`, kaloi: false, pershkrimi: `Afati i aplikimit ${data}, edhe ${ditet}` };
-}
 
 // Detajet e punës (bordi, ekrani 11).
 export default function DetajetEPunes() {
@@ -234,7 +212,8 @@ export default function DetajetEPunes() {
           ? { title: p.titulli, message: `${rreshti}\n${p.linku}`, url: p.linku }
           : { title: p.titulli, message: rreshti },
       );
-      if (rezultati.action === Share.sharedAction) prekja.sukses();
+      // Android e kthen "sharedAction" edhe kur fleta mbyllet pa ndarë (react-native Share.js): sukses vetëm në iOS.
+      if (rezultati.action === Share.sharedAction && Platform.OS === "ios") prekja.sukses();
     } catch {
       prekja.gabim();
       njofto("S'u nda puna. Provo përsëri.", "gabim");
@@ -324,21 +303,6 @@ export default function DetajetEPunes() {
 
       {/* Veprimet (AGENTS.md, Native feel #7): çdo veprim i menysë me shtypje të gjatë është edhe buton këtu. */}
       <View style={styles.veprimet}>
-        {linku && (
-          <Prekshme
-            accessibilityRole="link"
-            accessibilityLabel={butoniKryesor}
-            accessibilityHint="Hapet shpallja origjinale në shfletuesin brenda app-it"
-            onPress={() => hapeNeShfletues(linku)}
-            style={[styles.butoni, { backgroundColor: t.teksti }]}
-          >
-            <Ikona emri={IKONA_SHFLETUESI} madhesia={18} ngjyra={t.sfondi} />
-            <T pesha="trashe" madhesia={16} ngjyra={t.sfondi}>
-              {butoniKryesor}
-            </T>
-          </Prekshme>
-        )}
-
         {/* "A jam gati?" (WP3): AI-ja e krahason CV-në e fundit me këtë shpallje. Rruga është vetëm për kërkuesin. */}
         {mysafir && (
           <Animated.View style={gati.stili}>
@@ -375,6 +339,27 @@ export default function DetajetEPunes() {
               {gatiPerqindja !== null ? `Shiko gatishmërinë · ${gatiPerqindja}%` : "A jam gati për këtë?"}
             </T>
           </Prekshme>
+        )}
+
+        {/* Shpallja origjinale: dytësore (bordi 11), sepse hapi i parë është "A jam gati?". E mbyllur: s'thërret të aplikosh. */}
+        {linku && (
+          <Prekshme
+            accessibilityRole="link"
+            accessibilityLabel={afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
+            accessibilityHint="Hapet shpallja origjinale në shfletuesin brenda app-it"
+            onPress={() => hapeNeShfletues(linku)}
+            style={[styles.butoni, styles.butoniDytesor, { borderColor: t.vija, backgroundColor: t.karta }]}
+          >
+            <Ikona emri={IKONA_SHFLETUESI} madhesia={18} ngjyra={t.teksti} />
+            <T pesha="trashe" madhesia={16}>
+              {afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
+            </T>
+          </Prekshme>
+        )}
+        {afati?.kaloi && (
+          <T zbehur madhesia={13} style={styles.shenimiIMbylljes}>
+            {afati.pershkrimi}. S&apos;pranon më aplikime, por mund ta përdorësh për të praktikuar intervistën.
+          </T>
         )}
 
         <View style={styles.dyshja}>
@@ -533,6 +518,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  butoniDytesor: { borderWidth: 1.5 },
+  shenimiIMbylljes: { textAlign: "center", marginTop: -2 },
   rrugaKarta: { marginTop: 18 },
   butoniVogel: { marginTop: 8, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
 });

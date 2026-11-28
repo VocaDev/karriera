@@ -81,6 +81,7 @@ function Seanca({ uid, roliEtiketa, gjuhaEtiketa, pyetjet, progresi, shenjo, vet
   const kufijte = useSafeAreaInsets();
   const { width: gjeresia } = useWindowDimensions();
   const lista = useRef<FlatList<PyetjaPraktikes>>(null);
+  const paLevizje = useReducedMotion();
 
   // Rendi i kartave ngrihet një herë kur hapet seanca: shënimi i një karte s'e zhvendos kartën tjetër poshtë gishtit.
   const [rendi, setRendi] = useState<readonly string[]>(() =>
@@ -111,7 +112,7 @@ function Seanca({ uid, roliEtiketa, gjuhaEtiketa, pyetjet, progresi, shenjo, vet
   function shko(n: number) {
     setI(n);
     setKthyerId(null);
-    lista.current?.scrollToIndex({ index: n, animated: true });
+    lista.current?.scrollToIndex({ index: n, animated: !paLevizje });
   }
 
   function vazhdo() {

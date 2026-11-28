@@ -8,15 +8,18 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
 import Prekshme from "@/components/Prekshme";
-import { Chip, Rruga, T } from "@/components/ui";
-import { LEHTESIMI } from "@/lib/levizja";
+import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import { Chip, T } from "@/components/ui";
+import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import type { Puna } from "@/lib/punet";
 import { useTema } from "@/lib/tema";
 
-// Karta e punës në stilin D (bordi, ekrani 09): shirit "E RE", roli, titulli, kompania,
-// burimi dhe rruga drejt "gati". Pa CV, çdo punë është te hapi i parë (CV); me CV, te Përputhja; me rezultat, te Intervista.
+// Karta e punës në stilin D (bordi, ekrani 09): shirit "E RE", roli, titulli, kompania, burimi i vërtetë + afati,
+// dhe rruga me emra ("Tani: Intervista · 2 hapa deri te gati"). Pa CV, puna është te hapi CV; me CV, te Përputhja;
+// me rezultat "A jam gati?", te Intervista. Një punë që s'pranon më aplikime del "Mbyllur", pa rrugë.
 // ⭐ ruhet në Supabase (punet_e_ruajtura): lista mban gjendjen dhe e jep këtu me `ruajtur`.
 type Props = {
   puna: Puna;
@@ -25,7 +28,7 @@ type Props = {
   gatishmeria?: number | null;
   kaCv?: boolean;
   kurNdryshonRuajtja?: (ruaje: boolean) => void; // pa këtë, ylli s'shfaqet (p.sh. te punëdhënësi)
-  /** Mysafiri: ⭐ kërkon llogari. Pa "kërcim" dhe pa dridhjen e zgjedhjes: thirrësi jep prekjen e kyçjes dhe fletën. */
+  /** Mysafiri: ⭐ kërkon llogari. Ylli dridhet; thirrësi jep prekjen e kyçjes dhe fletën. */
   ylliIKycur?: boolean;
 } & Omit<PressableProps, "style">;
 
@@ -45,11 +48,16 @@ export default function KartaPunes({
   const [tani] = useState(() => Date.now()); // koha merret një herë, jo në çdo render
   const ylli = useSharedValue(1);
   const stiliIYllit = useAnimatedStyle(() => ({ transform: [{ scale: ylli.get() }] }));
-  const eRe = tani - new Date(puna.krijuar_me).getTime() < TRE_DITE_MS;
+  const dridhja = useDridhja();
+  const afati = etiketaEAfatit(puna, new Date(tani));
+  const mbyllur = afati?.kaloi === true;
+  const eRe = !mbyllur && tani - new Date(puna.krijuar_me).getTime() < TRE_DITE_MS;
   const roli = puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE";
+  const hapi = gatishmeria !== null ? 2 : kaCv ? 1 : 0;
 
   function ndryshoRuajtjen() {
     if (ylliIKycur) {
+      dridhja.dridhu(); // veçori e kyçur (AGENTS.md, "Motion and feedback"): dridhja e yllit, pastaj fleta
       kurNdryshonRuajtja?.(true);
       return;
     }
@@ -70,7 +78,7 @@ export default function KartaPunes({
     <Prekshme {...pressableProps} style={[styles.karta, { backgroundColor: t.karta, shadowColor: t.hija }]}>
       {eRe && (
         <View style={[styles.shiriti, { backgroundColor: t.theksi }]}>
-          <T pesha="shumeTrashe" madhesia={9} ngjyra="#fff" style={styles.shiritiTekst}>
+          <T pesha="shumeTrashe" madhesia={9} ngjyra="#fff" maxFontSizeMultiplier={1.2} style={styles.shiritiTekst}>
             E RE
           </T>
         </View>
@@ -78,10 +86,33 @@ export default function KartaPunes({
 
       <View style={styles.koka}>
         <Chip teksti={roli} />
+        {mbyllur && <Chip teksti="MBYLLUR" />}
+      </View>
+
+      <T pesha="trashe" madhesia={16.5} zbehur={mbyllur} style={styles.titulli}>
+        {puna.titulli}
+      </T>
+      <T zbehur madhesia={14}>
+        {puna.kompania}, {puna.qyteti}
+      </T>
+
+      <View style={styles.fundi}>
+        <View style={styles.flex}>
+          <T zbehur madhesia={12.5} style={styles.burimi} accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}>
+            {burimiIPunes(puna)}
+            {afati && (
+              <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : t.teksti}>
+                {"  ·  "}
+                {afati.teksti}
+              </T>
+            )}
+          </T>
+        </View>
         {kurNdryshonRuajtja && (
           <Prekshme
-            hitSlop={12}
+            hitSlop={8}
             shkalla={0.85}
+            style={styles.ylli}
             accessibilityRole="button"
             accessibilityState={{ selected: ruajtur }}
             accessibilityLabel={ruajtur ? "Hiqe nga të ruajturat" : "Ruaje punën"}
@@ -91,8 +122,8 @@ export default function KartaPunes({
               ndryshoRuajtjen();
             }}
           >
-            <Animated.View style={stiliIYllit}>
-              <T madhesia={20} ngjyra={ruajtur ? t.theksi : t.zbehur}>
+            <Animated.View style={[stiliIYllit, dridhja.stili]}>
+              <T madhesia={22} ngjyra={ruajtur ? t.theksi : t.zbehur}>
                 {ruajtur ? "★" : "☆"}
               </T>
             </Animated.View>
@@ -100,38 +131,27 @@ export default function KartaPunes({
         )}
       </View>
 
-      <T pesha="trashe" madhesia={16.5} style={styles.titulli}>
-        {puna.titulli}
-      </T>
-      <T zbehur madhesia={14}>
-        {puna.kompania}, {puna.qyteti}
-      </T>
-      <T zbehur madhesia={12.5} style={styles.burimi}>
-        {puna.private
-          ? "Vetëm ti e sheh · e shtove me link"
-          : puna.burimi === "perdoruesi"
-            ? "Nga një punëdhënës në Karriera"
-            : "Karriera"}
-      </T>
-
-      <Rruga hapi={gatishmeria !== null ? 2 : kaCv ? 1 : 0} />
-      <T zbehur madhesia={12.5} style={styles.tani}>
-        {gatishmeria !== null && (
-          <T pesha="trashe" madhesia={12.5}>
-            {gatishmeria}% gati ·{" "}
-          </T>
-        )}
-        Tani:{" "}
-        <T pesha="trashe" madhesia={12.5}>
-          {gatishmeria !== null ? "Intervista" : kaCv ? "Përputhja" : "CV"}
-        </T>{" "}
-        ·{" "}
-        {gatishmeria !== null
-          ? "praktiko për ta rritur"
-          : kaCv
-            ? "hape për të parë sa je gati"
-            : "ngarko CV-në për të parë sa je gati"}
-      </T>
+      {mbyllur ? (
+        <T zbehur madhesia={12.5} style={styles.mbyllur}>
+          S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
+        </T>
+      ) : (
+        <View style={styles.rruga}>
+          <View style={styles.flex}>
+            <RrugaEVogel tani={hapi} />
+          </View>
+          {gatishmeria !== null && (
+            <View style={styles.perqindja} accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
+              <T pesha="shumeTrashe" madhesia={18} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
+                {gatishmeria}%
+              </T>
+              <T zbehur madhesia={11} maxFontSizeMultiplier={1.2}>
+                gati
+              </T>
+            </View>
+          )}
+        </View>
+      )}
     </Prekshme>
   );
 }
@@ -139,7 +159,8 @@ export default function KartaPunes({
 const styles = StyleSheet.create({
   karta: {
     borderRadius: 22,
-    paddingVertical: 16,
+    paddingTop: 16,
+    paddingBottom: 14,
     paddingHorizontal: 18,
     overflow: "hidden",
     shadowOpacity: 0.08,
@@ -157,8 +178,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   shiritiTekst: { letterSpacing: 0.8 },
-  koka: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingRight: 40 },
-  titulli: { marginTop: 6, lineHeight: 21 },
-  burimi: { marginTop: 4 },
-  tani: { marginTop: 6 },
+  flex: { flex: 1 },
+  koka: { flexDirection: "row", gap: 6, alignItems: "center", paddingRight: 48 },
+  titulli: { marginTop: 8, lineHeight: 21 },
+  fundi: { flexDirection: "row", alignItems: "center", marginTop: 2 },
+  burimi: { marginTop: 2 },
+  // ⭐ në skajin e djathtë të kartës, në rreshtin e burimit: 44 pt prekje, i lidhur me kartën, jo pezull.
+  ylli: { width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
+  rruga: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  perqindja: { alignItems: "flex-end", paddingBottom: 1 },
+  mbyllur: { marginTop: 8 },
 });

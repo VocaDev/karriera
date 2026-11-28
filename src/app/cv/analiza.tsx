@@ -6,6 +6,8 @@ import Animated, { LinearTransition, useReducedMotion } from "react-native-reani
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import KartaSugjerimit, { type PergjigjjaEPranimit } from "@/components/KartaSugjerimit";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
+import { SkeletiIAnalizes } from "@/components/SkeletetECv";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -289,11 +291,11 @@ export default function Analiza() {
       <Faqja>
         <ShiritiPaInternet teksti={mesazhiPaInternet("analiza mund të dështojë", false).cfare} />
         <View style={styles.ngarkimi} accessibilityLiveRegion="polite">
-          <ActivityIndicator size="large" color={t.zbehur} />
           <Titulli>{ePare ? "Po e analizoj CV-në tënde" : "Po e hap analizën"}</Titulli>
           <T zbehur numberOfLines={1}>
             {emriSkedarit}
           </T>
+          <SkeletiIAnalizes etiketa={ePare ? "Po e analizoj CV-në" : "Po e hap analizën"} meSeksione={!ePare} />
 
           {ePare && (
             <>
@@ -492,6 +494,7 @@ export default function Analiza() {
               setRoast(e.nativeEvent.selectedSegmentIndex === 1);
             }}
             appearance={t.errët ? "dark" : "light"}
+            tintColor={ngjyraESegmentit(t)}
             accessibilityLabel="Mënyra e komenteve"
             style={styles.segmentet}
           />

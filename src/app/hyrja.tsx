@@ -58,15 +58,9 @@ const LLOJET: {
   },
 ];
 
-// Regjistrimi hap pas hapi, si rruga e gatishmërisë: 1 Lloji · 2 Të dhënat · 3 Verifikimi · 4 Hyrja.
-// Verifikimi me kod vjen kur ndizet "Confirm email" (java 10); hyrja me pyetjet e AI-së për kërkuesin vjen
-// me AI-në (02.12). Deri atëherë të dy shfaqen si "së shpejti" dhe kapërcehen, pa u shtirur se punojnë.
-const HAPAT = [
-  { emri: "Lloji", seShpejti: false },
-  { emri: "Të dhënat", seShpejti: false },
-  { emri: "Verifikimi", seShpejti: true },
-  { emri: "Hyrja", seShpejti: true },
-] as const;
+// Regjistrimi hap pas hapi, si rruga e gatishmërisë: 1 Lloji · 2 Të dhënat. Këtu shfaqen vetëm hapat që punojnë:
+// verifikimi me kod shtohet kur ndizet "Confirm email".
+const HAPAT = ["Lloji", "Të dhënat"] as const;
 
 function HapatERegjistrimit({ hapi }: { hapi: 1 | 2 }) {
   const t = useTema();
@@ -74,14 +68,14 @@ function HapatERegjistrimit({ hapi }: { hapi: 1 | 2 }) {
     <View
       style={styles.hapat}
       accessible
-      accessibilityLabel={`Hapi ${hapi} nga ${HAPAT.length}: ${HAPAT[hapi - 1].emri}`}
+      accessibilityLabel={`Hapi ${hapi} nga ${HAPAT.length}: ${HAPAT[hapi - 1]}`}
     >
       {HAPAT.map((h, i) => {
         const nr = i + 1;
         const kryer = nr < hapi;
         const tani = nr === hapi;
         return (
-          <View key={h.emri} style={styles.hapiKolona}>
+          <View key={h} style={styles.hapiKolona}>
             <View style={styles.hapiRreshti}>
               <View
                 style={[
@@ -109,13 +103,8 @@ function HapatERegjistrimit({ hapi }: { hapi: 1 | 2 }) {
               )}
             </View>
             <T pesha={tani ? "trashe" : "mesme"} madhesia={12} ngjyra={tani ? t.teksti : t.zbehur}>
-              {h.emri}
+              {h}
             </T>
-            {h.seShpejti && (
-              <T madhesia={10.5} ngjyra={t.zbehur}>
-                së shpejti
-              </T>
-            )}
           </View>
         );
       })}
@@ -453,7 +442,7 @@ export default function Hyrja() {
               </T>
             </Prekshme>
 
-            <Etiketa>{lloji === "punedhenes" ? "Emri juaj (personi i kontaktit)" : "Emri juaj"}</Etiketa>
+            <Etiketa>{lloji === "punedhenes" ? "Emri yt (personi i kontaktit)" : "Emri yt"}</Etiketa>
             <Fusha
               value={emri}
               onChangeText={setEmri}

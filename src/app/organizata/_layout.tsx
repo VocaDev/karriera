@@ -1,5 +1,6 @@
 import { NativeTabs } from "expo-router/native-tabs";
 
+import { opsionetETabeve } from "@/components/ngjyratESistemit";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -12,7 +13,7 @@ export default function OrganizataLayout() {
   const { profili } = useSesioni();
   const punedhenes = profili?.lloji === "punedhenes";
   return (
-    <NativeTabs tintColor={t.theksi}>
+    <NativeTabs {...opsionetETabeve(t)}>
       <NativeTabs.Trigger name="(kreu)">
         <NativeTabs.Trigger.Label>{punedhenes ? "Kreu" : "Qendra"}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

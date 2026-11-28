@@ -6,11 +6,14 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
+import { etiketaELlogarise } from "@/lib/etiketat";
 import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
+import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { paInternet } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
@@ -136,14 +139,14 @@ export default function ProfiliIm() {
           </T>
           <View style={[styles.lloji, { backgroundColor: t.theksiButë }]}>
             <T pesha="gjysme" madhesia={12} ngjyra={t.theksi}>
-              {EMRAT_E_LLOJEVE[profili.lloji]}
-              {profili.organizata ? ` · ${profili.organizata}` : ""}
+              {etiketaELlogarise(EMRAT_E_LLOJEVE[profili.lloji], profili.organizata)}
             </T>
           </View>
           {/* Roli dhe gjuha: vetëm për kërkuesin (punëdhënësi dhe qendra s'i kanë). */}
           {kerkues && profili.roli_synuar && (
             <T zbehur madhesia={13} style={styles.roli}>
-              {EMRAT_E_ROLEVE[profili.roli_synuar].titulli}, intervista në {EMRAT_E_GJUHEVE[profili.gjuha]}
+              {EMRAT_E_ROLEVE[profili.roli_synuar].titulli}, intervista në{" "}
+              {VETEM_ANGLISHT ? "anglisht" : EMRAT_E_GJUHEVE[profili.gjuha]}
             </T>
           )}
         </View>
@@ -173,7 +176,7 @@ export default function ProfiliIm() {
               nentitulli="Rezultatet e fundit, edhe pa internet"
               onPress={() => router.push("/permbledhja")}
             />
-            <RreshtiLista kufi ikona={IKONAT.personi} titulli="Cilësimet" nentitulli="Roli, gjuha, dukshmëria te punëdhënësit" onPress={() => router.push("/cilesimet")} />
+            <RreshtiLista kufi ikona={IKONAT.personi} titulli="Cilësimet" nentitulli={VETEM_ANGLISHT ? "Roli, dukshmëria te punëdhënësit" : "Roli, gjuha, dukshmëria te punëdhënësit"} onPress={() => router.push("/cilesimet")} />
           </View>
         </Karta>
       )}
@@ -232,6 +235,8 @@ export default function ProfiliIm() {
       )}
 
       <ButoniDil />
+      {/* Kërkuesi e ka te Cilësimet; punëdhënësi dhe qendra s'kanë ekran cilësimesh. */}
+      {!kerkues && <FshiLlogarine lloji={profili.lloji} />}
     </ScrollView>
   );
 }

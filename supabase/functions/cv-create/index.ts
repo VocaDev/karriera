@@ -166,7 +166,7 @@ For US, UK and ATS formats, date of birth must be null.
 
     await regjistroThirrjen(thirresi, "cv-create");
 
-    const cv = await gjeneroJSON(CvStrukturuarSchema, SYSTEM_PROMPT, prompt, "low");
+    const cv = await gjeneroJSON(CvStrukturuarSchema, SYSTEM_PROMPT, prompt, "low", 16000, { funksioni: "cv-create" });
 
     const cvFinal: CvStrukturuar = {
       ...cv,

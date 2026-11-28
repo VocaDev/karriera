@@ -9,6 +9,7 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 
 import Ngarkimi from "@/components/Ngarkimi";
 import { NjoftimetProvider } from "@/components/Njoftimet";
@@ -199,9 +200,25 @@ function Navigimi({ t }: { t: Tema }) {
           </Stack.Protected>
           <Stack.Protected guard={organizate} redirectTo={kreu}>
             <Stack.Screen name="organizata" options={{ headerShown: false }} />
+            {/* Fletë me dorezë (AGENTS.md "Native feel" #2); formular i gjatë, prandaj hapet e plotë dhe ulet te gjysma.
+                Vetëm në iPhone: aty fleta e mban kokën me titullin dhe X-in e pune/shto. Në Android, react-native-screens
+                s'vizaton kokë te "formSheet" (X-i dhe titulli do të zhdukeshin), prandaj mbetet "modal" derisa
+                pune/shto t'i ketë brenda përmbajtjes. */}
             <Stack.Screen
               name="pune/shto"
-              options={{ presentation: "modal", title: "Shto një punë", headerStyle: { backgroundColor: t.karta } }}
+              options={{
+                title: "Shto një punë",
+                headerStyle: { backgroundColor: t.karta },
+                ...(Platform.OS === "ios"
+                  ? {
+                      presentation: "formSheet" as const,
+                      sheetGrabberVisible: true,
+                      sheetAllowedDetents: [0.5, 1],
+                      sheetInitialDetentIndex: "last" as const,
+                      sheetCornerRadius: 24,
+                    }
+                  : { presentation: "modal" as const }),
+              }}
             />
           </Stack.Protected>
           {/* Raporti anonim i kandidatit: vetëm punëdhënësi (serveri, kandidatet_anonim, e refuzon çdo lloj tjetër llogarie). */}

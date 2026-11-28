@@ -13,6 +13,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 
 import type { RoliSynuar } from "@/lib/hyrja";
+import { merrLejenENjoftimeve, type LejaENjoftimeve } from "@/lib/kujtesat-leja";
 import { degjoPunetERe, numroPunetERe } from "@/lib/punet";
 
 /** Njoftimet lokale janë vetëm në telefon (iOS dhe Android); në web s'ka asgjë për të planifikuar. */
@@ -117,23 +118,20 @@ async function krijoKanalin() {
   });
 }
 
-export type LejaENjoftimeve = "dhene" | "refuzuar" | "gabim";
+export type { LejaENjoftimeve };
 
 /** Pyet sistemin vetëm nëse leja s'është dhënë ende. "refuzuar" = vetëm cilësimet e telefonit e ndryshojnë. */
 export async function kerkoLejen(): Promise<LejaENjoftimeve> {
   if (!MBESHTETEN_NJOFTIMET) return "gabim";
-  try {
-    await krijoKanalin();
-    const tani = await Notifications.getPermissionsAsync();
-    if (tani.granted) return "dhene";
-    if (!tani.canAskAgain) return "refuzuar";
-    const pergjigja = await Notifications.requestPermissionsAsync({
-      ios: { allowAlert: true, allowSound: true, allowBadge: false },
-    });
-    return pergjigja.granted ? "dhene" : "refuzuar";
-  } catch {
-    return "gabim";
-  }
+  return merrLejenENjoftimeve({
+    krijoKanalin,
+    merrLejen: () => Notifications.getPermissionsAsync(),
+    kerkoLejen: () =>
+      Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } }),
+    shenoGabimin: (hapi, e) => {
+      if (__DEV__) console.warn("[kujtesat]", hapi, e);
+    },
+  });
 }
 
 /** A është dhënë leja tani (pa pyetur). Për shënimin "të fikura te telefoni" te Cilësimet. */

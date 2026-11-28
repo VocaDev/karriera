@@ -42,7 +42,7 @@ export const VONON = {
   ngarkimi: "Ngarkimi i CV-së nuk mbaroi në kohë. Skedari yt mbetet i zgjedhur.",
   krijimi: "Krijimi i CV-së nuk mbaroi në kohë. Përgjigjet e tua mbeten aty.",
   intervista: "Intervistuesi nuk u përgjigj në kohë. Përgjigjja jote është ruajtur.",
-  leximi: "Leximi nuk mbaroi në kohë. Çka pe herën e fundit mbetet aty.",
+  leximi: "Leximi nuk mbaroi në kohë. Asgjë nuk u humb.",
   nisja: "Hapja e intervistës nuk mbaroi në kohë. Asgjë nuk u humb.",
   rezultatet: "Rezultatet e intervistës nuk mbaruan në kohë. Përgjigjet e tua janë ruajtur.",
   ruajtja: "Ruajtja e CV-së nuk mbaroi në kohë. Mos u shqetëso: prekja e dytë s'e ruan dy herë.",

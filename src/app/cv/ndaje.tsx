@@ -5,6 +5,7 @@ import { ActivityIndicator, Share, StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import { SkeletiIKartesPerNdarje } from "@/components/SkeletetECv";
 import { Karta, Faqja, T, Titulli } from "@/components/ui";
 import { analizaEFundit, type AnalizaCV } from "@/lib/cv";
 import { prekja } from "@/lib/prekja";
@@ -59,10 +60,7 @@ export default function NdajeCV() {
   if (gjendja.lloji === "duke") {
     return (
       <Faqja>
-        <View style={styles.qender}>
-          <ActivityIndicator size="large" color={t.zbehur} />
-          <T zbehur>Po përgatitet karta…</T>
-        </View>
+        <SkeletiIKartesPerNdarje etiketa="Po përgatitet karta" />
       </Faqja>
     );
   }
@@ -145,7 +143,6 @@ export default function NdajeCV() {
 }
 
 const styles = StyleSheet.create({
-  qender: { alignItems: "center", justifyContent: "center", gap: 12, paddingTop: 60 },
   bosh: { marginTop: 16 },
   kartaJashtme: { width: "100%", aspectRatio: 9 / 16, marginTop: 24, marginBottom: 22 },
   karta: { flex: 1, borderRadius: 28, padding: 24, justifyContent: "space-between", overflow: "hidden" },
