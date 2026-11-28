@@ -96,7 +96,7 @@ export default function KartaSugjerimit({
       <Karta style={styles.kompakte}>
         <View style={styles.rreshti}>
           {pranuar ? <Ikona emri={IKONAT.check} madhesia={15} ngjyra={t.ok} /> : null}
-          <T pesha="trashe" madhesia={13} ngjyra={pranuar ? t.ok : t.zbehur} style={styles.flex} numberOfLines={1}>
+          <T pesha="trashe" madhesia={13} ngjyra={pranuar ? t.okTekst : t.zbehur} style={styles.flex} numberOfLines={1}>
             {pranuar ? "U shtua në CV" : "E kalove"} · {ku}
           </T>
           <Prekshme
@@ -140,7 +140,7 @@ export default function KartaSugjerimit({
       <View style={[styles.ndryshimi, { borderLeftColor: t.vija }]}>
         {s.para ? (
           <View style={styles.pjesa}>
-            <T zbehur pesha="trashe" madhesia={11}>
+            <T zbehur pesha="trashe" madhesia={12}>
               {s.lloji === "hiq" ? "HIQET" : "TANI"}
             </T>
             <T zbehur style={s.lloji === "hiq" ? styles.vize : styles.lartesia}>
@@ -150,7 +150,7 @@ export default function KartaSugjerimit({
         ) : null}
         {s.lloji !== "hiq" ? (
           <View style={styles.pjesa}>
-            <T ngjyra={t.ok} pesha="trashe" madhesia={11}>
+            <T ngjyra={t.okTekst} pesha="trashe" madhesia={12}>
               {s.lloji === "shto" ? "SHTOHET" : "BËHET"}
             </T>
             {tekstiIRi}

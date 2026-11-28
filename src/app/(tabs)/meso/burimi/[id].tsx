@@ -1,0 +1,245 @@
+// Mëso: detajet e një burimi. Hapet te faqja e ofruesit (shfletuesi brenda app-it); "e nisa / e mbarova" e shënon
+// vetë përdoruesi, hapja e linkut s'e shënon asgjë.
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
+import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { useRef, useState } from "react";
+import { Linking, Share, StyleSheet, View, useWindowDimensions } from "react-native";
+
+import { ButoniKryesor } from "@/components/Forma";
+import { useNjoftim } from "@/components/Njoftimet";
+import Prekshme from "@/components/Prekshme";
+import ShiritiPaInternet from "@/components/ShiritiPaInternet";
+import { Vije, Pulsi } from "@/components/Skeleti";
+import { TabScroll } from "@/components/TabEkrani";
+import { ButoniIVogel, KartaEGabimit, KartaPerMysafirin } from "@/components/meso/Gjendjet";
+import { Fotoja, IKONAT_E_MESOS, metaEBurimit } from "@/components/meso/RreshtiBurimit";
+import { Chip, Ikona, Karta, T, Titulli } from "@/components/ui";
+import { KONTROLLUAR_ME } from "@/data/meso/burimet";
+import { emriIAftesise, gjejBurimin } from "@/data/meso/katalogu";
+import type { Burimi } from "@/data/meso/tipet";
+import { lexoProgresinMeso, ruajGjendjenEBurimit, rrugaCertifikatesSeRe, rrugaMeso } from "@/lib/meso";
+import { useLeximin } from "@/lib/meso-leximi";
+import { dataShqip, idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
+import { prekja } from "@/lib/prekja";
+import { useSesioni } from "@/lib/sesioni";
+import { useTema } from "@/lib/tema";
+
+const GJENDJET: readonly { vlera: GjendjaEBurimit | null; etiketa: string }[] = [
+  { vlera: null, etiketa: "Pa nisur" },
+  { vlera: "nisur", etiketa: "E nisa" },
+  { vlera: "mbaruar", etiketa: "E mbarova" },
+];
+
+function tekstiICertifikates(b: Burimi): string {
+  if (b.certifikata === "falas") return "Certifikatë ose dëshmi pjesëmarrjeje falas.";
+  if (b.certifikata === "me-pagese") return "Certifikata është me pagesë.";
+  if (b.certifikata === "shiko-faqen") return "Për certifikatën dhe çmimin e saj shiko te faqja e ofruesit.";
+  return "Pa certifikatë.";
+}
+
+export default function BurimiIMesos() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const burimi = gjejBurimin(id);
+
+  if (!burimi) {
+    return (
+      <TabScroll>
+        <Stack.Screen options={{ title: "" }} />
+        <Titulli>Burimi s&apos;u gjet</Titulli>
+        <T zbehur madhesia={14}>
+          Ky burim s&apos;është më te lista. Mund të jetë hequr sepse linku s&apos;punonte.
+        </T>
+        <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.replace(rrugaMeso("/meso"))} />
+      </TabScroll>
+    );
+  }
+  return <Detajet burimi={burimi} />;
+}
+
+function Detajet({ burimi }: { burimi: Burimi }) {
+  const t = useTema();
+  const router = useRouter();
+  const { puna } = useLocalSearchParams<{ puna?: string }>();
+  const njofto = useNjoftim();
+  const { width } = useWindowDimensions();
+  const { sesioni, mysafir } = useSesioni();
+  const progresi = useLeximin(lexoProgresinMeso, sesioni?.user.id ?? "mysafir", !mysafir);
+  const [duke_ruajtur, setDukeRuajtur] = useState(false);
+  const zene = useRef(false);
+
+  const gjendja = progresi.teDhenat?.get(burimi.id) ?? null;
+  const kaFoto = idEVideos(burimi.url) !== null;
+  const gjeresiaEFotos = Math.min(width - 36, 520);
+
+  async function hape() {
+    prekja.zgjedhje();
+    try {
+      await WebBrowser.openBrowserAsync(burimi.url);
+    } catch {
+      // Pa shfletues brenda app-it (rrallë): e hap sistemi (shfletuesi ose app-i i YouTube-it).
+      Linking.openURL(burimi.url).catch(() => njofto("S'u hap burimi. Provo përsëri.", "gabim"));
+    }
+  }
+
+  async function shenjo(e_re: GjendjaEBurimit | null) {
+    const e_vjetra = gjendja;
+    if (e_re === e_vjetra || zene.current) return;
+    zene.current = true;
+    setDukeRuajtur(true);
+    prekja.zgjedhje();
+    const vendose = (g: GjendjaEBurimit | null) =>
+      progresi.vendos((para) => {
+        const harta = new Map(para);
+        if (g === null) harta.delete(burimi.id);
+        else harta.set(burimi.id, g);
+        return harta;
+      });
+    vendose(e_re); // menjëherë në ekran; kthehet mbrapsht nëse ruajtja dështon
+    try {
+      await ruajGjendjenEBurimit(burimi.id, e_re);
+      if (e_re === "mbaruar") {
+        prekja.sukses();
+        njofto("U shënua si e mbaruar", "sukses");
+      }
+    } catch (e) {
+      vendose(e_vjetra);
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "S'u ruajt. Provo përsëri.", "gabim");
+    } finally {
+      zene.current = false;
+      setDukeRuajtur(false);
+    }
+  }
+
+  return (
+    <TabScroll onRefresh={mysafir ? undefined : progresi.rifresko} refreshing={progresi.rifreskon}>
+      <Stack.Screen options={{ title: "" }} />
+      <ShiritiPaInternet teksti="Për ta hapur burimin duhet internet" />
+
+      {kaFoto && (
+        <Prekshme onPress={hape} accessibilityRole="button" accessibilityLabel={`Luaj videon: ${burimi.titulli}`} style={styles.fotoja}>
+          <Fotoja burimi={burimi} gjeresia={gjeresiaEFotos} lartesia={Math.round((gjeresiaEFotos * 9) / 16)} />
+          <View style={styles.luajVendi} pointerEvents="none">
+            <View style={styles.luaj}>
+              <Ikona emri={IKONAT_E_MESOS.luaj} madhesia={22} ngjyra="#FFFFFF" />
+            </View>
+          </View>
+        </Prekshme>
+      )}
+
+      <Titulli>{burimi.titulli}</Titulli>
+      <T zbehur madhesia={14}>
+        {burimi.nga} · {metaEBurimit(burimi)}
+      </T>
+      <T madhesia={15.5} style={styles.pershkrimi}>
+        {burimi.pershkrimi}
+      </T>
+      <View style={styles.aftesite}>
+        {burimi.aftesite.map((a) => (
+          <Chip key={a} teksti={emriIAftesise(a)} />
+        ))}
+      </View>
+
+      <Karta style={styles.karta}>
+        <View style={styles.rresht}>
+          <Ikona emri={IKONAT_E_MESOS.certifikata} madhesia={18} />
+          <T pesha="gjysme" madhesia={14.5} style={styles.flex}>
+            {tekstiICertifikates(burimi)}
+          </T>
+        </View>
+        {burimi.shenim && (
+          <T zbehur madhesia={13.5}>
+            {burimi.shenim}
+          </T>
+        )}
+        {burimi.meKufizime && (
+          <T zbehur madhesia={13.5}>
+            Hyrja falas ka kufizime: para se të nisësh, kontrollo çka hapet pa pagesë.
+          </T>
+        )}
+        <T zbehur madhesia={12.5}>
+          Linku u kontrollua më {dataShqip(KONTROLLUAR_ME)}.
+        </T>
+      </Karta>
+
+      <ButoniKryesor teksti={kaFoto ? "Shiko videon" : "Hap burimin"} accessibilityHint="Hapet te faqja e ofruesit" onPress={hape} />
+      <ButoniIVogel
+        teksti="Ndaje linkun"
+        onPress={() => {
+          Share.share({ message: `${burimi.titulli}\n${burimi.url}` }).catch(() => {});
+        }}
+      />
+
+      {mysafir ? (
+        <KartaPerMysafirin teksti="Me llogari e shënon çka ke nisur dhe mbaruar, dhe e sheh te hapi Mëso i çdo pune." />
+      ) : progresi.teDhenat === null ? (
+        progresi.gabimi !== null ? (
+          <KartaEGabimit gabimi={progresi.gabimi} mbetet="progresi yt s'shfaqet tani" provo={progresi.rifresko} />
+        ) : (
+          <Karta>
+            <Pulsi>
+              <Vije gjeresia="100%" lartesia={32} rrezja={10} />
+            </Pulsi>
+          </Karta>
+        )
+      ) : (
+        <Karta style={styles.karta}>
+          <T pesha="trashe" madhesia={15.5}>
+            Progresi im
+          </T>
+          <View pointerEvents={duke_ruajtur ? "none" : "auto"}>
+            <SegmentedControl
+              values={GJENDJET.map((g) => g.etiketa)}
+              selectedIndex={Math.max(0, GJENDJET.findIndex((g) => g.vlera === gjendja))}
+              onChange={(e) => {
+                shenjo(GJENDJET[e.nativeEvent.selectedSegmentIndex]?.vlera ?? null);
+              }}
+              appearance={t.errët ? "dark" : "light"}
+              accessibilityLabel="Progresi im me këtë burim"
+            />
+          </View>
+          <T zbehur madhesia={13}>
+            E shënon vetë, kur e ke bërë vërtet.
+          </T>
+          {/* Pas "E mbarova": hapi tjetër, jo rrugë qorre (UX #10). */}
+          {gjendja === "mbaruar" &&
+            (puna ? (
+              <>
+                <ButoniIVogel
+                  teksti="Praktiko intervistën përsëri"
+                  onPress={() => router.push({ pathname: "/intervista", params: { puna } } as unknown as Href)}
+                />
+                <ButoniIVogel
+                  teksti="Kthehu te puna"
+                  onPress={() => router.push({ pathname: "/pune/[id]", params: { id: puna } })}
+                />
+              </>
+            ) : (
+              <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.back()} />
+            ))}
+          {gjendja === "mbaruar" && burimi.certifikata !== "jo" && (
+            <ButoniIVogel
+              teksti="E more certifikatën? Shtoje"
+              onPress={() =>
+                router.push(rrugaCertifikatesSeRe({ emri: burimi.titulli, leshuesi: burimi.nga }))
+              }
+            />
+          )}
+        </Karta>
+      )}
+    </TabScroll>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  fotoja: { alignSelf: "center", borderRadius: 12, overflow: "hidden" },
+  luajVendi: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  luaj: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(0,0,0,0.62)", alignItems: "center", justifyContent: "center" },
+  pershkrimi: { lineHeight: 22 },
+  aftesite: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  karta: { gap: 10 },
+  rresht: { flexDirection: "row", alignItems: "center", gap: 10 },
+});

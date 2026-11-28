@@ -23,8 +23,17 @@ export function hapetVecoria(v: Vecoria): boolean {
   return v.href !== null && (v.gjendja.lloji === "gati" || (__DEV__ && v.gjendja.lloji === "ndertim"));
 }
 
-// Rresht në listën e bordit (ekrani 41): kutia (e gjelbër kur hapi është gati), titulli,
-// përshkrimi + gjendja, dhe shigjeta kur hapi hapet. Si në listat e iPhone-it, rreshti errësohet pak kur shtypet.
+// Ikona e secilës veçori, nga e njëjta familje (SF Symbols / Material), që lista lexohet me një shikim (Genti, 28.11).
+const IKONAT_E_VECORIVE: Record<Vecoria["celesi"], { ios: string; android: string }> = {
+  cv: IKONAT.dokumenti,
+  punet: IKONAT.canta,
+  gati: IKONAT.grafiku,
+  intervista: IKONAT.mikrofoni,
+  rezultatet: IKONAT.grafiku,
+};
+
+// Rresht në listën e bordit (ekrani 41): ikona e veçorisë, titulli, përshkrimi + gjendja, dhe djathtas ✓ (kur hapi
+// u bë) pranë shigjetës, që ikona dhe shenja të mos përplasen. Si në listat e iPhone-it, rreshti errësohet pak kur shtypet.
 // Një hap që s'është gati dridhet lehtë kur e prek: e ndjen që u prek, dhe gjendja ("Vjen më …") e thotë pse.
 export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTeksti }: Props) {
   const t = useTema();
@@ -36,13 +45,8 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
 
   const permbajtja = (
     <Animated.View style={[styles.rreshti, stili]}>
-      <View
-        style={[
-          styles.kutia,
-          gati ? { backgroundColor: t.ok, borderColor: t.ok } : { borderColor: t.vija },
-        ]}
-      >
-        {gati && <Ikona emri={IKONAT.check} madhesia={13} ngjyra={t.sfondi} />}
+      <View style={[styles.ikona, { backgroundColor: t.karta2 }]}>
+        <Ikona emri={IKONAT_E_VECORIVE[vecoria.celesi]} madhesia={17} ngjyra={t.teksti} />
       </View>
       <View style={styles.info}>
         <T pesha="trashe" madhesia={15.5}>
@@ -52,10 +56,15 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
           {gjendja}
         </T>
       </View>
+      {gati && (
+        <View style={[styles.bere, { backgroundColor: t.ok }]} accessibilityElementsHidden importantForAccessibility="no">
+          <Ikona emri={IKONAT.check} madhesia={11} ngjyra={t.sfondi} />
+        </View>
+      )}
       {hapet ? (
         <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
       ) : (
-        <Ikona emri={IKONAT.kycja} madhesia={13} ngjyra={t.vija} />
+        <Ikona emri={IKONAT.kycja} madhesia={13} ngjyra={t.zbehur} />
       )}
     </Animated.View>
   );
@@ -76,7 +85,7 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
         style={stiliIShtypjes}
         accessibilityRole="button"
         accessibilityState={{ disabled: true }}
-        accessibilityLabel={`${vecoria.titulli}, ${gjendja}`}
+        accessibilityLabel={`${vecoria.titulli}, ${gjendja}${gati ? ", e bërë" : ""}`}
       >
         {permbajtja}
       </Pressable>
@@ -94,7 +103,7 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
           shtypur && Platform.OS === "ios" && { backgroundColor: t.karta2 },
         ])}
         accessibilityRole="button"
-        accessibilityLabel={`${vecoria.titulli}, ${gjendja}`}
+        accessibilityLabel={`${vecoria.titulli}, ${gjendja}${gati ? ", e bërë" : ""}`}
       >
         {permbajtja}
       </Pressable>
@@ -104,13 +113,7 @@ export default function RreshtiVecorise({ vecoria, iFundit = false, bere, nenTek
 
 const styles = StyleSheet.create({
   rreshti: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
-  kutia: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  ikona: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  bere: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   info: { flex: 1, gap: 2 },
 });

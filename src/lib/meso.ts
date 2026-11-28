@@ -1,0 +1,142 @@
+// Mëso: thirrjet e Supabase (meso_progresi, certifikatat, mungesat e kontrolleve të fundit) dhe lidhja e logjikës
+// së pastër (meso-logjika.ts) me katalogun e paketuar. Migrimi: supabase/migrations/20261128233000_meso.sql.
+// Pa filtër për përdoruesin në kod: RLS-i kthen dhe lejon vetëm rreshtat e mi, dhe user_id e vendos baza.
+// Asgjë nga këto s'ruhet në telefon: progresi dhe certifikatat lexohen nga serveri.
+import type { Href } from "expo-router";
+
+import { KATALOGU } from "@/data/meso/katalogu";
+import type { AftesiaQeMungon } from "@/lib/gati";
+import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import {
+  mesoPerPunenMe,
+  type CertifikataERe,
+  type GjendjaEBurimit,
+  type MesoPerPunen,
+  type ProgresiMeso,
+  type PunaESynuar,
+} from "@/lib/meso-logjika";
+import { supabase } from "@/lib/supabase";
+
+/** Rrugët e Mëso-s; s'janë ende te tipet e rrugëve (typedRoutes) derisa të rigjenerohen. */
+export const rrugaMeso = (rruga: string) => rruga as unknown as Href;
+
+/** Hap formularin e certifikatës të mbushur me burimin që sapo u mbarua. */
+export const rrugaCertifikatesSeRe = (params: { emri: string; leshuesi: string }) =>
+  ({ pathname: "/meso/certifikatat", params }) as unknown as Href;
+
+/** /meso?aftesi=… (një mungesë; `puna` = konteksti) ose /meso?puna=… (të gjitha mungesat e një pune). */
+export const rrugaMesoMe = (params: { aftesi?: string; puna?: string }) => ({ pathname: "/meso", params }) as unknown as Href;
+
+/**
+ * Hapi "Mëso" i rrugës për një punë (funksion i pastër). `mungon` = gatishmeria.mungon e kontrollit të fundit.
+ * `.gati` = çdo mungesë që ka burim ka të paktën një burim të mbaruar (rregulli i plotë: meso-logjika.ts).
+ */
+export function mesoPerPunen(mungon: readonly Pick<AftesiaQeMungon, "aftesia">[], progresi: ProgresiMeso): MesoPerPunen {
+  return mesoPerPunenMe(mungon, progresi, KATALOGU);
+}
+
+/** Tabelat s'janë ende në server (migrimi s'është aplikuar): ekrani e thotë qartë, shfletimi vazhdon. */
+export class GabimMesoIMbyllur extends Error {
+  constructor() {
+    super("Progresi dhe certifikatat s'janë hapur ende në server. Burimet mund t'i përdorësh.");
+    this.name = "GabimMesoIMbyllur";
+  }
+}
+
+function gabimi(e: { code?: string; message?: string }): Error {
+  if (e.code === "PGRST205" || e.code === "42P01") return new GabimMesoIMbyllur();
+  return new Error(mesazhiIGabimit(e));
+}
+
+// ---------- Progresi ----------
+
+export async function lexoProgresinMeso(): Promise<Map<string, GjendjaEBurimit>> {
+  const { data, error } = await supabase.from("meso_progresi").select("burimi_id, gjendja");
+  if (error) throw gabimi(error);
+  const harta = new Map<string, GjendjaEBurimit>();
+  for (const r of data as { burimi_id: unknown; gjendja: unknown }[]) {
+    if (typeof r.burimi_id === "string" && (r.gjendja === "nisur" || r.gjendja === "mbaruar")) harta.set(r.burimi_id, r.gjendja);
+  }
+  return harta;
+}
+
+/** E shënon vetë përdoruesi. `null` = hiqe shenjën (pa nisur). */
+export async function ruajGjendjenEBurimit(burimiId: string, gjendja: GjendjaEBurimit | null): Promise<void> {
+  const { error } =
+    gjendja === null
+      ? // .eq zgjedh CILIN burim; RLS-i lejon të fshihet vetëm rreshti im.
+        await supabase.from("meso_progresi").delete().eq("burimi_id", burimiId)
+      : await supabase.from("meso_progresi").upsert({ burimi_id: burimiId, gjendja }, { onConflict: "user_id,burimi_id" });
+  if (error) throw gabimi(error);
+}
+
+// ---------- Punët e synuara (kontrollet e fundit "A jam gati?") ----------
+
+const FUSHAT_E_KONTROLLIT = "puna_id, perqindja, mungon, krijuar_me";
+
+/**
+ * Kontrolli më i ri i secilës punë (deri në `sa` punët e fundit), me mungesat; pa tekstet e CV-së.
+ * `edhe`: puna e rrugës /meso?puna=…, e shtuar edhe kur s'është mes të fundit.
+ */
+export async function punetESynuara(sa = 5, edhe?: string): Promise<PunaESynuar[]> {
+  const kontrollet = () =>
+    supabase.from("gatishmeria").select(FUSHAT_E_KONTROLLIT).order("krijuar_me", { ascending: false });
+  const teReja = await kontrollet().limit(60);
+  if (teReja.error) throw new Error(mesazhiIGabimit(teReja.error));
+  const data: unknown[] = teReja.data ?? [];
+  if (edhe && !data.some((r) => (r as { puna_id?: unknown }).puna_id === edhe)) {
+    const eVjetra = await kontrollet().eq("puna_id", edhe).limit(1);
+    if (eVjetra.error) throw new Error(mesazhiIGabimit(eVjetra.error));
+    data.push(...(eVjetra.data ?? []));
+  }
+
+  const teFundit = new Map<string, { perqindja: number; mungon: { aftesia: string; pse: string }[] }>();
+  for (const r of (data ?? []) as { puna_id: unknown; perqindja: unknown; mungon: unknown }[]) {
+    if (typeof r.puna_id !== "string" || typeof r.perqindja !== "number" || teFundit.has(r.puna_id)) continue;
+    const mungon = (Array.isArray(r.mungon) ? (r.mungon as unknown[]) : []).flatMap((m) => {
+      const v = m as { aftesia?: unknown; pse?: unknown } | null;
+      return typeof v?.aftesia === "string" ? [{ aftesia: v.aftesia, pse: typeof v.pse === "string" ? v.pse : "" }] : [];
+    });
+    teFundit.set(r.puna_id, { perqindja: r.perqindja, mungon });
+  }
+  const idte = [...teFundit.keys()].slice(0, sa);
+  if (edhe && teFundit.has(edhe) && !idte.includes(edhe)) idte.push(edhe);
+  if (idte.length === 0) return [];
+
+  const punet = await supabase.from("punet").select("id, titulli").in("id", idte);
+  if (punet.error) throw new Error(mesazhiIGabimit(punet.error));
+  const titujt = new Map(((punet.data ?? []) as { id: string; titulli: string }[]).map((p) => [p.id, p.titulli]));
+
+  return idte.flatMap((id) => {
+    const titulli = titujt.get(id);
+    const k = teFundit.get(id);
+    return titulli && k ? [{ puna_id: id, titulli, ...k }] : [];
+  });
+}
+
+// ---------- Certifikatat ----------
+
+export type Certifikata = CertifikataERe & { id: string };
+
+const FUSHAT_E_CERTIFIKATES = "id, emri, leshuesi, data_leshimit, url";
+
+export async function listoCertifikatat(): Promise<Certifikata[]> {
+  const { data, error } = await supabase
+    .from("certifikatat")
+    .select(FUSHAT_E_CERTIFIKATES)
+    .order("data_leshimit", { ascending: false })
+    .order("krijuar_me", { ascending: false });
+  if (error) throw gabimi(error);
+  return (data ?? []) as Certifikata[];
+}
+
+/** `id` e krijon app-i (uuidIRi) një herë për formular: një provë e dytë pas "s'mbaroi në kohë" s'krijon kopje. */
+export async function shtoCertifikaten(id: string, c: CertifikataERe): Promise<void> {
+  const { error } = await supabase.from("certifikatat").insert({ id, ...c });
+  if (error && error.code !== "23505") throw gabimi(error);
+}
+
+export async function fshiCertifikaten(id: string): Promise<void> {
+  const { error } = await supabase.from("certifikatat").delete().eq("id", id);
+  if (error) throw gabimi(error);
+}

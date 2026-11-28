@@ -6,9 +6,9 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 
 import Ngarkimi from "@/components/Ngarkimi";
@@ -16,6 +16,7 @@ import { NjoftimetProvider } from "@/components/Njoftimet";
 import { rrugaNgaSegmentet, shenoEkranin, vendosPerdoruesin } from "@/lib/analitika";
 import { fikTeGjitha, useHapjaNgaNjoftimi } from "@/lib/kujtesat";
 import { useKthimi } from "@/lib/mysafiri";
+import { duhetHapurNjohja } from "@/lib/profili-detajet";
 import { regjistroPerPush } from "@/lib/push";
 import { SesioniProvider, useSesioni } from "@/lib/sesioni";
 import { SHKRONJAT, useTema, type Tema } from "@/lib/tema";
@@ -94,6 +95,20 @@ function Navigimi({ t }: { t: Tema }) {
   useEffect(() => {
     if (PUSH_NGA_SERVERI && uid && kerkues) regjistroPerPush();
   }, [uid, kerkues]);
+  // "Na trego për veten" (Njohja): një herë, për kërkuesin pa profil të detajuar që s'e ka mbyllur ende. Zëvendëson
+  // shtyrjen me vonesë pas Fillimit; leximi që dështon ose tabela që mungon s'e hapin kurrë (s'bllokon, s'përsëritet).
+  const njohjaUKontrollua = useRef<string | null>(null);
+  useEffect(() => {
+    if (!kerkues || !uid || !hapja_mbaroi || njohjaUKontrollua.current === uid) return;
+    njohjaUKontrollua.current = uid;
+    let aktiv = true;
+    duhetHapurNjohja(uid).then((po) => {
+      if (aktiv && po) router.push("/njohja" as Href);
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, [kerkues, uid, hapja_mbaroi]);
   // Analitika (WP19): vetëm me llogari; mysafiri s'regjistrohet. Ekrani = rruga pa id (/pune/:id).
   const uidAnalitike = mysafir ? null : uid;
   const ekrani = rrugaNgaSegmentet(useSegments());
@@ -117,6 +132,8 @@ function Navigimi({ t }: { t: Tema }) {
             contentStyle: { backgroundColor: t.sfondi },
           }}
         >
+          {/* Fjalëkalimi i ri (linku i rivendosjes nga email-i): jashtë rojeve, që hapet me sesionin e përkohshëm të linkut. */}
+          <Stack.Screen name="fjalekalimi-i-ri" options={{ headerShown: false }} />
           {/* Hyrja mbetet e hapur edhe derisa të lexohet profili pas hyrjes, dhe për mysafirin derisa ta kthejë atje nga erdhi. */}
           <Stack.Protected guard={!sesioni || !profili || (kerkues && kthimi !== null)} redirectTo={kreu}>
             <Stack.Screen name="hyrja" options={{ headerShown: false }} />
@@ -142,6 +159,8 @@ function Navigimi({ t }: { t: Tema }) {
           </Stack.Protected>
           {/* Vetëm mysafiri: "Krijo llogari që të …", kur prek një veçori që kërkon llogari. */}
           <Stack.Protected guard={mysafir} redirectTo={kreu}>
+            {/* "Shiko një shembull": rezultati shembull për mysafirin, pa AI (UX #2). */}
+            <Stack.Screen name="shembull" options={{ title: "Shembull" }} />
             <Stack.Screen
               name="kycja"
               options={{
@@ -161,6 +180,8 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="cv/ndertoje" options={{ title: "" }} />
             <Stack.Screen name="cv/dokumenti" options={{ title: "" }} />
             {/* Rrugët e javës (placeholder-at): A jam gati?, Intervista, Cilësimet. */}
+            {/* "A jam gati?" për punët e ruajtura (Genti, 28.11). */}
+            <Stack.Screen name="gati/index" options={{ title: "A jam gati?" }} />
             <Stack.Screen name="gati/[id]" options={{ title: "A jam gati?" }} />
             <Stack.Screen name="intervista/index" options={{ title: "Intervista" }} />
             <Stack.Screen name="intervista/[id]" options={{ title: "Intervista" }} />
@@ -171,6 +192,13 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="permbledhja" options={{ title: "" }} />
             {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
             <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
+            {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}
+            <Stack.Screen name="njohja/index" options={{ presentation: "modal", headerShown: false }} />
+            <Stack.Screen name="profili/ndrysho" options={{ title: "" }} />
+            {/* Ftesat dhe biseda anonime me kompanitë, dhe qendra e karrierës (vetëm kërkuesi; RLS e mbron në server). */}
+            <Stack.Screen name="ftesat/index" options={{ title: "Ftesat dhe bisedat" }} />
+            <Stack.Screen name="ftesat/[id]" options={{ title: "" }} />
+            <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
             {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
             <Stack.Screen
               name="pune/sill-linkun"

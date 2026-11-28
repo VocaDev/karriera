@@ -255,7 +255,7 @@ export function HistoriaERreshtit({ historia, aktualiId }: { historia: Prova[]; 
               <T pesha="trashe" madhesia={14} ngjyra={eTanishme ? t.sfondi : t.teksti}>
                 {p.perqindja}%
               </T>
-              <T madhesia={11.5} ngjyra={eTanishme ? t.sfondi : t.zbehur}>
+              <T madhesia={12} ngjyra={eTanishme ? t.sfondi : t.zbehur}>
                 {dataEShkurter(p.krijuar_me)}
                 {p.burimi === "intervista" ? " · int." : ""}
               </T>
@@ -270,7 +270,7 @@ export function HistoriaERreshtit({ historia, aktualiId }: { historia: Prova[]; 
 /** "+12 nga herë e kaluar" / "−5 nga herë e kaluar" / "Njësoj si herë e kaluar". Shenja e thotë, jo vetëm ngjyra. */
 export function NdryshimiChip({ delta }: { delta: number }) {
   const t = useTema();
-  const ngjyra = delta > 0 ? t.ok : delta < 0 ? t.keq : t.zbehur;
+  const ngjyra = delta > 0 ? t.okTekst : delta < 0 ? t.keq : t.zbehur;
   const teksti =
     delta === 0 ? "Njësoj si herë e kaluar" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)} nga herë e kaluar`;
   return (

@@ -9,7 +9,8 @@ export function afatiIPunes(afati: string, sot = new Date()): { data: string; di
   return { data: `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${v}`, diteMbeten };
 }
 
-export type EtiketaEAfatit = { teksti: string; kaloi: boolean; pershkrimi: string };
+/** `afer`: afati është sot ose brenda 3 ditëve (ngjyra e kujdesit, me ikonë). */
+export type EtiketaEAfatit = { teksti: string; kaloi: boolean; pershkrimi: string; afer?: boolean };
 
 /** "Edhe 5 ditë · 27.11", "Afati: sot", ose "Afati kaloi · 20.11" (kaloi = true). `pershkrimi` = data e plotë për lexuesit e ekranit. */
 export function etiketaEAfatit(puna: Puna, sot = new Date()): EtiketaEAfatit | null {
@@ -20,9 +21,9 @@ export function etiketaEAfatit(puna: Puna, sot = new Date()): EtiketaEAfatit | n
   const { data, diteMbeten } = afatiIPunes(puna.afati, sot);
   const shkurt = data.slice(0, 5);
   if (diteMbeten < 0) return { teksti: `Afati kaloi · ${shkurt}`, kaloi: true, pershkrimi: `Afati kaloi më ${data}` };
-  if (diteMbeten === 0) return { teksti: "Afati: sot", kaloi: false, pershkrimi: `Afati i aplikimit është sot, ${data}` };
+  if (diteMbeten === 0) return { teksti: "Afati: sot", kaloi: false, afer: true, pershkrimi: `Afati i aplikimit është sot, ${data}` };
   const ditet = diteMbeten === 1 ? "1 ditë" : `${diteMbeten} ditë`;
-  return { teksti: `Edhe ${ditet} · ${shkurt}`, kaloi: false, pershkrimi: `Afati i aplikimit ${data}, edhe ${ditet}` };
+  return { teksti: `Edhe ${ditet} · ${shkurt}`, kaloi: false, afer: diteMbeten <= 3, pershkrimi: `Afati i aplikimit ${data}, edhe ${ditet}` };
 }
 
 /** Nga vjen shpallja, me emrin e vërtetë: "KosovaJob", "Punëdhënës në Karriera", ose "Vetëm ti e sheh". */

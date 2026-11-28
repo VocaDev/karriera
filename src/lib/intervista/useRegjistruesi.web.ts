@@ -5,7 +5,7 @@ import { useSharedValue, type SharedValue } from "react-native-reanimated";
 export const MAKS_SEKONDA_ZERI = 90;
 
 export type Leja = "lejuar" | "pa_pyetur" | "bllokuar";
-export type Regjistrimi = { uri: string; sekonda: number };
+export type Regjistrimi = { uri: string; sekonda: number; maja: number | null };
 export type Regjistruesi = {
   regjistron: boolean;
   sekonda: number;

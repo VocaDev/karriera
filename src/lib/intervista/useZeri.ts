@@ -16,7 +16,7 @@
 // (expo-speech, folesiLokal.ts) dhe ekrani tregon unazën "po flet" në vend të buzëve. Leja e mikrofonit kërkohet vetëm
 // kur fillon Fol, pasi shpjegohet pse.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { AppState, Linking } from "react-native";
+import { Alert, AppState, Linking } from "react-native";
 
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { prekja } from "@/lib/prekja";
@@ -25,6 +25,7 @@ import type { AvatariRef } from "./Avatari";
 import type { Gjendja } from "./gjendja";
 import type { FazaELejes } from "./LejaModal";
 import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
+import { eshteHeshtje, MESAZHI_PA_ZE } from "./heshtja";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
 import type { FjaliaMeZe } from "./mesazhet";
@@ -567,6 +568,20 @@ export function useZeri(opts: {
       njofto("Shumë shkurt. Prek mikrofonin, fol, pastaj prek përsëri.", "info");
       return;
     }
+    // Pothuaj heshtje (p.sh. mikrofoni i emulatorit): pyet para se ta dërgojmë, që të mos bëhet "Thank you." përgjigje.
+    if (eshteHeshtje(r.maja)) {
+      prekja.gabim();
+      const dergo = await new Promise<boolean>((zgjidh) =>
+        Alert.alert("S'të dëgjova mirë", `${MESAZHI_PA_ZE}.`, [
+          { text: "Dërgoje gjithsesi", onPress: () => zgjidh(true) },
+          { text: "Provo sërish", style: "cancel", onPress: () => zgjidh(false) },
+        ], { cancelable: true, onDismiss: () => zgjidh(false) }),
+      );
+      if (!dergo) {
+        fshiRegjistrimin(r.uri);
+        return;
+      }
+    }
     setDergon(true);
     // Pranimi luhet menjëherë: kandidati dëgjon një përgjigje brenda sekondës, ndërsa serveri punon.
     if (mbushesi.current && r.sekonda >= MBUSHESI_PAS_SEKONDAVE) {
@@ -579,7 +594,7 @@ export function useZeri(opts: {
       if (!mounted.current) return;
       if (rez.lloji === "s_degjova") {
         prekja.gabim();
-        njofto("Nuk të dëgjova mirë. Provo përsëri, pak më afër telefonit.", "info");
+        njofto(`${MESAZHI_PA_ZE}.`, "info");
       } else if (rez.lloji === "gabim_zeri") {
         const k = rez.gabimi.kodi;
         if (k === "zeri_pa_konfigurim" || k === "kufiri_zerit") kaloTeShkruaj(rez.gabimi.message);

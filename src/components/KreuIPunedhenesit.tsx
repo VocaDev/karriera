@@ -111,7 +111,7 @@ export default function KreuIPunedhenesit() {
             onPress={() => router.navigate("/organizata/kandidatet")}
             style={styles.lidhja}
           >
-            <T pesha="gjysme" madhesia={14} ngjyra={t.theksi}>
+            <T pesha="gjysme" madhesia={14} ngjyra={t.theksiTekst}>
               Renditja
             </T>
           </Prekshme>

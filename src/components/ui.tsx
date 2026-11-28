@@ -199,39 +199,7 @@ export function Chip({ teksti, aktiv = false, theks = false }: { teksti: string;
   );
 }
 
-/** Rruga e gatishmërisë (shenja e drejtimit D): CV → Përputhja → Intervista → Mëso → Gati. */
-export const HAPAT_E_RRUGES = ["CV", "Përputhja", "Intervista", "Mëso", "Gati"] as const;
-
-export function Rruga({ hapi }: { hapi: number }) {
-  const t = useTema();
-  return (
-    <View style={styles.rruga}>
-      {HAPAT_E_RRUGES.map((h, i) => (
-        <View key={h} style={[styles.rrugaPjesa, i === HAPAT_E_RRUGES.length - 1 && { flex: 0 }]}>
-          <View
-            style={[
-              styles.pika,
-              {
-                backgroundColor: i < hapi ? t.theksi : t.karta,
-                borderColor: i <= hapi ? t.theksi : t.vija,
-              },
-            ]}
-          />
-          {i < HAPAT_E_RRUGES.length - 1 && (
-            <View
-              style={[
-                styles.vija,
-                i < hapi
-                  ? { borderColor: t.theksi, borderStyle: "solid" }
-                  : { borderColor: t.vija, borderStyle: Platform.OS === "ios" ? "dotted" : "dashed" },
-              ]}
-            />
-          )}
-        </View>
-      ))}
-    </View>
-  );
-}
+// Rruga e gatishmërisë është te src/components/RrugaEGatishmerise.tsx (me emrat e hapave).
 
 /** Shiriti i progresit (portokalli). Mbushet kur shfaqet: e tregon që numri është i gjallë, jo dekor. */
 export function Progresi({ vlera }: { vlera: number }) {
@@ -280,10 +248,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   chip: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3, alignSelf: "flex-start" },
-  rruga: { flexDirection: "row", alignItems: "center", marginTop: 10 },
-  rrugaPjesa: { flex: 1, flexDirection: "row", alignItems: "center" },
-  pika: { width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
-  vija: { flex: 1, borderTopWidth: 2, marginHorizontal: 3 },
   progresi: { height: 6, borderRadius: 3, overflow: "hidden" },
   progresiMbushur: { height: 6, width: "100%", borderRadius: 3 },
 });

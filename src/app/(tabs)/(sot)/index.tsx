@@ -1,11 +1,13 @@
 import { Link, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { IKONA_BISEDA } from "@/components/ftesat/ButoniIBisedave";
+import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
-import RreshtiVecorise, { hapetVecoria } from "@/components/RreshtiVecorise";
+import { hapetVecoria } from "@/components/RreshtiVecorise";
 import SotMysafir from "@/components/SotMysafir";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
@@ -13,13 +15,16 @@ import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
 import { titujtEPare } from "@/components/titujtEPuneve";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { listoVersionet, type CvRresht } from "@/lib/cv";
-import { kontrolletEFundit, type KontrollEFundit } from "@/lib/gati";
+import { gatishmeriaEFundit, kontrolletEFundit, type Gatishmeria, type KontrollEFundit } from "@/lib/gati";
+import { lexoProgresinMeso, mesoPerPunen, rrugaMesoMe } from "@/lib/meso";
+import { useLeximin } from "@/lib/meso-leximi";
+import { bashkoPunetEMia } from "@/components/punetPerGatishmeri";
 import { lexoHistorikun } from "@/lib/intervista/klienti";
 import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { listoPunet, type Puna } from "@/lib/punet";
-import { listoTeRuajturat } from "@/lib/ruajtura";
+import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
@@ -47,15 +52,7 @@ function veco(celesi: Vecoria["celesi"]): Vecoria {
 
 type HapiTjeter = { titulli: string; pershkrimi: string; href: Href | null; butoni: string; shenim?: string };
 
-/** Hapi tjetër për një veçori: me buton kur hapet, përndryshe me gjendjen e saj. */
-function hapiIVecorise(v: Vecoria): HapiTjeter {
-  const { titulli, pershkrimi } = v;
-  return hapetVecoria(v)
-    ? { titulli, pershkrimi, href: v.href, butoni: "Hape" }
-    : { titulli, pershkrimi, href: null, butoni: "", shenim: tekstiIGjendjes(v.gjendja) };
-}
-
-// Mysafiri sheh Sot-in e vet (çka bën Karriera, "Krijo llogari", punët); kërkuesi gjendjen e tij.
+// Mysafiri sheh Kreun e vet (çka bën Karriera, "Krijo llogari", punët); kërkuesi gjendjen e tij.
 export default function Sot() {
   const { mysafir } = useSesioni();
   return mysafir ? <SotMysafir /> : <SotIKerkuesit />;
@@ -70,20 +67,24 @@ function SotIKerkuesit() {
   const t = useTema();
   const njofto = useNjoftim();
   const [cvt, setCvt] = useState<Burimi<CvRresht[]>>(null);
-  const [teRuajturat, setTeRuajturat] = useState<Burimi<number>>(null);
+  const [teRuajturat, setTeRuajturat] = useState<Burimi<PunaERuajtur[]>>(null);
   const [punet, setPunet] = useState<Burimi<Puna[]>>(null);
   const [kontrollet, setKontrollet] = useState<Burimi<KontrollEFundit[]>>(null);
   const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
+  const [iPunes, setIPunes] = useState(0);
+  const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null } | null>(null);
+  const progresiMeso = useLeximin(lexoProgresinMeso, uid ?? "mysafir", !!uid);
+  const ftesatETeReja = useFtesatETeReja(); // cila punë në proces tregohet te karta e rrugës (kur ka disa)
 
   // Lexon burimet nga Supabase (RLS kthen vetëm të miat). Kthen true nëse të gjitha u lexuan.
   const ngarko = useCallback(async (): Promise<boolean> => {
     const [c, r, p, g, i] = await Promise.allSettled([
       meKohe(listoVersionet(), KOHA_E_LEXIMIT),
-      meKohe(listoTeRuajturat(), KOHA_E_LEXIMIT),
+      meKohe(listoTeRuajturatMePune(), KOHA_E_LEXIMIT),
       meKohe(listoPunet(), KOHA_E_LEXIMIT),
-      meKohe(kontrolletEFundit(3), KOHA_E_LEXIMIT),
+      meKohe(kontrolletEFundit(10), KOHA_E_LEXIMIT),
       meKohe(lexoHistorikun(30), KOHA_E_LEXIMIT),
     ]);
     const lokale = uid ? await lexoDitet(uid) : [];
@@ -92,7 +93,7 @@ function SotIKerkuesit() {
     setDitetEPraktikes((m) => (ngaIntervistat ? [...lokale, ...ngaIntervistat] : [...new Set([...(m ?? []), ...lokale])]));
     // Një burim që dështon (p.sh. pa internet) e lë atë që e kishim lexuar më parë: ekrani s'zbrazet.
     setCvt((m) => (c.status === "fulfilled" ? { ok: true, v: c.value } : m?.ok ? m : { ok: false }));
-    setTeRuajturat((m) => (r.status === "fulfilled" ? { ok: true, v: r.value.size } : m?.ok ? m : { ok: false }));
+    setTeRuajturat((m) => (r.status === "fulfilled" ? { ok: true, v: r.value } : m?.ok ? m : { ok: false }));
     setPunet((m) => (p.status === "fulfilled" ? { ok: true, v: p.value } : m?.ok ? m : { ok: false }));
     setKontrollet((m) => (g.status === "fulfilled" ? { ok: true, v: g.value } : m?.ok ? m : { ok: false }));
     setIntervistat((m) => (i.status === "fulfilled" ? { ok: true, v: Math.min(i.value.length, 1) } : m?.ok ? m : { ok: false }));
@@ -130,66 +131,105 @@ function SotIKerkuesit() {
   // ---------- Gjendja e përdoruesit ----------
   const versionet = cvt?.ok ? cvt.v : null;
   const iAnalizuar = versionet?.find((v) => v.nota !== null) ?? null; // versionet vijnë më i riu i pari
-  const ruajtura = teRuajturat?.ok ? teRuajturat.v : null;
   const listaEPuneve = punet?.ok ? punet.v : null;
   // null = ende s'dihet. Nga këto vjen edhe lista e hapave, edhe "Hapi tjetër".
   const kaKontroll = kontrollet?.ok ? kontrollet.v.length > 0 : null;
   const kaIntervista = intervistat?.ok ? intervistat.v > 0 : null;
-  const hapiMbaruar = !iAnalizuar ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3; // hapat me radhë: CV, Përputhja, Intervista
+  const kaCv = (versionet?.length ?? 0) > 0;
+  // Hapat me radhë: CV, Përputhja, Intervista. CV-ja mjafton (analiza është sugjerim paralel, jo portë: UX #2).
+  const hapiMbaruar = !kaCv ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3;
 
   const cvVecoria = veco("cv");
-  const gatiVecoria = veco("gati");
-  const intervistaVecoria = veco("intervista");
 
-  let nenCV: string | undefined;
+  // Rreshti i vetëm i CV-së (UX #11, #14): pa "v2 · analizuar", vetëm çka i duhet njeriut.
+  let nenCV: string;
   if (cvt === null) nenCV = "Po lexohet…";
   else if (versionet === null) nenCV = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (versionet.length === 0) nenCV = "Ende pa CV · ngarkoje ose ndërtoje";
-  else if (iAnalizuar) nenCV = `v${iAnalizuar.versioni} · analizuar · ${iAnalizuar.nota}/100 (vlerësim i AI-së)`;
-  else nenCV = `v${versionet[0].versioni} · pa analizë ende`;
+  else if (versionet.length === 0) nenCV = "Ende pa CV · ngarkoje ose ndërto një me 5 pyetje";
+  else if (iAnalizuar) nenCV = `CV-ja jote · ${iAnalizuar.nota}/100`;
+  else nenCV = "CV-ja jote · pa analizë ende";
 
-  let nenPunet: string | undefined;
-  if (teRuajturat === null) nenPunet = "Po lexohet…";
-  else if (ruajtura === null) nenPunet = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (ruajtura === 0) nenPunet = "Asnjë e ruajtur · prek ☆ te një punë";
-  else nenPunet = `${ruajtura} ${ruajtura === 1 ? "e ruajtur" : "të ruajtura"} me ⭐`;
+  // Punët për të cilat po përgatitesh (Genti, 28.11): të ruajturat + ato me rezultat. Karta tregon njërën, me ndërrues.
+  const kontrolletOk = kontrollet?.ok ? kontrollet.v : [];
+  const punetNeProces = bashkoPunetEMia(
+    teRuajturat?.ok ? teRuajturat.v : [],
+    new Map(kontrolletOk.map((k) => [k.puna_id, k.perqindja])),
+    kontrolletOk,
+  );
+  const iPuneseZgjedhur = punetNeProces.length ? iPunes % punetNeProces.length : 0;
+  const punaNeProces = punetNeProces[iPuneseZgjedhur] ?? null;
+  // Rezultati i fundit i punës së zgjedhur (për hapin Mëso: çka mungon, dhe a erdhi nga intervista).
+  const idEPunes = punaNeProces && punaNeProces.perqindja !== null ? punaNeProces.puna_id : null;
+  const rezultatiNePritje = idEPunes !== null && rezultati?.puna_id !== idEPunes;
+  const rezultatiIPunes = idEPunes !== null && rezultati?.puna_id === idEPunes ? rezultati.r : null;
+  const meso = mesoPerPunen(rezultatiIPunes?.mungon ?? [], progresiMeso.teDhenat ?? new Map());
 
-  let nenGati: string;
-  if (kontrollet === null) nenGati = "Po lexohet…";
-  else if (kaKontroll === null) nenGati = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (!kaKontroll) nenGati = "Ende pa kontroll · zgjidh një punë";
-  else nenGati = "E ke kontrolluar · provoje edhe për një punë tjetër";
-
-  let nenIntervista: string;
-  if (intervistat === null) nenIntervista = "Po lexohet…";
-  else if (kaIntervista === null) nenIntervista = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (!kaIntervista) nenIntervista = "Ende pa intervistë · AI-ja të pyet për punën që zgjedh";
-  else nenIntervista = "E ke bërë një intervistë · praktikoje përsëri";
-
-  // Hapi tjetër: i pari që s'është bërë (e njëjta gjendje si te lista e hapave); nëse është i kyçur, e themi ndershmërisht.
-  // CV-ja hapet vetëm kur veçoria është gati (ose në zhvillim); përndryshe tregojmë gjendjen e saj, jo një buton të vdekur.
+  // Hapi i rrugës për punën e zgjedhur, dhe "Hapi tjetër" që e ndjek gjithmonë atë hap (s'ka më "Mëso" në rrugë
+  // dhe "Praktiko" te hapi tjetër):
+  //   0 CV        → Ngarko CV-në
+  //   1 Përputhja → Shih sa je gati për <punën>      (ose: ruaj një punë, kur s'ka asnjë)
+  //   2 Intervista→ Praktiko intervistën për <punën>
+  //   3 Mëso      → Mëso: <aftësia e parë që mungon>
+  //   4 Gati      → Apliko për <punën>
+  // CV-ja hapet vetëm kur veçoria është gati; përndryshe tregojmë gjendjen e saj, jo një buton të vdekur.
   const cvHref: Href | null = hapetVecoria(cvVecoria) ? "/cv" : null;
   const cvShenim = tekstiIGjendjes(cvVecoria.gjendja);
+  let hapiIRruges = hapiMbaruar;
   let tjeter: HapiTjeter | null = null;
-  if (versionet !== null && ruajtura !== null && kaKontroll !== null && kaIntervista !== null) {
+  if (versionet !== null && kaKontroll !== null && kaIntervista !== null && teRuajturat !== null && !rezultatiNePritje) {
     if (versionet.length === 0) {
-      tjeter = { titulli: "Ngarko CV-në", pershkrimi: "Një herë. AI-ja e lexon dhe të tregon çka e ngre dhe çka e ul.", href: cvHref, butoni: "Hap CV-në", shenim: cvShenim };
-    } else if (!iAnalizuar) {
-      tjeter = { titulli: "Analizoje CV-në", pershkrimi: "AI-ja e lexon CV-në dhe të jep këshilla konkrete.", href: cvHref, butoni: "Hap CV-në", shenim: cvShenim };
-    } else if (ruajtura === 0) {
-      tjeter = { titulli: "Zgjidh një punë", pershkrimi: "Ruaj me ⭐ punën që do. Pastaj shohim sa je gati për të.", href: "/pune", butoni: "Hap punët" };
-    } else if (!kaKontroll) {
-      tjeter = hapiIVecorise(gatiVecoria);
-    } else if (!kaIntervista) {
-      tjeter = hapiIVecorise(intervistaVecoria);
-    } else {
+      hapiIRruges = 0;
+      tjeter = { titulli: "Ngarko CV-në", pershkrimi: "Një herë; pastaj shohim sa je gati për çdo punë.", href: cvHref, butoni: "Hap CV-në", shenim: cvShenim };
+    } else if (!punaNeProces) {
+      hapiIRruges = 1;
+      tjeter = { titulli: "Ruaj një punë që të intereson", pershkrimi: "Pastaj shohim sa je gati për të.", href: "/pune", butoni: "Hap punët" };
+    } else if (punaNeProces.perqindja === null) {
+      hapiIRruges = 1;
       tjeter = {
-        ...hapiIVecorise(intervistaVecoria),
-        titulli: "Praktiko përsëri",
-        pershkrimi: "Bëj edhe një intervistë dhe shih a rritet gatishmëria jote.",
+        titulli: `Shih sa je gati për ${punaNeProces.titulli}`,
+        pershkrimi: "A jam gati?",
+        href: { pathname: "/gati/[id]", params: { id: punaNeProces.puna_id } },
+        butoni: "",
+      };
+    } else if (rezultatiIPunes?.burimi !== "intervista") {
+      hapiIRruges = 2;
+      tjeter = {
+        titulli: `Praktiko intervistën për ${punaNeProces.titulli}`,
+        pershkrimi: "Intervista",
+        href: { pathname: "/intervista", params: { puna: punaNeProces.puna_id } } as unknown as Href,
+        butoni: "",
+      };
+    } else if (!meso.gati && (rezultatiIPunes?.mungon.length ?? 0) > 0) {
+      hapiIRruges = 3;
+      const ePara = rezultatiIPunes?.mungon[0]?.aftesia ?? "";
+      tjeter = {
+        titulli: `Mëso: ${ePara}`,
+        pershkrimi: `Burime falas për ${punaNeProces.titulli}`,
+        href: rrugaMesoMe({ aftesi: ePara, puna: punaNeProces.puna_id }),
+        butoni: "",
+      };
+    } else {
+      hapiIRruges = 4;
+      tjeter = {
+        titulli: `Je gati: apliko për ${punaNeProces.titulli}`,
+        pershkrimi: "Gati",
+        href: { pathname: "/pune/[id]", params: { id: punaNeProces.puna_id } },
+        butoni: "",
       };
     }
   }
+
+  useEffect(() => {
+    if (!idEPunes) return;
+    let aktiv = true;
+    meKohe(gatishmeriaEFundit(idEPunes), KOHA_E_LEXIMIT)
+      .then((r) => aktiv && setRezultati({ puna_id: idEPunes, r }))
+      // Pa rezultat të lexuar: karta mbetet te hapi "Intervista" për këtë punë, s'ngec në ngarkim.
+      .catch(() => aktiv && setRezultati({ puna_id: idEPunes, r: null }));
+    return () => {
+      aktiv = false;
+    };
+  }, [idEPunes]);
 
   return (
     <TabScroll onRefresh={rifresko} refreshing={rifreskim}>
@@ -201,13 +241,64 @@ function SotIKerkuesit() {
         {profili?.emri ? ` · ${profili.emri}` : ""}
       </T>
 
-      <Karta style={styles.qellimi}>
+      {/* Ftesat nga kompanitë sipër gjithçkaje (UX #8): Profili s'mjafton, kërkuesi duhet ta shohë menjëherë. */}
+      {ftesatETeReja > 0 && (
+        <Link href={"/ftesat" as Href} asChild>
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel={`${ftesatETeReja} ${ftesatETeReja === 1 ? "ftesë ose mesazh i ri" : "ftesa ose mesazhe të reja"} nga kompanitë. Hap ftesat.`}
+          >
+            <Karta style={[styles.rreshtKarte, { borderWidth: 1.5, borderColor: t.teksti }]}>
+              <Pllaka emri={IKONA_BISEDA} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={16}>
+                  {ftesatETeReja === 1 ? "Një kompani të shkroi" : `${ftesatETeReja} ftesa ose mesazhe të reja`}
+                </T>
+                <T zbehur madhesia={13}>
+                  Ti mbetesh anonim derisa të vendosësh vetë
+                </T>
+              </View>
+              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+            </Karta>
+          </Prekshme>
+        </Link>
+      )}
+
+      <KartaERruges
+        href={tjeter?.href ?? null}
+        etiketa={tjeter ? `Hapi tjetër: ${tjeter.titulli}${punaNeProces ? `. Për ${punaNeProces.titulli}, ${punaNeProces.kompania}` : ""}` : "Rruga drejt punës"}
+      >
         <T zbehur madhesia={14}>
           Rruga drejt punës
         </T>
-        <RrugaEMadhe tani={hapiMbaruar} />
+        {/* Për cilën punë (Genti: "duhet ta dish për cilën"): kontrolli i fundit "A jam gati?", me ndërrues kur ka disa. */}
+        {punaNeProces && (
+          <View style={styles.perPunen}>
+            <T pesha="gjysme" madhesia={14} style={styles.flex} numberOfLines={2}>
+              për: {punaNeProces.titulli} · {punaNeProces.kompania}
+            </T>
+            {punetNeProces.length > 1 && (
+              <Prekshme
+                accessibilityRole="button"
+                accessibilityLabel={`Puna tjetër në proces, ${iPuneseZgjedhur + 2 > punetNeProces.length ? 1 : iPuneseZgjedhur + 2} nga ${punetNeProces.length}`}
+                hitSlop={8}
+                onPress={() => {
+                  prekja.zgjedhje();
+                  setIPunes((i) => (i + 1) % punetNeProces.length);
+                }}
+                style={[styles.nderruesi, { backgroundColor: t.karta2 }]}
+              >
+                <T pesha="gjysme" madhesia={12.5}>
+                  {iPuneseZgjedhur + 1}/{punetNeProces.length}
+                </T>
+                <Ikona emri={IKONAT.shigjeta} madhesia={11} ngjyra={t.zbehur} />
+              </Prekshme>
+            )}
+          </View>
+        )}
+        <RrugaEMadhe tani={hapiIRruges} />
         {tjeter === null ? (
-          cvt === null || teRuajturat === null || kontrollet === null || intervistat === null ? (
+          cvt === null || teRuajturat === null || kontrollet === null || intervistat === null || rezultatiNePritje ? (
             <Pulsi>
               <View style={styles.skeleti} accessibilityLabel="Po lexohet gjendja jote">
                 <Vije gjeresia="45%" lartesia={16} />
@@ -224,31 +315,17 @@ function SotIKerkuesit() {
             <T zbehur madhesia={13}>
               Hapi tjetër
             </T>
-            <T pesha="trashe" madhesia={18}>
+            <T pesha="trashe" madhesia={18} style={styles.titulliIHapit}>
               {tjeter.titulli}
             </T>
-            <T zbehur madhesia={14}>
-              {tjeter.pershkrimi}
-            </T>
-            {tjeter.href !== null ? (
-              <Link href={tjeter.href} asChild>
-                <Prekshme
-                  accessibilityRole="button"
-                  style={StyleSheet.flatten([styles.butoni, { backgroundColor: t.teksti }])}
-                >
-                  <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
-                    {tjeter.butoni}
-                  </T>
-                </Prekshme>
-              </Link>
-            ) : (
-              <T pesha="gjysme" madhesia={13.5} ngjyra={t.theksi}>
+            {tjeter.href === null && (
+              <T pesha="gjysme" madhesia={13.5} zbehur>
                 {tjeter.shenim}
               </T>
             )}
           </View>
         )}
-      </Karta>
+      </KartaERruges>
 
       {ditetEPraktikes !== null && (
         <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
@@ -261,24 +338,37 @@ function SotIKerkuesit() {
             Gatishmëria jote
           </T>
           <Karta style={styles.lista}>
-            {kontrollet.v.map((k, i) => (
-              <RreshtiIKontrollit key={k.puna_id} kontrolli={k} iFundit={i === kontrollet.v.length - 1} />
+            {kontrollet.v.slice(0, 3).map((k, i, xs) => (
+              <RreshtiIKontrollit key={k.puna_id} kontrolli={k} iFundit={i === xs.length - 1} />
             ))}
           </Karta>
         </View>
       )}
 
-      <Karta style={styles.lista}>
-        <RreshtiVecorise vecoria={cvVecoria} bere={iAnalizuar !== null} nenTeksti={nenCV} />
-        <RreshtiVecorise vecoria={veco("punet")} bere={(ruajtura ?? 0) > 0} nenTeksti={nenPunet} />
-        <RreshtiVecorise vecoria={gatiVecoria} bere={kaKontroll === true} nenTeksti={nenGati} />
-        <RreshtiVecorise vecoria={intervistaVecoria} bere={kaIntervista === true} nenTeksti={nenIntervista} iFundit />
-      </Karta>
+      {/* Katër rreshtat e hapave u hoqën (UX #11): karta e rrugës është veprimi. Mbetet vetëm shkurtorja e CV-së. */}
+      {cvHref !== null && (
+        <Link href={cvHref} asChild>
+          <Prekshme accessibilityRole="button" accessibilityLabel={`CV-ja ime. ${nenCV}`}>
+            <Karta style={styles.rreshtKarte}>
+              <Pllaka emri={IKONAT.dokumenti} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={15.5}>
+                  CV-ja ime
+                </T>
+                <T zbehur madhesia={13}>
+                  {nenCV}
+                </T>
+              </View>
+              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+            </Karta>
+          </Prekshme>
+        </Link>
+      )}
 
       <Link href="/pune" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap listën e punëve">
           <Karta style={styles.rreshtKarte}>
-            <Ikona emri={IKONAT.canta} madhesia={20} ngjyra={t.theksi} />
+            <Pllaka emri={IKONAT.canta} />
             <View style={styles.flex}>
               {punet === null ? (
                 <Pulsi>
@@ -317,7 +407,7 @@ function SotIKerkuesit() {
       <Link href="/permbledhja" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap përmbledhjen time">
           <Karta style={styles.rreshtKarte}>
-            <Ikona emri={IKONAT.grafiku} madhesia={20} ngjyra={t.theksi} />
+            <Pllaka emri={IKONAT.grafiku} />
             <View style={styles.flex}>
               <T pesha="trashe" madhesia={15.5}>
                 Përmbledhja ime
@@ -331,6 +421,44 @@ function SotIKerkuesit() {
         </Prekshme>
       </Link>
     </TabScroll>
+  );
+}
+
+/**
+ * Karta e rrugës: e gjitha preket (≥ 44 pt, etiketë për lexuesin e ekranit), me shigjetë poshtë djathtas në vend të
+ * butonit "Hape" (Genti, 28.11). Pa hap që hapet, karta s'preket.
+ */
+/** Ikona e një rreshti në Kre: pllakë gri me ikonë të zezë (portokallia mbetet vetëm për progresin dhe hapin tjetër). */
+function Pllaka({ emri }: { emri: { ios: string; android: string } }) {
+  const t = useTema();
+  return (
+    <View style={[styles.pllaka, { backgroundColor: t.karta2 }]}>
+      <Ikona emri={emri} madhesia={18} ngjyra={t.teksti} />
+    </View>
+  );
+}
+
+const SHIGJETA_E_MADHE = { ios: "arrow.right", android: "arrow_forward" } as const;
+
+function KartaERruges({ href, etiketa, children }: { href: Href | null; etiketa: string; children: ReactNode }) {
+  const t = useTema();
+  const permbajtja = (
+    <Karta style={styles.qellimi}>
+      {children}
+      {href !== null && (
+        <View style={styles.shigjeta} pointerEvents="none">
+          <Ikona emri={SHIGJETA_E_MADHE} madhesia={22} ngjyra={t.teksti} />
+        </View>
+      )}
+    </Karta>
+  );
+  if (href === null) return permbajtja;
+  return (
+    <Link href={href} asChild>
+      <Prekshme accessibilityRole="button" accessibilityLabel={etiketa} accessibilityHint="Hap hapin tjetër">
+        {permbajtja}
+      </Prekshme>
+    </Link>
   );
 }
 
@@ -365,7 +493,7 @@ function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit
             {kontrolli.perqindja}%
           </T>
           {ndryshimi !== null && (
-            <T pesha="gjysme" madhesia={12.5} ngjyra={delta !== null && delta > 0 ? t.ok : t.keq}>
+            <T pesha="gjysme" madhesia={12.5} ngjyra={delta !== null && delta > 0 ? t.okTekst : t.keq}>
               {ndryshimi}
             </T>
           )}
@@ -378,7 +506,12 @@ function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  qellimi: { gap: 10 },
+  qellimi: { gap: 10, minHeight: 44 },
+  perPunen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: -4 },
+  nderruesi: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, minHeight: 32, minWidth: 44, justifyContent: "center" },
+  shigjeta: { position: "absolute", right: 16, bottom: 14 },
+  titulliIHapit: { paddingRight: 34 },
+  pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   tjeter: { gap: 4, marginTop: 4 },
   butoni: {
     marginTop: 8,

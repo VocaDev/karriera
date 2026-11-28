@@ -1,6 +1,6 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -31,6 +31,11 @@ import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { gjePunen, listoPunet } from "@/lib/punet";
 import { listoTeRuajturatMePune } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
+import { perputhja } from "@/lib/filtri-punet";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
+import { useProfiliDetajet } from "@/lib/profili-detajet";
+import { kontekstiNgaProfili } from "@/lib/profili-kontekst";
+import { eshteAferMeje } from "@/lib/qytetet";
 import { useTema } from "@/lib/tema";
 
 // Zgjidh intervistën (bordi, ekrani 34): puna, gjuha, gjatësia dhe Shkruaj · Fol. Parametrat: ?puna=<id>&gjuha=sq|en|de
@@ -43,6 +48,11 @@ type Menyra = "shkruaj" | "fol";
 const MENYRAT: Menyra[] = ["shkruaj", "fol"];
 const EMRAT_E_MENYRAVE: Record<Menyra, string> = { shkruaj: "Shkruaj", fol: "Fol" };
 const SA_TE_REJA = 8;
+const PERPUTHJA = {
+  kategoria: (p: { titulli: string }) => kategoriaEPunes(p.titulli),
+  emriIKategorise: (k: keyof typeof EMRAT_E_KATEGORIVE) => EMRAT_E_KATEGORIVE[k],
+  neQytet: eshteAferMeje,
+};
 
 /** Të ruajturat (⭐) të parat, pastaj punët më të reja; puna nga parametri del e para edhe nëse s'është te lista. */
 async function lexoOpsionet(punaNgaParametri: string | undefined): Promise<Opsioni[]> {
@@ -72,7 +82,7 @@ export default function ZgjidhIntervisten() {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
-  const { profili } = useSesioni();
+  const { profili, sesioni } = useSesioni();
   const { stili: stiliIButonit, dridhu } = useDridhja();
   const params = useLocalSearchParams<{ puna?: string; gjuha?: string }>();
 
@@ -114,11 +124,28 @@ export default function ZgjidhIntervisten() {
     };
   }, [params.puna, rilexo]);
 
-  const puna = opsionet?.find((o) => o.id === punaId) ?? null;
+  // Pa punë nga parametri dhe pa zgjedhje: e para e ruajtur, përndryshe ajo që i përshtatet më shumë profilit
+  // (profili-kontekst.ts: fusha, vendi, lloji). Pa asnjërën: asgjë e zgjedhur, si më parë.
+  const { profili: detajet } = useProfiliDetajet(sesioni?.user.id ?? null);
+  const parazgjedhja = useMemo(() => {
+    if (!opsionet?.length) return null;
+    const eRuajtur = opsionet.find((o) => o.eRuajtur);
+    if (eRuajtur) return eRuajtur.id;
+    const k = kontekstiNgaProfili(detajet);
+    if (!k || k.bosh) return null;
+    let mE: { id: string; pike: number } | null = null;
+    for (const o of opsionet) {
+      const { pike } = perputhja({ id: o.id, titulli: o.titulli, qyteti: o.qyteti, burimi: "portal", private: false }, k, PERPUTHJA);
+      if (pike > 0 && (!mE || pike > mE.pike)) mE = { id: o.id, pike };
+    }
+    return mE?.id ?? null;
+  }, [opsionet, detajet]);
+  const zgjedhuraId = punaId ?? parazgjedhja;
+  const puna = opsionet?.find((o) => o.id === zgjedhuraId) ?? null;
   // Lista e shkurtër: e zgjedhura e para, pastaj deri në 3 gjithsej; opsionet poshtë (gjuha, gjatësia) mbeten afër (QA).
   const [teGjitha, setTeGjitha] = useState(false);
   const [gabimiIPunes, setGabimiIPunes] = useState(false);
-  const renditura = opsionet === null ? [] : [...opsionet].sort((a, b) => Number(b.id === punaId) - Number(a.id === punaId));
+  const renditura = opsionet === null ? [] : [...opsionet].sort((a, b) => Number(b.id === zgjedhuraId) - Number(a.id === zgjedhuraId));
   const teDukshmet = teGjitha ? renditura : renditura.slice(0, LIMITI_I_LISTES);
 
   async function nis() {
@@ -186,7 +213,7 @@ export default function ZgjidhIntervisten() {
     ) : (
       <Karta style={styles.listaKarta}>
         {teDukshmet.map((o, i) => {
-          const zgjedhur = o.id === punaId;
+          const zgjedhur = o.id === zgjedhuraId;
           return (
             <Prekshme
               key={o.id}

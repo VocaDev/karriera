@@ -18,6 +18,7 @@ import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { fshiPunen, listoPunetEMia, merrPunenERe, type Puna } from "@/lib/punet";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 
 const PA_INTERNET_ME_LISTE = paInternet("po t'i shfaqim punët që i pe herën e fundit");
 const PA_INTERNET_PA_LISTE = "s'kemi ende punë të ruajtura për t'i shfaqur";
@@ -235,7 +236,7 @@ export default function PunetEMia() {
                     style={StyleSheet.flatten([styles.karta, { backgroundColor: t.karta, shadowColor: t.hija }])}
                   >
                     <View style={styles.flexGap}>
-                      <Chip teksti={puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE"} />
+                      <Chip teksti={EMRAT_E_KATEGORIVE[kategoriaEPunes(puna.titulli, puna.roli)]} />
                       <T pesha="trashe" madhesia={16} style={styles.titulli}>
                         {puna.titulli}
                       </T>

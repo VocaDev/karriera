@@ -160,7 +160,7 @@ export default function ShtoPunen() {
           ref={qytetiRef}
           value={qyteti}
           onChangeText={setQyteti}
-          placeholder="p.sh. Mitrovicë ose Remote"
+          placeholder="p.sh. Mitrovicë ose Nga shtëpia"
           maxLength={60}
           editable={!duke_ruajtur}
           gabim={provoi && mungon.qyteti}
@@ -168,7 +168,7 @@ export default function ShtoPunen() {
           submitBehavior="submit"
           onSubmitEditing={() => pershkrimiRef.current?.focus()}
         />
-        <Udhezimi shfaq={provoi && mungon.qyteti}>Shkruaj qytetin ose “Remote”, të paktën 2 shkronja.</Udhezimi>
+        <Udhezimi shfaq={provoi && mungon.qyteti}>Shkruaj qytetin ose “Nga shtëpia”, të paktën 2 shkronja.</Udhezimi>
 
         <T pesha="gjysme" madhesia={14} style={styles.etiketa}>
           Roli

@@ -1,10 +1,10 @@
 import { Link, Stack, useFocusEffect, useRouter } from "expo-router";
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-native-reanimated";
 
 import { etiketaEAfatit } from "@/components/afati";
+import FletaEFiltrave from "@/components/FletaEFiltrave";
 import KartaPunes from "@/components/KartaPunes";
 import ButonatEKokesSePuneve from "@/components/KokaEPuneve";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -13,7 +13,6 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { KartaSkelet } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
 import { IKONAT, Ikona, T } from "@/components/ui";
-import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import {
   gjejQytetinTim,
   lejaEVendndodhjes,
@@ -25,26 +24,38 @@ import { cvEFundit, gatishmeriaPerPune } from "@/lib/gati";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
-import { vendiIPunes } from "@/lib/qytetet";
+import {
+  filtriNgaProfili,
+  filtroPunet,
+  FILTRI_BOSH,
+  ndryshoKategorine,
+  numriIFiltrave,
+  perputhja,
+  renditSipasPerputhjes,
+  type FiltriIPuneve,
+} from "@/lib/filtri-punet";
+import { EMRAT_E_KATEGORIVE, KATEGORITE, kategoriaEPunes } from "@/lib/kategorite";
+import { useProfiliDetajet } from "@/lib/profili-detajet";
+import { eshteAferMeje, vendiIPunes } from "@/lib/qytetet";
 import { degjoPunetERe, listoPunet, merrPunenERe, type Puna } from "@/lib/punet";
 import { lexoListenEPunes, ruajListenEPunes } from "@/lib/punet-kesh";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
+import { aftesiteNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
+import { celes, normalizoAftesine } from "@/data/aftesite";
 import { SHKRONJAT, useTema } from "@/lib/tema";
 
 // Kur lista ndryshon (p.sh. erdhi një punë e re lart), kartat e tjera rrëshqasin poshtë në vend që të kërcejnë.
 const LEVIZJA_E_LISTES = LinearTransition.duration(KOHA.mesme).easing(LEHTESIMI.levizje);
 const HYRJA_E_PUNES_SE_RE = FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje); // 220 ms (AGENTS.md, "Motion")
 
-// Filtri i rolit (AGENTS.md, "Native feel" #6): kontrolli i segmentuar i sistemit, 3 zgjedhje.
-// "Zyrë" = Asistent/PR. Punët "Tjetër" dalin vetëm te "Të gjitha".
-const ROLET = [
-  { emri: "Të gjitha", roli: null },
-  { emri: "SWE", roli: "SWE" },
-  { emri: "Zyrë", roli: "Asistent/PR" },
-] as const satisfies readonly { emri: string; roli: Puna["roli"] | null }[];
+// Fusha e një pune për filtrin dhe përputhjen: nga titulli (si në server, WP7); punët e shtuara me link s'i besojnë rolit.
+const fushaE = (p: Puna) => kategoriaEPunes(p.titulli, p.private ? null : p.roli);
+const eHapur = (p: Puna) => etiketaEAfatit(p)?.kaloi !== true;
+const NORMALIZIMI = { normalizo: normalizoAftesine, celes };
+const KONTEKSTI_I_PERPUTHJES = { kategoria: fushaE, emriIKategorise: (k: keyof typeof EMRAT_E_KATEGORIVE) => EMRAT_E_KATEGORIVE[k], neQytet: eshteAferMeje };
 
 /**
  * "Afër meje": 0 = qyteti yt, 1 = nga distanca ose për gjithë Kosovën (dalin gjithmonë, pas qytetit), null = jo afër.
@@ -76,7 +87,11 @@ export default function Punet() {
   const t = useTema();
   const qetesi = useReducedMotion();
   const njofto = useNjoftim();
-  const { mysafir } = useSesioni();
+  const { mysafir, sesioni } = useSesioni();
+  // "Na trego për veten": plotëson filtrin herën e parë dhe rendit punët me "Pse të sugjerohet".
+  const { profili: profiliDetajet } = useProfiliDetajet(sesioni?.user.id ?? null);
+  // Truri i vogël i profilit (profili-kontekst.ts): fushat, vendi, llojet dhe aftësitë e normalizuara.
+  const kontekstiIProfilit = useMemo(() => kontekstiNgaProfili(profiliDetajet, NORMALIZIMI), [profiliDetajet]);
   const { kyc } = useKycja();
   const [punet, setPunet] = useState<Puna[] | null>(null); // null = ende pa ardhur
   const [gabimi, setGabimi] = useState<string | null>(null);
@@ -84,8 +99,13 @@ export default function Punet() {
   const [ePunesSeRe, setEPunesSeRe] = useState<string | null>(null);
   const [teRuajturat, setTeRuajturat] = useState<Set<string>>(() => new Set());
   const [kerkimi, setKerkimi] = useState("");
-  const [iRolit, setIRolit] = useState(0); // indeksi te ROLET
-  const [vetemTeRuajturat, setVetemTeRuajturat] = useState(false); // ★ në kokë
+  const [filtri, setFiltri] = useState<FiltriIPuneve>(FILTRI_BOSH);
+  const [filtriNgaProfiliU, setFiltriNgaProfiliU] = useState(false); // profili e plotëson filtrin vetëm një herë
+  const [fletaHapur, setFletaHapur] = useState(false);
+  if (kontekstiIProfilit && !filtriNgaProfiliU) {
+    setFiltriNgaProfiliU(true);
+    setFiltri(filtriNgaProfili(kontekstiIProfilit));
+  }
   // "A jam gati?" te kartat: përqindja e fundit për çdo punë dhe a ka CV. Shtesë: pa internet kartat mbeten si më parë.
   const [gatiPerPune, setGatiPerPune] = useState<Map<string, number>>(() => new Map());
   const [kaCv, setKaCv] = useState(false);
@@ -97,17 +117,28 @@ export default function Punet() {
   const [dukeGjeturQytetin, setDukeGjeturQytetin] = useState(false);
 
   // Kërkimi dhe roli; "Afër meje" sipër tyre (numri te chip-i numëron punët afër me këta filtra).
-  const punetPaVendin = useMemo(() => {
-    if (punet === null) return null;
-    const fjala = normalizo(kerkimi);
-    const roli = ROLET[iRolit].roli;
-    return punet.filter(
-      (p) =>
-        (roli === null || p.roli === roli) &&
-        (!vetemTeRuajturat || teRuajturat.has(p.id)) &&
-        (fjala === "" || normalizo(`${p.titulli} ${p.kompania} ${p.qyteti}`).includes(fjala)),
-    );
-  }, [punet, kerkimi, iRolit, vetemTeRuajturat, teRuajturat]);
+  const kontekstiIFiltrit = useMemo(() => ({ teRuajturat, kategoria: fushaE, neQytet: eshteAferMeje, eHapur }), [teRuajturat]);
+  const filtroMeKerkim = useCallback(
+    (lista: Puna[], f: FiltriIPuneve) => {
+      const fjala = normalizo(kerkimi);
+      return filtroPunet(lista, f, kontekstiIFiltrit).filter(
+        (p) => fjala === "" || normalizo(`${p.titulli} ${p.kompania} ${p.qyteti}`).includes(fjala),
+      );
+    },
+    [kerkimi, kontekstiIFiltrit],
+  );
+  const punetPaVendin = useMemo(() => (punet === null ? null : filtroMeKerkim(punet, filtri)), [punet, filtri, filtroMeKerkim]);
+  // Përputhja me profilin (pa profil: 0 për të gjitha, renditja s'ndryshon).
+  const perputhjet = useMemo(() => {
+    const m = new Map<string, { pike: number; arsyet: string[] }>();
+    if (!punet || !kontekstiIProfilit || kontekstiIProfilit.bosh) return m;
+    const k = {
+      ...KONTEKSTI_I_PERPUTHJES,
+      aftesite: (p: Puna) => aftesiteNeTekst(kontekstiIProfilit, `${p.titulli} ${p.pershkrimi} ${p.aftesite.join(" · ")}`, NORMALIZIMI),
+    };
+    for (const p of punet) m.set(p.id, perputhja(p, kontekstiIProfilit, k));
+    return m;
+  }, [punet, kontekstiIProfilit]);
   const punetAferMeje = useMemo(() => {
     if (punetPaVendin === null || qytetiIm === null) return null;
     // Qyteti yt lart, pastaj punët nga distanca; brenda secilit grup mbetet renditja (më të rejat lart).
@@ -123,15 +154,17 @@ export default function Punet() {
     if (punetEZgjedhura === null) return null;
     const sot = new Date();
     const mbyllur = (p: Puna) => etiketaEAfatit(p, sot)?.kaloi === true;
-    return [...punetEZgjedhura.filter((p) => !mbyllur(p)), ...punetEZgjedhura.filter(mbyllur)];
-  }, [punetEZgjedhura]);
-  const kaFiltra = kerkimi.trim() !== "" || iRolit !== 0 || aferMeje || vetemTeRuajturat;
+    // Me profil: më të përshtatshmet lart (renditje e qëndrueshme); "Afër meje" e ka renditjen e vet.
+    const renditur = profiliDetajet && !aferMeje ? renditSipasPerputhjes(punetEZgjedhura, (p) => perputhjet.get(p.id)?.pike ?? 0) : punetEZgjedhura;
+    return [...renditur.filter((p) => !mbyllur(p)), ...renditur.filter(mbyllur)];
+  }, [punetEZgjedhura, profiliDetajet, aferMeje, perputhjet]);
+  const sanFiltrat = numriIFiltrave(filtri);
+  const kaFiltra = kerkimi.trim() !== "" || filtri.kategorite.length > 0 || sanFiltrat > 0 || aferMeje;
 
   function pastroFiltrat() {
     prekja.zgjedhje();
     setKerkimi("");
-    setIRolit(0);
-    setVetemTeRuajturat(false);
+    setFiltri(FILTRI_BOSH);
     vendosAferMeje(false);
   }
 
@@ -268,18 +301,55 @@ export default function Punet() {
   // Koka e listës: titulli "Punët" është titulli i madh i Stack-ut të tab-it. Pa "+": kërkuesi s'poston punë.
   const koka = (
     <View style={styles.kokaEPlote}>
-      {/* ★ në kokë filtron listën te të ruajturat (Stack.Screen i jep gjendjen butonit të kokës). */}
+      {/* "Filtro" në kokë, me numrin e filtrave aktivë (Stack.Screen i jep gjendjen butonit të kokës). */}
       <Stack.Screen
         options={{
           headerRight: () => (
-            <ButonatEKokesSePuneve vetemTeRuajturat={vetemTeRuajturat} kurNdryshonFiltri={setVetemTeRuajturat} />
+            <ButonatEKokesSePuneve numriIFiltrave={sanFiltrat} kurHapetFiltri={() => setFletaHapur(true)} />
           ),
+          // iOS: kërkimi në shiritin e navigimit, si në app-et e sistemit (UX #14); Android mban fushën me ×.
+          headerSearchBarOptions:
+            Platform.OS === "ios"
+              ? {
+                  placeholder: "Kërko punë, kompani ose qytet",
+                  hideWhenScrolling: false,
+                  autoCapitalize: "none",
+                  onChangeText: (e) => setKerkimi(e.nativeEvent.text),
+                  onCancelButtonPress: () => setKerkimi(""),
+                }
+              : undefined,
+        }}
+      />
+      <FletaEFiltrave
+        hapur={fletaHapur}
+        filtri={filtri}
+        mysafir={mysafir}
+        numero={(f) => (punet === null ? 0 : filtroMeKerkim(punet, f).length)}
+        kurMbyllet={() => setFletaHapur(false)}
+        kurZbatohet={(f) => {
+          setFiltri(f);
+          setFletaHapur(false);
         }}
       />
       <GradientiSiper brenda={18} />
+      {/* Pa CV: një shirit i vetëm sipër listës, jo e njëjta "Tani: CV" te çdo kartë (UX #6). */}
+      {!mysafir && !kaCv && punet !== null && punet.length > 0 && (
+        <Link href="/cv" asChild>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Ngarko CV-në dhe shih sa je gati për secilën punë">
+            <View style={[styles.shiritiICv, { backgroundColor: t.karta, borderColor: t.vija }]}>
+              <Ikona emri={IKONAT.dokumenti} madhesia={18} ngjyra={t.teksti} />
+              <T pesha="gjysme" madhesia={14} style={styles.flex}>
+                Ngarko CV-në dhe shih sa je gati për secilën punë
+              </T>
+              <Ikona emri={IKONAT.shigjeta} madhesia={13} ngjyra={t.zbehur} />
+            </View>
+          </Prekshme>
+        </Link>
+      )}
       {punet !== null && (
         <ShiritiPaInternet teksti={tekstiIPlote(PA_INTERNET_ME_LISTE)} style={styles.shiritiNeListe} />
       )}
+      {Platform.OS !== "ios" && (
       <View style={[styles.kerkimi, { backgroundColor: t.karta, borderColor: t.vija }]}>
         <Ikona emri={IKONAT.kerko} madhesia={17} ngjyra={t.zbehur} />
         <TextInput
@@ -294,18 +364,45 @@ export default function Punet() {
           clearButtonMode="while-editing"
           accessibilityLabel="Kërko punë"
         />
+        {/* Android s'ka clearButtonMode: × e vetë, 44 pt (UX #14). */}
+        {kerkimi !== "" && (
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel="Pastro kërkimin"
+            hitSlop={6}
+            onPress={() => {
+              prekja.zgjedhje();
+              setKerkimi("");
+            }}
+            style={styles.pastroKerkimin}
+          >
+            <Ikona emri={IKONAT.mbyll} madhesia={20} ngjyra={t.zbehur} />
+          </Prekshme>
+        )}
       </View>
-      <SegmentedControl
-        values={ROLET.map((r) => r.emri)}
-        selectedIndex={iRolit}
-        onChange={(e) => {
-          prekja.zgjedhje();
-          setIRolit(e.nativeEvent.selectedSegmentIndex);
-        }}
-        appearance={t.errët ? "dark" : "light"}
-        tintColor={ngjyraESegmentit(t)}
-        accessibilityLabel="Filtri i rolit"
-      />
+      )}
+      {/* Fushat (WP7) si chip-a që rrëshqasin: 11 fusha s'hyjnë në një kontroll të segmentuar (AGENTS.md: 2–4). */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.fushat}
+        style={styles.fushatJashte}
+        accessibilityLabel="Fushat e punës"
+      >
+        <ChipIFushes
+          teksti="Të gjitha"
+          aktiv={filtri.kategorite.length === 0}
+          onPress={() => setFiltri((f) => ({ ...f, kategorite: [] }))}
+        />
+        {KATEGORITE.map((k) => (
+          <ChipIFushes
+            key={k}
+            teksti={EMRAT_E_KATEGORIVE[k]}
+            aktiv={filtri.kategorite.includes(k)}
+            onPress={() => setFiltri((f) => ({ ...f, kategorite: ndryshoKategorine(f.kategorite, k) }))}
+          />
+        ))}
+      </ScrollView>
       <View style={styles.chipet}>
         <Prekshme
           onPress={prekAferMeje}
@@ -330,7 +427,7 @@ export default function Punet() {
           </T>
           {punetAferMeje !== null && (
             <View style={[styles.numri, { backgroundColor: aferMeje ? t.zbehur : t.karta2 }]}>
-              <T pesha="trashe" madhesia={11.5} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+              <T pesha="trashe" madhesia={12} ngjyra={aferMeje ? t.sfondi : t.teksti}>
                 {punetAferMeje.length}
               </T>
             </View>
@@ -398,15 +495,15 @@ export default function Punet() {
     ) : kaFiltra && punet.length > 0 ? (
       <View style={styles.bosh}>
         <T pesha="trashe" madhesia={16}>
-          {vetemTeRuajturat && teRuajturat.size === 0
+          {filtri.vetemTeRuajturat && teRuajturat.size === 0
             ? "Ende s'ke punë të ruajtura"
             : aferMeje
               ? `Asnjë punë në ${qytetiIm} ende`
               : "Asnjë punë s'përputhet"}
         </T>
         <T zbehur madhesia={14} style={styles.qendroj}>
-          {vetemTeRuajturat && teRuajturat.size === 0
-            ? "Prek ☆ te një kartë për ta ruajtur. Këtu i gjen me ★ lart."
+          {filtri.vetemTeRuajturat && teRuajturat.size === 0
+            ? "Prek shenjën e ruajtjes te një kartë. Këtu i gjen te Filtro → Vetëm të ruajturat."
             : aferMeje
               ? "Punët nga distanca dalin edhe këtu. Fik \"Afër meje\" ose ndrysho qytetin për të parë të tjerat."
               : "Provo një fjalë tjetër ose një rol tjetër."}
@@ -450,6 +547,7 @@ export default function Punet() {
               ruajtur={teRuajturat.has(item.id)}
               gatishmeria={gatiPerPune.get(item.id) ?? null}
               kaCv={kaCv}
+              arsyet={perputhjet.get(item.id)?.arsyet}
               ylliIKycur={mysafir}
               kurNdryshonRuajtja={(ruaje) =>
                 // Mysafiri: pas hyrjes puna ruhet vetë dhe ai kthehet te lista.
@@ -463,7 +561,36 @@ export default function Punet() {
   );
 }
 
+/** Chip i fushës: i zgjedhur = i errët (neutral, portokallia është vetëm për progres). */
+function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolean; onPress: () => void }) {
+  const t = useTema();
+  return (
+    <Prekshme
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: aktiv }}
+      accessibilityLabel={teksti}
+      hitSlop={{ top: 5, bottom: 5 }}
+      onPress={() => {
+        prekja.zgjedhje();
+        onPress();
+      }}
+      style={[
+        styles.chip,
+        aktiv ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, borderColor: t.vija, borderWidth: StyleSheet.hairlineWidth },
+      ]}
+    >
+      <T pesha="gjysme" madhesia={14} ngjyra={aktiv ? t.sfondi : t.teksti}>
+        {teksti}
+      </T>
+    </Prekshme>
+  );
+}
+
 const styles = StyleSheet.create({
+  shiritiICv: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, minHeight: 48 },
+  pastroKerkimin: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
+  fushatJashte: { marginHorizontal: -18 },
+  fushat: { gap: 8, paddingHorizontal: 18 },
   kokaEPlote: { gap: 12, marginBottom: 4 },
   shiritiNeListe: { marginBottom: 0 }, // hapësirën e jep "gap" i kokës
   flex: { flex: 1 },

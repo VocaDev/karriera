@@ -523,14 +523,14 @@ export default function Analiza() {
             </T>
             {analiza.rishkrimet.map((rishkrimi, index) => (
               <Karta key={index} style={styles.rishkrimKarta}>
-                <T zbehur madhesia={11} pesha="trashe">
+                <T zbehur madhesia={12} pesha="trashe">
                   PARA
                 </T>
                 <T zbehur style={styles.para}>
                   {rishkrimi.para}
                 </T>
                 <View style={[styles.ndaresi, { backgroundColor: t.vija }]} />
-                <T ngjyra={t.ok} madhesia={11} pesha="trashe">
+                <T ngjyra={t.okTekst} madhesia={12} pesha="trashe">
                   PAS
                 </T>
                 <T pesha="mesme">{rishkrimi.pas}</T>
