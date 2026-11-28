@@ -18,6 +18,8 @@ import { File } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 
+import { rmsEPcm } from "./heshtja";
+
 export const MAKS_SEKONDA_ZERI = 90;
 const MIN_SEKONDA_ZERI = 0.6;
 
@@ -52,7 +54,8 @@ async function kthePlayback() {
   await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
 }
 
-export type Regjistrimi = { uri: string; sekonda: number };
+/** `maja`: RMS-ja më e lartë (0–1) gjatë regjistrimit, për paralajmërimin e heshtjes; null = s'u mat. */
+export type Regjistrimi = { uri: string; sekonda: number; maja: number | null };
 
 export type Regjistruesi = {
   regjistron: boolean;
@@ -68,15 +71,14 @@ export type Regjistruesi = {
 
 export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
   const niveli = useSharedValue(0);
+  const maja = useRef(0);
   const { stream } = useAudioStream({
     sampleRate: 16_000,
     channels: 1,
     encoding: "int16",
     onBuffer: (b: AudioStreamBuffer) => {
-      const m = new Int16Array(b.data);
-      let s = 0;
-      for (let i = 0; i < m.length; i += 4) s += (m[i] / 32768) ** 2;
-      const rms = Math.sqrt(s / Math.max(1, m.length / 4));
+      const rms = rmsEPcm(new Int16Array(b.data));
+      if (rms > maja.current) maja.current = rms;
       niveli.set(Math.min(1, rms * 6));
     },
   });
@@ -106,6 +108,7 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       throw e;
     }
     fillimi.current = Date.now();
+    maja.current = 0;
     eRegjistron.current = true;
     setSekonda(0);
     setRegjistron(true);
@@ -137,7 +140,7 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       fshiRegjistrimin(r.uri);
       return null;
     }
-    return { uri: r.uri, sekonda: r.duration };
+    return { uri: r.uri, sekonda: r.duration, maja: maja.current };
   }, [ndalOren, niveli, stream]);
 
   const anulo = useCallback(() => {

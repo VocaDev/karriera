@@ -43,6 +43,7 @@ export type KodiIGabimit =
   | "mbaroi" // intervista s'është më aktive
   | "aktive" // raporti u kërkua para fundit
   | "zeri" // dëgjimi ose zëri dështoi: riprovo ose shkruaj
+  | "pa_ze" // regjistrimi s'kishte zë (heshtje, mikrofon pa sinjal): regjistro sërish, pa flluskë përgjigjeje
   | "zeri_pa_konfigurim" // zëri s'është gati në server: vetëm me shkrim
   | "kufiri_zerit" // minutat e zërit për sot mbaruan
   | "kuota" // kufiri i shërbimit të zërit (429 ose numëruesi mujor): pyetja del me tekst, përgjigjet vazhdojnë me zë
@@ -98,6 +99,7 @@ const KODET: readonly string[] = [
   "mbaroi",
   "aktive",
   "zeri",
+  "pa_ze",
   "zeri_pa_konfigurim",
   "kufiri_zerit",
   "kuota",

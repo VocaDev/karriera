@@ -261,6 +261,12 @@ export function useIntervista(intervistaId: string, paraqitja: Paraqitja = "teks
           await ngarko();
           return { lloji: "gabim" };
         }
+        if (g.kodi === "pa_ze") {
+          // Serveri s'dëgjoi zë: pyetja mbetet, flluska e përgjigjes hiqet, mikrofoni gati sërish.
+          prekja.gabim();
+          dispatch({ lloji: "s_degjova" });
+          return { lloji: "s_degjova" };
+        }
         if (g.transkripti) {
           // U dëgjua, por kthesa dështoi: transkripti mbetet si përgjigje dhe "Provo përsëri" e dërgon si tekst.
           prekja.gabim();
