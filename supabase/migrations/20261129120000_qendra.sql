@@ -29,7 +29,7 @@ begin
   -- Format gjinore ("Dizajner/e", "Agjent(e)") hiqen, pastaj normalizo(): pa theks, vetëm a-z 0-9 #.
   t := regexp_replace(coalesce(p_titulli, ''), '(?<=[[:alpha:]])(/(e|ja|re)|\((e|ja|re)\))(?![[:alpha:]])', '', 'gi');
   t := lower(t);
-  t := translate(t, 'ëçéèêáàâäíìîóòôöúùûüËÇÉÈÊÁÀÂÄÍÌÎÓÒÔÖÚÙÛÜ', 'eceeeaaaaiiiooooouuuueceeeaaaaiiiooooouuuu');
+  t := translate(t, 'ëçéèêáàâäíìîóòôöúùûüËÇÉÈÊÁÀÂÄÍÌÎÓÒÔÖÚÙÛÜ', 'eceeeaaaaiiioooouuuueceeeaaaaiiioooouuuu');
   t := regexp_replace(t, '\.net\y', ' dotnet ', 'g');
   t := trim(regexp_replace(regexp_replace(t, '[^a-z0-9#]+', ' ', 'g'), '\s+', ' ', 'g'));
 

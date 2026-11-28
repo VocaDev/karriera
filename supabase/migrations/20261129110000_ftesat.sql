@@ -52,7 +52,7 @@ begin
   t := lower(p_teksti);
   t := regexp_replace(t, '[' || chr(8203) || chr(8204) || chr(8205) || chr(8288) || chr(65279) || ']', '', 'g');
   t := replace(replace(t, 'ß', 'ss'), 'ẞ', 'ss');
-  t := translate(t, 'ëçéèêáàâäíìîóòôöúùûüËÇÉÈÊÁÀÂÄÍÌÎÓÒÔÖÚÙÛÜ', 'eceeeaaaaiiiooooouuuueceeeaaaaiiiooooouuuu');
+  t := translate(t, 'ëçéèêáàâäíìîóòôöúùûüËÇÉÈÊÁÀÂÄÍÌÎÓÒÔÖÚÙÛÜ', 'eceeeaaaaiiioooouuuueceeeaaaaiiioooouuuu');
   t := trim(regexp_replace(t, '\s+', ' ', 'g'));
   -- Përjashtimet teknike: ASP.NET, .NET, Socket.IO.
   t := replace(t, 'asp.net', 'aspnet');

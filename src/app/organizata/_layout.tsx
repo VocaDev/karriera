@@ -8,7 +8,7 @@ import { useTema } from "@/lib/tema";
 
 // Tab-at e organizatës. Kërkuesi s'i sheh kurrë: roja te _layout.tsx. Edhe sikur t'i hapte, RLS-i s'e lejon.
 // Punëdhënësi (bordi, rreshti 8, ekranet 59–66 + plani 3.9 E1): Kreu · Pozitat · Kandidatët · Ftesat · Kompania.
-// Qendra (bordi, rreshti 13, PP15): Paneli · Partnerët · Profili.
+// Qendra (bordi, rreshti 13, PP15): Paneli · Thirrjet · Partnerët · Profili.
 // Tab-at që s'i përkasin llojit të llogarisë janë `hidden`: s'shfaqen dhe s'hapen dot.
 export default function OrganizataLayout() {
   const t = useTema();
@@ -41,8 +41,9 @@ export default function OrganizataLayout() {
           md={punedhenes ? "home" : "bar_chart"}
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="pozitat" hidden={!punedhenes}>
-        <NativeTabs.Trigger.Label>Pozitat</NativeTabs.Trigger.Label>
+      {/* Qendra poston praktika dhe thirrje si punëdhënës (bordi 99): lista e saj me totalet e korrigjuara (pa punët private). */}
+      <NativeTabs.Trigger name="pozitat">
+        <NativeTabs.Trigger.Label>{punedhenes ? "Pozitat" : "Thirrjet"}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} md="work" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="kandidatet" hidden={!punedhenes}>

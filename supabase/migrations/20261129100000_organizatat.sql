@@ -444,7 +444,7 @@ begin
   -- Vetëm fushat e lejuara ruhen (çdo çelës tjetër hidhet). "permbledhja" = fillimi i përshkrimit, që lexoKerkesat
   -- në app ta pranojë objektin (pa të, ekrani tregon vetëm përshkrimin).
   v_kerkesat := case when p_kerkesat is null then null else jsonb_strip_nulls(jsonb_build_object(
-    'permbledhja', nullif(v_permbledhja, ''),
+    'permbledhja', coalesce(nullif(v_permbledhja, ''), left(trim(p_titulli), 240)),
     'kerkesat', coalesce(p_kerkesat -> 'kerkesat', '[]'::jsonb),
     'perparesi', coalesce(p_kerkesat -> 'perparesi', '[]'::jsonb),
     'gjuhet', coalesce(p_kerkesat -> 'gjuhet', '[]'::jsonb),

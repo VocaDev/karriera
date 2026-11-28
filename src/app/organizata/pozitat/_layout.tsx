@@ -4,14 +4,16 @@ import { StyleSheet } from "react-native";
 import Prekshme from "@/components/Prekshme";
 import { useOpsionetETabit } from "@/components/TabEkrani";
 import { IKONAT, Ikona } from "@/components/ui";
+import { useSesioni } from "@/lib/sesioni";
 
 // Stack-u i tab-it "Pozitat" (bordi, ekrani 61): punët e mia → kandidatët e secilës.
 // "+" në kokë hap "Shto një punë" (butonat e kokës shkojnë në kokë, jo në përmbajtje).
 export default function PozitatLayout() {
   const opsionet = useOpsionetETabit();
+  const { profili } = useSesioni();
   return (
     <Stack screenOptions={opsionet}>
-      <Stack.Screen name="index" options={{ title: "Pozitat", headerRight: () => <ButoniShto /> }} />
+      <Stack.Screen name="index" options={{ title: profili?.lloji === "qender" ? "Thirrjet" : "Pozitat", headerRight: () => <ButoniShto /> }} />
       <Stack.Screen name="[id]" options={{ title: "", headerLargeTitleEnabled: false }} />
       {/* Forma e gjatë: fletë me dorezë, X-i i rrumbullakët brenda ekranit (AGENTS.md "Native feel" #2). */}
       <Stack.Screen
