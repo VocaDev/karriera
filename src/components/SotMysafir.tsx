@@ -117,6 +117,20 @@ export default function SotMysafir() {
             router.push(rrugaEHyrjes({ menyra: "regjistrohu" }));
           }}
         />
+        {/* Vlera para llogarisë (UX #2): një rezultat shembull, pa AI dhe i shënuar qartë si shembull. */}
+        <Prekshme
+          accessibilityRole="button"
+          accessibilityLabel="Shiko një shembull të rezultatit A jam gati"
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push("/shembull" as Href);
+          }}
+          style={styles.shembull}
+        >
+          <T pesha="trashe" madhesia={15}>
+            Shiko një shembull
+          </T>
+        </Prekshme>
         <T zbehur madhesia={13} style={styles.qendroj}>
           Pa llogari: shiko punët dhe praktiko pa internet.
         </T>
@@ -220,6 +234,7 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  shembull: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   meLlogari: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   flex: { flex: 1 },
   hero: { gap: 8 },

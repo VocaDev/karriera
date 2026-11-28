@@ -159,6 +159,8 @@ function Navigimi({ t }: { t: Tema }) {
           </Stack.Protected>
           {/* Vetëm mysafiri: "Krijo llogari që të …", kur prek një veçori që kërkon llogari. */}
           <Stack.Protected guard={mysafir} redirectTo={kreu}>
+            {/* "Shiko një shembull": rezultati shembull për mysafirin, pa AI (UX #2). */}
+            <Stack.Screen name="shembull" options={{ title: "Shembull" }} />
             <Stack.Screen
               name="kycja"
               options={{
