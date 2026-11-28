@@ -3,11 +3,11 @@
 import { pastroQytetin } from "@/lib/afer-meje";
 import { pastroAnalitiken } from "@/lib/analitika";
 import { pastroShenjat } from "@/lib/gati-hapat";
-import { pastroIntervistuesin } from "@/lib/intervista/intervistuesi";
 import { pastroZgjedhjet } from "@/lib/zgjedhjet";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
+import { pastroZgjedhjenEIntervistuesit } from "@/lib/pastrimi-intervistuesit";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
 import { pastroStreakun } from "@/lib/streak-ruajtja";
@@ -106,7 +106,7 @@ export async function pastroTeDhenatELokale(): Promise<void> {
     pastroZgjedhjet(),
     pastroShenjat(),
     pastroQytetin(),
-    pastroIntervistuesin(),
+    pastroZgjedhjenEIntervistuesit(),
   ]);
 }
 

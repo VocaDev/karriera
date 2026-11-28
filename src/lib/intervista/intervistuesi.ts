@@ -38,19 +38,6 @@ async function lexo() {
 }
 
 const merr = () => zgjedhur;
-
-/** Harron zgjedhjen dhe shënimet për intervistat (dalja nga llogaria). Nuk hedh gabim. */
-export async function pastroIntervistuesin(): Promise<void> {
-  zgjedhur = INTERVISTUESI_FILLESTAR;
-  lexuar = true;
-  njofto();
-  try {
-    const celesat = (await AsyncStorage.getAllKeys()).filter((k) => k === CELESI_I_FUNDIT || k.startsWith(PREFIKSI_ID));
-    if (celesat.length > 0) await AsyncStorage.multiRemove(celesat);
-  } catch (e) {
-    if (__DEV__) console.warn("[intervistuesi] s'u pastrua", e);
-  }
-}
 const abonohu = (d: () => void) => {
   degjuesit.add(d);
   return () => {

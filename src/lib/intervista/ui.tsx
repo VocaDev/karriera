@@ -3,7 +3,6 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
@@ -97,7 +96,6 @@ export function ZgjidhIntervistuesin({
         }
       }}
       appearance={t.errët ? "dark" : "light"}
-      tintColor={ngjyraESegmentit(t)}
       accessibilityLabel="Kush të interviston"
       style={style}
     />
