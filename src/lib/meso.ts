@@ -1,5 +1,5 @@
 // Mëso: thirrjet e Supabase (meso_progresi, certifikatat, mungesat e kontrolleve të fundit) dhe lidhja e logjikës
-// së pastër (meso-logjika.ts) me katalogun e paketuar. Migrimi: supabase/migrations/20261128200000_meso.sql.
+// së pastër (meso-logjika.ts) me katalogun e paketuar. Migrimi: supabase/migrations/20261128233000_meso.sql.
 // Pa filtër për përdoruesin në kod: RLS-i kthen dhe lejon vetëm rreshtat e mi, dhe user_id e vendos baza.
 // Asgjë nga këto s'ruhet në telefon: progresi dhe certifikatat lexohen nga serveri.
 import type { Href } from "expo-router";
