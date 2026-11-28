@@ -52,7 +52,8 @@ export default function NdertojeCV() {
   }, []);
 
   // Butoni mbrapa i Android-it, shigjeta lart dhe rrëshqitja: një hap pas, ose pyet para se të humbasin përgjigjet.
-  const eRuhet = veprimiMbrapa(hapi, pergjigjet, dukeKrijuar) !== "dil";
+  const [poDel, setPoDel] = useState(false); // dalja u lejua: roja fiket bashkë me navigimin
+  const eRuhet = !poDel && veprimiMbrapa(hapi, pergjigjet, dukeKrijuar) !== "dil";
   const lejoDaljen = usePreventRemove(eRuhet, ({ repeat }) => {
     if (veprimiMbrapa(hapi, pergjigjet, dukeKrijuar) === "hapi_meparshem") {
       kthehuNjeHap();
@@ -65,8 +66,8 @@ export default function NdertojeCV() {
         style: "destructive",
         onPress: () => {
           iHapur.current = false;
-          lejoDaljen();
-          repeat();
+          setPoDel(true);
+          repeat(); // e fik vetë rojën dhe e kryen kthimin e ndalur
         },
       },
     ]);
@@ -119,6 +120,7 @@ export default function NdertojeCV() {
       if (!iHapur.current) return;
       prekja.sukses();
       njofto("CV-ja u krijua", "sukses");
+      setPoDel(true);
       lejoDaljen(); // zëvendësimi i ekranit s'është "dalje pa mbaruar"
       router.replace({ pathname: "/cv/dokumenti", params: { id: versioni.id } });
     } catch (e) {
