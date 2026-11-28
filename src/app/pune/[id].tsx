@@ -17,6 +17,7 @@ import { paInternet, VONON } from "@/lib/mesazhet";
 import { hiqePunenNgaKeshi, lexoListenEPunes } from "@/lib/punet-kesh";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
+import { etiketaEAfatit } from "@/components/afati";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -26,29 +27,6 @@ const IKONA_NDAJE = { ios: "square.and.arrow.up", android: "share" };
 const IKONA_SHFLETUESI = { ios: "safari", android: "open_in_browser" };
 const IKONA_YLLI_BOSH = { ios: "star", android: "star" };
 const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
-
-/** "2026-11-27" → "27.11.2026" dhe sa ditë mbeten (0 = sot, negativ = kaloi). */
-function afatiIPunes(afati: string): { data: string; diteMbeten: number } {
-  const [v, m, d] = afati.split("-").map(Number);
-  const sot = new Date();
-  const fillimiISotit = new Date(sot.getFullYear(), sot.getMonth(), sot.getDate()).getTime();
-  const diteMbeten = Math.round((new Date(v, m - 1, d).getTime() - fillimiISotit) / 86_400_000);
-  return { data: `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${v}`, diteMbeten };
-}
-
-/** Chip-i i afatit: "Edhe 5 ditë · 27.11", i kuq kur kaloi. `pershkrimi` është për lexuesit e ekranit (data e plotë). */
-function etiketaEAfatit(puna: Puna): { teksti: string; kaloi: boolean; pershkrimi: string } | null {
-  if (!puna.aktive) {
-    return { teksti: "S'është më aktive", kaloi: true, pershkrimi: "Kjo shpallje s'është më aktive te portali" };
-  }
-  if (!puna.afati) return null;
-  const { data, diteMbeten } = afatiIPunes(puna.afati);
-  const shkurt = data.slice(0, 5);
-  if (diteMbeten < 0) return { teksti: `Afati kaloi · ${shkurt}`, kaloi: true, pershkrimi: `Afati kaloi më ${data}` };
-  if (diteMbeten === 0) return { teksti: "Afati: sot", kaloi: false, pershkrimi: `Afati i aplikimit është sot, ${data}` };
-  const ditet = diteMbeten === 1 ? "1 ditë" : `${diteMbeten} ditë`;
-  return { teksti: `Edhe ${ditet} · ${shkurt}`, kaloi: false, pershkrimi: `Afati i aplikimit ${data}, edhe ${ditet}` };
-}
 
 // Detajet e punës (bordi, ekrani 11).
 export default function DetajetEPunes() {
