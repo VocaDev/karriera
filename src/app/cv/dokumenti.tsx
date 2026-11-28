@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
+import { SkeletiIDokumentit } from "@/components/SkeletetECv";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
@@ -229,10 +231,7 @@ export default function DokumentiCV() {
   if (gjendja.lloji === "duke") {
     return (
       <Faqja>
-        <View style={styles.qender}>
-          <ActivityIndicator size="large" color={t.zbehur} />
-          <T zbehur>Po e hapim CV-në…</T>
-        </View>
+        <SkeletiIDokumentit etiketa="Po e hapim CV-në" />
       </Faqja>
     );
   }
@@ -327,6 +326,7 @@ export default function DokumentiCV() {
         enabled={!dukeGjeneruar}
         onChange={(e) => rishkruaj(formati, GJUHET[e.nativeEvent.selectedSegmentIndex].id)}
         appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
         accessibilityLabel="Gjuha e CV-së"
       />
         </>
@@ -489,7 +489,6 @@ export default function DokumentiCV() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  qender: { alignItems: "center", justifyContent: "center", gap: 12, paddingTop: 60 },
   bosh: { marginTop: 16, gap: 8 },
   nentitull: { marginTop: 22, marginBottom: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

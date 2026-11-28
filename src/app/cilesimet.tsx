@@ -9,6 +9,7 @@ import ButoniDil from "@/components/ButoniDil";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import DukshmeriaRreshti from "@/components/DukshmeriaRreshti";
 import KujtesatRreshtat from "@/components/KujtesatRreshtat";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { Faqja, IKONAT, Ikona, T } from "@/components/ui";
 import {
@@ -83,6 +84,7 @@ function Rreshti({ ikona, titulli, teksti, kufi = false }: { ikona: EmriIkones; 
 }
 
 export default function CilesimetEkrani() {
+  const t = useTema();
   const njofto = useNjoftim();
   const { sesioni, profili, rifreskoProfilin } = useSesioni();
   // Këtu hyn vetëm kërkuesi me rol të zgjedhur (rojet te _layout.tsx), prandaj roli s'është kurrë null.
@@ -150,6 +152,7 @@ export default function CilesimetEkrani() {
               ruaj({ roli_synuar: i_ri }, "Roli u ruajt", () => setRoli(i_vjeter));
             }}
             enabled={!duke_ruajtur}
+            tintColor={ngjyraESegmentit(t)}
             style={styles.segmenti}
           />
         </View>
@@ -169,6 +172,7 @@ export default function CilesimetEkrani() {
               ruaj({ gjuha: i_ri }, "Gjuha u ruajt", () => setGjuha(i_vjeter));
             }}
             enabled={!duke_ruajtur}
+            tintColor={ngjyraESegmentit(t)}
             style={styles.segmenti}
           />
         </View>

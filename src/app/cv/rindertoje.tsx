@@ -12,6 +12,8 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useNjoftim } from "@/components/Njoftimet";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
+import { SkeletiIRindertimit } from "@/components/SkeletetECv";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Chip, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
@@ -116,10 +118,13 @@ export default function RindertojeCV() {
   if (id && (gjendja.lloji === "duke" || (origjinali && !zgjedhjetGati))) {
     return (
       <Faqja>
-        <View style={styles.qender} accessibilityLiveRegion="polite">
-          <ActivityIndicator size="large" color={t.zbehur} />
-          <T zbehur>Po e rindërtoj CV-në…</T>
+        <View style={styles.krye}>
+          <T zbehur pesha="gjysme" madhesia={12}>
+            RINDËRTO CV-NË
+          </T>
+          <Titulli>CV-ja jote, e përmirësuar.</Titulli>
         </View>
+        <SkeletiIRindertimit etiketa="Po e rindërtoj CV-në" />
       </Faqja>
     );
   }
@@ -324,6 +329,7 @@ export default function RindertojeCV() {
             setPamja(e.nativeEvent.selectedSegmentIndex === 0 ? "pas" : "para");
           }}
           appearance={t.errët ? "dark" : "light"}
+          tintColor={ngjyraESegmentit(t)}
           accessibilityLabel="Pamja e CV-së: me ndryshimet ose origjinali"
         />
 
