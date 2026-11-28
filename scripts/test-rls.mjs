@@ -4,16 +4,26 @@
 // Nisja (nga rrënja e projektit, me .env lokal):
 //   node --env-file=.env scripts/test-rls.mjs
 // Krijon llogari testi rls-<koha>-...@karriera-test.com (Confirm email duhet të jetë i fikur).
-// Pastrimi pas testit, në SQL Editor:
-//   delete from auth.users where email like 'rls-%@karriera-test.com';
+// Fjalëkalimi i llogarive të testit krijohet rastësisht në çdo nisje dhe s'shkruhet askund.
+//
+// Çelësi sekret (opsional, vetëm në .env lokal, JO në app, pa EXPO_PUBLIC_): SUPABASE_SECRET_KEY ose
+// SUPABASE_SERVICE_ROLE_KEY. Përdoret vetëm për pastrimin në fund: fshin llogaritë që krijoi kjo nisje
+// (edhe kur testi ndërpritet nga një gabim). Provat vetë bëhen pa të. Pa të, skripti tregon hapin në SQL Editor.
+import { randomBytes } from "node:crypto";
+
 import { createClient } from "@supabase/supabase-js";
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const CELESI = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 if (!URL || !CELESI) throw new Error("Mungojnë EXPO_PUBLIC_SUPABASE_URL / _PUBLISHABLE_KEY (nis me --env-file=.env)");
 
+const SEKRETI = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || null;
+
 const koha = Date.now();
-const FJALEKALIMI = `Test-${koha}-rls!`;
+// I ri në çdo nisje, mjaft i gjatë dhe me të gjitha llojet e shenjave; s'printohet.
+const FJALEKALIMI = `${randomBytes(24).toString("base64url")}aA1!`;
+/** Id-të e llogarive që krijoi kjo nisje, për pastrimin në fund. */
+const teKrijuarat = [];
 let kaluan = 0;
 let deshtuan = 0;
 
@@ -33,9 +43,36 @@ async function llogari(emri, lloji) {
     password: FJALEKALIMI,
     options: { data: { emri, lloji, organizata: lloji === "punedhenes" ? "Test SH.P.K." : "" } },
   });
+  if (data?.user?.id) teKrijuarat.push(data.user.id); // edhe pa sesion llogaria mund të jetë krijuar
   if (error || !data.session) throw new Error(`S'u krijua ${emri}: ${error?.message ?? "pa sesion (Confirm email ndezur?)"}`);
   return { k, id: data.user.id, email };
 }
+
+/** Fshin vetëm llogaritë e kësaj nisjeje (profilet, punët dhe ⭐ e tyre ikin me cascade). */
+async function pastro() {
+  if (teKrijuarat.length === 0) return;
+  const neSqlEditor = `Në SQL Editor: delete from auth.users where email like 'rls-${koha}-%@karriera-test.com';`;
+  if (!SEKRETI) {
+    console.log(`\nLlogaritë e testit s'u fshinë (mungon çelësi sekret te .env). ${neSqlEditor}`);
+    return;
+  }
+  const admin = createClient(URL, SEKRETI, { auth: { persistSession: false, autoRefreshToken: false } });
+  let fshira = 0;
+  for (const id of teKrijuarat) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) console.log(`⚠️  Pastrimi: një llogari testi s'u fshi (${error.message})`);
+    else fshira++;
+  }
+  console.log(`\n🧹 U fshinë ${fshira}/${teKrijuarat.length} llogari testi.`);
+  if (fshira < teKrijuarat.length) console.log(neSqlEditor);
+}
+
+// Nëse testi ndërpritet në mes (gabim i papritur), llogaritë prapë fshihen.
+process.once("uncaughtException", async (e) => {
+  console.log(`❌ Testi u ndërpre: ${e instanceof Error ? e.message : String(e)}`);
+  await pastro();
+  process.exit(1);
+});
 
 // ---------- Pa hyrë (anon) ----------
 const anon = klienti();
@@ -244,10 +281,10 @@ let punaP1 = null;
   await p1.k.removeAllChannels();
 }
 
-// Pastrim i asaj që lejohet nga app-i (llogaritë fshihen nga SQL Editor-i).
+// Pastrim i asaj që lejohet nga app-i, pastaj llogaritë.
 if (punaP1) await p1.k.from("punet").delete().eq("id", punaP1);
 await k1.k.from("punet_e_ruajtura").delete().eq("puna_id", "p1");
+await pastro();
 
 console.log(`\n${kaluan} kaluan, ${deshtuan} dështuan.`);
-console.log(`Llogaritë e testit: rls-${koha}-*@karriera-test.com (id e qendrës për provë: ${qVete.id})`);
 process.exit(deshtuan ? 1 : 0);
