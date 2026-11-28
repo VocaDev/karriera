@@ -75,6 +75,7 @@ export default function IntervistaEkrani() {
   });
   const [teksti, setTeksti] = useState("");
   const lista = useRef<ScrollViewInstance>(null);
+  const paLevizje = useReducedMotion();
   const meZe = gjendja.paraqitja === "avatar";
 
   const radha = kushEkaRadhen(gjendja);
@@ -161,7 +162,7 @@ export default function IntervistaEkrani() {
       contentContainerStyle={styles.biseda}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
-      onContentSizeChange={() => lista.current?.scrollToEnd({ animated: true })}
+      onContentSizeChange={() => lista.current?.scrollToEnd({ animated: !paLevizje })}
     >
       {gjendja.faza === "gati" && <SkeletiIBisedes />}
       {seanca?.biseda.map((m) => (

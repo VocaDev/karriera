@@ -74,7 +74,7 @@ export default function KujtesatRreshtat({ emriIRolit }: { emriIRolit: string })
       setRefuzuar(true);
       njofto("Njoftimet janë të fikura për Karrierën te telefoni.", "gabim");
     } else {
-      njofto("S'u ndez kujtesa. Provo përsëri.", "gabim");
+      njofto("Kujtesa s'u ndez në këtë telefon. Provo përsëri pas pak.", "gabim");
     }
   }
 

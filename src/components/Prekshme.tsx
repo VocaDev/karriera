@@ -1,4 +1,4 @@
-import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
@@ -14,7 +14,13 @@ export default function Prekshme({ style, shkalla = 0.97, onPressIn, onPressOut,
   const t = useTema();
   const qetesi = useReducedMotion();
   const vlera = useSharedValue(1);
-  const stili = useAnimatedStyle(() => (qetesi ? { opacity: vlera.get() } : { transform: [{ scale: vlera.get() }] }));
+  // Stili i animuar vjen i fundit dhe e zëvendëson opacitetin e vetë elementit (p.sh. butoni joaktiv):
+  // prandaj shumëzohen, që "Reduce Motion" të mos e bëjë një buton joaktiv të duket aktiv.
+  const baza = StyleSheet.flatten(style)?.opacity;
+  const opaciteti = typeof baza === "number" ? baza : 1;
+  const stili = useAnimatedStyle(() =>
+    qetesi ? { opacity: opaciteti * vlera.get() } : { transform: [{ scale: vlera.get() }] },
+  );
 
   return (
     <PressableEAnimuar

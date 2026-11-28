@@ -1,14 +1,14 @@
 import * as DocumentPicker from "expo-document-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Chip, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
-import { analizaEFundit, listoVersionet, MADHESIA_MAKS_CV, ngarkoCV, type AnalizaCV, type CvRresht } from "@/lib/cv";
+import { analizaEFundit, fshiCV, listoVersionet, MADHESIA_MAKS_CV, ngarkoCV, type AnalizaCV, type CvRresht } from "@/lib/cv";
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
@@ -119,6 +119,40 @@ export default function CvIndex() {
       return;
     }
     ngarkoSkedarin(pritet.skedari);
+  }
+
+  const [duke_fshire, setDukeFshire] = useState<string | null>(null);
+
+  async function fshije(versioni: CvRresht) {
+    setDukeFshire(versioni.id);
+    try {
+      await meKohe(fshiCV(versioni.id), KOHA_E_NGARKIMIT, VONON.pergjithshme);
+      prekja.sukses();
+      njofto("CV-ja u fshi", "sukses");
+    } catch (e) {
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "CV-ja s'u fshi. Provo përsëri.", "gabim");
+    } finally {
+      setDukeFshire(null);
+      lexo();
+    }
+  }
+
+  function pyetPerFshirje(versioni: CvRresht) {
+    if (duke_fshire) return;
+    prekja.lehte();
+    if (!kaInternet) {
+      njofto(paInternet("CV-ja s'mund të fshihet tani", false).cfare, "gabim");
+      return;
+    }
+    Alert.alert(
+      `Ta fshijmë CV-në v${versioni.versioni}?`,
+      "Fshihen skedari dhe analiza e tij. Rezultatet e “A jam gati?” dhe intervistat mbeten. Kjo s'kthehet mbrapsht.",
+      [
+        { text: "Anulo", style: "cancel" },
+        { text: "Fshije", style: "destructive", onPress: () => fshije(versioni) },
+      ],
+    );
   }
 
   const eFundit = teDhenat?.eFundit ?? null;
@@ -319,20 +353,36 @@ export default function CvIndex() {
             // Versioni i ngarkuar hap analizën e vet (ose e nis, nëse s'është analizuar ende);
             // versioni i krijuar me AI hap dokumentin e vet.
             return (
-              <Prekshme
-                key={versioni.id}
-                onPress={() =>
-                  ngarkuar
-                    ? router.push({ pathname: "/cv/analiza", params: { id: versioni.id } })
-                    : router.push({ pathname: "/cv/dokumenti", params: { id: versioni.id } })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`Versioni ${versioni.versioni}. ${
-                  ngarkuar ? (versioni.nota === null ? "Analizoje" : "Shiko analizën") : "Hap CV-në"
-                }`}
-              >
-                {permbajtja}
-              </Prekshme>
+              <View key={versioni.id} style={styles.rreshtiVersionit}>
+                <Prekshme
+                  onPress={() =>
+                    ngarkuar
+                      ? router.push({ pathname: "/cv/analiza", params: { id: versioni.id } })
+                      : router.push({ pathname: "/cv/dokumenti", params: { id: versioni.id } })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Versioni ${versioni.versioni}. ${
+                    ngarkuar ? (versioni.nota === null ? "Analizoje" : "Shiko analizën") : "Hap CV-në"
+                  }`}
+                  style={styles.flex}
+                >
+                  {permbajtja}
+                </Prekshme>
+                <Prekshme
+                  onPress={() => pyetPerFshirje(versioni)}
+                  disabled={duke_fshire !== null}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Fshije versionin ${versioni.versioni} të CV-së`}
+                  accessibilityState={{ busy: duke_fshire === versioni.id }}
+                  style={styles.fshije}
+                >
+                  {duke_fshire === versioni.id ? (
+                    <ActivityIndicator color={t.keq} />
+                  ) : (
+                    <Ikona emri={IKONAT.kosha} madhesia={18} ngjyra={t.zbehur} />
+                  )}
+                </Prekshme>
+              </View>
             );
           })
         )}
@@ -360,6 +410,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   kartaAnalizes: { gap: 10 },
   kartaVersionit: { paddingVertical: 13, gap: 8 },
+  rreshtiVersionit: { flexDirection: "row", alignItems: "center", gap: 6 },
+  fshije: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   skeletet: { gap: 10 },
   gabimi: { gap: 8, marginTop: 18 },
   butoniIVogel: {
