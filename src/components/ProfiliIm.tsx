@@ -1,7 +1,7 @@
 // Profili (bordi, ekrani 18): kush je, lloji i llogarisë, dhe "Dil". Për kërkuesin edhe ⭐ të ruajturat:
 // lista private që e kthen RLS-i, pa asnjë filtër në kod (dëshmia e J6 "secili sheh të vetat").
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect, useRouter } from "expo-router";
+import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -16,6 +16,7 @@ import { etiketaELlogarise } from "@/lib/etiketat";
 import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
 import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { paInternet } from "@/lib/mesazhet";
+import { HAPAT_E_NJOHJES, hapiKaPergjigje, PROFILI_BOSH, useProfiliDetajet } from "@/lib/profili-detajet";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
@@ -87,6 +88,9 @@ export default function ProfiliIm() {
   const router = useRouter();
   const { sesioni, profili } = useSesioni();
   const kerkues = profili?.lloji === "kerkues";
+  // "Na trego për veten": sa hapa janë plotësuar (vetëm kërkuesi; RLS: vetëm i yti).
+  const { profili: detajet } = useProfiliDetajet(kerkues ? (sesioni?.user.id ?? null) : null);
+  const hapatEPlotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, detajet ?? PROFILI_BOSH)).length;
   const [teRuajturat, setTeRuajturat] = useState<PunaERuajtur[] | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
   // Lexon të ruajturat; kthen funksionin që e injoron përgjigjen nëse ekrani u largua.
@@ -158,6 +162,24 @@ export default function ProfiliIm() {
           {/* Brendësia e rrumbullakosur: fonduk i prekur s'del jashtë qosheve (hija e kartës mbetet e padukur-prerë). */}
           <View style={styles.listaBrenda}>
             <RreshtiLista
+              ikona={IKONAT.personi}
+              titulli="Ndrysho profilin"
+              nentitulli="Emri, studimet, qyteti, aftësitë, linqet"
+              onPress={() => router.push("/profili/ndrysho" as Href)}
+            />
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.info}
+              titulli="Na trego për veten"
+              nentitulli={
+                hapatEPlotesuar === HAPAT_E_NJOHJES.length
+                  ? "Plotësuar · ndrysho kur të duash"
+                  : `${hapatEPlotesuar} nga ${HAPAT_E_NJOHJES.length} hapa · rreth 2 minuta`
+              }
+              onPress={() => router.push("/njohja" as Href)}
+            />
+            <RreshtiLista
+              kufi
               ikona={IKONAT.dokumenti}
               titulli="CV-ja ime"
               nentitulli="Ngarko, analizo dhe ndërto CV-në"

@@ -4,6 +4,7 @@
 // sepse sesioni.tsx e mban atë llogari "pa profil të gatshëm" derisa roli të ruhet. Punëdhënësit dhe qendrat s'e shohin kurrë.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { LinearGradient } from "expo-linear-gradient";
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -61,6 +62,9 @@ export default function Fillimi({ profili }: { profili: Profili }) {
       prekja.sukses();
       // Profili tani është i gatshëm: rojet te _layout.tsx e çojnë kërkuesin te tab-at.
       rifreskoProfilin(i_ri);
+      // Pastaj "Na trego për veten" (çdo hap mund të kapërcehet; ndryshohet më vonë te Profili). Pas pak, që rojet
+      // ta kenë hapur ekranin e kërkuesit para se të shtyhet fleta.
+      setTimeout(() => router.push("/njohja" as Href), 400);
     } catch (e) {
       prekja.gabim();
       dridhu();

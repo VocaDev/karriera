@@ -1,0 +1,178 @@
+// Ndrysho profilin: emri dhe gjithçka nga "Na trego për veten", në seksione. Vetëm ti i sheh (RLS, vetëm pronari);
+// punëdhënësi s'sheh asgjë prej këtyre derisa ta zbulosh vetë identitetin (rregulli i anonimitetit).
+// TODO(foto): expo-image-picker s'është i instaluar; bucket "fotot" + RLS gati te migrimi 20261128235000
+import { Stack, useRouter } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ButoniKryesor, Fusha, Udhezimi } from "@/components/Forma";
+import {
+  RedaktuesiIAftesive,
+  RedaktuesiIFushave,
+  RedaktuesiIGjuheve,
+  RedaktuesiILinqeve,
+  RedaktuesiILlojeve,
+  RedaktuesiINivelit,
+  RedaktuesiIPages,
+  RedaktuesiIPikave,
+  RedaktuesiIPrioriteteve,
+  RedaktuesiIQytetit,
+  RedaktuesiIStudimeve,
+} from "@/components/njohja/Pjeset";
+import { useNjoftim } from "@/components/Njoftimet";
+import { Karta, T } from "@/components/ui";
+import { useDridhja } from "@/lib/levizja";
+import { prekja } from "@/lib/prekja";
+import {
+  gabimetEProfilit,
+  ndryshoEmrin,
+  PROFILI_BOSH,
+  ruajProfiliDetajet,
+  useProfiliDetajet,
+  vendosProfilinNeKujtese,
+  type ProfiliDetajet,
+} from "@/lib/profili-detajet";
+import { useSesioni } from "@/lib/sesioni";
+import { useTema } from "@/lib/tema";
+
+function Seksioni({ titulli, children }: { titulli: string; children: ReactNode }) {
+  return (
+    <View style={styles.seksioni}>
+      <T pesha="gjysme" madhesia={13} zbehur style={styles.kokaESeksionit} accessibilityRole="header">
+        {titulli}
+      </T>
+      <Karta style={styles.karta}>{children}</Karta>
+    </View>
+  );
+}
+
+export default function NdryshoProfilin() {
+  const t = useTema();
+  const router = useRouter();
+  const njofto = useNjoftim();
+  const kufijte = useSafeAreaInsets();
+  const { sesioni, profili: profiliIBazes, rifreskoProfilin } = useSesioni();
+  const uid = sesioni?.user.id ?? null;
+  const { profili } = useProfiliDetajet(uid);
+  const { stili: stiliIDridhjes, dridhu } = useDridhja();
+
+  const [ndryshimet, setNdryshimet] = useState<Partial<ProfiliDetajet>>({});
+  const d: ProfiliDetajet = { ...(profili ?? PROFILI_BOSH), ...ndryshimet };
+  const [emri, setEmri] = useState<string | null>(null); // null = s'u prek: emri i profilit
+  const emriIDukshem = emri ?? profiliIBazes?.emri ?? "";
+  const [provoi, setProvoi] = useState(false);
+  const [duke_ruajtur, setDukeRuajtur] = useState(false);
+
+  const gabimet: Partial<Record<string, string>> = { ...gabimetEProfilit(d) };
+  const emriIPastruar = emriIDukshem.trim();
+  if (emri !== null && (emriIPastruar.length < 2 || emriIPastruar.length > 80)) gabimet.emri = "Emri ka 2 deri në 80 shenja.";
+  const kaGabim = Object.keys(gabimet).length > 0;
+  const gabimetEDukshme = provoi ? gabimet : {};
+
+  const ndrysho = (p: Partial<ProfiliDetajet>) => setNdryshimet((n) => ({ ...n, ...p }));
+  const r = { d, ndrysho, gabimet: gabimetEDukshme };
+
+  async function ruaj() {
+    if (!uid || duke_ruajtur) return;
+    if (kaGabim) {
+      setProvoi(true);
+      prekja.gabim();
+      dridhu();
+      njofto(Object.values(gabimet)[0] ?? "Kontrollo të dhënat.", "gabim");
+      return;
+    }
+    setDukeRuajtur(true);
+    try {
+      if (emri !== null && emriIPastruar !== (profiliIBazes?.emri ?? "")) {
+        const i_ri = await ndryshoEmrin(emriIPastruar);
+        if (profiliIBazes) rifreskoProfilin({ ...profiliIBazes, emri: i_ri });
+      }
+      const ruajtur = await ruajProfiliDetajet(d);
+      vendosProfilinNeKujtese(uid, ruajtur);
+      prekja.sukses();
+      njofto("Profili u ruajt", "sukses");
+      if (router.canGoBack()) router.back();
+    } catch (e) {
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "Profili s'u ruajt. Provo përsëri.", "gabim");
+      setDukeRuajtur(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: t.sfondi }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <Stack.Screen options={{ title: "Ndrysho profilin" }} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.permbajtja}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+      >
+        <T zbehur madhesia={13.5}>
+          Vetëm ti i sheh këto. Punëdhënësit s&apos;i shohin derisa ta zbulosh vetë identitetin.
+        </T>
+
+        <Seksioni titulli="Emri">
+          <Fusha
+            value={emriIDukshem}
+            onChangeText={setEmri}
+            placeholder="Emri dhe mbiemri"
+            accessibilityLabel="Emri"
+            maxLength={80}
+            gabim={!!gabimetEDukshme.emri}
+          />
+          <Udhezimi shfaq={!!gabimetEDukshme.emri}>{gabimetEDukshme.emri ?? ""}</Udhezimi>
+        </Seksioni>
+        <Seksioni titulli="Fushat që të interesojnë">
+          <RedaktuesiIFushave {...r} />
+        </Seksioni>
+        <Seksioni titulli="Niveli">
+          <RedaktuesiINivelit {...r} />
+        </Seksioni>
+        <Seksioni titulli="Studimet">
+          <RedaktuesiIStudimeve {...r} />
+        </Seksioni>
+        <Seksioni titulli="Qyteti dhe gatishmëria">
+          <RedaktuesiIQytetit {...r} />
+        </Seksioni>
+        <Seksioni titulli="Lloji i punës">
+          <RedaktuesiILlojeve {...r} />
+        </Seksioni>
+        <Seksioni titulli="Aftësitë">
+          <RedaktuesiIAftesive {...r} />
+        </Seksioni>
+        <Seksioni titulli="Pikat e forta">
+          <RedaktuesiIPikave {...r} />
+        </Seksioni>
+        <Seksioni titulli="Gjuhët">
+          <RedaktuesiIGjuheve {...r} />
+        </Seksioni>
+        <Seksioni titulli="Çka ka rëndësi">
+          <RedaktuesiIPrioriteteve {...r} />
+        </Seksioni>
+        <Seksioni titulli="Paga që pret">
+          <RedaktuesiIPages {...r} />
+        </Seksioni>
+        <Seksioni titulli="Linqet">
+          <RedaktuesiILinqeve {...r} />
+        </Seksioni>
+      </ScrollView>
+      <View style={[styles.fundi, { paddingBottom: Math.max(kufijte.bottom, 12), borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
+        <Animated.View style={stiliIDridhjes}>
+          <ButoniKryesor teksti="Ruaj" duke_punuar={duke_ruajtur} joValid={provoi && kaGabim} onPress={ruaj} />
+        </Animated.View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  permbajtja: { padding: 18, gap: 10, paddingBottom: 40 },
+  seksioni: { gap: 6, marginTop: 8 },
+  kokaESeksionit: { paddingHorizontal: 6 },
+  karta: { gap: 10 },
+  fundi: { paddingHorizontal: 18, borderTopWidth: StyleSheet.hairlineWidth },
+});

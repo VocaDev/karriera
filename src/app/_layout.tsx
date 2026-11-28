@@ -171,6 +171,9 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="permbledhja" options={{ title: "" }} />
             {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
             <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
+            {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}
+            <Stack.Screen name="njohja/index" options={{ presentation: "modal", headerShown: false }} />
+            <Stack.Screen name="profili/ndrysho" options={{ title: "" }} />
             {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
             <Stack.Screen
               name="pune/sill-linkun"

@@ -42,6 +42,18 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet): Promise<ProfiliDeta
   return ngaRreshti(data as Record<string, unknown>);
 }
 
+/** Emri te `profiles` (RLS: vetëm rreshti im, grant-i lejon `emri`). Kthen emrin e ruajtur. */
+export async function ndryshoEmrin(emri: string): Promise<string> {
+  const i_ri = emri.trim().replace(/\s+/g, " ");
+  if (i_ri.length < 2 || i_ri.length > 80) throw new Error("Emri ka 2 deri në 80 shenja.");
+  const { data: s } = await supabase.auth.getSession();
+  const uid = s.session?.user.id;
+  if (!uid) throw new Error(HYR_PERSERI.cfare);
+  const { error } = await supabase.from("profiles").update({ emri: i_ri }).eq("id", uid);
+  if (error) throw new Error(mesazhiIGabimit(error));
+  return i_ri;
+}
+
 // Një kopje në kujtesë për gjithë app-in (Punët, Kreu, Profili): lexohet një herë, rifreskohet pas ruajtjes.
 let kopja: { uid: string; profili: ProfiliDetajet | null } | null = null;
 const degjuesit = new Set<() => void>();
