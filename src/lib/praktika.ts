@@ -3,6 +3,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
+import { shenoDiten } from "@/lib/streak-ruajtja";
 
 import {
   GJUHET_E_PRAKTIKES,
@@ -127,6 +128,7 @@ export function useProgresin(uid: string | null, roli: RoliPraktikes) {
       else i_ri[id] = kuta;
       setGjendja({ celesi, progresi: i_ri });
       if (uid) shkruajJson(celesiProgresit(uid, roli), i_ri);
+if (uid && kuta !== null) void shenoDiten(uid);
     },
     [uid, roli, celesi, progresi],
   );
