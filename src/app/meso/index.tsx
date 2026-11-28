@@ -1,0 +1,430 @@
+// Mëso (bordi, ekrani 16 dhe hapi "Mëso" i rrugës). Tri pamje nga e njëjta rrugë:
+//   /meso                      "për punët e tua" (mungesat e kontrolleve të fundit), progresi, certifikatat, fushat
+//   /meso?aftesi=<kërkesa>     burimet për një mungesë (teksti i `gati`, p.sh. "Testimi (Jest)"); `puna` = id, vetëm konteksti
+//   /meso?puna=<id>            të gjitha mungesat e një pune dhe sa prej tyre janë mbuluar
+// Katalogu është në app, prandaj shfletimi punon edhe pa internet; progresi dhe punët lexohen nga serveri.
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback } from "react";
+import { StyleSheet, View } from "react-native";
+
+import Prekshme from "@/components/Prekshme";
+import ShiritiPaInternet from "@/components/ShiritiPaInternet";
+import { TabScroll } from "@/components/TabEkrani";
+import { ButoniIVogel, KartaEGabimit, KartaPerMysafirin, SkeletiIBurimeve } from "@/components/meso/Gjendjet";
+import RreshtiBurimit, { IKONAT_E_MESOS } from "@/components/meso/RreshtiBurimit";
+import { IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
+import { KONTROLLUAR_ME } from "@/data/meso/burimet";
+import { KATALOGU } from "@/data/meso/katalogu";
+import { FUSHAT } from "@/data/meso/kategorite";
+import { lexoProgresinMeso, mesoPerPunen, punetESynuara, rrugaMeso, rrugaMesoMe } from "@/lib/meso";
+import { useLeximin } from "@/lib/meso-leximi";
+import {
+  burimetPerTekstin,
+  dataShqip,
+  numriIBurimeveTeFushes,
+  zgjedhjetPerPunet,
+  type KerkesaMeso,
+  type ProgresiMeso,
+  type PunaESynuar,
+} from "@/lib/meso-logjika";
+import { prekja } from "@/lib/prekja";
+import { useSesioni } from "@/lib/sesioni";
+import { useTema } from "@/lib/tema";
+
+const PA_PROGRES: ProgresiMeso = new Map();
+const PA_INTERNET = "Burimet po i shfaqim nga telefoni; progresi dhe zgjedhjet duan internet";
+
+// Numrat e burimeve sipas fushës: katalogu është i paketuar, prandaj llogariten një herë.
+const NUMRAT = new Map(FUSHAT.map((f) => [f.id, numriIBurimeveTeFushes(f.id, KATALOGU)]));
+
+type Parametrat = { aftesi?: string; puna?: string };
+
+export default function Meso() {
+  const p = useLocalSearchParams<Parametrat>();
+  // Parametrat mund të vijnë nga një link i jashtëm: teksti vetëm shfaqet dhe krahasohet, i shkurtuar.
+  const aftesi = typeof p.aftesi === "string" ? p.aftesi.trim().slice(0, 80) : "";
+  const puna = typeof p.puna === "string" ? p.puna : "";
+  const { sesioni, mysafir } = useSesioni();
+  const uid = sesioni?.user.id ?? "mysafir";
+
+  const progresi = useLeximin(lexoProgresinMeso, uid, !mysafir);
+  const lexoPunet = useCallback(() => punetESynuara(5, puna || undefined), [puna]);
+  const lexuesiIPuneve = useLeximin(lexoPunet, `${uid}:${puna}`, !mysafir);
+  const punet = {
+    ...lexuesiIPuneve,
+    rifresko: () => {
+      lexuesiIPuneve.rifresko();
+      progresi.rifresko();
+    },
+  };
+
+  return (
+    <TabScroll onRefresh={mysafir ? undefined : punet.rifresko} refreshing={progresi.rifreskon || punet.rifreskon}>
+      <Stack.Screen options={{ title: "" }} />
+      <ShiritiPaInternet teksti={PA_INTERNET} />
+      {aftesi ? (
+        <PerNjeAftesi
+          aftesi={aftesi}
+          titulliIPunes={punet.teDhenat?.find((x) => x.puna_id === puna)?.titulli}
+          progresi={progresi.teDhenat ?? PA_PROGRES}
+        />
+      ) : puna && !mysafir ? (
+        <PerNjePune puna={puna} punet={punet} progresi={progresi} />
+      ) : (
+        <Kreu mysafir={mysafir} punet={punet} progresi={progresi} />
+      )}
+      {/* Kur dështojnë të dy leximet (p.sh. pa internet), mjafton karta e punëve: "Provo përsëri" i rilexon të dy. */}
+      {progresi.gabimi !== null && !mysafir && !(punet.gabimi !== null && punet.teDhenat === null && !aftesi) && (
+        <KartaEGabimit
+          gabimi={progresi.gabimi}
+          mbetet={progresi.teDhenat ? "po e shfaqim progresin e fundit që lexuam" : "progresi yt s'shfaqet tani"}
+          provo={progresi.rifresko}
+        />
+      )}
+    </TabScroll>
+  );
+}
+
+type Leximet = {
+  punet: ReturnType<typeof useLeximin<PunaESynuar[]>>;
+  progresi: ReturnType<typeof useLeximin<Map<string, "nisur" | "mbaruar">>>;
+};
+
+function TeGjithaButoni() {
+  const router = useRouter();
+  return <ButoniIVogel teksti="Shiko gjithë Mëso-n" onPress={() => router.push(rrugaMeso("/meso"))} />;
+}
+
+// ---------- /meso?aftesi=… ----------
+
+function PerNjeAftesi({ aftesi, titulliIPunes, progresi }: { aftesi: string; titulliIPunes?: string; progresi: ProgresiMeso }) {
+  const burimet = burimetPerTekstin(aftesi, KATALOGU);
+  return (
+    <>
+      <Titulli>Mëso: {aftesi}</Titulli>
+      {titulliIPunes && (
+        <T zbehur madhesia={14}>
+          Për: {titulliIPunes}
+        </T>
+      )}
+      {burimet.length === 0 ? (
+        <Karta style={styles.bosh}>
+          <T pesha="trashe" madhesia={16}>
+            S&apos;kemi burim të zgjedhur për këtë
+          </T>
+          <T zbehur madhesia={13.5}>
+            Disa kërkesa, si diploma ose vitet e përvojës, s&apos;mbyllen me një kurs. Për të tjerat, shiko fushat te Mëso.
+          </T>
+        </Karta>
+      ) : (
+        <>
+          <T zbehur madhesia={13.5}>
+            Mjafton një burim i mbaruar për ta shënuar këtë mungesë si të mbuluar. Shqipja është e para.
+          </T>
+          {burimet.map((b) => (
+            <RreshtiBurimit key={b.id} burimi={b} gjendja={progresi.get(b.id)} />
+          ))}
+        </>
+      )}
+      <TeGjithaButoni />
+    </>
+  );
+}
+
+// ---------- /meso?puna=… ----------
+
+const GJENDJET: Record<KerkesaMeso["gjendja"], string> = {
+  mbaruar: "E mbuluar",
+  nisur: "E nisur",
+  "pa-nisur": "Pa nisur",
+  "pa-burim": "Pa burim këtu",
+};
+
+function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
+  const router = useRouter();
+  const t = useTema();
+  if (punet.teDhenat === null) {
+    return punet.gabimi !== null ? (
+      <KartaEGabimit gabimi={punet.gabimi} mbetet="mungesat e kësaj pune s'shfaqen tani" provo={punet.rifresko} />
+    ) : (
+      <SkeletiIBurimeve etiketa="Po lexohen mungesat e punës" />
+    );
+  }
+  const kjo = punet.teDhenat.find((x) => x.puna_id === puna);
+  if (!kjo) {
+    return (
+      <>
+        <Karta style={styles.bosh}>
+          <T pesha="trashe" madhesia={16}>
+            S&apos;e gjetëm kontrollin e kësaj pune
+          </T>
+          <T zbehur madhesia={13.5}>
+            Hape punën dhe prek &quot;A jam gati?&quot;, pastaj kthehu këtu.
+          </T>
+        </Karta>
+        <TeGjithaButoni />
+      </>
+    );
+  }
+  if (progresi.teDhenat === null) {
+    return progresi.gabimi !== null ? null : <SkeletiIBurimeve etiketa="Po lexohet progresi" />;
+  }
+  const m = mesoPerPunen(kjo.mungon, progresi.teDhenat);
+  return (
+    <>
+      <Titulli>Mëso: {kjo.titulli}</Titulli>
+      <View style={styles.numrat}>
+        <T zbehur madhesia={13.5}>
+          {m.gjithsej === 0
+            ? "Asnjë mungesë me burim"
+            : `${m.mbuluar} nga ${m.gjithsej} mungesa të mbuluara`}
+        </T>
+        <T pesha="trashe" madhesia={13.5} ngjyra={m.gati ? t.ok : t.zbehur}>
+          {m.gati ? "Mëso u krye" : `${kjo.perqindja}% gati`}
+        </T>
+      </View>
+      {m.gjithsej > 0 && <Progresi vlera={m.mbuluar / m.gjithsej} />}
+      {m.kerkesat.map((k) => {
+        const hapet = k.burimet.length > 0;
+        const rreshti = (
+          <Karta style={styles.rresht}>
+            <View style={[styles.kutia, k.gjendja === "mbaruar" ? { backgroundColor: t.ok, borderColor: t.ok } : { borderColor: t.vija }]}>
+              {k.gjendja === "mbaruar" && <Ikona emri={IKONAT.check} madhesia={13} ngjyra={t.sfondi} />}
+            </View>
+            <View style={styles.flex}>
+              <T pesha="trashe" madhesia={15.5}>
+                {k.aftesia}
+              </T>
+              <T zbehur={k.gjendja !== "nisur"} madhesia={13} ngjyra={k.gjendja === "nisur" ? t.theksi : undefined}>
+                {GJENDJET[k.gjendja]}
+                {hapet ? ` · ${k.burimet.length === 1 ? "1 burim" : `${k.burimet.length} burime`}` : ""}
+              </T>
+            </View>
+            {hapet && <Ikona emri={IKONAT.shigjeta} madhesia={13} ngjyra={t.zbehur} />}
+          </Karta>
+        );
+        return hapet ? (
+          <Prekshme
+            key={k.aftesia}
+            onPress={() => {
+              prekja.zgjedhje();
+              router.push(rrugaMesoMe({ aftesi: k.aftesia, puna }));
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${k.aftesia}. ${GJENDJET[k.gjendja]}`}
+          >
+            {rreshti}
+          </Prekshme>
+        ) : (
+          <View key={k.aftesia} accessible accessibilityLabel={`${k.aftesia}. ${GJENDJET[k.gjendja]}`}>
+            {rreshti}
+          </View>
+        );
+      })}
+      <T zbehur madhesia={13}>
+        Shenjat i vendos ti. Përqindja ndryshon vetëm kur &quot;A jam gati?&quot; llogaritet përsëri ose pas intervistës.
+      </T>
+      <ButoniIVogel
+        plot
+        teksti='Hap "A jam gati?"'
+        onPress={() => router.push(rrugaMeso(`/gati/${encodeURIComponent(puna)}`))}
+      />
+      <TeGjithaButoni />
+    </>
+  );
+}
+
+// ---------- /meso ----------
+
+function Rreshti({ ikona, titulli, nen, onPress }: { ikona: { ios: string; android: string }; titulli: string; nen: string; onPress: () => void }) {
+  const t = useTema();
+  return (
+    <Prekshme
+      onPress={() => {
+        prekja.zgjedhje();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${titulli}. ${nen}`}
+    >
+      <Karta style={styles.rresht}>
+        <View style={[styles.ikona, { backgroundColor: t.karta2 }]}>
+          <Ikona emri={ikona} madhesia={19} />
+        </View>
+        <View style={styles.flex}>
+          <T pesha="trashe" madhesia={15.5}>
+            {titulli}
+          </T>
+          <T zbehur madhesia={13}>
+            {nen}
+          </T>
+        </View>
+        <Ikona emri={IKONAT.shigjeta} madhesia={13} ngjyra={t.zbehur} />
+      </Karta>
+    </Prekshme>
+  );
+}
+
+function TitulliISeksionit({ children }: { children: string }) {
+  return (
+    <T pesha="trashe" madhesia={18} accessibilityRole="header" style={styles.seksioni}>
+      {children}
+    </T>
+  );
+}
+
+function PerPunetETua({ punet, progresi }: Leximet) {
+  const router = useRouter();
+  if (punet.teDhenat === null) {
+    return punet.gabimi !== null ? (
+      <KartaEGabimit gabimi={punet.gabimi} mbetet="zgjedhjet për punët e tua s'shfaqen tani" provo={punet.rifresko} />
+    ) : (
+      <SkeletiIBurimeve sa={2} etiketa="Po lexohen punët e tua" />
+    );
+  }
+  // Pa progresin do të propozonim edhe çka e ke mbaruar: presim leximin. Kur dështon, karta e gabimit del më poshtë.
+  if (progresi.teDhenat === null && progresi.gabimi === null) return <SkeletiIBurimeve sa={2} etiketa="Po lexohet progresi" />;
+
+  if (punet.teDhenat.length === 0) {
+    return (
+      <Karta style={styles.bosh}>
+        <T pesha="trashe" madhesia={16}>
+          Ende s&apos;ke kontrolluar asnjë punë
+        </T>
+        <T zbehur madhesia={13.5}>
+          Hap një punë dhe prek &quot;A jam gati?&quot;. Çka të mungon del këtu, me burime falas.
+        </T>
+        <ButoniIVogel teksti="Shiko punët" onPress={() => router.push("/pune")} />
+      </Karta>
+    );
+  }
+
+  const zgjedhjet = zgjedhjetPerPunet(punet.teDhenat, progresi.teDhenat ?? PA_PROGRES, KATALOGU);
+  return (
+    <>
+      {zgjedhjet.length === 0 ? (
+        <Karta style={styles.bosh}>
+          <T zbehur madhesia={13.5}>
+            Për mungesat e punëve të fundit s&apos;ka diçka të re këtu: i ke mbuluar, ose s&apos;mbyllen me kurs.
+          </T>
+        </Karta>
+      ) : (
+        zgjedhjet.map((z) => (
+          <View key={z.aftesia.id} style={styles.zgjedhja}>
+            <View>
+              <T pesha="trashe" madhesia={15}>
+                {z.aftesia.emri}
+              </T>
+              <T zbehur madhesia={12.5}>
+                E kërkon: {z.punet.join(", ")}
+              </T>
+            </View>
+            <RreshtiBurimit burimi={z.burimi} gjendja={progresi.teDhenat?.get(z.burimi.id)} />
+            <Prekshme
+              onPress={() => {
+                prekja.zgjedhje();
+                router.push(rrugaMesoMe({ aftesi: z.kerkesa }));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Të gjitha burimet për ${z.aftesia.emri}`}
+              style={styles.lidhja}
+            >
+              <T pesha="gjysme" madhesia={13.5}>
+                Të gjitha për këtë
+              </T>
+              <Ikona emri={IKONAT.shigjeta} madhesia={11} />
+            </Prekshme>
+          </View>
+        ))
+      )}
+
+      <TitulliISeksionit>Punët që synon</TitulliISeksionit>
+      {punet.teDhenat.map((x) => {
+        const m = progresi.teDhenat ? mesoPerPunen(x.mungon, progresi.teDhenat) : null;
+        return (
+          <Rreshti
+            key={x.puna_id}
+            ikona={IKONAT.canta}
+            titulli={x.titulli}
+            nen={
+              m === null
+                ? `${x.perqindja}% gati`
+                : m.gati
+                  ? `${x.perqindja}% gati · Mëso u krye`
+                  : m.gjithsej === 0
+                    ? `${x.perqindja}% gati · asnjë mungesë me burim`
+                    : `${x.perqindja}% gati · ${m.mbuluar} nga ${m.gjithsej} të mbuluara`
+            }
+            onPress={() => router.push(rrugaMesoMe({ puna: x.puna_id }))}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
+  const router = useRouter();
+  const vlerat = [...(progresi.teDhenat?.values() ?? [])];
+  const mbaruar = vlerat.filter((v) => v === "mbaruar").length;
+  const nisur = vlerat.length - mbaruar;
+  return (
+    <>
+      <Titulli>Mëso</Titulli>
+      <T zbehur madhesia={14}>
+        Burime falas për çka të mungon: video, kurse dhe disa certifikata.
+      </T>
+
+      {!mysafir && (
+        <>
+          <Rreshti
+            ikona={IKONAT.grafiku}
+            titulli="Progresi im"
+            nen={progresi.teDhenat === null ? "Çka ke nisur dhe mbaruar" : `${nisur} të nisura · ${mbaruar} të mbaruara`}
+            onPress={() => router.push(rrugaMeso("/meso/progresi"))}
+          />
+          <Rreshti
+            ikona={IKONAT_E_MESOS.certifikata}
+            titulli="Certifikatat e mia"
+            nen="Shto çka ke fituar, si dëshmi te profili yt"
+            onPress={() => router.push(rrugaMeso("/meso/certifikatat"))}
+          />
+        </>
+      )}
+
+      <TitulliISeksionit>Për punët e tua</TitulliISeksionit>
+      {mysafir ? (
+        <KartaPerMysafirin teksti="Me llogari, Mëso të tregon burimet për çka të mungon te punët që synon dhe e ruan progresin." />
+      ) : (
+        <PerPunetETua punet={punet} progresi={progresi} />
+      )}
+
+      <TitulliISeksionit>Shfleto sipas fushës</TitulliISeksionit>
+      {FUSHAT.map((f) => (
+        <Rreshti
+          key={f.id}
+          ikona={f.ikona}
+          titulli={f.emri}
+          nen={`${NUMRAT.get(f.id)} burime`}
+          onPress={() => router.push(rrugaMeso(`/meso/fusha/${f.id}`))}
+        />
+      ))}
+      <T zbehur madhesia={12.5}>
+        Burimet janë të ofruesve të tyre dhe hapen te faqet e tyre. Linket u kontrolluan më {dataShqip(KONTROLLUAR_ME)};
+        çmimet dhe certifikatat mund të ndryshojnë.
+      </T>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, gap: 2 },
+  bosh: { gap: 10 },
+  rresht: { flexDirection: "row", alignItems: "center", gap: 12 },
+  ikona: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  seksioni: { marginTop: 10 },
+  zgjedhja: { gap: 8 },
+  lidhja: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, alignSelf: "flex-start", marginTop: -8, marginBottom: -6 },
+  numrat: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  kutia: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+});
