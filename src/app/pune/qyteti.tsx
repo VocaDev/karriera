@@ -131,7 +131,7 @@ export default function ZgjidhQytetin() {
           const zgjedhur = k.emri === qytetiIm;
           return (
             // Rreshtat e listës: sfondi karta2 kur shtypen, pa zvogëlim (AGENTS.md, "Motion and feedback").
-            <Pressable
+            <Pressable accessibilityLabel={k.emri}
               key={k.emri}
               accessibilityRole="button"
               accessibilityState={{ selected: zgjedhur }}
