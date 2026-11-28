@@ -24,8 +24,8 @@ function zeriIGjuhes(gjuha: Gjuha): Promise<string | undefined> {
 let eFundit = 0; // vetëm luajtja e fundit raporton fundin (një "stop" për të vjetrën s'e mbyll të renë)
 
 /**
- * Thotë tekstin me zërin e telefonit. `kurMbaron` thirret saktësisht një herë: "mbaroi", "ndalur" (ndaloLokalisht) ose
- * "gabim" (pa motor zëri). Kthen kur luajtja është nisur.
+ * Thotë tekstin me zërin e telefonit. `kurMbaron` thirret më së shumti një herë: "mbaroi", "ndalur" (e ndali sistemi) ose
+ * "gabim" (pa motor zëri). Pas `ndaloLokalisht` s'thirret: radhën e mbyll vetë ai që e ndali. Kthen kur luajtja është nisur.
  */
 export async function folLokalisht(
   teksti: string,
@@ -62,5 +62,6 @@ export async function folLokalisht(
 
 /** Ndal zërin e telefonit (Ndalo, dalja, app-i në sfond). */
 export function ndaloLokalisht(): void {
+  eFundit++; // edhe një nisje që ende pret listën e zërave anulohet (s'flet pas daljes)
   Speech.stop().catch(() => {});
 }
