@@ -123,8 +123,8 @@ export default function KreuIPunedhenesit() {
           <SkeletiIKandidateve />
         ) : punet?.length === 0 ? (
           <MesazhiNeQender
-            titulli="Ende s'keni asnjë pozitë"
-            teksti="Shtoni të parën. Kandidatët që janë gati për të dhe kanë zgjedhur të duken shfaqen këtu, pa emër."
+            titulli="Fillo me pozitën e parë"
+            teksti="Shto një pozitë me butonin lart. Më të mirët për të, pa emër, dalin këtu sapo kandidatët të jenë gati."
           />
         ) : top3.length === 0 ? (
           <MesazhiNeQender titulli="Ende asnjë kandidat i dukshëm" teksti={TEKSTI_PA_KANDIDATE} />

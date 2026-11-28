@@ -129,10 +129,10 @@ export default function RaportiIKandidatit() {
               <Ikona emri={IKONAT.kycja} madhesia={18} ngjyra={t.zbehur} />
               <View style={styles.flexGap}>
                 <T pesha="gjysme" madhesia={15}>
-                  Nuk e shihni: emrin, CV-në, kontaktin
+                  Nuk e sheh: emrin, CV-në, kontaktin
                 </T>
                 <T zbehur madhesia={13}>
-                  Kandidati ka zgjedhur të duket vetëm anonimisht, dhe etiketa e tij është tjetër te çdo pozitë. Ftesat, ku emri ndahet vetëm kur kandidati pranon, s&apos;janë ndërtuar ende.
+                  Kandidati ka zgjedhur të duket vetëm anonimisht, dhe etiketa e tij është tjetër te çdo pozitë. Emri ndahet vetëm kur kandidati vetë e zgjedh.
                 </T>
               </View>
             </Karta>
