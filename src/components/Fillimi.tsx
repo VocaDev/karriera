@@ -1,4 +1,5 @@
-// Onboarding i kërkuesit (bordi, ekrani 02): "Për çfarë pune po përgatitesh?" + gjuha e intervistës.
+// Onboarding i kërkuesit (bordi, ekrani 02): "Për çfarë pune po përgatitesh?" + gjuha e intervistës (e fshehur sa
+// kohë VETEM_ANGLISHT; gjuha e profilit ruhet siç është).
 // Shfaqet te ekrani i hyrjes sa herë që një kërkues s'e ka zgjedhur ende rolin (pas regjistrimit ose në hyrjen e parë),
 // sepse sesioni.tsx e mban atë llogari "pa profil të gatshëm" derisa roli të ruhet. Punëdhënësit dhe qendrat s'e shohin kurrë.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
@@ -22,6 +23,7 @@ import {
   type Profili,
   type RoliSynuar,
 } from "@/lib/hyrja";
+import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
@@ -127,22 +129,26 @@ export default function Fillimi({ profili }: { profili: Profili }) {
         </View>
         <Udhezimi shfaq={provoi && !roli}>Zgjidh një rol për të vazhduar.</Udhezimi>
 
-        <T pesha="gjysme" madhesia={16} style={styles.nentitulli}>
-          Në cilën gjuhë do ta bësh intervistën?
-        </T>
-        <SegmentedControl
-          values={GJUHET.map((g) => EMRAT_E_GJUHEVE[g])}
-          selectedIndex={GJUHET.indexOf(gjuha)}
-          onValueChange={(v) => {
-            const g = GJUHET.find((x) => EMRAT_E_GJUHEVE[x] === v);
-            if (!g || g === gjuha) return;
-            prekja.zgjedhje();
-            setGjuha(g);
-          }}
-          enabled={!duke_ruajtur}
-          style={styles.segmenti}
-        />
-        <T zbehur madhesia={12.5}>App-i mbetet në shqip.</T>
+        {!VETEM_ANGLISHT && (
+          <>
+            <T pesha="gjysme" madhesia={16} style={styles.nentitulli}>
+              Në cilën gjuhë do ta bësh intervistën?
+            </T>
+            <SegmentedControl
+              values={GJUHET.map((g) => EMRAT_E_GJUHEVE[g])}
+              selectedIndex={GJUHET.indexOf(gjuha)}
+              onValueChange={(v) => {
+                const g = GJUHET.find((x) => EMRAT_E_GJUHEVE[x] === v);
+                if (!g || g === gjuha) return;
+                prekja.zgjedhje();
+                setGjuha(g);
+              }}
+              enabled={!duke_ruajtur}
+              style={styles.segmenti}
+            />
+            <T zbehur madhesia={12.5}>App-i mbetet në shqip.</T>
+          </>
+        )}
 
         {gabimi && (
           <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
