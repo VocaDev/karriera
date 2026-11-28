@@ -1,5 +1,5 @@
 import { Link, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
@@ -76,6 +76,7 @@ function SotIKerkuesit() {
   const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
+  const [iPunes, setIPunes] = useState(0); // cila punë në proces tregohet te karta e rrugës (kur ka disa)
 
   // Lexon burimet nga Supabase (RLS kthen vetëm të miat). Kthen true nëse të gjitha u lexuan.
   const ngarko = useCallback(async (): Promise<boolean> => {
@@ -137,6 +138,13 @@ function SotIKerkuesit() {
   const kaIntervista = intervistat?.ok ? intervistat.v > 0 : null;
   const hapiMbaruar = !iAnalizuar ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3; // hapat me radhë: CV, Përputhja, Intervista
 
+  // Punët në proces: kontrollet e fundit "A jam gati?" (më e reja e para). Karta e rrugës tregon njërën, me ndërrues.
+  const punetNeProces = kontrollet?.ok ? kontrollet.v : [];
+  const iPuneseZgjedhur = punetNeProces.length ? iPunes % punetNeProces.length : 0;
+  const punaNeProces = punetNeProces[iPuneseZgjedhur] ?? null;
+  // Rruga për këtë punë: me kontroll = Përputhja u bë; me intervistë (cilëndo) = te Mëso.
+  const hapiIRruges = punaNeProces ? (kaIntervista ? 3 : 2) : hapiMbaruar;
+
   const cvVecoria = veco("cv");
   const gatiVecoria = veco("gati");
   const intervistaVecoria = veco("intervista");
@@ -151,8 +159,8 @@ function SotIKerkuesit() {
   let nenPunet: string | undefined;
   if (teRuajturat === null) nenPunet = "Po lexohet…";
   else if (ruajtura === null) nenPunet = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (ruajtura === 0) nenPunet = "Asnjë e ruajtur · prek ☆ te një punë";
-  else nenPunet = `${ruajtura} ${ruajtura === 1 ? "e ruajtur" : "të ruajtura"} me ⭐`;
+  else if (ruajtura === 0) nenPunet = "Asnjë e ruajtur · prek shenjën e ruajtjes te një punë";
+  else nenPunet = `${ruajtura} ${ruajtura === 1 ? "punë e ruajtur" : "punë të ruajtura"}`;
 
   let nenGati: string;
   if (kontrollet === null) nenGati = "Po lexohet…";
@@ -177,11 +185,13 @@ function SotIKerkuesit() {
     } else if (!iAnalizuar) {
       tjeter = { titulli: "Analizoje CV-në", pershkrimi: "AI-ja e lexon CV-në dhe të jep këshilla konkrete.", href: cvHref, butoni: "Hap CV-në", shenim: cvShenim };
     } else if (ruajtura === 0) {
-      tjeter = { titulli: "Zgjidh një punë", pershkrimi: "Ruaj me ⭐ punën që do. Pastaj shohim sa je gati për të.", href: "/pune", butoni: "Hap punët" };
+      tjeter = { titulli: "Zgjidh një punë", pershkrimi: "Ruaje punën që do. Pastaj shohim sa je gati për të.", href: "/pune", butoni: "Hap punët" };
     } else if (!kaKontroll) {
       tjeter = hapiIVecorise(gatiVecoria);
     } else if (!kaIntervista) {
       tjeter = hapiIVecorise(intervistaVecoria);
+      // Intervista për punën që tregohet te karta, jo për një punë të rastit.
+      if (tjeter.href && punaNeProces) tjeter.href = { pathname: "/intervista", params: { puna: punaNeProces.puna_id } };
     } else {
       tjeter = {
         ...hapiIVecorise(intervistaVecoria),
@@ -201,11 +211,39 @@ function SotIKerkuesit() {
         {profili?.emri ? ` · ${profili.emri}` : ""}
       </T>
 
-      <Karta style={styles.qellimi}>
+      <KartaERruges
+        href={tjeter?.href ?? null}
+        etiketa={tjeter ? `${tjeter.titulli}. ${tjeter.pershkrimi}${punaNeProces ? `. Për ${punaNeProces.titulli}, ${punaNeProces.kompania}` : ""}` : "Rruga drejt punës"}
+      >
         <T zbehur madhesia={14}>
           Rruga drejt punës
         </T>
-        <RrugaEMadhe tani={hapiMbaruar} />
+        {/* Për cilën punë (Genti: "duhet ta dish për cilën"): kontrolli i fundit "A jam gati?", me ndërrues kur ka disa. */}
+        {punaNeProces && (
+          <View style={styles.perPunen}>
+            <T pesha="gjysme" madhesia={14} style={styles.flex} numberOfLines={2}>
+              për: {punaNeProces.titulli} · {punaNeProces.kompania}
+            </T>
+            {punetNeProces.length > 1 && (
+              <Prekshme
+                accessibilityRole="button"
+                accessibilityLabel={`Puna tjetër në proces, ${iPuneseZgjedhur + 2 > punetNeProces.length ? 1 : iPuneseZgjedhur + 2} nga ${punetNeProces.length}`}
+                hitSlop={8}
+                onPress={() => {
+                  prekja.zgjedhje();
+                  setIPunes((i) => (i + 1) % punetNeProces.length);
+                }}
+                style={[styles.nderruesi, { backgroundColor: t.karta2 }]}
+              >
+                <T pesha="gjysme" madhesia={12.5}>
+                  {iPuneseZgjedhur + 1}/{punetNeProces.length}
+                </T>
+                <Ikona emri={IKONAT.shigjeta} madhesia={11} ngjyra={t.zbehur} />
+              </Prekshme>
+            )}
+          </View>
+        )}
+        <RrugaEMadhe tani={hapiIRruges} />
         {tjeter === null ? (
           cvt === null || teRuajturat === null || kontrollet === null || intervistat === null ? (
             <Pulsi>
@@ -230,25 +268,14 @@ function SotIKerkuesit() {
             <T zbehur madhesia={14}>
               {tjeter.pershkrimi}
             </T>
-            {tjeter.href !== null ? (
-              <Link href={tjeter.href} asChild>
-                <Prekshme
-                  accessibilityRole="button"
-                  style={StyleSheet.flatten([styles.butoni, { backgroundColor: t.teksti }])}
-                >
-                  <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
-                    {tjeter.butoni}
-                  </T>
-                </Prekshme>
-              </Link>
-            ) : (
-              <T pesha="gjysme" madhesia={13.5} ngjyra={t.theksi}>
+            {tjeter.href === null && (
+              <T pesha="gjysme" madhesia={13.5} zbehur>
                 {tjeter.shenim}
               </T>
             )}
           </View>
         )}
-      </Karta>
+      </KartaERruges>
 
       {ditetEPraktikes !== null && (
         <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
@@ -334,6 +361,32 @@ function SotIKerkuesit() {
   );
 }
 
+/**
+ * Karta e rrugës: e gjitha preket (≥ 44 pt, etiketë për lexuesin e ekranit), me shigjetë poshtë djathtas në vend të
+ * butonit "Hape" (Genti, 28.11). Pa hap që hapet, karta s'preket.
+ */
+function KartaERruges({ href, etiketa, children }: { href: Href | null; etiketa: string; children: ReactNode }) {
+  const t = useTema();
+  const permbajtja = (
+    <Karta style={styles.qellimi}>
+      {children}
+      {href !== null && (
+        <View style={styles.shigjeta} pointerEvents="none">
+          <Ikona emri={IKONAT.shigjeta} madhesia={16} ngjyra={t.zbehur} />
+        </View>
+      )}
+    </Karta>
+  );
+  if (href === null) return permbajtja;
+  return (
+    <Link href={href} asChild>
+      <Prekshme accessibilityRole="button" accessibilityLabel={etiketa} accessibilityHint="Hap hapin tjetër">
+        {permbajtja}
+      </Prekshme>
+    </Link>
+  );
+}
+
 // Një kontroll i fundit: titulli i punës, përqindja dhe ndryshimi kundrejt kontrollit të mëparshëm; hap ekranin e saj.
 function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit; iFundit: boolean }) {
   const t = useTema();
@@ -378,7 +431,10 @@ function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  qellimi: { gap: 10 },
+  qellimi: { gap: 10, minHeight: 44 },
+  perPunen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: -4 },
+  nderruesi: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, minHeight: 32, minWidth: 44, justifyContent: "center" },
+  shigjeta: { position: "absolute", right: 16, bottom: 16 },
   tjeter: { gap: 4, marginTop: 4 },
   butoni: {
     marginTop: 8,
