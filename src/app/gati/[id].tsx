@@ -6,7 +6,8 @@ import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   Butoni,
@@ -22,7 +23,9 @@ import {
 } from "@/components/GatiPjeset";
 import { useNjoftim } from "@/components/Njoftimet";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
-import { Chip, Faqja, IKONAT, Ikona, Karta, Rruga, T } from "@/components/ui";
+import Prekshme from "@/components/Prekshme";
+import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
+import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import {
   cvEFundit,
   bazaERezultatit,
@@ -45,7 +48,7 @@ import {
   type Prova,
 } from "@/lib/gati";
 import { lexoShenjat, ruajShenjat } from "@/lib/gati-hapat";
-import { useDridhja } from "@/lib/levizja";
+import { KOHA, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { lexoGatinPerPune, ruajGatin, type SnapshotGati } from "@/lib/snapshot";
 import { gjePunen, type Puna } from "@/lib/punet";
@@ -59,6 +62,8 @@ type Gjendja =
   | { lloji: "gabim_leximi"; mesazhi: string }
   | { lloji: "pa_pune" }
   | { lloji: "pa_cv"; puna: Puna }
+  // Ka CV, s'ka rezultat: pyetet para se të harxhohet një nga kontrollet ditore (s'niset vetë kur hapet ekrani).
+  | { lloji: "pyet"; puna: Puna; cv: CvEFundit }
   | { lloji: "pa_kerkesa"; puna: Puna; cv: CvEFundit | null; iFundit: Gatishmeria | null }
   | { lloji: "llogarit"; puna: Puna; cv: CvEFundit }
   | { lloji: "gabim_ai"; puna: Puna; cv: CvEFundit; mesazhi: string; iFundit: Gatishmeria | null }
@@ -124,6 +129,8 @@ export default function GatiEkrani() {
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke_lexuar" });
   const [historia, setHistoria] = useState<Prova[]>([]); // kontrollet e kësaj pune, më i riu i pari
   const [kufiri, setKufiri] = useState<Kufiri | null>(null); // null = s'dihet (funksioni i vjetër ose pa internet)
+  // "Te punët" kthehet te tab-i ekzistues (dismissTo), s'e monton një tab bar të dytë me replace (crash-i A2 i QA-së).
+  const kthehuTePunet = () => router.dismissTo("/pune");
   const aktiv = useRef(true);
   const gjendjaRef = useRef(gjendja);
   // Një thirrje e AI-së në të njëjtën kohë: prekja e dyfishtë ose efekti i dyfishtë s'e harxhojnë kufirin dy herë.
@@ -184,7 +191,7 @@ export default function GatiEkrani() {
     }
   }, []);
 
-  // Lexon punën, rezultatin e fundit, historinë dhe CV-në (pa AI). Pa rezultat dhe me CV: nis AI-në vetë.
+  // Lexon punën, rezultatin e fundit, historinë dhe CV-në (pa AI). Pa rezultat dhe me CV: pyet para se ta nisë AI-në.
   const lexo = useCallback(() => {
     meKohe(
       Promise.all([
@@ -203,7 +210,7 @@ export default function GatiEkrani() {
         if (!puna) setGjendja({ lloji: "pa_pune" });
         else if (rezultati) setGjendja({ lloji: "rezultati", puna, cv, rezultati });
         else if (!cv) setGjendja({ lloji: "pa_cv", puna });
-        else llogarit(puna, cv, null);
+        else setGjendja({ lloji: "pyet", puna, cv });
       })
       .catch(async (e: unknown) => {
         // Pa internet ose pa përgjigje në kohë: rezultati i fundit i ruajtur në telefon, nëse e kemi.
@@ -219,7 +226,7 @@ export default function GatiEkrani() {
         if (!aktiv.current) return;
         setGjendja({ lloji: "gabim_leximi", mesazhi: e instanceof Error ? e.message : "Gabim i panjohur." });
       });
-  }, [id, llogarit]);
+  }, [id]);
 
   useEffect(() => {
     lexo();
@@ -246,7 +253,7 @@ export default function GatiEkrani() {
 
   // Sa kontrolle kanë mbetur: një pyetje pa AI sa del rezultati (nëse funksioni e njeh; përndryshe mbetet null).
   useEffect(() => {
-    if (gjendja.lloji !== "rezultati" || kufiriIPyetur.current) return;
+    if ((gjendja.lloji !== "rezultati" && gjendja.lloji !== "pyet") || kufiriIPyetur.current) return;
     kufiriIPyetur.current = true;
     lexoKufirin().then((k) => {
       if (aktiv.current && k) setKufiri(k);
@@ -310,7 +317,7 @@ export default function GatiEkrani() {
           <T zbehur madhesia={14} style={styles.qendroj}>
             Ndoshta shpallja është hequr. Zgjidh një punë tjetër nga lista.
           </T>
-          <Butoni teksti="Te punët" onPress={() => router.replace("/pune")} />
+          <Butoni teksti="Te punët" onPress={() => kthehuTePunet()} />
         </Qendra>
       );
 
@@ -369,7 +376,41 @@ export default function GatiEkrani() {
               onPress={() => setGjendja({ lloji: "rezultati", puna, cv, rezultati: iFundit })}
             />
           )}
-          <Butoni teksti="Te punët" dytesor onPress={() => router.replace("/pune")} />
+          <Butoni teksti="Te punët" dytesor onPress={() => kthehuTePunet()} />
+        </Qendra>
+      );
+    }
+
+    case "pyet": {
+      const { puna, cv } = gjendja;
+      const mbeten = kufiri ? Math.max(0, kufiri.maks - kufiri.perdorur) : null;
+      return (
+        <Qendra>
+          <View style={[styles.ikonaEMadhe, { backgroundColor: t.karta2 }]}>
+            <Ikona emri={IKONAT.grafiku} madhesia={30} ngjyra={t.theksi} />
+          </View>
+          <T pesha="trashe" madhesia={20} style={styles.qendroj} accessibilityRole="header">
+            Sa je gati për këtë punë?
+          </T>
+          <T zbehur madhesia={14.5} style={styles.qendroj}>
+            AI-ja e krahason CV-në tënde (versioni {cv.versioni}) me &quot;{puna.titulli}&quot;. Zgjat 10–40 sekonda dhe
+            përdor 1 nga {kufiri?.maks ?? KUFIRI_DITOR_GATI} kontrollet e 24 orëve
+            {mbeten !== null ? ` (të kanë mbetur ${mbeten})` : ""}.
+          </T>
+          <Butoni
+            teksti="Kontrollo tani"
+            jashtePune={!kaInternet}
+            hint={!kaInternet ? "Pa internet" : undefined}
+            onPress={() => {
+              if (!kaInternet) {
+                prekja.lehte();
+                njofto(PA_INTERNET_SHKURT, "info");
+                return;
+              }
+              llogarit(puna, cv, null);
+            }}
+          />
+          <Butoni teksti="Jo tani" dytesor onPress={() => (router.canGoBack() ? router.back() : kthehuTePunet())} />
         </Qendra>
       );
     }
@@ -411,7 +452,7 @@ export default function GatiEkrani() {
               onPress={() => setGjendja({ lloji: "rezultati", puna, cv: gjendja.cv, rezultati: iFundit })}
             />
           ) : (
-            <Butoni teksti="Te punët" dytesor onPress={() => router.replace("/pune")} />
+            <Butoni teksti="Te punët" dytesor onPress={() => kthehuTePunet()} />
           )}
         </Qendra>
       );
@@ -485,7 +526,12 @@ export default function GatiEkrani() {
   }
 }
 
+
 // ---------- Rezultati (bordi 12) ----------
+// Një ekran, si në bord: numri, rruga me emra, çka ke / çka të mungon si etiketa, 2 hapat e parë, dhe
+// "Praktiko intervistën" gjithmonë e dukshme poshtë. Arsyeja, dëshmitë dhe "si ta mbyllësh" janë te "Detajet".
+
+const HAPAT_E_DUKSHEM = 2;
 
 function Rezultati({
   puna,
@@ -509,8 +555,12 @@ function Rezultati({
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
+  const qetesi = useReducedMotion();
+  const fundi = useSafeAreaInsets().bottom;
   const { stili: stiliIDridhjes, dridhu } = useDridhja();
   const [bere, setBere] = useState<number[]>([]);
+  const [teGjithaHapat, setTeGjithaHapat] = useState(false);
+  const [detajet, setDetajet] = useState(false);
 
   const nga = rezultati.burimi === "intervista" ? "Pas intervistës" : "Nga CV-ja";
   const delta = ndryshimiKundrejtParaprakut(historia, rezultati);
@@ -542,14 +592,13 @@ function Rezultati({
   const praktiko = () => router.push({ pathname: "/intervista", params: { puna: puna.id } });
   const linku = puna.linku && /^https?:\/\//i.test(puna.linku) ? puna.linku : null;
 
+  // Intervista ka butonin e vet poshtë, prandaj hapi i intervistës s'e përsërit.
   function veprimiPer(hapi: string): VeprimiNeRresht | null {
     switch (veprimiIHapit(hapi)) {
-      case "intervista":
-        return { teksti: "Praktiko intervistën për këtë punë", ikona: IKONAT.mikrofoni, onPress: praktiko };
       case "cv":
         return { teksti: "Përmirëso CV-në", ikona: IKONAT.dokumenti, onPress: () => router.push("/cv") };
       case "apliko":
-        if (!linku) return null; // pa lidhje të shpalljes s'ka çka të hapet: hapi mbetet tekst
+        if (!linku || !puna.aktive) return null; // pa lidhje, ose shpallja s'pranon më: hapi mbetet tekst
         return {
           teksti: "Apliko",
           ikona: IKONAT.linku,
@@ -562,8 +611,8 @@ function Rezultati({
     }
   }
 
-  const veprimet = rezultati.hapat.map(veprimiPer);
-  const interviste_te_hapat = rezultati.hapat.some((h) => veprimiIHapit(h) === "intervista");
+  const hapat = teGjithaHapat ? rezultati.hapat : rezultati.hapat.slice(0, HAPAT_E_DUKSHEM);
+  const teFshehura = rezultati.hapat.length - HAPAT_E_DUKSHEM;
 
   // Kufiri ditor: njohim vetëm çka na jep funksioni; pa të, tregojmë vetëm kufirin e përgjithshëm.
   const arritur = kufiri !== null && kufiri.perdorur >= kufiri.maks;
@@ -586,194 +635,279 @@ function Rezultati({
   }
 
   return (
-    <Faqja>
-      <ShiritiPaInternet teksti={mesazhiPaInternet("po ta shfaqim rezultatin që e pe herën e fundit", false).cfare} />
-      <View style={styles.koka}>
-        <UnazaEGatishmerise perqindja={rezultati.perqindja} />
-        <T pesha="trashe" madhesia={18} style={[styles.qendroj, styles.gjykimi]} accessibilityRole="header">
-          {gjykimiIPerqindjes(rezultati.perqindja)}
-        </T>
-        <T zbehur madhesia={14} style={styles.qendroj}>
-          {puna.titulli}, {puna.kompania}
-        </T>
-        <View style={styles.chipat}>
-          <Chip teksti={`${nga} · ${dataEPlote(rezultati.krijuar_me)}`} />
-          {kesh && <Chip teksti="Kopja e ruajtur në telefon" />}
-          {delta !== null && <NdryshimiChip delta={delta} />}
-        </View>
-      </View>
-      <Rruga hapi={2} />
-      <HistoriaERreshtit historia={historia} aktualiId={rezultati.id} />
-
-      {cvMeERe && (
-        <Karta style={styles.rreshtIkone}>
-          <Ikona emri={IKONAT.info} madhesia={18} ngjyra={t.zbehur} />
-          <T madhesia={13.5} style={styles.flex}>
-            Ke një CV më të re se kjo llogaritje. Kontrollo përsëri për ta parë numrin me CV-në e re.
+    <View style={styles.flex}>
+      <Faqja>
+        <ShiritiPaInternet teksti={mesazhiPaInternet("po ta shfaqim rezultatin që e pe herën e fundit", false).cfare} />
+        <View style={styles.koka}>
+          <UnazaEGatishmerise perqindja={rezultati.perqindja} />
+          <T pesha="trashe" madhesia={18} style={[styles.qendroj, styles.gjykimi]} accessibilityRole="header">
+            {gjykimiIPerqindjes(rezultati.perqindja)}
           </T>
-        </Karta>
-      )}
-
-      <Karta style={styles.karta}>
-        <T pesha="trashe" madhesia={15}>
-          Pse ky numër
-        </T>
-        <T madhesia={14.5} style={styles.rreshtiGjate}>
-          {rezultati.arsyeja}
-        </T>
-        {/* Mbi çka bazohet numri: pa këtë, "62%" do të ishte një numër i zhveshur. Pa shpalljen e plotë (kopje e ruajtur) s'thuhet gjë. */}
-        {(!kesh || kesh.punaIPlote) && (
-          <View style={styles.rreshtIkone} accessible accessibilityLabel={baza.teksti}>
-            <Ikona emri={IKONAT.info} madhesia={16} ngjyra={baza.eKufizuar ? t.keq : t.zbehur} />
-            <T zbehur madhesia={13} style={styles.flex}>
-              {baza.teksti}
-            </T>
+          <T zbehur madhesia={14} style={styles.qendroj}>
+            {puna.titulli}, {puna.kompania}
+          </T>
+          <View style={styles.chipat}>
+            <Chip teksti={`${nga} · ${dataEPlote(rezultati.krijuar_me)}`} />
+            {kesh && <Chip teksti="Kopja e ruajtur në telefon" />}
+            {delta !== null && <NdryshimiChip delta={delta} />}
           </View>
-        )}
-      </Karta>
+        </View>
 
-      <Karta style={styles.karta}>
-        <T pesha="trashe" madhesia={15}>
-          Çka ke{rezultati.ke.length > 0 ? ` · ${rezultati.ke.length}` : ""}
-        </T>
-        {rezultati.ke.length === 0 ? (
-          <T zbehur madhesia={13.5}>
-            Asnjë nga kërkesat e kësaj pune s&apos;duket ende qartë në CV-në tënde.
-          </T>
-        ) : (
-          rezultati.ke.map((k, i) => (
-            <View
-              key={`ke-${i}-${k.aftesia}`}
-              style={styles.rreshtIkone}
-              accessible
-              accessibilityLabel={`E ke: ${k.aftesia}. ${k.deshmia}`}
-            >
-              <View style={[styles.shenja, { backgroundColor: t.ok }]}>
-                <Ikona emri={IKONAT.check} madhesia={11} ngjyra="#FFFFFF" />
-              </View>
-              <View style={styles.flex}>
-                <T pesha="gjysme" madhesia={14.5}>
-                  {k.aftesia}
-                </T>
-                {k.deshmia ? (
-                  <T zbehur madhesia={13}>
-                    {k.deshmia}
-                  </T>
-                ) : null}
-              </View>
-            </View>
-          ))
-        )}
-      </Karta>
-
-      <Karta style={styles.karta}>
-        <T pesha="trashe" madhesia={15}>
-          Çka të mungon{rezultati.mungon.length > 0 ? ` · ${rezultati.mungon.length}` : ""}
-        </T>
-        {rezultati.mungon.length === 0 ? (
-          <T zbehur madhesia={13.5}>
-            Asgjë thelbësore nga shpallja s&apos;mungon në CV-në tënde.
-          </T>
-        ) : (
-          rezultati.mungon.map((m, i) => (
-            <View
-              key={`mungon-${i}-${m.aftesia}`}
-              style={styles.rreshtIkone}
-              accessible
-              accessibilityLabel={`Të mungon: ${m.aftesia}. ${m.pse} Si ta mbyllësh: ${m.si}`}
-            >
-              <View style={[styles.shenja, { borderWidth: 1.5, borderColor: t.keq }]}>
-                <T pesha="trashe" madhesia={11} ngjyra={t.keq} style={styles.shenjaX}>
-                  ✕
-                </T>
-              </View>
-              <View style={[styles.flex, styles.mungon]}>
-                <T pesha="gjysme" madhesia={14.5}>
-                  {m.aftesia}
-                </T>
-                {m.pse ? (
-                  <T zbehur madhesia={13}>
-                    <T pesha="gjysme" madhesia={13} zbehur>
-                      Pse ka rëndësi:{" "}
-                    </T>
-                    {m.pse}
-                  </T>
-                ) : null}
-                {m.si ? (
-                  <T madhesia={13}>
-                    <T pesha="gjysme" madhesia={13}>
-                      Si ta mbyllësh:{" "}
-                    </T>
-                    {m.si}
-                  </T>
-                ) : null}
-              </View>
-            </View>
-          ))
-        )}
-      </Karta>
-
-      {rezultati.hapat.length > 0 && (
         <Karta style={styles.karta}>
-          <T pesha="trashe" madhesia={17}>
-            Hapat e radhës
-          </T>
-          <T zbehur madhesia={12.5}>
-            Shenja ✓ është e jotja dhe mbetet vetëm në këtë telefon: s&apos;e ndryshon përqindjen. Numri ndryshon kur
-            kontrollon përsëri.
-          </T>
-          {rezultati.hapat.map((h, i) => (
-            <RreshtiIHapit
-              key={`hapi-${i}`}
-              numri={i + 1}
-              teksti={h}
-              bere={bere.includes(i)}
-              onNdrysho={() => ndryshoShenjen(i)}
-              veprimi={veprimet[i]}
-            />
-          ))}
+          <RrugaEMadhe tani={rezultati.burimi === "intervista" ? 3 : 2} />
         </Karta>
-      )}
 
-      <T zbehur madhesia={12.5} style={styles.qendroj}>
-        Vlerësim i AI-së nga CV-ja dhe shpallja, jo garanci punësimi. AI-ja mund të gabojë: krahasoje me shpalljen.
-      </T>
+        {cvMeERe && (
+          <Karta style={styles.rreshtIkone}>
+            <Ikona emri={IKONAT.info} madhesia={18} ngjyra={t.zbehur} />
+            <T madhesia={13.5} style={styles.flex}>
+              Ke një CV më të re se kjo llogaritje. Kontrollo përsëri për ta parë numrin me CV-në e re.
+            </T>
+          </Karta>
+        )}
 
-      {/* Intervista e lexon vetë gatishmërinë e fundit të kësaj pune (intervista-nis) dhe i merr çka të mungon si objektiva. */}
-      {rezultati.mungon.length > 0 && (
-        <T zbehur madhesia={12.5} style={styles.qendroj}>
-          Intervista e merr çka të mungon (
-          {rezultati.mungon
-            .slice(0, 3)
-            .map((m) => m.aftesia)
-            .join(", ")}
-          ) si objektiv për pyetjet.
+        <Karta style={styles.karta}>
+          <T pesha="trashe" madhesia={15}>
+            Çka ke{rezultati.ke.length > 0 ? ` · ${rezultati.ke.length}` : ""}
+          </T>
+          {rezultati.ke.length === 0 ? (
+            <T zbehur madhesia={13.5}>
+              Asnjë nga kërkesat e kësaj pune s&apos;duket ende qartë në CV-në tënde.
+            </T>
+          ) : (
+            <View style={styles.etiketat}>
+              {rezultati.ke.map((k, i) => (
+                <EtiketaEAftesise key={`ke-${i}-${k.aftesia}`} teksti={k.aftesia} lloji="ke" />
+              ))}
+            </View>
+          )}
+          <T pesha="trashe" madhesia={15} style={styles.titulliIDyte}>
+            Çka të mungon{rezultati.mungon.length > 0 ? ` · ${rezultati.mungon.length}` : ""}
+          </T>
+          {rezultati.mungon.length === 0 ? (
+            <T zbehur madhesia={13.5}>
+              Asgjë thelbësore nga shpallja s&apos;mungon në CV-në tënde.
+            </T>
+          ) : (
+            <View style={styles.etiketat}>
+              {rezultati.mungon.map((m, i) => (
+                <EtiketaEAftesise key={`mungon-${i}-${m.aftesia}`} teksti={m.aftesia} lloji="mungon" />
+              ))}
+            </View>
+          )}
+        </Karta>
+
+        {rezultati.hapat.length > 0 && (
+          <Karta style={styles.karta}>
+            <T pesha="trashe" madhesia={15}>
+              Si ta mbyllësh boshllëkun
+            </T>
+            {hapat.map((h, i) => (
+              <RreshtiIHapit
+                key={`hapi-${i}`}
+                numri={i + 1}
+                teksti={h}
+                bere={bere.includes(i)}
+                onNdrysho={() => ndryshoShenjen(i)}
+                veprimi={veprimiPer(h)}
+              />
+            ))}
+            {teFshehura > 0 && (
+              <Prekshme
+                accessibilityRole="button"
+                accessibilityState={{ expanded: teGjithaHapat }}
+                onPress={() => {
+                  prekja.zgjedhje();
+                  setTeGjithaHapat((v) => !v);
+                }}
+                style={styles.rreshtiIHapjes}
+              >
+                <T pesha="gjysme" madhesia={14}>
+                  {teGjithaHapat ? "Më pak hapa" : `Edhe ${teFshehura} ${teFshehura === 1 ? "hap" : "hapa"}`}
+                </T>
+              </Prekshme>
+            )}
+          </Karta>
+        )}
+
+        <Karta style={styles.kartaPaHapesire}>
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detajet }}
+            accessibilityHint="Pse ky numër, dëshmitë nga CV-ja dhe si ta mbyllësh secilën mungesë"
+            onPress={() => {
+              prekja.zgjedhje();
+              setDetajet((v) => !v);
+            }}
+            style={styles.kokaEDetajeve}
+          >
+            <View style={styles.flex}>
+              <T pesha="trashe" madhesia={15}>
+                Detajet
+              </T>
+              <T zbehur madhesia={13}>
+                Pse ky numër, dëshmitë dhe si ta mbyllësh
+              </T>
+            </View>
+            <View style={{ transform: [{ rotate: detajet ? "90deg" : "0deg" }] }}>
+              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+            </View>
+          </Prekshme>
+          {detajet && (
+            <Animated.View entering={qetesi ? undefined : FadeIn.duration(KOHA.mesme)} style={styles.detajet}>
+              <T pesha="trashe" madhesia={14}>
+                Pse ky numër
+              </T>
+              <T madhesia={14.5} style={styles.rreshtiGjate}>
+                {rezultati.arsyeja}
+              </T>
+              {/* Mbi çka bazohet numri: pa këtë, "62%" do të ishte një numër i zhveshur. Pa shpalljen e plotë (kopje e ruajtur) s'thuhet gjë. */}
+              {(!kesh || kesh.punaIPlote) && (
+                <View style={styles.rreshtIkone} accessible accessibilityLabel={baza.teksti}>
+                  <Ikona emri={IKONAT.info} madhesia={16} ngjyra={baza.eKufizuar ? t.keq : t.zbehur} />
+                  <T zbehur madhesia={13} style={styles.flex}>
+                    {baza.teksti}
+                  </T>
+                </View>
+              )}
+              <HistoriaERreshtit historia={historia} aktualiId={rezultati.id} />
+              {rezultati.ke.map((k, i) =>
+                k.deshmia ? (
+                  <View
+                    key={`d-ke-${i}`}
+                    style={styles.rreshtIkone}
+                    accessible
+                    accessibilityLabel={`E ke: ${k.aftesia}. ${k.deshmia}`}
+                  >
+                    <View style={[styles.shenja, { backgroundColor: t.karta2 }]}>
+                      <Ikona emri={IKONAT.check} madhesia={11} ngjyra={t.ok} />
+                    </View>
+                    <View style={styles.flex}>
+                      <T pesha="gjysme" madhesia={14}>
+                        {k.aftesia}
+                      </T>
+                      <T zbehur madhesia={13}>
+                        {k.deshmia}
+                      </T>
+                    </View>
+                  </View>
+                ) : null,
+              )}
+              {rezultati.mungon.map((m, i) => (
+                <View
+                  key={`d-mungon-${i}`}
+                  style={styles.rreshtIkone}
+                  accessible
+                  accessibilityLabel={`Të mungon: ${m.aftesia}. ${m.pse} Si ta mbyllësh: ${m.si}`}
+                >
+                  <View style={[styles.shenja, { borderWidth: 1.5, borderColor: t.keq }]}>
+                    <T pesha="trashe" madhesia={11} ngjyra={t.keq} style={styles.shenjaX}>
+                      ✕
+                    </T>
+                  </View>
+                  <View style={[styles.flex, styles.mungon]}>
+                    <T pesha="gjysme" madhesia={14}>
+                      {m.aftesia}
+                    </T>
+                    {m.pse ? (
+                      <T zbehur madhesia={13}>
+                        <T pesha="gjysme" madhesia={13} zbehur>
+                          Pse ka rëndësi:{" "}
+                        </T>
+                        {m.pse}
+                      </T>
+                    ) : null}
+                    {m.si ? (
+                      <T madhesia={13}>
+                        <T pesha="gjysme" madhesia={13}>
+                          Si ta mbyllësh:{" "}
+                        </T>
+                        {m.si}
+                      </T>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+              {/* Intervista e lexon vetë gatishmërinë e fundit të kësaj pune (intervista-nis) dhe i merr çka të mungon si objektiva. */}
+              {rezultati.mungon.length > 0 && (
+                <T zbehur madhesia={12.5}>
+                  Intervista i merr si objektiv për pyetjet:{" "}
+                  {rezultati.mungon
+                    .slice(0, 3)
+                    .map((m) => m.aftesia)
+                    .join(", ")}
+                  .
+                </T>
+              )}
+              <T zbehur madhesia={12.5}>
+                Shenja ✓ te hapat është e jotja dhe mbetet vetëm në këtë telefon: s&apos;e ndryshon përqindjen.
+              </T>
+            </Animated.View>
+          )}
+        </Karta>
+
+        <Animated.View style={stiliIDridhjes}>
+          <Butoni
+            teksti="Kontrollo përsëri"
+            dytesor
+            jashtePune={arritur || paInternet}
+            onPress={() => {
+              if (arritur || paInternet) {
+                // si çdo gjë e kyçur: dridhje e lehtë, dhe teksti poshtë thotë pse (pa internet, ose kur lirohet kufiri)
+                prekja.lehte();
+                dridhu();
+                return;
+              }
+              onRillogarit();
+            }}
+            hint={paInternet ? "Pa internet" : arritur ? "Kufiri ditor u arrit" : "Përdor një nga kontrollet e 24 orëve"}
+          />
+        </Animated.View>
+        <T zbehur madhesia={12} style={styles.qendroj} accessibilityLiveRegion="polite">
+          {nenButonin}
+        </T>
+        <T zbehur madhesia={12} style={styles.qendroj}>
+          Vlerësim i AI-së nga CV-ja dhe shpallja, jo garanci punësimi. AI-ja mund të gabojë: krahasoje me shpalljen.
+        </T>
+      </Faqja>
+
+      {/* Veprimi kryesor (bordi 12) gjithmonë në vend, aty ku arrin gishti: s'duhet lëvizur poshtë për ta gjetur. */}
+      <View
+        style={[
+          styles.shiritiIVeprimit,
+          { backgroundColor: t.sfondi, borderTopColor: t.vija, paddingBottom: Math.max(fundi, 12) },
+        ]}
+      >
+        <Butoni teksti="Praktiko intervistën" ikona={IKONAT.mikrofoni} onPress={praktiko} />
+      </View>
+    </View>
+  );
+}
+
+/** Etiketë aftësie: "ke" me ✓ (e gjelbër te ikona, jo te sfondi), "mungon" me konturë të kuqe. */
+function EtiketaEAftesise({ teksti, lloji }: { teksti: string; lloji: "ke" | "mungon" }) {
+  const t = useTema();
+  const ke = lloji === "ke";
+  return (
+    <View
+      style={[
+        styles.etiketa,
+        ke ? { backgroundColor: t.karta2 } : { borderWidth: 1, borderColor: t.keq, backgroundColor: t.karta },
+      ]}
+      accessible
+      accessibilityLabel={`${ke ? "E ke" : "Të mungon"}: ${teksti}`}
+    >
+      {ke ? (
+        <Ikona emri={IKONAT.check} madhesia={12} ngjyra={t.ok} />
+      ) : (
+        <T pesha="trashe" madhesia={11} ngjyra={t.keq}>
+          ✕
         </T>
       )}
-      {!interviste_te_hapat && (
-        <Butoni teksti="Praktiko intervistën për këtë punë" ikona={IKONAT.mikrofoni} onPress={praktiko} />
-      )}
-      <Animated.View style={stiliIDridhjes}>
-        <Butoni
-          teksti="Kontrollo përsëri"
-          dytesor
-          jashtePune={arritur || paInternet}
-          onPress={() => {
-            if (arritur || paInternet) {
-              // si çdo gjë e kyçur: dridhje e lehtë, dhe teksti poshtë thotë pse (pa internet, ose kur lirohet kufiri)
-              prekja.lehte();
-              dridhu();
-              return;
-            }
-            onRillogarit();
-          }}
-          hint={paInternet ? "Pa internet" : arritur ? "Kufiri ditor u arrit" : "Përdor një nga kontrollet e 24 orëve"}
-        />
-      </Animated.View>
-      <T zbehur madhesia={12} style={styles.qendroj} accessibilityLiveRegion="polite">
-        {nenButonin}
+      <T pesha="gjysme" madhesia={13} style={styles.etiketaTeksti}>
+        {teksti}
       </T>
-    </Faqja>
+    </View>
   );
 }
 
@@ -783,13 +917,38 @@ const styles = StyleSheet.create({
   shiritiLart: { marginTop: 8, marginBottom: 0 },
   qendroj: { textAlign: "center" },
   ikonaEMadhe: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  koka: { alignItems: "center", gap: 10, paddingTop: 4 },
+  koka: { alignItems: "center", gap: 8, paddingTop: 2 },
   gjykimi: { letterSpacing: -0.3 },
   chipat: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", alignItems: "center" },
   karta: { gap: 10 },
+  kartaPaHapesire: { paddingVertical: 4 },
+  titulliIDyte: { marginTop: 6 },
+  etiketat: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  etiketa: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    maxWidth: "100%",
+  },
+  etiketaTeksti: { flexShrink: 1 },
+  rreshtiIHapjes: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  kokaEDetajeve: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
+  detajet: { gap: 12, paddingBottom: 12 },
   rreshtIkone: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   shenja: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 1 },
   shenjaX: { lineHeight: 14 },
   mungon: { gap: 2 },
   rreshtiGjate: { lineHeight: 21 },
+  shiritiIVeprimit: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
 });
