@@ -7,6 +7,7 @@ import {
   veprimiPasDeshtimit,
   zgjidhZerin,
 } from "../src/lib/intervista/zeriLokal.ts";
+import { GJUHET_E_INTERVISTES, gjuhaEIntervistes, VETEM_ANGLISHT } from "../src/lib/intervista/tipet.ts";
 
 const PYETJA = "Tell me about a project you are proud of.";
 
@@ -97,4 +98,13 @@ test("kodiIGjuhes dhe sekondaTeFoluara", () => {
   assert.equal(kodiIGjuhes("en"), "en-US");
   assert.equal(kodiIGjuhes("de"), "de-DE");
   assert.ok(sekondaTeFoluara(PYETJA) >= 7);
+});
+
+// 4. Vetëm anglisht (VETEM_ANGLISHT te tipet.ts)
+
+test("gjuhaEIntervistes: me VETEM_ANGLISHT çdo dëshirë bëhet anglisht", () => {
+  assert.equal(VETEM_ANGLISHT, true);
+  assert.deepEqual([...GJUHET_E_INTERVISTES], ["en"]);
+  assert.equal(gjuhaEIntervistes("sq", "de"), "en");
+  assert.equal(gjuhaEIntervistes(undefined), "en");
 });

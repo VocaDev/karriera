@@ -10,6 +10,7 @@ import { TabScroll } from "@/components/TabEkrani";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { lexoHistorikun } from "@/lib/intervista/klienti";
+import { GJUHET_E_INTERVISTES, SHENIMI_I_GJUHEVE } from "@/lib/intervista/tipet";
 import { useDridhja } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
@@ -20,11 +21,14 @@ import { useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE } from "@/lib/vecorite";
 
 // Gjuhët e intervistës (AGENTS.md, "Native feel" #6: kontroll i segmentuar për 2–4 zgjedhje ekskluzive).
-const GJUHET = [
-  { kodi: "sq", etiketa: "SQ", emri: "shqip" },
-  { kodi: "en", etiketa: "EN", emri: "anglisht" },
-  { kodi: "de", etiketa: "DE", emri: "gjermanisht" },
-] as const;
+// Vetëm ato që lejon VETEM_ANGLISHT (src/lib/intervista/tipet.ts): sot vetëm anglishtja, pa kontroll.
+const GJUHET = (
+  [
+    { kodi: "sq", etiketa: "SQ", emri: "shqip" },
+    { kodi: "en", etiketa: "EN", emri: "anglisht" },
+    { kodi: "de", etiketa: "DE", emri: "gjermanisht" },
+  ] as const
+).filter((g) => GJUHET_E_INTERVISTES.includes(g.kodi));
 
 // Stërvitja (bordi, ekrani 44): hyrja te intervista. Zgjedh gjuhën dhe nis.
 // Mysafiri: intervista me AI kërkon llogari (kufi ditor për llogari); praktika pa internet është e hapur.
@@ -99,19 +103,21 @@ export default function Stervitja() {
           <T zbehur madhesia={13}>
             Gjuha e intervistës
           </T>
-          <SegmentedControl
-            values={GJUHET.map((g) => g.etiketa)}
-            selectedIndex={iGjuhes}
-            onChange={(e) => {
-              prekja.zgjedhje();
-              setIGjuhes(e.nativeEvent.selectedSegmentIndex);
-            }}
-            appearance={t.errët ? "dark" : "light"}
-            tintColor={ngjyraESegmentit(t)}
-            accessibilityLabel="Gjuha e intervistës"
-          />
+          {GJUHET.length > 1 && (
+            <SegmentedControl
+              values={GJUHET.map((g) => g.etiketa)}
+              selectedIndex={iGjuhes}
+              onChange={(e) => {
+                prekja.zgjedhje();
+                setIGjuhes(e.nativeEvent.selectedSegmentIndex);
+              }}
+              appearance={t.errët ? "dark" : "light"}
+              tintColor={ngjyraESegmentit(t)}
+              accessibilityLabel="Gjuha e intervistës"
+            />
+          )}
           <T zbehur madhesia={13}>
-            Pyetjet dhe përgjigjet në {gjuha.emri}.
+            Pyetjet dhe përgjigjet në {gjuha.emri}.{GJUHET.length > 1 ? "" : ` ${SHENIMI_I_GJUHEVE}`}
           </T>
         </View>
 
