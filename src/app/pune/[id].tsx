@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Share, StyleSheet, View } from "react-native";
+import { Alert, Platform, Share, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import KerkesatEPunes from "@/components/KerkesatEPunes";
@@ -212,7 +212,8 @@ export default function DetajetEPunes() {
           ? { title: p.titulli, message: `${rreshti}\n${p.linku}`, url: p.linku }
           : { title: p.titulli, message: rreshti },
       );
-      if (rezultati.action === Share.sharedAction) prekja.sukses();
+      // Android e kthen "sharedAction" edhe kur fleta mbyllet pa ndarë (react-native Share.js): sukses vetëm në iOS.
+      if (rezultati.action === Share.sharedAction && Platform.OS === "ios") prekja.sukses();
     } catch {
       prekja.gabim();
       njofto("S'u nda puna. Provo përsëri.", "gabim");
@@ -302,21 +303,6 @@ export default function DetajetEPunes() {
 
       {/* Veprimet (AGENTS.md, Native feel #7): çdo veprim i menysë me shtypje të gjatë është edhe buton këtu. */}
       <View style={styles.veprimet}>
-        {linku && (
-          <Prekshme
-            accessibilityRole="link"
-            accessibilityLabel={butoniKryesor}
-            accessibilityHint="Hapet shpallja origjinale në shfletuesin brenda app-it"
-            onPress={() => hapeNeShfletues(linku)}
-            style={[styles.butoni, { backgroundColor: t.teksti }]}
-          >
-            <Ikona emri={IKONA_SHFLETUESI} madhesia={18} ngjyra={t.sfondi} />
-            <T pesha="trashe" madhesia={16} ngjyra={t.sfondi}>
-              {butoniKryesor}
-            </T>
-          </Prekshme>
-        )}
-
         {/* "A jam gati?" (WP3): AI-ja e krahason CV-në e fundit me këtë shpallje. Rruga është vetëm për kërkuesin. */}
         {mysafir && (
           <Animated.View style={gati.stili}>
@@ -353,6 +339,27 @@ export default function DetajetEPunes() {
               {gatiPerqindja !== null ? `Shiko gatishmërinë · ${gatiPerqindja}%` : "A jam gati për këtë?"}
             </T>
           </Prekshme>
+        )}
+
+        {/* Shpallja origjinale: dytësore (bordi 11), sepse hapi i parë është "A jam gati?". E mbyllur: s'thërret të aplikosh. */}
+        {linku && (
+          <Prekshme
+            accessibilityRole="link"
+            accessibilityLabel={afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
+            accessibilityHint="Hapet shpallja origjinale në shfletuesin brenda app-it"
+            onPress={() => hapeNeShfletues(linku)}
+            style={[styles.butoni, styles.butoniDytesor, { borderColor: t.vija, backgroundColor: t.karta }]}
+          >
+            <Ikona emri={IKONA_SHFLETUESI} madhesia={18} ngjyra={t.teksti} />
+            <T pesha="trashe" madhesia={16}>
+              {afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
+            </T>
+          </Prekshme>
+        )}
+        {afati?.kaloi && (
+          <T zbehur madhesia={13} style={styles.shenimiIMbylljes}>
+            {afati.pershkrimi}. S&apos;pranon më aplikime, por mund ta përdorësh për të praktikuar intervistën.
+          </T>
         )}
 
         <View style={styles.dyshja}>
@@ -511,6 +518,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  butoniDytesor: { borderWidth: 1.5 },
+  shenimiIMbylljes: { textAlign: "center", marginTop: -2 },
   rrugaKarta: { marginTop: 18 },
   butoniVogel: { marginTop: 8, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
 });
