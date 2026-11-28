@@ -95,14 +95,14 @@ export function KartaEOrganizates({
         </View>
       </View>
       <View
-        style={[styles.gjendja, { backgroundColor: t.karta2 }]}
+        style={[styles.gjendja, { backgroundColor: gjendja === "verifikuar" ? t.okButë : gjendja === "ne_verifikim" ? t.kujdesButë : t.karta2 }]}
         accessible
         accessibilityLabel={gjendja === "verifikuar" ? "E verifikuar" : gjendja === "ne_verifikim" ? "Në verifikim" : "Pa profil"}
       >
         <Ikona
           emri={gjendja === "verifikuar" ? IKONAT.check : IKONAT.info}
           madhesia={16}
-          ngjyra={gjendja === "verifikuar" ? t.ok : t.teksti}
+          ngjyra={gjendja === "verifikuar" ? t.ok : gjendja === "ne_verifikim" ? t.kujdes : t.teksti}
         />
         <T madhesia={13.5} style={styles.flex}>
           {gjendja === "verifikuar"

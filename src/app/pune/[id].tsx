@@ -285,8 +285,19 @@ export default function DetajetEPunes() {
         <Chip teksti={roli} />
         {orari && <Chip teksti={orari} />}
         {afati && (
-          <View accessible accessibilityLabel={afati.pershkrimi} style={[styles.etiketa, { backgroundColor: t.karta2 }]}>
-            <T pesha="gjysme" madhesia={12} ngjyra={afati.kaloi ? t.keq : t.teksti}>
+          <View
+            accessible
+            accessibilityLabel={afati.pershkrimi}
+            style={[
+              styles.etiketa,
+              styles.etiketaMeIkone,
+              { backgroundColor: afati.kaloi ? t.keqButë : afati.afer ? t.kujdesButë : t.karta2 },
+            ]}
+          >
+            {(afati.kaloi || afati.afer) && (
+              <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
+            )}
+            <T pesha="gjysme" madhesia={12} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
               {afati.teksti}
             </T>
           </View>
@@ -475,6 +486,7 @@ export default function DetajetEPunes() {
 }
 
 const styles = StyleSheet.create({
+  etiketaMeIkone: { flexDirection: "row", alignItems: "center", gap: 4 },
   flex: { flex: 1 },
   paRritje: { flex: 0 },
   kopja: {

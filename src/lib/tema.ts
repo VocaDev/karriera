@@ -12,10 +12,16 @@ export type Tema = {
   theksiButë: string;
   /** Portokallia për tekst nën 18 pt (kontrast ≥ 4.5:1); `theksi` mbetet për mbushje, unaza dhe numra të mëdhenj. */
   theksiTekst: string;
+  // Ngjyrat e gjendjes (vetëm tri, gjithmonë me ikonë dhe fjalë; s'ka ngjyra për fusha dhe s'ka theks të dytë):
+  // sukses (✓, "+5", e mbaruar), kujdes (afati ≤ 3 ditë, "në verifikim"), keq (e mbyllur, dështoi). Të gjitha ≥ 4.5:1.
   ok: string;
   /** E gjelbra për tekst të vogël (p.sh. "+5"), kontrast ≥ 4.5:1. */
   okTekst: string;
+  okButë: string;
+  kujdes: string;
+  kujdesButë: string;
   keq: string;
+  keqButë: string;
   hija: string;
   errët: boolean;
 };
@@ -30,9 +36,13 @@ const ECELET: Tema = {
   theksi: "#F2611D",
   theksiButë: "#FDE8DA",
   theksiTekst: "#B93F0A",
-  ok: "#1E9E5A",
+  ok: "#157A45",
   okTekst: "#157A45",
-  keq: "#D93A2B",
+  okButë: "#E4F3EA",
+  kujdes: "#8A5300",
+  kujdesButë: "#FCEFD6",
+  keq: "#C22F1F",
+  keqButë: "#FCE5E2",
   hija: "#141414",
   errët: false,
 };
@@ -49,7 +59,11 @@ const EERRET: Tema = {
   theksiTekst: "#FF7A3D",
   ok: "#3DD68C",
   okTekst: "#3DD68C",
-  keq: "#FF6B6B",
+  okButë: "#12291C",
+  kujdes: "#F2B441",
+  kujdesButë: "#2B2210",
+  keq: "#FF7B70",
+  keqButë: "#2E1714",
   hija: "#000000",
   errët: true,
 };

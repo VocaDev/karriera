@@ -249,7 +249,7 @@ function SotIKerkuesit() {
             accessibilityLabel={`${ftesatETeReja} ${ftesatETeReja === 1 ? "ftesë ose mesazh i ri" : "ftesa ose mesazhe të reja"} nga kompanitë. Hap ftesat.`}
           >
             <Karta style={[styles.rreshtKarte, { borderWidth: 1.5, borderColor: t.teksti }]}>
-              <Ikona emri={IKONA_BISEDA} madhesia={22} ngjyra={t.teksti} />
+              <Pllaka emri={IKONA_BISEDA} />
               <View style={styles.flex}>
                 <T pesha="trashe" madhesia={16}>
                   {ftesatETeReja === 1 ? "Një kompani të shkroi" : `${ftesatETeReja} ftesa ose mesazhe të reja`}
@@ -350,7 +350,7 @@ function SotIKerkuesit() {
         <Link href={cvHref} asChild>
           <Prekshme accessibilityRole="button" accessibilityLabel={`CV-ja ime. ${nenCV}`}>
             <Karta style={styles.rreshtKarte}>
-              <Ikona emri={IKONAT.dokumenti} madhesia={20} ngjyra={t.teksti} />
+              <Pllaka emri={IKONAT.dokumenti} />
               <View style={styles.flex}>
                 <T pesha="trashe" madhesia={15.5}>
                   CV-ja ime
@@ -368,7 +368,7 @@ function SotIKerkuesit() {
       <Link href="/pune" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap listën e punëve">
           <Karta style={styles.rreshtKarte}>
-            <Ikona emri={IKONAT.canta} madhesia={20} ngjyra={t.theksi} />
+            <Pllaka emri={IKONAT.canta} />
             <View style={styles.flex}>
               {punet === null ? (
                 <Pulsi>
@@ -407,7 +407,7 @@ function SotIKerkuesit() {
       <Link href="/permbledhja" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap përmbledhjen time">
           <Karta style={styles.rreshtKarte}>
-            <Ikona emri={IKONAT.grafiku} madhesia={20} ngjyra={t.theksi} />
+            <Pllaka emri={IKONAT.grafiku} />
             <View style={styles.flex}>
               <T pesha="trashe" madhesia={15.5}>
                 Përmbledhja ime
@@ -428,6 +428,16 @@ function SotIKerkuesit() {
  * Karta e rrugës: e gjitha preket (≥ 44 pt, etiketë për lexuesin e ekranit), me shigjetë poshtë djathtas në vend të
  * butonit "Hape" (Genti, 28.11). Pa hap që hapet, karta s'preket.
  */
+/** Ikona e një rreshti në Kre: pllakë gri me ikonë të zezë (portokallia mbetet vetëm për progresin dhe hapin tjetër). */
+function Pllaka({ emri }: { emri: { ios: string; android: string } }) {
+  const t = useTema();
+  return (
+    <View style={[styles.pllaka, { backgroundColor: t.karta2 }]}>
+      <Ikona emri={emri} madhesia={18} ngjyra={t.teksti} />
+    </View>
+  );
+}
+
 const SHIGJETA_E_MADHE = { ios: "arrow.right", android: "arrow_forward" } as const;
 
 function KartaERruges({ href, etiketa, children }: { href: Href | null; etiketa: string; children: ReactNode }) {
@@ -501,6 +511,7 @@ const styles = StyleSheet.create({
   nderruesi: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, minHeight: 32, minWidth: 44, justifyContent: "center" },
   shigjeta: { position: "absolute", right: 16, bottom: 14 },
   titulliIHapit: { paddingRight: 34 },
+  pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   tjeter: { gap: 4, marginTop: 4 },
   butoni: {
     marginTop: 8,

@@ -12,7 +12,7 @@ import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
-import { Chip, Ikona, T } from "@/components/ui";
+import { Chip, IKONAT, Ikona, T } from "@/components/ui";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
@@ -106,15 +106,27 @@ export default function KartaPunes({
 
       <View style={styles.fundi}>
         <View style={styles.flex}>
-          <T zbehur madhesia={12.5} style={styles.burimi} accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}>
-            {burimiIPunes(puna)}
+          <View
+            style={styles.burimiDheAfati}
+            accessible
+            accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}
+          >
+            <T zbehur madhesia={12.5} style={styles.burimi}>
+              {burimiIPunes(puna)}
+              {afati ? "  ·" : ""}
+            </T>
             {afati && (
-              <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : t.teksti}>
-                {"  ·  "}
-                {afati.teksti}
-              </T>
+              <View style={styles.afati}>
+                {/* Gjendja me ikonë dhe fjalë, jo vetëm me ngjyrë: kaloi = keq, ≤ 3 ditë = kujdes. */}
+                {(afati.kaloi || afati.afer) && (
+                  <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
+                )}
+                <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
+                  {afati.teksti}
+                </T>
+              </View>
             )}
-          </T>
+          </View>
         </View>
         {kurNdryshonRuajtja && (
           <Prekshme
@@ -174,6 +186,8 @@ export default function KartaPunes({
 }
 
 const styles = StyleSheet.create({
+  burimiDheAfati: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
+  afati: { flexDirection: "row", alignItems: "center", gap: 4 },
   karta: {
     borderRadius: 22,
     paddingTop: 14,
