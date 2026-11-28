@@ -54,7 +54,7 @@ export async function lexoProgresinMeso(): Promise<Map<string, GjendjaEBurimit>>
   const { data, error } = await supabase.from("meso_progresi").select("burimi_id, gjendja");
   if (error) throw gabimi(error);
   const harta = new Map<string, GjendjaEBurimit>();
-  for (const r of (data ?? []) as { burimi_id: unknown; gjendja: unknown }[]) {
+  for (const r of data as { burimi_id: unknown; gjendja: unknown }[]) {
     if (typeof r.burimi_id === "string" && (r.gjendja === "nisur" || r.gjendja === "mbaruar")) harta.set(r.burimi_id, r.gjendja);
   }
   return harta;
@@ -72,14 +72,23 @@ export async function ruajGjendjenEBurimit(burimiId: string, gjendja: GjendjaEBu
 
 // ---------- Punët e synuara (kontrollet e fundit "A jam gati?") ----------
 
-/** Kontrolli më i ri i secilës punë (deri në `sa` punët e fundit), me mungesat; pa tekstet e CV-së. */
-export async function punetESynuara(sa = 5): Promise<PunaESynuar[]> {
-  const { data, error } = await supabase
-    .from("gatishmeria")
-    .select("puna_id, perqindja, mungon, krijuar_me")
-    .order("krijuar_me", { ascending: false })
-    .limit(60);
-  if (error) throw new Error(mesazhiIGabimit(error));
+const FUSHAT_E_KONTROLLIT = "puna_id, perqindja, mungon, krijuar_me";
+
+/**
+ * Kontrolli më i ri i secilës punë (deri në `sa` punët e fundit), me mungesat; pa tekstet e CV-së.
+ * `edhe`: puna e rrugës /meso?puna=…, e shtuar edhe kur s'është mes të fundit.
+ */
+export async function punetESynuara(sa = 5, edhe?: string): Promise<PunaESynuar[]> {
+  const kontrollet = () =>
+    supabase.from("gatishmeria").select(FUSHAT_E_KONTROLLIT).order("krijuar_me", { ascending: false });
+  const teReja = await kontrollet().limit(60);
+  if (teReja.error) throw new Error(mesazhiIGabimit(teReja.error));
+  const data: unknown[] = teReja.data ?? [];
+  if (edhe && !data.some((r) => (r as { puna_id?: unknown }).puna_id === edhe)) {
+    const eVjetra = await kontrollet().eq("puna_id", edhe).limit(1);
+    if (eVjetra.error) throw new Error(mesazhiIGabimit(eVjetra.error));
+    data.push(...(eVjetra.data ?? []));
+  }
 
   const teFundit = new Map<string, { perqindja: number; mungon: { aftesia: string; pse: string }[] }>();
   for (const r of (data ?? []) as { puna_id: unknown; perqindja: unknown; mungon: unknown }[]) {
@@ -91,6 +100,7 @@ export async function punetESynuara(sa = 5): Promise<PunaESynuar[]> {
     teFundit.set(r.puna_id, { perqindja: r.perqindja, mungon });
   }
   const idte = [...teFundit.keys()].slice(0, sa);
+  if (edhe && teFundit.has(edhe) && !idte.includes(edhe)) idte.push(edhe);
   if (idte.length === 0) return [];
 
   const punet = await supabase.from("punet").select("id, titulli").in("id", idte);

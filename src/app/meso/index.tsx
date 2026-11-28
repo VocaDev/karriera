@@ -48,8 +48,8 @@ export default function Meso() {
   const uid = sesioni?.user.id ?? "mysafir";
 
   const progresi = useLeximin(lexoProgresinMeso, uid, !mysafir);
-  const lexoPunet = useCallback(() => punetESynuara(), []);
-  const lexuesiIPuneve = useLeximin(lexoPunet, uid, !mysafir);
+  const lexoPunet = useCallback(() => punetESynuara(5, puna || undefined), [puna]);
+  const lexuesiIPuneve = useLeximin(lexoPunet, `${uid}:${puna}`, !mysafir);
   const punet = {
     ...lexuesiIPuneve,
     rifresko: () => {
@@ -159,7 +159,7 @@ function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
             S&apos;e gjetëm kontrollin e kësaj pune
           </T>
           <T zbehur madhesia={13.5}>
-            Mëso i tregon pesë punët e fundit që i ke kontrolluar te &quot;A jam gati?&quot;.
+            Hape punën dhe prek &quot;A jam gati?&quot;, pastaj kthehu këtu.
           </T>
         </Karta>
         <TeGjithaButoni />
