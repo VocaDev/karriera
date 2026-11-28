@@ -1,20 +1,21 @@
 // Butonat e kokës së Punëve (AGENTS.md, "Native feel" #1: butonat e kokës shkojnë në kokë, jo në përmbajtje):
-// ★ "Vetëm të ruajturat" (filtër i listës), "Hyr" për mysafirin dhe "+" për "Sill linkun tënd".
-// Mysafiri: ★ dhe "+" janë të kyçur (dridhje + fleta "Krijo llogari").
+// Shenja e ruajtjes = "Vetëm të ruajturat" (filtër i listës), "Hyr" për mysafirin dhe "+" për "Sill linkun tënd".
+// Mysafiri: shenja dhe "+" janë të kyçura (dridhje + fleta "Krijo llogari").
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import ButoniHyr from "@/components/ButoniHyr";
 import Prekshme from "@/components/Prekshme";
-import { IKONAT, Ikona, T } from "@/components/ui";
+import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
+import { IKONAT, Ikona } from "@/components/ui";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
 type Props = {
-  /** Pa këto (p.sh. para se lista të ngarkohet), ★ s'shfaqet. */
+  /** Pa këto (p.sh. para se lista të ngarkohet), shenja e ruajtjes s'shfaqet. */
   vetemTeRuajturat?: boolean;
   kurNdryshonFiltri?: (vetem: boolean) => void;
 };
@@ -50,11 +51,9 @@ function ButoniITeRuajturave({ aktiv, kurNdryshon }: { aktiv: boolean; kurNdrysh
           prekja.zgjedhje();
           kurNdryshon(!aktiv);
         }}
-        style={[styles.butoni, aktiv && { backgroundColor: t.theksiButë }]}
+        style={[styles.butoni, aktiv && { backgroundColor: t.karta2 }]}
       >
-        <T madhesia={21} ngjyra={aktiv ? t.theksi : t.teksti} maxFontSizeMultiplier={1.2}>
-          {aktiv ? "★" : "☆"}
-        </T>
+        <Ikona emri={aktiv ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={21} ngjyra={t.teksti} />
       </Prekshme>
     </Animated.View>
   );

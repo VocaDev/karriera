@@ -11,7 +11,8 @@ import Animated, {
 import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
-import { Chip, T } from "@/components/ui";
+import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
+import { Chip, Ikona, T } from "@/components/ui";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import type { Puna } from "@/lib/punet";
@@ -115,17 +116,16 @@ export default function KartaPunes({
             style={styles.ylli}
             accessibilityRole="button"
             accessibilityState={{ selected: ruajtur }}
-            accessibilityLabel={ruajtur ? "Hiqe nga të ruajturat" : "Ruaje punën"}
-            accessibilityHint={ylliIKycur ? "Kërkon llogari" : undefined}
+            accessibilityLabel={ruajtur ? "E ruajtur" : "Ruaje"}
+            accessibilityHint={ylliIKycur ? "Kërkon llogari" : ruajtur ? "Prek për ta hequr nga të ruajturat" : undefined}
+
             onPress={(event) => {
               event.stopPropagation();
               ndryshoRuajtjen();
             }}
           >
             <Animated.View style={[stiliIYllit, dridhja.stili]}>
-              <T madhesia={22} ngjyra={ruajtur ? t.theksi : t.zbehur}>
-                {ruajtur ? "★" : "☆"}
-              </T>
+              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={21} ngjyra={ruajtur ? t.teksti : t.zbehur} />
             </Animated.View>
           </Prekshme>
         )}

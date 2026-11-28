@@ -18,6 +18,7 @@ import { hiqePunenNgaKeshi, lexoListenEPunes } from "@/lib/punet-kesh";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
 import { etiketaEAfatit } from "@/components/afati";
+import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -25,7 +26,7 @@ import { useTema } from "@/lib/tema";
 // Ikonat e veprimeve (vetëm në këtë ekran): SF Symbols në iPhone, Material Symbols në Android.
 const IKONA_NDAJE = { ios: "square.and.arrow.up", android: "share" };
 const IKONA_SHFLETUESI = { ios: "safari", android: "open_in_browser" };
-const IKONA_YLLI_BOSH = { ios: "star", android: "star" };
+
 const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
 
 // Detajet e punës (bordi, ekrani 11).
@@ -374,7 +375,7 @@ export default function DetajetEPunes() {
                 // Brenda Animated.View-së (që merr gjerësinë në rresht) butoni s'rritet më vetë: flex 0.
                 style={[styles.veprimi, styles.paRritje, { backgroundColor: t.karta, shadowColor: t.hija }]}
               >
-                <Ikona emri={IKONA_YLLI_BOSH} madhesia={16} ngjyra={t.teksti} />
+                <Ikona emri={IKONA_RUAJ} madhesia={16} ngjyra={t.teksti} />
                 <T pesha="trashe" madhesia={14.5}>
                   Ruaje
                 </T>
@@ -390,7 +391,7 @@ export default function DetajetEPunes() {
               onPress={ndryshoRuajtjen}
               style={[styles.veprimi, { backgroundColor: eRuajtur ? t.teksti : t.karta, shadowColor: t.hija }]}
             >
-              <Ikona emri={eRuajtur ? IKONAT.ylli : IKONA_YLLI_BOSH} madhesia={16} ngjyra={eRuajtur ? t.sfondi : t.teksti} />
+              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={16} ngjyra={eRuajtur ? t.sfondi : t.teksti} />
               <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.sfondi : t.teksti}>
                 {eRuajtur ? "E ruajtur" : "Ruaje"}
               </T>
