@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ruajIntervisten } from "@/lib/snapshot";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
+import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Chip, Faqja, IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
 import {
@@ -15,6 +17,7 @@ import {
 import { PAMJA_E_INTERVISTUESIT, type IntervistaInfo, type Raporti, type RreshtiIBisedes } from "@/lib/intervista/tipet";
 import { AvatariIntervistuesit, Butoni, KartaEGabimit } from "@/lib/intervista/ui";
 import { lexoStatistiken, vleresoKameren, type VleresimiIKameres } from "@/lib/intervista/kamera";
+import { KOHA } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
 
@@ -135,7 +138,7 @@ export default function RezultatetEkrani() {
   !idNgaRruga && lista.length > 1 ? (
       <View style={styles.lista} accessibilityLabel="Intervistat e mëparshme">
         {lista.slice(0, 5).map((i) => (
-          <Pressable
+          <Prekshme
             key={i.id}
             accessibilityRole="button"
             accessibilityState={{ selected: i.id === id }}
@@ -154,7 +157,7 @@ export default function RezultatetEkrani() {
               {formatoDaten(i.data)}
               {i.nota !== null ? ` · ${i.nota}/100` : ""}
             </T>
-          </Pressable>
+          </Prekshme>
         ))}
       </View>
     ) : null;
@@ -295,45 +298,20 @@ export default function RezultatetEkrani() {
         </T>
       </Karta>
 
-      {/* 3 · Çdo përgjigje */}
+      {/* 3 · Çdo përgjigje: rreshta të mbyllur (pyetja), që hapen me prekje (bordi 15). Pa "mur teksti". */}
       <T pesha="trashe" madhesia={18} style={styles.seksioni}>
-        Përgjigjet
+        Përgjigjet · {raporti.pergjigjet.length}
       </T>
-      {raporti.pergjigjet.map((p) => {
-        const ePerdoruesit = pergjigjet.get(p.nr);
-        return (
-          <Karta key={p.nr} style={styles.karta}>
-            <View style={styles.rresht}>
-              <T pesha="trashe" madhesia={14.5}>
-                Pyetja {p.nr}
-              </T>
-              {p.lloji === "vazhdim" && <Chip teksti="Vazhduese" />}
-            </View>
-            <T zbehur madhesia={14} style={styles.rreshtat}>
-              {p.pyetja}
-            </T>
-            {ePerdoruesit ? (
-              <View style={[styles.ePerdoruesit, { borderLeftColor: t.vija }]}>
-                <T zbehur madhesia={13} numberOfLines={4} accessibilityLabel={`Përgjigjja jote: ${ePerdoruesit}`}>
-                  {ePerdoruesit}
-                </T>
-              </View>
-            ) : null}
-            <Pika ngjyra={t.ok} etiketa="Mirë" teksti={p.cka_ishte_mire} />
-            <Pika ngjyra={t.theksi} etiketa="Përmirëso" teksti={p.cka_te_permiresosh} />
-            {p.shembull_me_i_mire !== "—" && (
-              <View style={[styles.shembulli, { backgroundColor: t.karta2 }]}>
-                <T pesha="trashe" madhesia={12.5} zbehur>
-                  Shembull më i mirë
-                </T>
-                <T madhesia={14.5} style={styles.rreshtat}>
-                  “{p.shembull_me_i_mire}”
-                </T>
-              </View>
-            )}
-          </Karta>
-        );
-      })}
+      <Karta style={styles.listaEPergjigjeve}>
+        {raporti.pergjigjet.map((p, i) => (
+          <RreshtiIPergjigjes
+            key={p.nr}
+            pergjigja={p}
+            ePerdoruesit={pergjigjet.get(p.nr) ?? null}
+            iFundit={i === raporti.pergjigjet.length - 1}
+          />
+        ))}
+      </Karta>
 
       {/* 3b · Si e përballove presionin (vetëm kur intervistuesi të sfidoi ose të provokoi) */}
       {raporti.presioni && Array.isArray(raporti.presioni.momentet) && raporti.presioni.momentet.length > 0 && (
@@ -433,6 +411,76 @@ export default function RezultatetEkrani() {
         />
       </View>
     </Faqja>
+  );
+}
+
+type Pergjigja = Raporti["pergjigjet"][number];
+
+/** Një pyetje: e mbyllur tregon pyetjen; e hapur, përgjigjen tënde, "Mirë", "Përmirëso" dhe shembullin. */
+function RreshtiIPergjigjes({
+  pergjigja: p,
+  ePerdoruesit,
+  iFundit,
+}: {
+  pergjigja: Pergjigja;
+  ePerdoruesit: string | null;
+  iFundit: boolean;
+}) {
+  const t = useTema();
+  const qetesi = useReducedMotion();
+  const [hapur, setHapur] = useState(false);
+  return (
+    <View style={!iFundit && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija }}>
+      <Prekshme
+        accessibilityRole="button"
+        accessibilityState={{ expanded: hapur }}
+        accessibilityLabel={`Pyetja ${p.nr}${p.lloji === "vazhdim" ? ", vazhduese" : ""}: ${p.pyetja}`}
+        accessibilityHint={hapur ? "Mbyll feedback-un" : "Hap feedback-un për këtë përgjigje"}
+        onPress={() => {
+          prekja.zgjedhje();
+          setHapur((v) => !v);
+        }}
+        style={styles.pyetjaRresht}
+      >
+        <View style={styles.flex}>
+          <View style={styles.rresht}>
+            <T pesha="trashe" madhesia={14.5}>
+              Pyetja {p.nr}
+            </T>
+            {p.lloji === "vazhdim" && <Chip teksti="Vazhduese" />}
+          </View>
+          <T zbehur madhesia={13.5} numberOfLines={hapur ? undefined : 2} style={styles.rreshtat}>
+            {p.pyetja}
+          </T>
+        </View>
+        <View style={{ transform: [{ rotate: hapur ? "90deg" : "0deg" }] }}>
+          <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+        </View>
+      </Prekshme>
+      {hapur && (
+        <Animated.View entering={qetesi ? undefined : FadeIn.duration(KOHA.mesme)} style={styles.pergjigjaEHapur}>
+          {ePerdoruesit ? (
+            <View style={[styles.ePerdoruesit, { borderLeftColor: t.vija }]}>
+              <T zbehur madhesia={13} accessibilityLabel={`Përgjigjja jote: ${ePerdoruesit}`}>
+                {ePerdoruesit}
+              </T>
+            </View>
+          ) : null}
+          <Pika ngjyra={t.ok} etiketa="Mirë" teksti={p.cka_ishte_mire} />
+          <Pika ngjyra={t.theksi} etiketa="Përmirëso" teksti={p.cka_te_permiresosh} />
+          {p.shembull_me_i_mire !== "—" && (
+            <View style={[styles.shembulli, { backgroundColor: t.karta2 }]}>
+              <T pesha="trashe" madhesia={12.5} zbehur>
+                Shembull më i mirë
+              </T>
+              <T madhesia={14.5} style={styles.rreshtat}>
+                “{p.shembull_me_i_mire}”
+              </T>
+            </View>
+          )}
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
@@ -556,6 +604,9 @@ const styles = StyleSheet.create({
   hapi: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   numri: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   butonat: { gap: 10, marginTop: 14 },
+  listaEPergjigjeve: { paddingVertical: 0, paddingHorizontal: 16 },
+  pyetjaRresht: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, minHeight: 56 },
+  pergjigjaEHapur: { gap: 10, paddingBottom: 16 },
   pritja: { gap: 6, marginBottom: 6 },
   skeleti: { gap: 12 },
 });
