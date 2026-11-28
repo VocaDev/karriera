@@ -1,17 +1,18 @@
 -- PP15 · 29.11 · Qendra e karrierës: studentët ndajnë VETË gatishmërinë e grumbulluar me qendrën e universitetit të tyre;
 -- qendra sheh vetëm grupe (k ≥ 5), kurrë një student, dhe ka veprime: raporti, rekomandimet nga Mëso, partnerët.
 --
--- RENDI: pas 20261129100000_organizatat.sql (organizatat, organizata_ime_e_verifikuar()). Varet nga gatishmeria,
+-- RENDI: pas 20261129100000_organizatat.sql (organizatat, organizata_ime_e_verifikuar(), jam_demo(), punet.demo) dhe
+-- 20261128210000_numrat_e_qendres.sql (këtu ripërkufizohet numrat_e_qendres()). Varet nga gatishmeria,
 -- intervistat, punet (aktive, private, roli). Mund të ekzekutohet disa herë. NUK është aplikuar live.
 --
 -- Privatësia:
 --   qendra_anetaret     pëlqimi i studentit (qendra, fusha, viti). Lexon vetëm studenti rreshtin e vet. Shkruhet vetëm me
 --                       bashkohu_me_qendren() / largohu_nga_qendra(). Largimi e heq menjëherë nga çdo numër.
 --   paneli_i_qendres()  vetëm qendër e verifikuar, vetëm anëtarët e vet, vetëm agregate. Çdo numër që përshkruan
---                       studentë del vetëm kur grupi ka ≥ 5 studentë (përndryshe null = "më pak se 5"). Kohorta e filtruar
---                       (fusha, viti) duhet të ketë vetë ≥ 5, përndryshe s'kthehet asgjë për të.
---                       Kufizim i njohur: dy kohorta të mbivendosura (p.sh. "e gjitha" dhe "pa vitin 3") mund të krahasohen;
---                       pragu 5 te çdo qelizë e zvogëlon, s'e heq. Pa eksport rreshtash: as raporti s'ka rreshta personalë.
+--                       studentë del vetëm kur grupi ka ≥ 5 studentë (përndryshe null = "më pak se 5"). Numërohen vetëm
+--                       studentët e grupeve (fusha + viti) me ≥ 5, dhe çdo qelizë fshihet edhe kur plotësi i saj brenda
+--                       qendrës ka 1–4: kohortat e mbivendosura s'izolojnë dot një student (shih §3).
+--                       Pa eksport rreshtash: as raporti s'ka rreshta personalë.
 --   Studenti i verifikuar (kodi me email-in @umib.net, ekrani 77) s'është këtu: deri atëherë kushdo mund të bashkohet,
 --   prandaj numrat janë "studentë që u bashkuan", jo "studentët e universitetit".
 
@@ -108,6 +109,8 @@ language sql stable security definer set search_path = '' as $$
   select o.id, o.emri, o.universiteti, o.qyteti
   from public.organizatat o
   where o.lloji = 'qender' and o.verifikuar and auth.uid() is not null
+    -- Qendra demo (supabase/sql/demo-qendra.sql) i shfaqet vetëm një llogarie demo.
+    and (public.jam_demo() or not exists (select 1 from public.llogarite_demo d where d.user_id = o.llogaria_id))
   order by o.universiteti, o.emri
 $$;
 revoke execute on function public.qendrat_e_verifikuara() from public, anon;
@@ -125,6 +128,9 @@ $$;
 revoke execute on function public.qendra_ime() from public, anon;
 grant execute on function public.qendra_ime() to authenticated;
 
+-- Bashkimi mbetet i hapur për çdo kërkues (pa verifikimin e studentit me email-in e universitetit, PP15 ekrani 77).
+-- Prandaj: numrat e një qendre janë "studentë që u bashkuan", dhe qendra duhet të jetë e verifikuar nga ekipi para se
+-- numrat e saj t'i besohen (paneli s'hapet pa verifikim; studentët zgjedhin vetëm qendra të verifikuara).
 create or replace function public.bashkohu_me_qendren(p_qendra_id uuid, p_fusha text, p_viti int default null)
 returns boolean
 language plpgsql volatile security definer set search_path = '' as $$
@@ -158,72 +164,32 @@ grant execute on function public.largohu_nga_qendra() to authenticated;
 
 
 -- ============================================================
--- 3 · Paneli i qendrës: vetëm agregate, k ≥ 5
+-- 3 · Paneli i qendrës: vetëm agregate, k ≥ 5, pa diferencim mes kohortave
 -- ============================================================
 -- Gatishmëria e një studenti = më e larta nga kontrollet e tij të fundit për çdo punë (90 ditët e fundit):
 -- "sa gati është për të paktën një punë konkrete" (HARTA).
-create or replace function public.paneli_i_qendres(p_fusha text default null, p_viti int default null)
+--
+-- Mbrojtja nga diferencimi (kontrolli i 29.11): dy kohorta të mbivendosura ("të gjithë" minus "teknologji" minus "zyrë")
+-- mund të izolonin një student. Prandaj:
+--   1. Numërohen VETËM studentët, grupi i të cilëve (fusha + viti) ka ≥ 5 anëtarë te qendra. Çdo filtër (fusha, viti)
+--      zgjedh grupe të plota, kështu që çdo kohortë dhe plotësi i saj kanë 0 ose ≥ 5 studentë.
+--   2. Çdo numër i kohortës (edhe zero) fshihet kur është 1–4, ose kur plotësi i tij brenda qendrës (e njëjta qelizë për
+--      gjithë qendrën minus kjo kohortë) është 1–4. Mesataret dalin vetëm kur del numri i tyre.
+
+-- Numrat e papërpunuar për një kohortë (pa fshehje). Brendshëm: e thërret vetëm paneli_i_qendres() (revoke nga app-i).
+create or replace function public.paneli_te_dhenat(p_org uuid, p_fusha text, p_viti int)
 returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-declare
-  v_org uuid := public.organizata_ime_e_verifikuar();
-  k constant int := 5;
-  v_n int;
-  v_rez jsonb;
-  v_punet jsonb;
-  v_grupet jsonb;
-begin
-  if auth.uid() is null or public.lloji_im() is distinct from 'qender' then
-    raise exception 'Vetëm për qendrën e karrierës' using errcode = '42501';
-  end if;
-  if v_org is null then
-    raise exception 'Qendra juaj është në verifikim. Paneli hapet pasi ekipi ta verifikojë.' using errcode = 'KRV01';
-  end if;
-  if p_fusha is not null and not public.eshte_kategori(p_fusha) then
-    raise exception 'Fusha s''njihet' using errcode = '22023';
-  end if;
-
-  -- Punët publike aktive sipas fushës (60 ditët e fundit) dhe sa studentë të qendrës janë në atë fushë (k ≥ 5).
-  -- Shpalljet s'janë të dhëna personale; vetëm numri i studentëve fshihet nën 5.
-  select coalesce(jsonb_agg(jsonb_build_object(
-           'kategoria', x.kategoria,
-           'punet', x.punet,
-           'studentet', case when coalesce(s.n, 0) between 1 and k - 1 then null else coalesce(s.n, 0) end)
-         order by x.punet desc, x.kategoria), '[]'::jsonb)
-    into v_punet
-  from (
-    select public.kategoria_e_punes(p.titulli, p.roli) as kategoria, count(*)::int as punet
-    from public.punet p
-    where not p.private and p.aktive and p.krijuar_me > now() - interval '60 days'
-    group by 1
-  ) x
-  left join (
-    select a.fusha, count(*)::int as n from public.qendra_anetaret a where a.qendra_id = v_org group by 1
-  ) s on s.fusha = x.kategoria;
-
-  -- Grupet për filtrat: vetëm fusha dhe viti me ≥ 5 studentë (të tjerët s'zgjidhen dot si kohortë).
-  select jsonb_build_object(
-    'fushat', coalesce((select jsonb_agg(jsonb_build_object('fusha', q.fusha, 'n', q.n) order by q.n desc)
-                        from (select a.fusha, count(*)::int n from public.qendra_anetaret a
-                              where a.qendra_id = v_org group by 1 having count(*) >= k) q), '[]'::jsonb),
-    'vitet', coalesce((select jsonb_agg(jsonb_build_object('viti', q.viti, 'n', q.n) order by q.viti)
-                       from (select a.viti, count(*)::int n from public.qendra_anetaret a
-                             where a.qendra_id = v_org and a.viti is not null
-                               and (p_fusha is null or a.fusha = p_fusha)
-                             group by 1 having count(*) >= k) q), '[]'::jsonb)
-  ) into v_grupet;
-
-  select count(*) into v_n
-  from public.qendra_anetaret a
-  where a.qendra_id = v_org and (p_fusha is null or a.fusha = p_fusha) and (p_viti is null or a.viti = p_viti);
-
-  if v_n < k then
-    return jsonb_build_object('k', k, 'mjaft', false, 'studentet', null, 'grupet', v_grupet, 'punet_sipas_fushes', v_punet);
-  end if;
-
-  with kohorta as (
-    select a.user_id from public.qendra_anetaret a
-    where a.qendra_id = v_org and (p_fusha is null or a.fusha = p_fusha) and (p_viti is null or a.viti = p_viti)
+language sql stable security definer set search_path = '' as $$
+  with anetaret_ok as (
+    select a.user_id, a.fusha, a.viti
+    from public.qendra_anetaret a
+    where a.qendra_id = p_org
+      and (select count(*) from public.qendra_anetaret b
+           where b.qendra_id = p_org and b.fusha = a.fusha and b.viti is not distinct from a.viti) >= 5
+  ),
+  kohorta as (
+    select o.user_id from anetaret_ok o
+    where (p_fusha is null or o.fusha = p_fusha) and (p_viti is null or o.viti = p_viti)
   ),
   te_fundit as (
     select distinct on (g.user_id, g.puna_id) g.user_id, g.puna_id, g.perqindja, g.mungon
@@ -247,24 +213,21 @@ begin
   trendi as (
     select date_trunc('week', g.krijuar_me)::date as java,
            round(avg(g.perqindja))::int as mes,
-           count(distinct g.user_id)::int as studente,
-           count(*)::int as kontrolle
+           count(distinct g.user_id)::int as studente
     from public.gatishmeria g
     join kohorta ko on ko.user_id = g.user_id
     where g.krijuar_me >= date_trunc('week', now()) - interval '11 weeks'
     group by 1
   ),
   mungesat as (
-    select min(a.emri) as aftesia,
+    select lower(a.emri) as celesi,
+           min(a.emri) as aftesia,
            count(distinct t.user_id)::int as studente,
            mode() within group (order by public.kategoria_e_punes(p.titulli, case when p.private then null else p.roli end)) as kategoria
     from te_fundit t
     join public.punet p on p.id = t.puna_id
     cross join lateral unnest(public.etiketat_e_aftesive(t.mungon)) as a (emri)
     group by lower(a.emri)
-    having count(distinct t.user_id) >= k
-    order by 2 desc, 1
-    limit 10
   ),
   iv as (
     select date_trunc('week', i.perfunduar_me)::date as java,
@@ -283,40 +246,150 @@ begin
     where i.gjendja = 'perfunduar' and i.perfunduar_me > now() - interval '30 days'
   )
   select jsonb_build_object(
+    'n', (select count(*)::int from kohorta),
+    'gat', (select to_jsonb(g) from gat g),
+    'trendi', coalesce((select jsonb_object_agg(tr.java::text, jsonb_build_object('mes', tr.mes, 'studente', tr.studente))
+                        from trendi tr), '{}'::jsonb),
+    'mungesat', coalesce((select jsonb_object_agg(m.celesi, jsonb_build_object('aftesia', m.aftesia, 'studente', m.studente,
+                                                                               'kategoria', m.kategoria))
+                          from mungesat m), '{}'::jsonb),
+    'iv', coalesce((select jsonb_object_agg(w.java::text, jsonb_build_object('intervista', w.intervista, 'studente', w.studente,
+                                                                            'nota', w.nota))
+                    from iv w), '{}'::jsonb),
+    'iv30', (select to_jsonb(x) from iv30 x),
+    'fushat', coalesce((select jsonb_object_agg(q.fusha, q.n)
+                        from (select o.fusha, count(*)::int as n from anetaret_ok o group by 1) q), '{}'::jsonb),
+    'vitet', coalesce((select jsonb_object_agg(q.viti::text, q.n)
+                       from (select o.viti, count(*)::int as n from anetaret_ok o
+                             where o.viti is not null and (p_fusha is null or o.fusha = p_fusha) group by 1) q), '{}'::jsonb)
+  )
+$$;
+revoke execute on function public.paneli_te_dhenat(uuid, text, int) from public, anon, authenticated;
+
+-- Fshehja e një qelize: null kur kohorta ka 1–4, ose kur plotësi i saj brenda qendrës (gjithë − kohorta) ka 1–4.
+create or replace function public.k_fsheh(p_c int, p_gjithe int, p_k int default 5)
+returns int
+language sql immutable set search_path = '' as $$
+  select case
+    when p_c is null then null
+    when p_c between 1 and p_k - 1 then null
+    when coalesce(p_gjithe, p_c) - p_c between 1 and p_k - 1 then null
+    else p_c
+  end
+$$;
+revoke execute on function public.k_fsheh(int, int, int) from public, anon, authenticated;
+
+create or replace function public.paneli_i_qendres(p_fusha text default null, p_viti int default null)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_org uuid := public.organizata_ime_e_verifikuar();
+  k constant int := 5;
+  a jsonb;     -- gjithë qendra (vetëm grupet ≥ 5)
+  c jsonb;     -- kohorta e zgjedhur
+  v_n int;
+  v_me_kontroll int;
+  v_punet jsonb;
+  v_grupet jsonb;
+  v_demo boolean := public.jam_demo();
+begin
+  if auth.uid() is null or public.lloji_im() is distinct from 'qender' then
+    raise exception 'Vetëm për qendrën e karrierës' using errcode = '42501';
+  end if;
+  if v_org is null then
+    raise exception 'Qendra juaj është në verifikim. Paneli hapet pasi ekipi ta verifikojë.' using errcode = 'KRV01';
+  end if;
+  if p_fusha is not null and not public.eshte_kategori(p_fusha) then
+    raise exception 'Fusha s''njihet' using errcode = '22023';
+  end if;
+
+  a := public.paneli_te_dhenat(v_org, null, null);
+  c := case when p_fusha is null and p_viti is null then a else public.paneli_te_dhenat(v_org, p_fusha, p_viti) end;
+
+  -- Punët publike aktive sipas fushës (60 ditë) dhe sa studentë të qendrës (vetëm grupet ≥ 5) janë në atë fushë.
+  -- Pozitat demo numërohen vetëm për një llogari demo.
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'kategoria', x.kategoria,
+           'punet', x.punet,
+           'studentet', public.k_fsheh(coalesce((a -> 'fushat' ->> x.kategoria)::int, 0), null, k))
+         order by x.punet desc, x.kategoria), '[]'::jsonb)
+    into v_punet
+  from (
+    select public.kategoria_e_punes(p.titulli, p.roli) as kategoria, count(*)::int as punet
+    from public.punet p
+    where not p.private and p.aktive and (not p.demo or v_demo) and p.krijuar_me > now() - interval '60 days'
+    group by 1
+  ) x;
+
+  -- Grupet për filtrat: fushat dhe vitet që përbëhen nga grupe të plota ≥ 5.
+  v_grupet := jsonb_build_object(
+    'fushat', coalesce((select jsonb_agg(jsonb_build_object('fusha', e.key, 'n', e.value::int) order by e.value::int desc, e.key)
+                        from jsonb_each_text(a -> 'fushat') e where e.value::int >= k), '[]'::jsonb),
+    'vitet', coalesce((select jsonb_agg(jsonb_build_object('viti', e.key::int, 'n', e.value::int) order by e.key::int)
+                       from jsonb_each_text(c -> 'vitet') e where e.value::int >= k), '[]'::jsonb));
+
+  v_n := public.k_fsheh((c ->> 'n')::int, (a ->> 'n')::int, k);
+  if v_n is null or v_n < k then
+    return jsonb_build_object('k', k, 'mjaft', false, 'studentet', null, 'grupet', v_grupet, 'punet_sipas_fushes', v_punet);
+  end if;
+
+  v_me_kontroll := public.k_fsheh((c -> 'gat' ->> 'n')::int, (a -> 'gat' ->> 'n')::int, k);
+
+  return jsonb_build_object(
     'k', k,
     'mjaft', true,
     'studentet', v_n,
     'grupet', v_grupet,
-    'gatishmeria', (select jsonb_build_object(
-        'me_kontroll', case when g.n between 1 and k - 1 then null else g.n end,
-        'mesatarja', case when g.n >= k then g.mes end,
-        'shperndarja', case when g.n >= k then jsonb_build_array(
-           jsonb_build_object('kova', '0–39', 'n', case when g.k0 between 1 and k - 1 then null else g.k0 end),
-           jsonb_build_object('kova', '40–59', 'n', case when g.k1 between 1 and k - 1 then null else g.k1 end),
-           jsonb_build_object('kova', '60–79', 'n', case when g.k2 between 1 and k - 1 then null else g.k2 end),
-           jsonb_build_object('kova', '80–100', 'n', case when g.k3 between 1 and k - 1 then null else g.k3 end)) end)
-      from gat g),
-    'trendi', coalesce((select jsonb_agg(jsonb_build_object(
-        'java', tr.java,
-        'mesatarja', case when tr.studente >= k then tr.mes end,
-        'studente', case when tr.studente >= k then tr.studente end) order by tr.java) from trendi tr), '[]'::jsonb),
-    'mungesat', coalesce((select jsonb_agg(jsonb_build_object(
-        'aftesia', m.aftesia, 'studente', m.studente, 'kategoria', m.kategoria) order by m.studente desc, m.aftesia)
-      from mungesat m), '[]'::jsonb),
+    'gatishmeria', jsonb_build_object(
+      'me_kontroll', v_me_kontroll,
+      'mesatarja', case when v_me_kontroll >= k then (c -> 'gat' ->> 'mes')::int end,
+      'shperndarja', case when v_me_kontroll >= k then (
+        select jsonb_agg(jsonb_build_object(
+                 'kova', z.kova,
+                 'n', public.k_fsheh((c -> 'gat' ->> z.celesi)::int, (a -> 'gat' ->> z.celesi)::int, k)) order by z.nr)
+        from (values (1, 'k0', '0–39'), (2, 'k1', '40–59'), (3, 'k2', '60–79'), (4, 'k3', '80–100')) as z (nr, celesi, kova)
+      ) end),
+    'trendi', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'java', w.java,
+               'mesatarja', case when w.s is not null then w.mes end,
+               'studente', w.s) order by w.java)
+      from (
+        select e.key as java, (e.value ->> 'mes')::int as mes,
+               public.k_fsheh((e.value ->> 'studente')::int, (a -> 'trendi' -> e.key ->> 'studente')::int, k) as s
+        from jsonb_each(c -> 'trendi') e
+      ) w), '[]'::jsonb),
+    'mungesat', coalesce((
+      select jsonb_agg(jsonb_build_object('aftesia', x.aftesia, 'studente', x.s, 'kategoria', x.kategoria)
+                       order by x.s desc, x.aftesia)
+      from (
+        select e.value ->> 'aftesia' as aftesia, e.value ->> 'kategoria' as kategoria,
+               public.k_fsheh((e.value ->> 'studente')::int, (a -> 'mungesat' -> e.key ->> 'studente')::int, k) as s
+        from jsonb_each(c -> 'mungesat') e
+        order by 3 desc nulls last, 1
+        limit 10
+      ) x
+      where x.s is not null), '[]'::jsonb),
     'intervistat', jsonb_build_object(
-      'javet', coalesce((select jsonb_agg(jsonb_build_object(
-          'java', w.java,
-          'intervista', case when w.studente >= k then w.intervista end,
-          'studente', case when w.studente >= k then w.studente end,
-          'nota', case when w.studente >= k then w.nota end) order by w.java) from iv w), '[]'::jsonb),
-      'dite30', (select jsonb_build_object(
-          'intervista', case when x.studente >= k then x.intervista end,
-          'studente', case when x.studente between 1 and k - 1 then null else x.studente end,
-          'nota', case when x.studente >= k then x.nota end) from iv30 x)),
+      'javet', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'java', w.java,
+                 'intervista', case when w.s is not null then w.iv end,
+                 'studente', w.s,
+                 'nota', case when w.s is not null then w.nota end) order by w.java)
+        from (
+          select e.key as java, (e.value ->> 'intervista')::int as iv, (e.value ->> 'nota')::int as nota,
+                 public.k_fsheh((e.value ->> 'studente')::int, (a -> 'iv' -> e.key ->> 'studente')::int, k) as s
+          from jsonb_each(c -> 'iv') e
+        ) w), '[]'::jsonb),
+      'dite30', (
+        select jsonb_build_object(
+                 'intervista', case when x.s is not null then (c -> 'iv30' ->> 'intervista')::int end,
+                 'studente', x.s,
+                 'nota', case when x.s is not null then (c -> 'iv30' ->> 'nota')::int end)
+        from (select public.k_fsheh((c -> 'iv30' ->> 'studente')::int, (a -> 'iv30' ->> 'studente')::int, k) as s) x)),
     'punet_sipas_fushes', v_punet
-  ) into v_rez;
-
-  return v_rez;
+  );
 end $$;
 revoke execute on function public.paneli_i_qendres(text, int) from public, anon;
 grant execute on function public.paneli_i_qendres(text, int) to authenticated;
@@ -440,6 +513,7 @@ begin
   from public.organizatat o
   left join public.partneritetet pt on pt.qendra_id = v_org and pt.organizata_id = o.id
   where o.lloji = 'kompani' and o.verifikuar
+    and (public.jam_demo() or not exists (select 1 from public.llogarite_demo d where d.user_id = o.llogaria_id))
   order by (pt.gjendja = 'pranuar') desc nulls last, 4 desc, o.emri;
 end $$;
 revoke execute on function public.kompanite_per_qendren() from public, anon;
@@ -504,20 +578,29 @@ grant execute on function public.pergjigju_partneritetit(uuid, boolean) to authe
 
 
 -- ============================================================
--- 6 · QA: totalet e qendrës numëronin edhe punët private ("Sill linkun tënd") dhe të mbyllurat
+-- 6 · QA: totalet e qendrës numëronin edhe punët private ("Sill linkun tënd"), të mbyllurat dhe ato demo
 -- ============================================================
 create or replace function public.numrat_e_qendres()
 returns table (kerkues bigint, punedhenes bigint, punet bigint, ruajtje bigint)
 language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_demo boolean := public.jam_demo();
 begin
   if public.lloji_im() is distinct from 'qender' then
     raise exception 'Vetëm për qendrën e karrierës' using errcode = '42501';
   end if;
+  -- Si 20261128210000 (aktive, jo private, afati bosh ose nga sot), plus: pa llogaritë dhe pozitat demo, përveç për një
+  -- llogari demo (supabase/sql/demo-qendra.sql).
   return query select
-    (select count(*) from public.profiles p where p.lloji = 'kerkues'),
-    (select count(*) from public.profiles p where p.lloji = 'punedhenes'),
-    (select count(*) from public.punet p where not p.private and p.aktive),
-    (select count(*) from public.punet_e_ruajtura r join public.punet p on p.id = r.puna_id where not p.private);
+    (select count(*) from public.profiles p where p.lloji = 'kerkues'
+       and (v_demo or not exists (select 1 from public.llogarite_demo d where d.user_id = p.id))),
+    (select count(*) from public.profiles p where p.lloji = 'punedhenes'
+       and (v_demo or not exists (select 1 from public.llogarite_demo d where d.user_id = p.id))),
+    (select count(*) from public.punet p
+       where p.aktive and not p.private and (v_demo or not p.demo)
+         and (p.afati is null or p.afati >= (now() at time zone 'Europe/Belgrade')::date)),
+    (select count(*) from public.punet_e_ruajtura r join public.punet p on p.id = r.puna_id
+       where not p.private and (v_demo or not p.demo));
 end $$;
 revoke execute on function public.numrat_e_qendres() from public, anon;
 grant execute on function public.numrat_e_qendres() to authenticated;

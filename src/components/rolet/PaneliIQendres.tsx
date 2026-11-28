@@ -150,7 +150,7 @@ export default function PaneliIQendres() {
               {fusha || viti ? "Kjo kohortë ka më pak se 5 studentë" : "Ende më pak se 5 studentë"}
             </T>
             <T zbehur madhesia={14}>
-              Numrat dalin vetëm për grupe me të paktën 5 studentë që kanë zgjedhur vetë ta ndajnë gatishmërinë me qendrën, që askush të mos dallohet. Ftoni studentët ta zgjedhin qendrën te Profili.
+              Numërohen vetëm studentët që e ndanë vetë gatishmërinë, dhe vetëm kur fusha dhe viti i tyre kanë të paktën 5 studentë, që askush të mos dallohet (as duke krahasuar kohorta). Fto studentët ta zgjedhin qendrën te Profili.
             </T>
             <ButoniKryesor teksti="Fto studentët" onPress={ftoStudentet} />
           </Karta>
@@ -335,7 +335,7 @@ function KartaEGatishmerise({ paneli }: { paneli: Paneli }) {
         </View>
       ))}
       <T zbehur madhesia={12}>
-        Vlerësim i AI-së nga CV-ja ose intervista praktike e studentit, jo garanci punësimi.
+        Vlerësim i AI-së nga CV-ja ose intervista praktike, jo garanci punësimi. Studentët në grupe (fushë + vit) me më pak se 5 s&apos;numërohen; një numër fshihet edhe kur do të tregonte një grup të vogël me zbritje.
       </T>
     </Karta>
   );

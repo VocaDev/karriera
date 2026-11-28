@@ -244,6 +244,17 @@ async function main() {
   prove("kohorta nën 5 s'jep numra", !kohortaEVogel.error && kohortaEVogel.data.mjaft === false);
   const kerkuesPanel = await S1.k.rpc("paneli_i_qendres", {});
   prove("kërkuesi s'e hap panelin", kerkuesPanel.error?.code === "42501", kerkuesPanel.error?.code);
+  // Diferencimi: një student vetëm në grupin e vet (zyrë, viti 1) s'numërohet dhe s'izolohet dot me zbritje kohortash.
+  const iVetmi = await llogari("s7");
+  await iVetmi.k.rpc("bashkohu_me_qendren", { p_qendra_id: rc.data.id, p_fusha: "zyre", p_viti: 1 });
+  await gatishmeri(iVetmi.id, puna1, 99);
+  const meIVetmin = await C1.k.rpc("paneli_i_qendres", {});
+  const vetemZyre = await C1.k.rpc("paneli_i_qendres", { p_fusha: "zyre" });
+  prove(
+    "grupi nën 5 s'numërohet as te totali, as te filtri",
+    meIVetmin.data?.studentet === 5 && vetemZyre.data?.mjaft === false && !meIVetmin.data?.grupet?.fushat?.some((g) => g.fusha === "zyre"),
+    JSON.stringify(meIVetmin.data?.grupet),
+  );
   const anetaretDirekt = await C1.k.from("qendra_anetaret").select("*");
   prove("qendra s'lexon anëtarët një nga një", !anetaretDirekt.error && anetaretDirekt.data.length === 0);
 

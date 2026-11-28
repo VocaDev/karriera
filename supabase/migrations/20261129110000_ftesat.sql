@@ -172,9 +172,10 @@ create table if not exists public.raportimet (
   arsyeja     text not null
               check (arsyeja in ('ngacmim', 'spam', 'kontakt_para_zbulimit', 'mashtrim', 'diskriminim', 'tjeter')),
   shenimi     text check (char_length(shenimi) <= 500),
-  kopja       jsonb not null default '[]',   -- mesazhet e fundit (ana, teksti, ora), ruhen 90 ditë (PP10)
+  kopja       jsonb not null default '[]',   -- mesazhet e fundit (ana, teksti, ora), ruhen 90 ditë (§10b)
   gjendja     text not null default 'hapur' check (gjendja in ('hapur', 'shqyrtuar')),
   raportues_id uuid references auth.users (id) on delete set null,  -- vetëm për kufirin e raportimeve; s'del askund
+  anonimizuar boolean not null default false,  -- true = biseda u fshi, raportimi i hapur u mbajt pa të dhëna personale
   krijuar_me  timestamptz not null default now()
 );
 alter table public.raportimet enable row level security;
@@ -737,6 +738,71 @@ begin
 end $$;
 revoke execute on function public.blloko_ftesen(uuid) from public, anon;
 grant execute on function public.blloko_ftesen(uuid) to authenticated;
+
+
+-- ============================================================
+-- 10b · Ruajtja e raportimeve (plani 3.10): kopjet e mesazheve mbahen 90 ditë, dhe s'i mbijetojnë fshirjes së llogarisë
+-- ============================================================
+-- Emailet, linqet dhe numrat në një tekst zëvendësohen me etiketa (për kopjet që duhen mbajtur pas fshirjes).
+create or replace function public.anonimizo_tekstin(p_teksti text)
+returns text
+language sql immutable set search_path = '' as $$
+  select regexp_replace(
+           regexp_replace(
+             regexp_replace(coalesce(p_teksti, ''), '[[:alnum:]._%+-]+@[[:alnum:].-]+', '[email]', 'g'),
+             '(https?://|www\.)[^[:space:]]+', '[link]', 'gi'),
+           '\+?[0-9][0-9 ()./-]{5,}[0-9]', '[numër]', 'g')
+$$;
+revoke execute on function public.anonimizo_tekstin(text) from public, anon, authenticated;
+
+-- Pastrimi ditor (pg_cron): raportimet e shqyrtuara më të vjetra se 90 ditë fshihen krejt; te të hapurat më të vjetra se
+-- 90 ditë fshihet kopja e mesazheve dhe shënimi (raportimi mbetet që ekipi ta mbyllë).
+create or replace function public.pastro_raportimet()
+returns int
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_fshire int;
+  v_pastruar int;
+begin
+  delete from public.raportimet r where r.krijuar_me < now() - interval '90 days' and r.gjendja = 'shqyrtuar';
+  get diagnostics v_fshire = row_count;
+  update public.raportimet r
+    set kopja = '[]'::jsonb, shenimi = null, raportues_id = null
+    where r.krijuar_me < now() - interval '90 days' and r.gjendja = 'hapur' and r.kopja <> '[]'::jsonb;
+  get diagnostics v_pastruar = row_count;
+  return v_fshire + v_pastruar;
+end $$;
+revoke execute on function public.pastro_raportimet() from public, anon, authenticated;
+
+create extension if not exists pg_cron with schema pg_catalog;
+-- E njëjta emër = e njëjta punë (cron.schedule e zëvendëson): migrimi mund të ekzekutohet disa herë.
+select cron.schedule('raportimet-90-dite', '30 3 * * *', $$ select public.pastro_raportimet() $$);
+
+-- Fshirja e një ftese (edhe në kaskadë, kur fshihet llogaria e kërkuesit ose e punëdhënësit): kopjet e raportimeve të saj
+-- fshihen, përveç raportimeve ende të hapura, që mbeten për ekipin por të anonimizuara (pa raportuesin, pa email /
+-- telefon / linqe në tekst). Pas kësaj FK-ja e vendos ftesa_id = null.
+create or replace function public.raportimet_kur_fshihet_ftesa()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.raportimet r where r.ftesa_id = old.id and r.gjendja <> 'hapur';
+  update public.raportimet r
+    set raportues_id = null,
+        kopja = coalesce((
+          select jsonb_agg(jsonb_build_object('ana', m ->> 'ana', 'ora', m -> 'ora',
+                                              'teksti', public.anonimizo_tekstin(m ->> 'teksti')))
+          from jsonb_array_elements(r.kopja) m), '[]'::jsonb),
+        shenimi = case when r.shenimi is null then null else public.anonimizo_tekstin(r.shenimi) end,
+        anonimizuar = true
+    where r.ftesa_id = old.id and r.gjendja = 'hapur';
+  return old;
+end $$;
+revoke execute on function public.raportimet_kur_fshihet_ftesa() from public, anon, authenticated;
+
+drop trigger if exists raportimet_kur_fshihet_ftesa on public.ftesat;
+create trigger raportimet_kur_fshihet_ftesa
+  before delete on public.ftesat
+  for each row execute function public.raportimet_kur_fshihet_ftesa();
 
 
 -- ============================================================
