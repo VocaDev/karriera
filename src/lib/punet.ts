@@ -82,12 +82,15 @@ function nePune(rreshti: unknown): Puna {
   return { ...r, pronari_id: r.pronari_id ?? null, kerkesat: lexoKerkesat(r.kerkesat), private: r.private === true };
 }
 
-export type Portali = "kosovajob" | "portalpune" | "ofertapune";
+export type Portali = "kosovajob" | "portalpune" | "ofertapune" | "telegrafi" | "aprk";
 
+// I njëjti emër si te supabase/functions/portalet/harta.ts.
 export const EMRI_I_PORTALIT: Record<Portali, string> = {
   kosovajob: "KosovaJob",
   portalpune: "PortalPune",
   ofertapune: "OfertaPune",
+  telegrafi: "Telegrafi Jobs",
+  aprk: "APRK",
 };
 
 /** Teksti i burimit për kartën e punës: emri i portalit, punëdhënësi, ose "vetëm ti". */

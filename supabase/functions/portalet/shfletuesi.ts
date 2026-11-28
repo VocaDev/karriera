@@ -85,10 +85,10 @@ export class Shfletuesi {
     this.eFundit.set(hosti, Date.now());
   }
 
-  private async kerko(url: string): Promise<Response> {
+  private async kerko(url: string, shtese: Record<string, string> = {}): Promise<Response> {
     this.kerkesat++;
     return await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xml;q=0.9,*/*;q=0.8" },
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xml;q=0.9,*/*;q=0.8", ...shtese },
       redirect: "follow",
       signal: AbortSignal.timeout(KOHA_MAKS_MS),
     });
@@ -110,14 +110,32 @@ export class Shfletuesi {
     return r;
   }
 
-  /** Merr një faqe si tekst. Hedh gabim nëse robots.txt e ndalon ose nëse HTTP s'është 2xx. */
-  async merr(url: string): Promise<string> {
+  private async hap(url: string, shtese: Record<string, string> = {}): Promise<Response> {
     const u = new URL(url);
     const r = await this.rregullatPer(u.origin);
     if (!lejohet(r, u.pathname + u.search)) throw new GabimRobots(`robots.txt e ndalon: ${url}`);
     await this.pritRradhen(u.host, r.vonesaMs);
-    const pergjigja = await this.kerko(url);
+    return await this.kerko(url, shtese);
+  }
+
+  /** Merr një faqe si tekst. Hedh gabim nëse robots.txt e ndalon ose nëse HTTP s'është 2xx. */
+  async merr(url: string): Promise<string> {
+    const pergjigja = await this.hap(url);
     if (!pergjigja.ok) throw new Error(`HTTP ${pergjigja.status}: ${url}`);
     return await pergjigja.text();
+  }
+
+  /** Merr JSON-in që vetë faqja publike e lexon (p.sh. lista e APRK-së). Rregullat janë të njëjta si te merr(). */
+  async merrJSON(url: string): Promise<unknown> {
+    const pergjigja = await this.hap(url, { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" });
+    if (!pergjigja.ok) throw new Error(`HTTP ${pergjigja.status}: ${url}`);
+    return await pergjigja.json();
+  }
+
+  /** Vetëm statusi HTTP i një linku (për 404/410: shpallja u hoq). Trupi s'lexohet. */
+  async statusi(url: string): Promise<number> {
+    const pergjigja = await this.hap(url);
+    await pergjigja.body?.cancel();
+    return pergjigja.status;
   }
 }
