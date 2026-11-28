@@ -1,4 +1,4 @@
-# Plani i plotë · Karriera (28.11.2026 → Demo Day 13.01.2027)
+# Plani i plotë · Karriera
 
 **Vendimi (Genti, 28.11):** HARTA nuk e kufizon më punën. Ndërtojmë app-in e plotë nga `design/karriera-ui.html` (drejtimi D · Gjurmimi) dhe shtojmë një veçori të re që s'është në bord: **biseda anonime mes kërkuesit dhe punëdhënësit** (punësim "i verbër").
 
@@ -7,9 +7,11 @@ Ky dokument është vetëm plan: s'ka kod, migrime apo deploy. Përmban:
 1. [Gjendja e auth-it](#1--gjendja-e-auth-it-lexoje-e-para): s'ka degë të veçantë; çka duhet para bisedës
 2. [Inventari i boshllëqeve](#2--inventari-i-boshllëqeve): 109 ekranet e bordit, secili gati / pjesërisht / mungon
 3. [Specifikimi i bisedës anonime](#3--biseda-anonime-specifikimi-i-plotë)
-4. [Paketat e punës](#4--paketat-e-punës)
-5. [Kalendari](#5--kalendari-dhe-çka-nuk-hyn): çka hyn deri 13.01 dhe çka jo
-6. [Vendimet që presin Gentin](#6--vendimet-që-presin-gentin)
+4. [Paketat e punës](#4--paketat-e-punës): çdo ekran i bordit ka paketën e vet
+5. [Rendi dhe paralelizmi](#5--rendi-dhe-paralelizmi): varësitë, shtresat, korsitë
+6. [Vendimet](#6--vendimet): të marrat dhe të hapurat
+
+Plani ndërton app-in e plotë sipas meritave të veta: çka varet nga çka, cili është rendi i duhur dhe çka ecën paralelisht. S'ka afate të kursit dhe asgjë s'pritet apo renditet sipas datave.
 
 **Burimet e lexuara:** `AGENTS.md`, `HARTA.md`, `EKIPI.md`, `BISEDAT.md`, `PROGRES.md`, `design/karriera-ui.html` (të 109 ekranet), `src/`, `supabase/migrations`, `supabase/functions`, `supabase/j6-hyrja-rls.sql`, të gjitha degët (`git branch -a`, `git log --all`), lista e migrimeve live (vetëm lexim), issue-t #3–#8, raporti i QA-së së 28.11 (`e82ce3c`).
 
@@ -37,17 +39,17 @@ Pra rreshti i Manager Log-ut "auth sits on a branch outside main" s'është i sa
 |---|---|---|
 | Konfirmimi i email-it | i fikur (`mailer_autoconfirm = true`) | pa të, një llogari e bllokuar hapet sërish me një email të sajuar |
 | Verifikimi i punëdhënësit | mungon: kushdo regjistrohet si `punedhenes` dhe menjëherë thërret `kandidatet_anonim()` | biseda s'lejohet me kompani të paverifikuara (bordi 58: "Pa verifikim nuk sheh kandidatë") |
-| Rivendosja e fjalëkalimit | mungon (asnjë `resetPasswordForEmail` në `src/`) | përdorues të vërtetë 09–23.12 |
+| Rivendosja e fjalëkalimit | mungon (asnjë `resetPasswordForEmail` në `src/`) | çdo përdorues i vërtetë |
 | Fshirja e llogarisë | mungon | e detyrueshme në Google Play për app-e me llogari; mbi të mbështetet rregulli i fshirjes së bisedave |
 | Regjistrimi i qendrës | vetëm me SQL | jo për bisedën; për paketën e qendrës |
 | `j6-hyrja-rls.sql` jashtë `supabase/migrations/` | e aplikuar me dorë | migrimet e bisedës varen nga `profiles` dhe `lloji_im()`; një bazë e re s'ndërtohet dot vetëm nga migrimet |
-| Google, Apple, magic link, llogaria anonime (bordi 07) | mungon | jo e nevojshme për bisedën; pas Demo Day-t (Google kërkon development build, Apple kërkon llogari zhvilluesi me pagesë) |
+| Google, Apple, magic link, llogaria anonime (bordi 07) | mungon | jo e nevojshme për bisedën; paketa PP35 (Google kërkon development build, Apple kërkon llogari zhvilluesi me pagesë) |
 
 ### Saktësisht çka duhet bërë para bisedës (paketat PP02–PP05)
 
 1. **PP02:** kalo `supabase/j6-hyrja-rls.sql` te `supabase/migrations/20261130090000_hyrja_baza.sql` (idempotent, `create … if not exists` / `drop policy if exists`), dhe regjistroje live si të aplikuar pa e riekzekutuar (`supabase migration repair --status applied`). Zgjero `scripts/test-rls.mjs` me rastet e reja.
 2. **PP03:** ndiz "Confirm email" në Supabase Auth dhe përdor **kodin 6-shifror (OTP)**, jo linkun: kodi punon në Expo Go pa deep link. `regjistrohu()` sot hedh gabim kur s'kthehet sesion; bëhet hap i ri "Shkruaj kodin". E njëjta rrugë për "Harrova fjalëkalimin" (`verifyOtp` me `type: 'recovery'`, pastaj `updateUser`).
-3. **PP04:** tabela `organizatat` dhe gjendja "në pritje të verifikimit". `kandidatet_anonim()`, `numrat_e_pozitave()` dhe çdo funksion i bisedës kontrollojnë `organizata_e_verifikuar()`. Ekipi verifikon me një funksion që e thërret vetëm `service_role` (s'ka panel admini).
+3. **PP04:** tabela `organizatat` (kompania = 1 llogari, e mban personi i HR-it) dhe gjendja "në pritje të verifikimit". `kandidatet_anonim()`, `numrat_e_pozitave()` dhe çdo funksion i bisedës kontrollojnë `organizata_e_verifikuar()`. Ekipi verifikon me një funksion që e thërret vetëm `service_role` (s'ka panel admini).
 4. **PP05:** Edge Function `fshi-llogarine` (çelësi sekret, `auth.admin.deleteUser`) + rreshti te Cilësimet. Çdo tabelë e re e bisedës ka `on delete cascade` drejt `auth.users`.
 5. Llogaritë demo mbeten pas flamurit dhe **kurrë** në APK (`scripts/demo-env.ps1 -Off` para çdo build-i).
 
@@ -200,7 +202,7 @@ Skedarët janë nën `src/app/` përveç kur thuhet ndryshe; `fn` = Edge Functio
 | 87–88 | Simulim · Kamarier/e | ❌ | — | gjithçka |
 | 89 | Punëdhënësi i vogël | ❌ | — | gjithçka |
 
-### 12 · Pas Demo Day-t (vizioni)
+### 12 · Vizioni (seksioni 12 i bordit)
 
 | # | Ekrani | Gj. | Çka mungon |
 |---|---|---|---|
@@ -256,10 +258,10 @@ Kërkuesi dhe punëdhënësi bisedojnë brenda app-it. **Punëdhënësi s'e di k
 | Roli | Çka bën në bisedë |
 |---|---|
 | Kërkuesi (`kerkues`) | nis bisedë për një punë të një kompanie të verifikuar; pranon ose refuzon kërkesën e një kompanie; e ndan identitetin kur do; raporton, bllokon, fshin |
-| Punëdhënësi (`punedhenes`, i verifikuar) | i shkruan një kandidati anonim nga lista e vet (një mesazh i parë, si kërkesë); bisedon pasi kërkuesi pranon; raporton, bllokon, mbyll |
+| Punëdhënësi (`punedhenes`, i verifikuar; një llogari për kompani, zakonisht personi i HR-it) | i shkruan një kandidati anonim nga lista e vet (një mesazh i parë, si kërkesë); bisedon pasi kërkuesi pranon; raporton, bllokon, mbyll |
 | Qendra (`qender`) | s'ka bisedë në versionin e parë |
 | Mysafiri | s'ka bisedë; butoni hap fletën "Krijo llogari" (`kycja.tsx`) |
-| Ekipi (`service_role`) | shqyrton raportimet, pezullon llogari; s'i lexon bisedat përveç atyre të raportuara |
+| Ekipi (`service_role`) | verifikon kompanitë, shqyrton raportimet, pezullon llogari; s'i lexon bisedat përveç atyre të raportuara |
 
 ### 3.3 Modeli i të dhënave
 
@@ -293,7 +295,6 @@ mesazhet                      lexohet nga të dy anët e bisedës
   teksti            text check (char_length(teksti) between 1 and 2000)
   te_dhenat         jsonb null  (për 'ftese': oraret, paga; ≤ 1 kB)
   klienti_id        uuid unique  (idempotenca: s'dërgohet dy herë pas rrjetit të dobët)
-  permban_kontakt   boolean default false
   krijuar_me        timestamptz default now()   (ora e serverit, rendi)
 
 biseda_identiteti             krijohet VETËM nga zbulo_identitetin()
@@ -305,7 +306,7 @@ biseda_identiteti             krijohet VETËM nga zbulo_identitetin()
 
 raportimet                    asnjë grant për app-in; shkruhet me raporto()
   id, biseda_id (on delete set null), mesazhi_id null, raportoi ('kandidati'|'punedhenesi'),
-  arsyeja check in ('ngacmim','spam','kerkese_kontakti','mashtrim','diskriminim','tjeter'),
+  arsyeja check in ('ngacmim','spam','kontakt_para_zbulimit','mashtrim','diskriminim','tjeter'),
   shenimi ≤ 500, kopja jsonb (mesazhet e raportuara, ruhen 90 ditë), gjendja ('hapur','shqyrtuar'), krijuar_me
 
 bllokimet                     asnjë grant për app-in
@@ -338,7 +339,7 @@ Indekse: `mesazhet (biseda_id, krijuar_me)`, `bisedat (punedhenesi_id, mesazhi_f
 | `nis_biseden_si_kandidat(puna_id, teksti, klienti_id)` | kërkuesi | vetëm për punë me `pronari_id` të një punëdhënësi të verifikuar dhe jo private; gjendja `aktive` (vetë e nisi = pëlqim) |
 | `nis_biseden_si_punedhenes(puna_id, kodi, teksti, klienti_id)` | punëdhënësi | e gjen kandidatin nga `kodi` duke e rillogaritur md5-në mbi kandidatët e dukshëm të punës së vet; gjendja `kerkese`; vetëm 1 mesazh derisa kërkuesi të pranojë |
 | `pergjigju_kerkeses(biseda_id, pranon)` | kërkuesi | `aktive` ose `mbyllur`; refuzimi s'i tregohet punëdhënësit si "refuzim", por si "Kandidati s'është i lirë tani" |
-| `dergo_mesazhin(biseda_id, teksti, klienti_id)` | të dy | vendos `ana` vetë; kontrollon kufijtë dhe kontaktet (3.7); kthen rreshtin |
+| `dergo_mesazhin(biseda_id, teksti, klienti_id)` | të dy | vendos `ana` vetë; kontrollon kufijtë; para zbulimit refuzon kontaktet (3.7); kthen rreshtin |
 | `bisedat_e_mia()` | të dy | lista me titullin e punës, kompaninë dhe ✓ (për kërkuesin), pseudonimin dhe % (për punëdhënësin), mesazhin e fundit, a ka të palexuara |
 | `biseda_permbledhja(biseda_id)` | punëdhënësi | profili anonim i kandidatit për këtë punë (3.5), i llogaritur live |
 | `zbulo_identitetin(biseda_id, emri, email, telefoni, cv_id, raporti)` | kërkuesi | krijon `biseda_identiteti`, vendos `zbuluar_me`, shton mesazhin e sistemit |
@@ -404,11 +405,14 @@ Zbulimi është për **një bisedë**: kompania tjetër s'mëson asgjë.
 | Gjatësia | 2 000 shenja; vetëm tekst (pa foto, pa skedarë në versionin e parë) |
 | Punëdhënës i ri | mund të nisë biseda vetëm pas verifikimit |
 
-**Kontaktet para zbulimit:** funksioni `ka_kontakt(teksti)` në SQL dhe i njëjti në `src/lib/bisedat-kontakti.ts` (me teste në `tests/`): email, numra telefoni (+383, 04x, 8+ shifra me hapësira, pika ose viza), URL, "@emri", fjalët WhatsApp / Viber / Instagram / Telegram.
+**Kontaktet para zbulimit: të bllokuara në të dy drejtimet** (vendimi i Gentit, 28.11). Para se kërkuesi ta ndajë identitetin, serveri (`dergo_mesazhin`, `nis_biseden_*`) refuzon çdo mesazh me numër telefoni, email, link apo llogari sociale, nga cilado anë. Pas zbulimit, kontaktet lejohen për të dy.
 
-- **Kërkuesi:** app-i e kap para dërgimit dhe hap fletën: "Ky mesazh e zbulon kush je. Ndaje identitetin si duhet, ose dërgoje gjithsesi." Nëse e dërgon, lejohet (e drejta e tij), por shënohet `permban_kontakt`.
-- **Punëdhënësi:** linqet lejohen vetëm drejt domenit të verifikuar të kompanisë; email-i dhe telefoni i kompanisë lejohen. Kur një mesazh i punëdhënësit duket si kërkesë për kontakt ("na dërgo numrin"), kërkuesi sheh poshtë tij: "Mos e ndaj numrin këtu. Përdor 'Ndaj identitetin' kur je gati."
-- Filtri është shtytje, jo mur: kush do, e anashkalon ("zero katër katër…"). E themi hapur te dokumenti i privatësisë.
+- **Çka kapet:** funksioni `ka_kontakt(teksti)` në SQL dhe i njëjti në `src/lib/bisedat-kontakti.ts` (me teste në `tests/`, të njëjtat raste për të dy): email-e; numra telefoni (+383, 00383, 04x, 8+ shifra); URL dhe domene (`.com`, `.net`, `.al`, `.de`…); "@emri"; emrat e rrjeteve (WhatsApp, Viber, Instagram, Telegram, LinkedIn, Facebook, TikTok, Snapchat).
+- **Anashkalimet bazë:** shifra me hapësira, pika, viza ose kllapa mes tyre ("0 4 4 1 2 3"); "at" / "dot", "et" / "pikë", "(at)", "[dot]", "punt"/"Punkt"; numrat me fjalë në shqip, anglisht dhe gjermanisht ("zero katër katër", "zero four four", "null vier vier"), kur 6+ fjalë-numra vijnë njëra pas tjetrës. Teksti normalizohet (shkronja të vogla, pa theks, hapësirat e shumta bëhen një) para kontrollit.
+- **Mesazhi te dërguesi** (shqip, poshtë kompozitorit, teksti mbetet në fushë që ta ndryshojë): te kërkuesi "Numrat, email-et dhe linqet s'dërgohen para se ta ndash identitetin. Nëse do t'ia japësh kompanisë, prek Ndaj identitetin." me butonin "Ndaj identitetin"; te punëdhënësi "Kontaktet s'dërgohen derisa kandidati ta ndajë identitetin. Bisedoni këtu; ai vendos kur zbulohet."
+- **Kontrolli në app** është vetëm për ta treguar mesazhin pa pritur serverin; vendimi është gjithmonë i serverit.
+- **Çka kalon gjithsesi** (asnjë filtër s'është i plotë): raporto → arsyeja `kontakt_para_zbulimit`, me kopjen e mesazhit; ekipi e shton rastin te testet e `ka_kontakt`. E themi hapur te dokumenti i privatësisë.
+- Mesazhet e bllokuara s'ruhen; numërohen vetëm te kufijtë (shumë përpjekje → 10 minuta pa dërgim) dhe te `ngjarjet` si `kontakt_bllokuar`, pa tekst.
 
 ### 3.8 Njoftimet push
 
@@ -427,8 +431,8 @@ Rregulli i bordit: chrome i sistemit, marka në përmbajtje; portokallia vetëm 
 
 | Ekrani | Rruga | Si duket |
 |---|---|---|
-| C1 · Bisedat | `/bisedat` (rresht "Ftesat dhe bisedat" te Profili, me badge të vërtetë te tab-i Profili) | titull i madh; dy grupe: "Kërkesat" dhe "Bisedat"; rresht i listës iOS: inicialet e kompanisë në rreth neutral, emri + ✓, puna, ora, pikë e zezë/e bardhë për të palexuarat; gjendje bosh: "Kur një kompani të shkruan, e sheh këtu. Ti mbetesh anonim." |
-| C2 · Biseda | `/bisedat/[id]` | koka e sistemit: kompania + puna si nëntitull; menyja ⋯ (Çka shohin · Ndaj identitetin · Raporto · Blloko · Fshi); shiriti "Je anonim · Dardania Soft të sheh si Kandidati #K27" (`karta2`, ikona e drynit) që zhduket pas zbulimit; flluskat: të miat me ngjyrën e tekstit si sfond, të tjerat `karta2`; mesazhet e sistemit në mes, të vogla; kompozitori me buton 44 pt; tastiera e trajtuar në Android (QA e gjeti si problem) |
+| C1 · Bisedat | `/bisedat`: rresht "Ftesat dhe bisedat" te Profili, me badge të vërtetë te rreshti dhe te tab-i Profili (si bordi 69; s'ka tab të pestë, vendimi i Gentit) | titull i madh; dy grupe: "Kërkesat" dhe "Bisedat"; rresht i listës iOS: inicialet e kompanisë në rreth neutral, emri + ✓, puna, ora, pikë e zezë/e bardhë për të palexuarat; gjendje bosh: "Kur një kompani të shkruan, e sheh këtu. Ti mbetesh anonim." |
+| C2 · Biseda | `/bisedat/[id]` | koka e sistemit: kompania + puna si nëntitull; menyja ⋯ (Çka shohin · Ndaj identitetin · Raporto · Blloko · Fshi); shiriti "Je anonim · Dardania Soft të sheh si Kandidati #K27" (`karta2`, ikona e drynit) që zhduket pas zbulimit; flluskat: të miat me ngjyrën e tekstit si sfond, të tjerat `karta2`; mesazhet e sistemit në mes, të vogla; kompozitori me buton 44 pt dhe mesazhi i kontakteve të bllokuara poshtë tij (3.7); tastiera e trajtuar në Android (QA e gjeti si problem) |
 | C3 · Kërkesa | brenda C2 kur `gjendja = 'kerkese'` | karta: kompania ✓, puna, mesazhi i parë, koha e përgjigjes së kompanisë; "Prano bisedën" (kryesor) · "Jo tani" |
 | C4 · Çka shohin | fletë `fitToContents` | e njëjta kartë që sheh punëdhënësi (3.5), me "Kjo s'u tregohet: emri, email-i, CV-ja…" |
 | C5 · Ndaj identitetin | fletë, detents `[0.6, 1]` | çelësat e sistemit (jeshilë), pamja paraprake, paralajmërimi, butoni poshtë |
@@ -456,7 +460,7 @@ Komponentët e përbashkët (`src/components/biseda/`): `Flluska`, `Kompozitori`
 | Fshirja e llogarisë (cilado anë) | kaskadë: çdo bisedë e tij, mesazhet, identiteti, token-at |
 | Pozita fshihet | biseda mbetet vetëm për lexim, "Pozita u mbyll"; fshihet sipas rregullit 60 + 30 |
 | Raportimi | kopja e mesazheve të raportuara ruhet 90 ditë edhe pas fshirjes (interes legjitim; shkruhet te privatësia) |
-| Analitika (`ngjarjet`) | vetëm numra: `biseda_nisur`, `mesazh_derguar`, `identiteti_ndare`, `biseda_raportuar`; kurrë tekst. Kërkon zgjerimin e check-ut te `ngjarjet` |
+| Analitika (`ngjarjet`) | vetëm numra: `biseda_nisur`, `mesazh_derguar`, `identiteti_ndare`, `biseda_raportuar`, `kontakt_bllokuar`; kurrë tekst. Kërkon zgjerimin e check-ut te `ngjarjet` |
 | Log-et e funksioneve | kurrë teksti i mesazhit, kurrë email apo telefon |
 
 Dokumenti i privatësisë (Edoniku, #8) merr një seksion për bisedën: çka sheh kompania, zbulimi, filtri i kontakteve, raportimi, afatet e ruajtjes dhe ligji i Kosovës për mbrojtjen e të dhënave personale.
@@ -471,7 +475,7 @@ Dokumenti i privatësisë (Edoniku, #8) merr një seksion për bisedën: çka sh
 6. **Rrjet i dobët:** mesazhi shfaqet me "Po dërgohet"; `klienti_id` e pengon dyfishimin; pas 3 përpjekjeve: "S'u dërgua · Provo përsëri".
 7. **Dy pajisje:** Realtime + rileximi në plan të parë i mbajnë njësoj; `lexoi` merr vlerën më të re.
 8. **Mesazhe pas bllokimit / mbylljes:** refuzohen në server me mesazh shqip.
-9. **Punëdhënësi pyet për të dhëna që e identifikojnë** ("cilin universitet?", "sa vjeç?"): app-i s'e ndalon dot; shiriti anonim i kujton kërkuesit që s'është i detyruar; raporto → `kerkese_kontakti` ose `diskriminim`.
+9. **Punëdhënësi pyet për të dhëna që e identifikojnë** ("cilin universitet?", "sa vjeç?"): app-i s'e ndalon dot; shiriti anonim i kujton kërkuesit që s'është i detyruar; raporto → `kontakt_para_zbulimit` ose `diskriminim`.
 10. **Screenshot pas zbulimit:** s'pengohet; paralajmërimi te C5 e thotë.
 11. **Kërkuesi fshin llogarinë pas zbulimit:** kompania sheh "Llogaria u fshi"; kopja e identitetit zhduket në kaskadë.
 12. **Kandidati s'është më në listë** (ra nën 60% ose 90 ditë) **por biseda ekziston:** biseda vazhdon; pseudonimi mbetet i ruajtur te `bisedat`.
@@ -480,212 +484,374 @@ Dokumenti i privatësisë (Edoniku, #8) merr një seksion për bisedën: çka sh
 15. **Punët e portaleve (KosovaJob) dhe punët private:** pa bisedë, sepse s'ka punëdhënës në platformë.
 16. **Qendra:** s'ka bisedë në versionin e parë.
 17. **Mysafiri:** "Pyet anonimisht" hap fletën "Krijo llogari".
-18. **Llogaritë demo:** biseda demo me të dhëna të sajuara për Demo Day (PP25), kurrë me njerëz të vërtetë.
+18. **Llogaritë demo:** biseda me të dhëna të sajuara për prova dhe prezantime (PP25), kurrë me njerëz të vërtetë.
 
 ### 3.12 Varësitë e bisedës
 
 PP02 (migrimi bazë) → PP04 (verifikimi) → PP06 (baza e bisedës) → PP07 (Realtime + push) dhe PP08 / PP09 (UI). Push-i kërkon edhe PP01 (APK me FCM). Fshirja e llogarisë (PP05) duhet para përdoruesve të vërtetë të bisedës. Dokumenti i privatësisë (PP20) duhet para se biseda të hapet për kompani të vërteta.
 
+**Hapja (vendimi i Gentit):** biseda provohet fillimisht vetëm me llogaritë e ekipit dhe të dhënat e provës (PP25). Kompanitë e vërteta hyjnë vetëm pasi të jenë verifikuar (PP04) dhe teksti ligjor të jetë publik (PP20).
+
 ---
+
 
 ## 4 · Paketat e punës
 
-Prefiksi **PP** (Plani i Plotë), që të mos përzihet me WP1–WP40 të "Planit Final". Pronarët: **Genti** = Genti me sesione Claude (ai jep po-në për migrime, deploy dhe push); **Edoniku**; **agjenti** = agjenti lokal (vetëm natën ose kur Claude s'ka përdorim, sipas rregullit të 28.11). Madhësia: S ≤ ½ ditë, M 1–2 ditë, L 3–5 ditë.
+Prefiksi **PP** (Plani i Plotë), që të mos përzihet me WP1–WP40 të "Planit Final". Pronarët: **Genti** = Genti me sesione Claude (ai jep po-në për migrime, deploy, sekrete dhe push); **Edoniku**; **agjenti** = agjenti lokal (vetëm natën ose kur Claude s'ka përdorim, sipas rregullit të 28.11). Madhësia: S ≤ ½ ditë pune, M 1–2 ditë, L 3–5 ditë.
 
 ### Përmbledhja
 
-| ID | Paketa | Pronari | Madh. | Kur |
+| ID | Paketa | Pronari | Madh. | Varet nga |
 |---|---|---|---|---|
-| PP00a | Rregullimet e QA-së, pa rrezik | agjenti | S | 29.11–01.12 |
-| PP00b | Rregullimet e QA-së, me logjikë | Genti | M | 29.11–02.12 |
-| PP01 | APK-ja e parë + push në EAS | Genti | S | 30.11–02.12 |
-| PP02 | Migrimi bazë i auth-it | Genti | S | 30.11 |
-| PP03 | Konfirmimi me kod + harrova fjalëkalimin | Genti | M | 01–03.12 |
-| PP04 | Verifikimi i organizatave | Genti | M | 02–04.12 |
-| PP05 | Fshirja e llogarisë | Genti | M | 04–06.12 |
-| PP06 | Biseda: baza, RLS, funksionet, testet | Genti | L | 04–09.12 |
-| PP07 | Biseda: Realtime + push | Genti | M | 08–11.12 |
-| PP08 | Biseda: ekranet e kërkuesit | Genti | L | 05–11.12 |
-| PP09 | Biseda: ekranet e punëdhënësit | Genti | M | 10–13.12 |
-| PP10 | Moderimi + ruajtja (pg_cron) | Genti | S | 11–13.12 |
-| PP11 | Ftesat, pipeline, "U punësova" | Genti | L | 12–18.12 |
-| PP12 | Aplikimet e mia | Genti (baza) + agjenti (UI) | M | 10–15.12 |
-| PP13 | Sot: plani i ditës, pyetja e ditës, distinktivet | agjenti + Genti | M | 03–10.12 |
-| PP14 | Simulimi Junior Developer + certifikata | Genti | L | 16–23.12 (nëse ka kohë) |
-| PP15 | Qendra e karrierës (96–99, 102) + studenti i verifikuar | Genti | L | 15–22.12 |
-| PP16 | Progresi (grafik) + raporti PDF | agjenti (grafik) + Genti (PDF) | M | 14–20.12 |
-| PP17 | Cilësimet e plota | Genti + agjenti | S | 05–08.12 |
-| PP18 | Mëso | Edoniku | M | sipas tij, para 23.12 |
-| PP19 | Long-press + Punët e ruajtura | Edoniku | M | sipas tij |
-| PP20 | Dokumentet ligjore + seksioni i bisedës | Edoniku | M | para 09.12 |
-| PP21 | Faqja e produktit | Edoniku | M | para 30.12 |
-| PP22 | Kërkimi + filtri i rolit te Punët | Edoniku | M | sipas tij |
-| PP23 | Njohja: 8 familjet në onboarding | Genti | M | 07–10.12 |
-| PP24 | Punëdhënësi: shpallja nga linku + kërkimi sipas rolit | Genti | M | 14–18.12 |
-| PP25 | Gati për Demo Day | Genti | M | 31.12–12.01 |
-| PP26 | Lustrimi + qasshmëria | agjenti | M | natën, gjatë gjithë kohës |
+| PP00a | Rregullimet e QA-së, pa rrezik | agjenti | S | — |
+| PP00b | Rregullimet e QA-së, me logjikë | Genti | M | — |
+| PP01 | APK / development build + push në EAS | Genti | S | — |
+| PP02 | Migrimi bazë i auth-it | Genti | S | — |
+| PP03 | Konfirmimi me kod + harrova fjalëkalimin | Genti | M | PP02 |
+| PP04 | Verifikimi i organizatave | Genti | M | PP02 |
+| PP05 | Fshirja e llogarisë | Genti | M | PP02 |
+| PP06 | Biseda: baza, RLS, funksionet, testet | Genti | L | PP04 |
+| PP07 | Biseda: Realtime + push | Genti | M | PP06, PP01 |
+| PP08 | Biseda: ekranet e kërkuesit | Genti | L | PP06 (kontrata) |
+| PP09 | Biseda: ekranet e punëdhënësit | Genti | M | PP08 |
+| PP10 | Moderimi + ruajtja | Genti | S | PP06 |
+| PP11 | Ftesat, pipeline, "U punësova" | Genti | L | PP09 |
+| PP12 | Aplikimet e mia | Genti + agjenti | M | PP02 |
+| PP13 | Sot: plani i ditës, pyetja e ditës, distinktivët | agjenti + Genti | M | — |
+| PP14 | Motori i simulimeve + Junior Developer + certifikata | Genti | L | PP02 |
+| PP15 | Qendra e karrierës + studenti i verifikuar | Genti | L | PP04 |
+| PP16 | Progresi (grafik) + raporti PDF | agjenti + Genti | M | — |
+| PP17 | Cilësimet e plota | Genti + agjenti | S | PP05 |
+| PP18 | Mëso + mësimi i shkurtër me kuiz | Edoniku | L | — |
+| PP19 | Long-press + Punët e ruajtura + QA B3 | Edoniku | M | — |
+| PP20 | Dokumentet ligjore + seksioni i bisedës | Edoniku | M | — |
+| PP21 | Faqja e produktit | Edoniku | M | — |
+| PP22 | Kërkimi + filtrat e Punëve | Edoniku | M | — |
+| PP23 | Njohja: 8 familjet, gatishmëria e parë, plani i parë | Genti | L | — |
+| PP24 | Punëdhënësi: shpallja nga linku + kërkimi sipas rolit | Genti | M | PP04 |
+| PP25 | Të dhënat e provës (seed) | Genti | S | PP06 |
+| PP26 | Lustrimi + qasshmëria | agjenti | M | — |
+| PP27 | Simulimet e tjera: Kontabilist/e, Kamarier/e, call center | Genti | L | PP14 |
+| PP28a | Aftësitë e buta me tekst: qendra, email-i, SJT, dëshmia | Genti | L | PP14, PP16 |
+| PP28b | Aftësitë e buta me avatar/kamerë: role-play, prezantimi, turni | Genti | L | PP28a |
+| PP29 | Gjuha: anglisht për punë (STT) + testi CEFR | Genti | L | PP14 |
+| PP30 | Testet e rolit + detyra me shkrim + pyetjet me kod | Genti | M | PP14 |
+| PP31 | Renditja ime + sfidat | Genti | L | PP14, PP15 |
+| PP32 | Fast-track | Genti | M | PP31, PP11 |
+| PP33 | Dosja ime + pakoja e aplikimit | Genti | L | PP12, PP16 |
+| PP34 | CV: formatet, versionet, ndarja, zëri, dëshmitë e jashtme | Genti | L | — |
+| PP35 | Hyrja me Google / Apple + llogaria anonime | Genti | M | PP03, PP01 |
+| PP36 | Kutia e njoftimeve + përmbledhja javore e punëdhënësit | Genti | M | PP07 |
+| PP37 | Të dhënat e tregut: trendet, paga, analitika e kompanisë | Genti | M | PP11 |
+| PP38 | Faqja e kompanisë + vlerëso intervistën | Genti | M | PP11 |
+| PP39 | Punëdhënësi: para-testi, ekipi, simulimi i sponsorizuar, biznesi i vogël | Genti | L | PP14, PP11 |
+| PP40 | Pro dhe planet me pagesë | Genti | L | PP31, PP39 |
+| PP41 | Jashtë vendit: punët dhe hapat | Genti | L | — |
+| PP42 | Lidhja: kush mund të të ndihmojë | Genti | L | PP06 |
+| PP43 | Pas punësimit: 90 ditët e para | Genti | M | PP11 |
+| PP44 | Qendra: raporti i semestrit + partnerët | Genti | M | PP15, PP16 |
+| PP45 | Certifikata publike (faqe ueb) | Genti | M | PP14 |
+| PP46 | Stërvitja e plotë: mënyrat, kompetencat, mbyllja e ciklit, transkripti | Genti + agjenti | M | — |
+| PP47 | Punët: harta te "Afër meje" + screenshot-i i shpalljes | Genti | M | — |
+| PP48 | Profili si qendër (renditja, distinktivët, ftesat, aplikimet, bisedat) | agjenti + Genti | S | PP11, PP12, PP13 |
+
+### Çdo ekran → paketa
+
+Asnjë ekran i bordit s'mbetet pa paketë. ✅ = gati sot, s'ka nevojë.
+
+| Ekranet | Paketa |
+|---|---|
+| 01, 03, 05, 06, 08, 12, 13, 15, 25, 26, 28, 34, 38, 39, 59 | ✅ |
+| 23, 24 (koha, spinner-at) | PP26 |
+| 27, 31 (QA B6, B8) | PP00a |
+| 02, 71, 72 (pjesa e qëllimit), 73, 74, 85, 86 | PP23 |
+| 04, 33, 37, 75, 76, 72 (lidhja e profileve) | PP34 |
+| 07 | PP03 + PP35 |
+| 09 (B5), 19 (B1) | PP00b |
+| 09 (kërkimi), 54 (filtrat) | PP22 |
+| 09b, 36 | PP19 |
+| 10 (screenshot), 54 (harta) | PP47 |
+| 11 (butoni i bisedës) | PP08 |
+| 14 (pyetjet me kod), 35, 93 | PP30 |
+| 16, 42 | PP18 |
+| 17, 32, 44 | PP46 |
+| 18 | PP48 |
+| 19 (kutia), 92 | PP36 |
+| 20, 68 | PP31 |
+| 21 | PP42 |
+| 22, 94 | PP41 |
+| 29, 41, 56 | PP13 |
+| 30, 50 | PP16 |
+| 40 | PP17 |
+| 43, 49 | PP29 |
+| 45, 46, 48 | PP14 |
+| 47, 87, 88, 95 | PP27 |
+| 51, 52 | PP33 |
+| 53 | PP12 |
+| 55, 79, 66 (analitika) | PP37 |
+| 57 (qendra), 77, 96, 97, 98, 99, 102 | PP15 |
+| 58 | PP04 |
+| 60, 61 (filtrat me dëshmi), 62 | PP24 |
+| 63, 65, 69, 70 | PP11 |
+| 64, 66 (ekipi), 67, 89 | PP39 |
+| 66 (plani), 83 | PP40 |
+| 78 | PP45 |
+| 80, 81 | PP38 |
+| 82 | PP32 |
+| 84 | PP20 |
+| 91 | PP43 |
+| 100, 101 | PP44 |
+| 103, 106, 108, 109 | PP28a |
+| 104, 105, 107 | PP28b |
+| Biseda anonime (C1–C6, E1–E3) | PP06–PP10 |
 
 ### Paketat një nga një
 
-**PP00a · Rregullimet e QA-së, pa rrezik** (agjenti)
-- Qëllimi: gabimet e vogla nga `qa-report-e82ce3c` që s'prekin të dhëna.
-- Skedarët: `src/components/ui.tsx:122` (B2, kutia e ikonës në 130%), `src/lib/mesazhet.ts` dhe ekrani pa internet (B6), `src/app/cilesimet.tsx` (B7, vetëm teksti), `src/app/intervista/historiku.tsx` (B8), `src/app/intervista/index.tsx` (B9, gabimi pranë listës), ngjyra e tab bar-it dhe segmenteve në Android.
-- Varësitë: asnjë. Gati kur: secili rast i rishikuar në emulator me screenshot; `tsc`, `expo lint`, `npm test` 0.
-- B3 (`KartaPunes.tsx`) **s'është këtu**: i njëjti skedar me long-press-in e Edonikut; e merr Edoniku te PP19.
+**PP00a · Rregullimet e QA-së, pa rrezik** (agjenti, S)
+- Qëllimi: gabimet e vogla nga raporti i QA-së (`e82ce3c`) që s'prekin të dhëna.
+- Skedarët: `src/components/ui.tsx:122` (B2, kutia e ikonës në 130%), `src/lib/mesazhet.ts` + ekrani pa internet (B6), `src/app/cilesimet.tsx` (B7, vetëm teksti), `src/app/intervista/historiku.tsx` (B8), `src/app/intervista/index.tsx` (B9), ngjyra e tab bar-it dhe segmenteve në Android.
+- Gati kur: secili rast i rishikuar në emulator me screenshot; `tsc`, `expo lint`, `npm test` 0.
+- B3 (`KartaPunes.tsx`) s'është këtu: i njëjti skedar me long-press-in e Edonikut; e merr PP19.
 
-**PP00b · Rregullimet e QA-së, me logjikë** (Genti)
-- Skedarët: `src/lib/kujtesat.ts` (B1, kanali i njoftimeve në Android), `src/lib/praktika.ts:155-169` (B4), `src/lib/punet.ts` vetëm `listoPunet` (B5, fshih `afati < sot`; Edoniku bën rebase), `src/components/Prekshme.tsx` (Reduce Motion), `KeyboardAvoidingView` në Android te `hyrja.tsx`, `pune/shto.tsx`, `intervista/[id].tsx`, `Share` që raporton sukses kur mbyllet.
+**PP00b · Rregullimet e QA-së, me logjikë** (Genti, M)
+- Skedarët: `src/lib/kujtesat.ts` (B1, kanali i njoftimeve në Android), `src/lib/praktika.ts:155-169` (B4), `src/lib/punet.ts` vetëm `listoPunet` (B5, fshih `afati < sot`), `src/components/Prekshme.tsx` (Reduce Motion), tastiera në Android te `hyrja.tsx`, `pune/shto.tsx`, `intervista/[id].tsx`, `Share` që raporton sukses kur mbyllet.
 - Gati kur: "Praktiko sot" ndizet në emulator; numri i praktikës përditësohet pas Back; asnjë punë e skaduar në listë.
 
-**PP01 · APK-ja e parë + push në EAS** (Genti vetë, sekrete)
-- Hapat te `docs/apk.md`; shto `EXPO_PUBLIC_SUPABASE_*` në mjedisin `preview` të EAS; ngarko çelësin FCM V1 në EAS; `extra.eas.projectId` te `app.json`.
-- Gati kur: APK hapet në një Android të vërtetë, hyrja punon, `expo-doctor` s'ka gabime të reja (18/20 i njohur; `expo-asset` me po-në e Gentit).
+**PP01 · APK / development build + push në EAS** (Genti vetë, sekrete, S)
+- Hapat te `docs/apk.md`; `EXPO_PUBLIC_SUPABASE_*` në mjedisin `preview` të EAS; çelësi FCM V1 në EAS; `extra.eas.projectId`; një profil `development` për veçoritë që Expo Go s'i ka (push në Android, Google Sign-In, `expo-calendar`).
+- Gati kur: APK hapet në Android të vërtetë, hyrja punon, `expo-doctor` pa gabime të reja (`expo-asset` me po-në e Gentit).
 
-**PP02 · Migrimi bazë i auth-it** (Genti)
-- Skedarët: `supabase/migrations/20261130090000_hyrja_baza.sql` (nga `j6-hyrja-rls.sql`), `scripts/test-rls.mjs`, `ER-Diagram.md` (referenca).
-- Gati kur: migrimi ekzekutohet dy herë pa gabim në Postgres lokal; live shënohet si i aplikuar pa u riekzekutuar; `test-rls` 34/34 (+ rastet e reja).
+**PP02 · Migrimi bazë i auth-it** (Genti, S)
+- Skedarët: `supabase/migrations/<ts>_hyrja_baza.sql` (nga `j6-hyrja-rls.sql`), `scripts/test-rls.mjs`, `ER-Diagram.md`.
+- Gati kur: ekzekutohet dy herë pa gabim në Postgres lokal; live shënohet si i aplikuar pa u riekzekutuar; `test-rls` 34/34 + rastet e reja.
 
-**PP03 · Konfirmimi me kod + harrova fjalëkalimin** (Genti)
-- Skedarët: `src/app/hyrja.tsx`, `src/lib/hyrja.ts`, `src/lib/hyrja-offline.ts`, shablloni i email-it në Supabase (Genti), cilësimi "Confirm email".
-- Varësitë: PP02. Gati kur: regjistrimi kërkon kodin; kodi i gabuar jep gabim shqip; "Harrova fjalëkalimin" punon në Expo Go dhe APK; llogaritë demo hyjnë si më parë.
+**PP03 · Konfirmimi me kod + harrova fjalëkalimin** (Genti, M)
+- Skedarët: `src/app/hyrja.tsx`, `src/lib/hyrja.ts`, `src/lib/hyrja-offline.ts`, shablloni i email-it dhe "Confirm email" në Supabase.
+- Gati kur: regjistrimi kërkon kodin 6-shifror; gabimet në shqip; "Harrova fjalëkalimin" punon në Expo Go dhe APK; llogaritë demo hyjnë si më parë.
 
-**PP04 · Verifikimi i organizatave** (Genti)
-- Skedarët: migrim i ri (`organizatat`, `profiles.organizata_id`, `organizata_e_verifikuar()`, `verifiko_organizaten()` vetëm `service_role`), ndryshim te `kandidatet_anonim()` dhe `numrat_e_pozitave()`, `hyrja.tsx` (numri i biznesit, domeni), `components/KreuIPunedhenesit.tsx` (gjendja "Në pritje të verifikimit"), `supabase/sql/verifikimi.sql`.
-- Varësitë: PP02. Gati kur: punëdhënësi i ri s'sheh kandidatë derisa të verifikohet; testi SQL në transaksion që kthehet mbrapsht; llogaritë demo të verifikuara.
+**PP04 · Verifikimi i organizatave** (Genti, M)
+- Modeli (vendimi i Gentit): **kompania = 1 llogari**, e mban personi i HR-it. `organizatat.llogaria_id` është `unique` (një llogari për kompani) dhe numri i biznesit `unique` (një kompani s'regjistrohet dy herë). Verifikimi bëhet me dorë nga ekipi (numri i biznesit + domeni i email-it) para se llogaria të shohë kandidatë apo të bisedojë. Më shumë vende HR për një kompani vijnë më vonë (PP39).
+- Skedarët: migrim (`organizatat`, `profiles.organizata_id`, `organizata_e_verifikuar()`, `verifiko_organizaten()` vetëm `service_role`), ndryshim te `kandidatet_anonim()` dhe `numrat_e_pozitave()`, `hyrja.tsx` (numri i biznesit, domeni), `KreuIPunedhenesit.tsx` ("Në pritje të verifikimit"), `supabase/sql/verifikimi.sql`.
+- Gati kur: punëdhënësi i ri s'sheh kandidatë derisa të verifikohet (test SQL në transaksion që kthehet mbrapsht); llogaritë demo të verifikuara.
 
-**PP05 · Fshirja e llogarisë** (Genti)
-- Skedarët: `supabase/functions/fshi-llogarine/`, `src/lib/hyrja.ts` (`fshiLlogarine`), rreshti te `cilesimet.tsx` (përmes PP17), CV-të në Storage.
-- Gati kur: pas fshirjes s'mbetet asnjë rresht i atij përdoruesi në asnjë tabelë (kontroll me SQL) dhe asnjë skedar në bucket.
+**PP05 · Fshirja e llogarisë** (Genti, M)
+- Skedarët: `supabase/functions/fshi-llogarine/`, `src/lib/hyrja.ts` (`fshiLlogarine`), rreshti te Cilësimet përmes PP17, CV-të në Storage.
+- Gati kur: pas fshirjes s'mbetet asnjë rresht i atij përdoruesi në asnjë tabelë dhe asnjë skedar në bucket (kontroll me SQL).
 
-**PP06 · Biseda: baza, RLS, funksionet, testet** (Genti, sesion Opus)
-- Skedarët: `supabase/migrations/2026120xxxxxxx_bisedat.sql`, `supabase/functions/cv-e-zbuluar/`, `scripts/test-bisedat.mjs`, `src/lib/bisedat.ts` (vetëm tipet dhe thirrjet), `src/lib/bisedat-kontakti.ts` + `tests/bisedat-kontakti.test.mjs`.
-- Varësitë: PP02, PP04. Gati kur: të gjitha rastet e 3.4 kalojnë në Postgres lokal dhe me çelësin publishable; një checker i veçantë (Opus) e rishikon RLS-në para po-së së Gentit.
+**PP06 · Biseda: baza, RLS, funksionet, testet** (Genti, sesion Opus, L)
+- Skedarët: migrimi `<ts>_bisedat.sql`, `supabase/functions/cv-e-zbuluar/`, `scripts/test-bisedat.mjs`, `src/lib/bisedat.ts` (tipet dhe thirrjet), `src/lib/bisedat-kontakti.ts` + `tests/bisedat-kontakti.test.mjs`.
+- Gati kur: të gjitha rastet e 3.4 kalojnë në Postgres lokal dhe me çelësin publishable; një checker i veçantë (Opus) e rishikon RLS-në para po-së së Gentit.
 
-**PP07 · Biseda: Realtime + push** (Genti)
-- Skedarët: trigger-i i Broadcast në një migrim të vetin, `push_tokenat`, `supabase/functions/njofto-biseden/`, `src/lib/push.ts`, `src/lib/vecorite.ts` (`PUSH_NGA_SERVERI`), `useHapjaNgaNjoftimi` te `_layout.tsx`.
-- Varësitë: PP06, PP01. Gati kur: dy telefona (APK) marrin mesazhin brenda 2 s; push me tekst të përgjithshëm; një përdorues i tretë s'abonohet dot në kanalin e tjetrit (test).
+**PP07 · Biseda: Realtime + push** (Genti, M)
+- Skedarët: trigger-i i Broadcast në migrimin e vet, `push_tokenat`, `supabase/functions/njofto-biseden/`, `src/lib/push.ts`, `PUSH_NGA_SERVERI` te `src/lib/vecorite.ts`, `useHapjaNgaNjoftimi` te `_layout.tsx`.
+- Gati kur: dy telefona (APK) e marrin mesazhin brenda 2 s; push-i pa tekstin e mesazhit; një përdorues i tretë s'abonohet dot në kanalin e tjetrit.
 
-**PP08 · Biseda: ekranet e kërkuesit** (Genti)
-- Skedarët: `src/app/bisedat/` (C1–C6), `src/components/biseda/*`, rreshti te `ProfiliIm.tsx`, butoni te `pune/[id].tsx`, regjistrimi i rrugëve te `_layout.tsx`.
-- Varësitë: kontrata e `src/lib/bisedat.ts` nga PP06 (mund të nisë me të dhëna të sajuara pas 05.12). Gati kur: rrjedha e plotë në emulator në light dhe dark, 130%, pa internet; asnjë ngjyrë e fortë në ekran.
+**PP08 · Biseda: ekranet e kërkuesit** (Genti, L)
+- Skedarët: `src/app/bisedat/` (C1–C6), `src/components/biseda/*`, rreshti te `ProfiliIm.tsx`, butoni te `pune/[id].tsx`, rrugët te `_layout.tsx`.
+- Mund të nisë me të dhëna të sajuara sapo kontrata e `src/lib/bisedat.ts` të jetë shkruar te PP06.
+- Gati kur: rrjedha e plotë në emulator, light dhe dark, 130%, pa internet; portokallia vetëm te %.
 
-**PP09 · Biseda: ekranet e punëdhënësit** (Genti)
+**PP09 · Biseda: ekranet e punëdhënësit** (Genti, M)
 - Skedarët: `src/app/organizata/bisedat/`, `src/app/organizata/_layout.tsx` (tab-i i ri), `kandidati/[kodi].tsx`.
-- Varësitë: PP08 (komponentët e përbashkët), PP06. Gati kur: rrjedha punëdhënës → kërkesë → pranim → bisedë → zbulim → "Shiko CV-në", me dy llogari demo.
+- Gati kur: punëdhënës → kërkesë → pranim → bisedë → zbulim → "Shiko CV-në", me dy llogari prove.
 
-**PP10 · Moderimi + ruajtja** (Genti)
+**PP10 · Moderimi + ruajtja** (Genti, S)
 - Skedarët: migrim me pg_cron (si `portalet_orari`), `supabase/sql/raportimet.sql`, funksioni i pezullimit.
-- Gati kur: afatet e 3.10 të provuara në Postgres lokal me kohë të zhvendosur; një raportim i provuar nga fillimi te pezullimi.
+- Gati kur: afatet e 3.10 të provuara në Postgres lokal me kohë të zhvendosur; një raportim i ndjekur nga fillimi deri te pezullimi.
 
-**PP11 · Ftesat, pipeline, "U punësova"** (Genti)
-- Ekranet 63 (ftesa me 3 orare + paga e detyrueshme), 69, 65, 70. Ftesa = mesazh `lloji = 'ftese'` në bisedë; pranimi hap C5; pipeline = gjendjet e bisedës te punëdhënësi (Ftuar · Pranuar · Ofertë · Punësuar).
-- Varësitë: PP06, PP08, PP09. Gati kur: ftesa → pranim → zbulim → "Punësuar" → kërkuesi sheh ekranin 70.
+**PP11 · Ftesat, pipeline, "U punësova"** (Genti, L)
+- Ekranet 63 (3 orare + paga e detyrueshme), 69, 65, 70. Ftesa = mesazh `lloji = 'ftese'`; pranimi hap fletën e zbulimit (C5); pipeline = gjendjet Ftuar · Pranuar · Ofertë · Punësuar te punëdhënësi.
+- Gati kur: ftesa → pranim → zbulim → "Punësuar" → kërkuesi sheh ekranin 70 dhe distinktivin.
 
-**PP12 · Aplikimet e mia** (Genti për tabelën `aplikimet` + RLS; agjenti për listën)
-- Ekrani 53, plus lidhja nga detajet e punës ("Aplikova") dhe nga PP11 (intervista e pranuar shtohet vetë).
+**PP12 · Aplikimet e mia** (Genti për tabelën `aplikimet` + RLS; agjenti për listën, M)
+- Ekrani 53, me "Aplikova" te detajet e punës; kur ekziston PP11, intervista e pranuar shtohet vetë.
 - Gati kur: secili sheh vetëm aplikimet e veta (test RLS); gjendjet ndryshojnë me një prekje.
 
-**PP13 · Sot: plani i ditës, pyetja e ditës, distinktivet** (agjenti për UI dhe bankën e pyetjeve në `src/data/`; Genti për rregullat e distinktivëve)
-- Ekranet 41, 29, 56. Distinktivët vetëm për veprime të vërteta (intervistë e mbaruar, CV e analizuar, 7 ditë streak), sipas AGENTS.md. Pa XP të sajuar.
+**PP13 · Sot: plani i ditës, pyetja e ditës, distinktivët** (agjenti për UI dhe bankën e pyetjeve në `src/data/`; Genti për rregullat e distinktivëve, M)
+- Ekranet 41, 29, 56. Distinktivët vetëm për veprime të vërteta (intervistë e mbaruar, CV e analizuar, 7 ditë streak, simulim i kaluar), pa XP të sajuar (AGENTS.md).
 - Gati kur: Sot tregon 3 hapa nga boshllëku i vërtetë; pyetja e ditës mban streak-un.
 
-**PP14 · Simulimi Junior Developer + certifikata** (Genti) · vetëm nëse PP06–PP11 janë gati para 16.12
-- Ekranet 45, 46, 48. Tabela `simulimet`, Edge Function për vlerësimin (Zod, si `gati`).
+**PP14 · Motori i simulimeve + Junior Developer + certifikata** (Genti, L)
+- Ekranet 45, 46, 48. Tabelat `simulimet` dhe `simulimet_rezultatet` (RLS: vetëm të miat; punëdhënësi vetëm notën përmes funksionit anonim), detyrat si të dhëna, Edge Function për vlerësimin (Zod, si `gati`), certifikata me kod (`KR-2026-…`).
+- Motori është i përbashkët: PP27, PP28, PP29, PP30 dhe PP39 shtojnë vetëm detyra dhe rubrika.
+- Gati kur: tri detyrat e Junior Developer vlerësohen me rubrikë; nota del te gatishmëria dhe te raporti anonim (`kandidatet_anonim()` merr kolonën e re).
 
-**PP15 · Qendra e karrierës** (Genti)
-- Ekranet 96, 97, 98 (vetëm grupe me k ≥ 5, si `numrat_e_pozitave`), 99 (postim vetëm te studentët e vet), 102, dhe 77 (studenti i verifikuar me kodin OTP në email-in `@umib.net`).
-- Gati kur: qendra s'sheh asnjë student individualisht (test RLS).
+**PP15 · Qendra e karrierës + studenti i verifikuar** (Genti, L)
+- Ekranet 96 (kërkesa + verifikimi me domen), 97, 98 (vetëm grupe me k ≥ 5), 99 (postim vetëm te studentët e vet), 102, 77 (kodi OTP në email-in `@umib.net`), 57 (qendra si zgjedhje).
+- Gati kur: qendra s'sheh asnjë student individualisht (test RLS); studenti i verifikuar ka shenjën.
 
-**PP16 · Progresi + raporti PDF** (agjenti për grafikun nga leximet ekzistuese; Genti për PDF-në)
-- Ekranet 30, 50. PDF-ja me `expo-print` (kontrollo pajtueshmërinë me SDK 58 para instalimit; instalimi me po-në e Gentit).
+**PP16 · Progresi + raporti PDF** (agjenti për grafikun nga leximet ekzistuese; Genti për PDF-në, M)
+- Ekranet 30, 50. PDF me `expo-print` (pajtueshmëria me SDK 58 para instalimit; instalimi me po-në e Gentit); QR drejt certifikatës publike kur ekziston PP45.
 
-**PP17 · Cilësimet e plota** (Genti; rreshtat pa logjikë nga agjenti)
-- Ekrani 40: pamja, njoftimet, privatësia, bisedat, dokumentet ligjore (lidhjet e Edonikut), fshi llogarinë. **Vetëm kjo paketë e prek `cilesimet.tsx`** pas PP00a; Edoniku i dërgon lidhjet, jo kod te ky skedar.
+**PP17 · Cilësimet e plota** (Genti; rreshtat pa logjikë nga agjenti, S)
+- Ekrani 40: pamja, njoftimet, privatësia, bisedat, dokumentet ligjore (lidhjet e Edonikut), fshi llogarinë. **Vetëm kjo paketë e prek `cilesimet.tsx`** pas PP00a; paketat tjera i dërgojnë rreshtat këtu.
 
 **PP18–PP22 · Paketat e Edonikut**
-- PP18 Mëso (16, 42; WP16), PP19 long-press + Punët e ruajtura + QA B3 (09b, 36; #4, #5), PP20 dokumentet ligjore + seksioni i bisedës (84; #8), PP21 faqja e produktit (WP23), PP22 kërkimi + filtri i rolit (09, 54).
-- Skedarët e tij: `src/app/(tabs)/pune/index.tsx`, `src/components/KartaPunes.tsx`, rrugët e reja të Mësos dhe të të ruajturave, `docs/` ligjore. Asnjë paketë PP tjetër s'i prek.
-- Nëse Edoniku hesht deri 05.12 për PP20: Genti vendos (Plani Final kishte rrugën rezervë për WP18 më 01.12).
+- PP18 Mëso (16) + mësimi i shkurtër me kuiz dhe përsëritje me hapësirë (42) · PP19 long-press + Punët e ruajtura + QA B3 (09b, 36) · PP20 dokumentet ligjore + seksioni i bisedës (84) · PP21 faqja e produktit · PP22 kërkimi + filtrat e Punëve (09, 54).
+- Skedarët e tij: `src/app/(tabs)/pune/index.tsx`, `src/components/KartaPunes.tsx`, rrugët e Mësos dhe të të ruajturave, dokumentet ligjore. Asnjë paketë tjetër s'i prek; PP00b prek vetëm `listoPunet` te `punet.ts` dhe ai bën rebase.
+- PP20 duhet para se biseda të hapet për kompani të vërteta. Nëse Edoniku s'e merr, Genti vendos kush e bën.
 
-**PP23 · Njohja: 8 familjet** (Genti)
-- Ekranet 02, 71, 85: onboarding me 8 familjet; `profiles.roli_synuar` zgjerohet (migrim). Koordinim me issue #7 të Edonikut (pyetjet).
+**PP23 · Njohja: 8 familjet, gatishmëria e parë, plani i parë** (Genti, L)
+- Ekranet 02, 71, 72, 73, 74, 85, 86: onboarding me 8 familjet, ku dhe kur; mini-intervista me 3 pyetje që jep gatishmërinë e parë; plani i parë me lejet në kontekst. `profiles.roli_synuar` zgjerohet (migrim). Koordinim me issue #7 të Edonikut.
 
-**PP24 · Punëdhënësi: shpallja nga linku + kërkimi sipas rolit** (Genti)
-- Ekranet 60, 62: `lexo-linkun` edhe për punëdhënësin; renditja sipas familjes pa shpallje (funksion i ri, i njëjti model anonimiteti).
+**PP24 · Punëdhënësi: shpallja nga linku + kërkimi sipas rolit** (Genti, M)
+- Ekranet 60, 61 (filtrat sipas dëshmive, kur PP14/PP29 ekzistojnë), 62: `lexo-linkun` edhe për punëdhënësin; renditja sipas familjes pa shpallje, me të njëjtin model anonimiteti.
 
-**PP25 · Gati për Demo Day** (Genti)
-- Të dhëna demo të sajuara (kompani, kandidatë, biseda), video, pitch-i, numrat nga `metrikat.sql`.
+**PP25 · Të dhënat e provës** (Genti, S)
+- Skript që krijon kompani, kandidatë dhe biseda të sajuara për llogaritë e ekipit: biseda provohet vetëm me to derisa PP04 dhe PP20 të jenë gati. Kurrë njerëz të vërtetë; kurrë në projektin live pa po-në e Gentit.
 
-**PP26 · Lustrimi + qasshmëria** (agjenti, natën)
-- Kartat e `kartat-lokale`: skeletonët në vend të spinner-ave, `Prekshme` te rreshtat, ngjyrat e ngurta (`gati/[id].tsx:652`, `KartaPunes.tsx:73` pas PP19), etiketat e qasshmërisë.
+**PP26 · Lustrimi + qasshmëria** (agjenti, natën, M)
+- Skeletonët në vend të spinner-ave, `Prekshme` te rreshtat, ngjyrat e ngurta (`gati/[id].tsx:652`, `KartaPunes.tsx:73` pas PP19), koha e hapjes 600 ms, etiketat e qasshmërisë.
 
-### Çka mund të ecë paralelisht (worktree të veçanta)
+**PP27 · Simulimet e tjera** (Genti, L)
+- Ekranet 47 (Kontabilist/e: fatura, Excel, email), 87–88 (Kamarier/e: avatari është klienti, me role-play), 95 (call center në anglisht, chat). Detyra + rubrika mbi motorin e PP14; role-play-t me avatarin ekzistues.
 
-Skedarët e përbashkët që shkaktojnë përplasje: `src/app/_layout.tsx`, `src/app/(tabs)/_layout.tsx`, `src/app/organizata/_layout.tsx`, `src/lib/vecorite.ts`, `package.json`, `src/lib/hyrja.ts`, `cilesimet.tsx`. Rregulli: secila paketë shton rrugët në dosjen e vet; ndryshimi te `_layout.tsx` bëhet një commit i vogël në fund të paketës dhe integruesi e bashkon një nga një.
+**PP28a · Aftësitë e buta me tekst** (Genti, L)
+- Ekranet 103 (qendra me 8 kompetenca), 106 (email-i profesional, rishkrim me shpjegim), 108 (SJT: 10 situata + "pse" me zë), 109 (dëshmia te raporti, PP16). Kompetencat maten nga sjellja te detyrat, jo nga vetëvlerësimi.
 
-| Vala | Paralel (s'prekin të njëjtat skedarë) |
+**PP28b · Aftësitë e buta me avatar dhe kamerë** (Genti, L)
+- Ekranet 104 (role-play "Thuaj jo shefit"), 105 (prezantimi 2-minutësh: sytë, fjalët mbushëse, tempo, nga `kamera.ts`), 107 (turni i menaxherit: thirrje dhe mesazhe njëkohësisht). Avatari në WebView, siç e kërkon AGENTS.md.
+
+**PP29 · Gjuha** (Genti, L)
+- Ekranet 43 (anglisht për punë, shqiptimi me STT: Groq Whisper ekziston te `intervista-zeri`) dhe 49 (testi CEFR me zë dhe shkrim, i lidhur me shpalljet që kërkojnë gjuhë). Rezultati bëhet dëshmi ✓ te raporti anonim.
+
+**PP30 · Testet e rolit + detyra me shkrim + pyetjet me kod** (Genti, M)
+- Ekranet 93 (shkrimi, logjika, Excel, siguria ushqimore), 35 (detyra me shkrim për zyrën), 14 (pyetjet me kod për SWE brenda intervistës). Mbi motorin e PP14.
+
+**PP31 · Renditja ime + sfidat** (Genti, L)
+- Ekranet 68 (Klasa · Universiteti · Kosova · Globale, 3 veprime për t'u ngjitur, pikë vetëm nga dëshmi të verifikuara që bien me kohën) dhe 20 (nivelet, sfida e javës). "Klasa" dhe "Universiteti" kërkojnë PP15. Refuzimi i një ftese s'e ul renditjen. Vetëm të dukshmit (`dukshmeria`).
+
+**PP32 · Fast-track** (Genti, M)
+- Ekrani 82: Top 10% për 30 ditë → intervistë e garantuar me një kompani partnere (kompania e pranon me marrëveshje). Varet nga renditja (PP31) dhe ftesat (PP11).
+
+**PP33 · Dosja ime + pakoja e aplikimit** (Genti, L)
+- Ekranet 51 (dokumentet, skanimi me kamerë, Storage privat) dhe 52 (çka kërkon shpallja, letra me AI, PDF). Lidhet me Aplikimet (PP12) dhe me PDF-në e PP16.
+
+**PP34 · CV: formatet, versionet, ndarja, zëri, dëshmitë e jashtme** (Genti, L)
+- Ekranet 75 + 33 (6 formatet dhe versionet: hapja e `CV_PAS_DEMO_DAY_HAPUR` dhe riemërtimi i flamurit), 37 (Roast si Story), 04 (përgjigjet me zë te ndërtimi), 76 + 72 (GitHub me API publike; LinkedIn vetëm me screenshot, pa hyrje në emër të përdoruesit).
+
+**PP35 · Hyrja me Google / Apple + llogaria anonime** (Genti, M)
+- Ekrani 07 dhe parimi i bordit "vlera para llogarisë": `signInAnonymously` + lidhja me email-in më vonë pa humbur asgjë; Google kërkon development build (PP01); Apple kërkon llogari zhvilluesi me pagesë (vendim i Gentit). Mysafiri i sotëm mbetet derisa të zëvendësohet.
+
+**PP36 · Kutia e njoftimeve + përmbledhja javore** (Genti, M)
+- Ekranet 19 (lista e njoftimeve në app, tabela `njoftimet` me RLS) dhe 92 (përmbledhja javore për punëdhënësin, pg_cron + push/email). Mbi push-in e PP07.
+
+**PP37 · Të dhënat e tregut** (Genti, M)
+- Ekranet 55 (çka kërkojnë punëdhënësit nga `punet.kerkesat`), 79 (paga nga shpalljet dhe nga ofertat e PP11, vetëm me k ≥ 5), 66 (kërkesa/oferta për kompaninë). Asnjë numër pa kontekst (AGENTS.md).
+
+**PP38 · Faqja e kompanisë + vlerëso intervistën** (Genti, M)
+- Ekranet 81 (vlerësimi, koha e përgjigjes, pyetjet) dhe 80 (kërkuesi vlerëson intervistën reale pas ftesës së PP11). Vlerësimet shfaqen vetëm me k ≥ 5, që kompania të mos e njohë kush shkroi.
+
+**PP39 · Punëdhënësi: para-testi, ekipi, simulimi i sponsorizuar, biznesi i vogël** (Genti, L)
+- Ekranet 64 (para-testi me një prekje mbi motorin e PP14), 66 (ekipi: më shumë vende HR për një kompani; deri atëherë kompania = 1 llogari, PP04), 67 (rasti i kompanisë bëhet detyrë me rubrikë që kompania e miraton), 89 (restoranti gjen njerëz sot: rrjedha e shkurtër për punë praktike).
+
+**PP40 · Pro dhe planet me pagesë** (Genti, L)
+- Ekranet 83 (Pro i studentit) dhe 66 (planet e kompanisë: Falas / Pro me faturë / tarifë për punësim). Google Play s'jep llogari tregtari nga Kosova, prandaj kërkuesi paguan në ueb dhe kompania me faturë B2B. Kërkon vendimin e Gentit për subjektin ligjor dhe procesorin e pagesave (seksioni 6). Kufijtë "falas / Pro" zbatohen në server.
+
+**PP41 · Jashtë vendit** (Genti, L)
+- Ekranet 22 (remote ose zhvendosje, BE/SHBA) dhe 94 (hapat me kohë reale). Burimi i punëve (p.sh. Bundesagentur) lexohet vetëm me kushtet e tyre të përdorimit; kontrollohen para ndërtimit.
+
+**PP42 · Lidhja** (Genti, L)
+- Ekrani 21: kush e njeh kompaninë. Privatësia e njëjtë me bisedën: asnjë emër pa pëlqimin e të dy anëve; ndërtohet mbi modelin e PP06 (kërkesë → pranim). Kërkon vendimin e Gentit nëse modeli i pëlqimit të dyfishtë i mjafton.
+
+**PP43 · Pas punësimit** (Genti, M)
+- Ekrani 91: 90 ditët e para pas "Punësuar" (PP11), plani i ditës vazhdon për punën e re.
+
+**PP44 · Qendra: raporti i semestrit + partnerët** (Genti, M)
+- Ekranet 100 (PDF me numra të grumbulluar, k ≥ 5, mbi PP16) dhe 101 (kompanitë partnere dhe si sillen me studentët e qendrës, vetëm totale).
+
+**PP45 · Certifikata publike** (Genti, M)
+- Ekrani 78: faqe ueb `/c/<kodi>` që tregon vetëm certifikatën që përdoruesi e bëri publike (emri vetëm me zgjedhjen e tij), me mundësi tërheqjeje. Kërkon domen dhe hosting (vendim i Gentit, kosto).
+
+**PP46 · Stërvitja e plotë** (Genti; UI pa logjikë nga agjenti, M)
+- Ekranet 44 (kompetencat + 4 mënyrat e stërvitjes), 17 (mbyllja e ciklit "62% → 70%" pas intervistës), 32 (transkripti si ekran i vetin).
+
+**PP47 · Punët: harta + screenshot-i** (Genti, M)
+- Ekranet 54 (harta te "Afër meje": `react-native-maps` me `npx expo install`, çelësi i Google Maps për Android në EAS) dhe 10 (screenshot-i i shpalljes → tekst me AI në Edge Function). Prek `pune/qyteti.tsx` dhe `pune/sill-linkun.tsx`, jo skedarët e Edonikut.
+
+**PP48 · Profili si qendër** (agjenti për paraqitjen, Genti për lidhjet; S)
+- Ekrani 18: Profili mbledh renditjen, distinktivët, ftesat, aplikimet dhe bisedat që ndërtojnë paketat e tjera. Vetëm paraqitje mbi `src/lib/*` ekzistuese.
+
+---
+
+## 5 · Rendi dhe paralelizmi
+
+### Valët (rendi, pa data)
+
+Valët janë rendi i ndërtimit: vala tjetër nis kur paketat nga të cilat varet janë bashkuar në valën e mëparshme. Brenda valës paketat ecin paralelisht në korsitë më poshtë. Çdo valë mbledh dy shtresa të tabelës së varësive.
+
+| Vala | Shtresat | Çka del në fund të valës | Paketat |
+|---|---|---|---|
+| A · Themeli dhe besimi | 0–1 | QA e mbyllur, APK, auth i fortë (kodi me email, verifikimi, fshirja), motori i simulimeve, Sot, onboarding-u, CV-ja e plotë | PP00a · PP00b · PP01 · PP02 · PP03 · PP04 · PP05 · PP12 · PP13 · PP14 · PP16 · PP18 · PP19 · PP20 · PP21 · PP22 · PP23 · PP26 · PP34 · PP41 · PP46 · PP47 |
+| B · Biseda dhe dëshmitë | 2–3 | biseda anonime nga ana e kërkuesit, Realtime, qendra, simulimet e tjera, gjuha, testet e rolit, renditja, dosja | PP06 · PP07 · PP08 · PP10 · PP15 · PP17 · PP24 · PP25 · PP27 · PP28a · PP29 · PP30 · PP31 · PP33 · PP35 · PP42 · PP44 · PP45 |
+| C · Punësimi | 4–5 | biseda e punëdhënësit, ftesat, pipeline, "U punësova", kutia e njoftimeve, aftësitë e buta me avatar | PP09 · PP11 · PP28b · PP36 |
+| D · Tregu dhe pagesat | 6–7 | fast-track, të dhënat e tregut, faqja e kompanisë, mjetet e punëdhënësit, pas punësimit, Profili si qendër, Pro dhe planet | PP32 · PP37 · PP38 · PP39 · PP43 · PP48 · PP40 |
+
+### Shtresat (rendi i varësive)
+
+Një paketë nis kur paketat e shtresave më të ulëta nga të cilat varet janë bashkuar. Brenda një shtrese çdo gjë mund të ecë paralelisht, me kusht që të jetë në korsi të ndryshme (më poshtë).
+
+| Shtresa | Paketat |
 |---|---|
-| A · 29.11–02.12 | PP00a · PP00b · PP01 · PP02→PP03 · Edoniku PP19/PP20/PP22 |
-| B · 02–06.12 | PP04→PP05 (një sesion auth-i) · PP13 · PP17 · PP08 (me të dhëna të sajuara) |
-| C · 06–13.12 | PP06→PP07 · PP08→PP09 · PP12 (pas PP06) · PP23 |
-| D · 13–23.12 | PP10 · PP11 · PP15 · PP16 · PP24 · PP14 (nëse ka kohë) |
+| 0 · Themeli | PP00a · PP00b · PP01 · PP02 · PP13 · PP16 · PP18 · PP19 · PP20 · PP21 · PP22 · PP23 · PP26 · PP34 · PP41 · PP46 · PP47 |
+| 1 · Llogaria dhe besimi | PP03 · PP04 · PP05 · PP12 · PP14 |
+| 2 · Biseda dhe dëshmitë | PP06 · PP15 · PP17 · PP24 · PP27 · PP29 · PP30 · PP35 · PP45 |
+| 3 · Dy anët e lidhura | PP07 · PP08 · PP10 · PP25 · PP28a · PP31 · PP33 · PP42 · PP44 |
+| 4 · Biseda e punëdhënësit | PP09 · PP28b · PP36 |
+| 5 · Punësimi | PP11 |
+| 6 · Pas punësimit dhe tregu | PP32 · PP37 · PP38 · PP39 · PP43 · PP48 |
+| 7 · Pagesat | PP40 |
 
-Kurrë dy sesione në të njëjtën kohë mbi migrime që prekin të njëjtin funksion (p.sh. PP04 dhe PP06 te `kandidatet_anonim()`): PP04 së pari.
+**Rruga kritike** (zinxhiri më i gjatë): PP02 → PP04 → PP06 → PP08 → PP09 → PP11 → PP39 → PP40. Paralelisht me të, zinxhiri i dëshmive PP02 → PP14 → PP29 / PP30 → PP31 → PP32. Çdo vonesë te PP04 ose PP06 e shtyn gjithë anën e punëdhënësit, prandaj ato marrin sesionin më të fortë dhe checker-in e parë.
+
+### Korsitë (worktree paralele pa skedarë të përbashkët)
+
+Brenda një korsie paketat ecin njëra pas tjetrës (prekin të njëjtat skedarë); korsitë ecin paralelisht.
+
+| Korsia | Zona e skedarëve | Paketat, me radhë |
+|---|---|---|
+| 0 · Rregullimet e para | skedarët e raportit të QA-së, `app.json`, `eas.json` | PP00b → PP01 (para korsive A, E dhe F, që prekin të njëjtat skedarë) |
+| A · Auth | `hyrja*`, `sesioni.tsx`, migrimet e auth-it | PP02 → PP03 → PP04 → PP05 → PP35 |
+| B · Biseda dhe punësimi | `bisedat/`, `organizata/bisedat/`, `kandidati/`, `lidhja/`, `scripts/` e provës, migrimet e bisedës | PP06 → PP10 → PP25 → PP07 → PP08 → PP09 → PP11 → PP36 → PP38 → PP43 → PP42 |
+| C · Dëshmitë | `simulimet/`, `supabase/functions/simulim-*` | PP14 → PP30 → PP27 → PP29 → PP28a → PP28b → PP45 |
+| D · Rruga ditore | `(sot)/`, `stervitja/`, `profili/`, `src/data/` | PP13 → PP46 → PP31 → PP32 → PP48 |
+| E · Dokumentet | `cv/`, `dosja/`, `aplikimet/`, PDF | PP16 → PP34 → PP12 → PP33 |
+| F · Onboarding, Punët, jashtë vendit | `Fillimi.tsx`, `pune/qyteti.tsx`, `pune/sill-linkun.tsx`, `jashte/` | PP23 → PP47 → PP41 |
+| G · Qendra dhe tregu | `organizata/` e qendrës, funksionet e grumbullimit | PP24 → PP15 → PP44 → PP37 → PP39 |
+| H · Edoniku | `(tabs)/pune/index.tsx`, `KartaPunes.tsx`, Mëso, dokumentet ligjore | PP19 → PP22 → PP20 → PP18 → PP21 |
+| I · Agjenti (natën) | vetëm skedarët e kartës | PP00a → PP26 → pjesët e sigurta të PP12, PP13, PP16, PP17, PP46, PP48 |
+| Vetëm | `cilesimet.tsx` | PP17 (pas PP05); PP40 në fund |
+
+Korsitë B dhe G prekin të dyja `organizata/`: B zotëron `organizata/bisedat/` dhe `kandidati/`, G zotëron ekranet e qendrës dhe `organizata/kompania/`. `organizata/_layout.tsx` ndryshohet vetëm me një commit të vogël në fund të paketës.
+
+**Skedarët e përbashkët** që s'i prek asnjë paketë lirisht: `src/app/_layout.tsx`, `src/app/(tabs)/_layout.tsx`, `src/app/organizata/_layout.tsx`, `src/lib/vecorite.ts`, `package.json`, `src/lib/hyrja.ts` (`pastroTeDhenatELokale`), `cilesimet.tsx`. Çdo paketë shton rrugët në dosjen e vet; ndryshimi te këta skedarë është një commit i vogël në fund, dhe integruesi i bashkon një nga një.
+
+**Migrimet:** kurrë dy sesione njëkohësisht mbi të njëjtin funksion SQL. `kandidatet_anonim()` e ndryshojnë PP04, PP06, PP14 dhe PP29: me këtë radhë, secila pasi e para të jetë bashkuar.
 
 ### Të sigurta për agjentin lokal
 
-Pa auth, RLS, migrime, Edge Functions apo sekrete: **PP00a, PP13 (UI + banka e pyetjeve), PP16 (vetëm grafiku), PP17 (rreshtat pa logjikë), PP26**, testet e funksioneve të pastra (`tests/bisedat-kontakti.test.mjs` pasi PP06 ta shkruajë funksionin), lista e PP12 pasi tabela të jetë live. **Kurrë:** PP02–PP07, PP10, PP11, PP14, PP15, PP24, PP25.
+Pa auth, RLS, migrime, Edge Functions, varësi të reja apo sekrete: **PP00a, PP26**, dhe pjesët UI të **PP12** (pasi tabela të jetë live), **PP13** (UI + banka e pyetjeve), **PP16** (vetëm grafiku), **PP17** (rreshtat pa logjikë), **PP46** (ekranet pa logjikë), **PP48**; testet e funksioneve të pastra (p.sh. `tests/bisedat-kontakti.test.mjs` pasi PP06 ta shkruajë funksionin). **Kurrë:** PP02–PP11, PP14, PP15, PP24, PP25, PP27–PP45, PP47.
+
+### Rreziqet
+
+1. Rishikimi i RLS-së së bisedës dhe të simulimeve merr më shumë se sa ndërtimi; çdo migrim ka checker-in e vet para po-së së Gentit.
+2. Paketat e Edonikut (PP18–PP22): nëse s'i merr, korsia H ngec; PP20 bllokon hapjen e bisedës për kompani të vërteta.
+3. Push-i, Google Sign-In dhe harta kërkojnë build (PP01), jo Expo Go.
+4. Pagesat (PP40) varen nga një vendim ligjor dhe financiar jashtë kodit.
+5. Kostot e AI-së rriten me çdo motor të ri (simulimet, gjuha, aftësitë e buta): kufijtë ditorë si te `gati_thirrjet` për çdo funksion të ri.
 
 ---
 
-## 5 · Kalendari dhe çka nuk hyn
+## 6 · Vendimet
 
-| Data | Çka |
-|---|---|
-| 29.11–01.12 | Vala A: QA, APK-ja e parë, migrimi bazë, konfirmimi me kod |
-| **02.12** (J9, AI) | asgjë e re për kursin: CV, "A jam gati?" dhe intervista janë gati |
-| 02–06.12 | Vala B: verifikimi, fshirja, Sot, Cilësimet; UI e bisedës me të dhëna të sajuara |
-| 06–09.12 | baza e bisedës + checker-i + po-ja e Gentit për migrimin |
-| **09.12** (J10, telefoni) | APK #2 me push; kamera, lokacioni, njoftimet janë gati |
-| 09–15.12 | testimi me përdorues, java 1: rrjedha kryesore; biseda në beta me llogaritë e ekipit dhe 1–3 kompani të verifikuara, nëse pranojnë |
-| **16.12** (J11) | testi i kursit (WP20) |
-| 16–23.12 | java 2: ftesat + pipeline, qendra, progresi/PDF, aplikimet; simulimi vetëm nëse çdo gjë tjetër është gati |
-| 24–27.12 | vetëm rregullime nga përdoruesit; **ngrirja e veçorive 27.12** |
-| **30.12** | APK-ja përfundimtare |
-| 31.12–12.01 | vetëm gabime, të dhëna demo, video, pitch |
-| **13.01** | Demo Day |
+### Të marra (Genti, 28.11)
 
-### Çka hyn (realisht)
+1. **Ku jeton biseda te kërkuesi:** rresht "Ftesat dhe bisedat" te Profili me badge (bordi 69). S'ka tab të pestë. → 3.9 (C1)
+2. **Llogaria e punëdhënësit:** kompania = 1 llogari, e mban personi i HR-it. Verifikimi me dorë nga ekipi (numri i biznesit + domeni) para se të shohë kandidatë apo të bisedojë. Më shumë vende HR më vonë. → 1, 3.2, PP04, PP39
+3. **Provat:** biseda fillimisht vetëm me llogaritë e ekipit; kompanitë e vërteta vetëm pas verifikimit dhe tekstit ligjor (PP20). → 3.12, PP25
+4. **Kontaktet para zbulimit:** të bllokuara në server në të dy drejtimet (telefoni, email-i, linqet, llogaritë sociale), me mesazh të qartë dhe butonin "Ndaj identitetin"; anashkalimet bazë kapen; çka kalon raportohet. → 3.7
 
-- Auth i fortë (kod me email, rivendosja, verifikimi, fshirja).
-- **Biseda anonime e plotë:** zbulimi, Realtime, push në APK, raporto/blloko, kufijtë, fshirja.
-- Ftesat me orare dhe pagë, pipeline, "U punësova": historia e plotë e dy anëve për Demo Day (kërkuesi bëhet gati → shfaqet anonim → kompania i shkruan → ai zbulohet kur do → punësohet).
-- Sot me planin e ditës, pyetja e ditës, distinktivët e vërtetë; Aplikimet e mia; Cilësimet e plota; 8 familjet në onboarding.
-- Qendra e karrierës bazë (96–99, 102) dhe studenti i verifikuar.
-- Progresi dhe raporti PDF, nëse PP16 s'vonohet.
-- Paketat e Edonikut, nëse ai i bën.
+### Të hapura
 
-### Çka s'hyn deri 13.01 (thënë hapur)
-
-Bordi ka 109 ekrane; sot 24 janë gati dhe 33 pjesërisht. Me 6 javë, një sesion rishikimi për çdo migrim dhe po-në e Gentit për çdo gjë live, **app-i i plotë i bordit s'përfundon para Demo Day-t.** Mbeten pas 13.01:
-
-- Simulimet e tjera (47, 87–88, 95) dhe ndoshta edhe 46 (PP14 është "nëse ka kohë")
-- Aftësitë e buta (103–109), anglishtja me STT (43), testi i gjuhës (49), testet e rolit (93)
-- Renditja dhe sfidat (20, 68 e plotë), Lidhja (21), jashtë vendit (22, 94)
-- Para-testi (64), simulimi i sponsorizuar (67), përmbledhja javore (92), pas punësimit (91)
-- Dosja (51), pakoja e aplikimit (52), trendet (55), paga (79), vlerësimi i intervistës (80), faqja e kompanisë (81)
-- Certifikata publike (78), dëshmitë e jashtme (76), fast-track (82)
-- Pro dhe pagesat (83): Google Play s'jep llogari tregtari nga Kosova; duhet rrugë tjetër (faturë B2B ose ueb)
-- Google / Apple / magic link / llogaria anonime (07), formatet e CV-së (75), raporti i semestrit (100), partnerët (101)
-
-Rreziqet më të mëdha: (1) rishikimi i RLS-së së bisedës merr më shumë se 2 ditë; (2) Edoniku s'i bën PP18–PP22, sidomos dokumentet ligjore para se biseda të hapet për të tjerët; (3) push-i varet nga APK-ja dhe FCM; (4) përdorimi i Claude-it mbaron në mes të një paketë L.
-
----
-
-## 6 · Vendimet që presin Gentin
-
-1. **Ku jeton biseda te kërkuesi:** rresht te Profili me badge (si bordi 69, rekomandimi) apo tab i pestë.
-2. **Verifikimi i kompanive me dorë nga ekipi** (numri i biznesit + domeni, brenda 1 dite) për testimin: po / jo.
-3. **Biseda në testimin 09–23.12** me kompani të vërteta apo vetëm me llogaritë e ekipit deri 30.12.
-4. **Lista "s'hyn"** më lart: e pranon, apo diçka prej saj ka përparësi mbi PP14–PP16.
-5. **Rregulli i kontakteve te kërkuesi:** paralajmërim + lejim (rekomandimi) apo bllokim i plotë para zbulimit.
+1. **Pagesat (PP40):** subjekti që faturon dhe procesori i pagesave në ueb, sepse Google Play s'jep llogari tregtari nga Kosova.
+2. **Kostot jashtë kodit:** llogaria e zhvilluesit Apple (PP35), domeni dhe hosting-u për certifikatat publike (PP45), çelësi i Google Maps (PP47).
