@@ -42,7 +42,9 @@ import { lexoListenEPunes, ruajListenEPunes } from "@/lib/punet-kesh";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
+import { aftesiteNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
+import { celes, normalizoAftesine } from "@/data/aftesite";
 import { SHKRONJAT, useTema } from "@/lib/tema";
 
 // Kur lista ndryshon (p.sh. erdhi një punë e re lart), kartat e tjera rrëshqasin poshtë në vend që të kërcejnë.
@@ -52,6 +54,7 @@ const HYRJA_E_PUNES_SE_RE = FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje);
 // Fusha e një pune për filtrin dhe përputhjen: nga titulli (si në server, WP7); punët e shtuara me link s'i besojnë rolit.
 const fushaE = (p: Puna) => kategoriaEPunes(p.titulli, p.private ? null : p.roli);
 const eHapur = (p: Puna) => etiketaEAfatit(p)?.kaloi !== true;
+const NORMALIZIMI = { normalizo: normalizoAftesine, celes };
 const KONTEKSTI_I_PERPUTHJES = { kategoria: fushaE, emriIKategorise: (k: keyof typeof EMRAT_E_KATEGORIVE) => EMRAT_E_KATEGORIVE[k], neQytet: eshteAferMeje };
 
 /**
@@ -87,6 +90,8 @@ export default function Punet() {
   const { mysafir, sesioni } = useSesioni();
   // "Na trego për veten": plotëson filtrin herën e parë dhe rendit punët me "Pse të sugjerohet".
   const { profili: profiliDetajet } = useProfiliDetajet(sesioni?.user.id ?? null);
+  // Truri i vogël i profilit (profili-kontekst.ts): fushat, vendi, llojet dhe aftësitë e normalizuara.
+  const kontekstiIProfilit = useMemo(() => kontekstiNgaProfili(profiliDetajet, NORMALIZIMI), [profiliDetajet]);
   const { kyc } = useKycja();
   const [punet, setPunet] = useState<Puna[] | null>(null); // null = ende pa ardhur
   const [gabimi, setGabimi] = useState<string | null>(null);
@@ -97,9 +102,9 @@ export default function Punet() {
   const [filtri, setFiltri] = useState<FiltriIPuneve>(FILTRI_BOSH);
   const [filtriNgaProfiliU, setFiltriNgaProfiliU] = useState(false); // profili e plotëson filtrin vetëm një herë
   const [fletaHapur, setFletaHapur] = useState(false);
-  if (profiliDetajet && !filtriNgaProfiliU) {
+  if (kontekstiIProfilit && !filtriNgaProfiliU) {
     setFiltriNgaProfiliU(true);
-    setFiltri(filtriNgaProfili(profiliDetajet));
+    setFiltri(filtriNgaProfili(kontekstiIProfilit));
   }
   // "A jam gati?" te kartat: përqindja e fundit për çdo punë dhe a ka CV. Shtesë: pa internet kartat mbeten si më parë.
   const [gatiPerPune, setGatiPerPune] = useState<Map<string, number>>(() => new Map());
@@ -126,9 +131,14 @@ export default function Punet() {
   // Përputhja me profilin (pa profil: 0 për të gjitha, renditja s'ndryshon).
   const perputhjet = useMemo(() => {
     const m = new Map<string, { pike: number; arsyet: string[] }>();
-    if (punet && profiliDetajet) for (const p of punet) m.set(p.id, perputhja(p, profiliDetajet, KONTEKSTI_I_PERPUTHJES));
+    if (!punet || !kontekstiIProfilit || kontekstiIProfilit.bosh) return m;
+    const k = {
+      ...KONTEKSTI_I_PERPUTHJES,
+      aftesite: (p: Puna) => aftesiteNeTekst(kontekstiIProfilit, `${p.titulli} ${p.pershkrimi} ${p.aftesite.join(" · ")}`, NORMALIZIMI),
+    };
+    for (const p of punet) m.set(p.id, perputhja(p, kontekstiIProfilit, k));
     return m;
-  }, [punet, profiliDetajet]);
+  }, [punet, kontekstiIProfilit]);
   const punetAferMeje = useMemo(() => {
     if (punetPaVendin === null || qytetiIm === null) return null;
     // Qyteti yt lart, pastaj punët nga distanca; brenda secilit grup mbetet renditja (më të rejat lart).

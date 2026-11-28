@@ -15,6 +15,7 @@ import RreshtiBurimit, { IKONAT_E_MESOS } from "@/components/meso/RreshtiBurimit
 import { IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { KONTROLLUAR_ME } from "@/data/meso/burimet";
 import { KATALOGU } from "@/data/meso/katalogu";
+import { celes, normalizoAftesine } from "@/data/aftesite";
 import { FUSHAT } from "@/data/meso/kategorite";
 import { lexoProgresinMeso, mesoPerPunen, punetESynuara, rrugaMeso, rrugaMesoMe } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
@@ -28,6 +29,8 @@ import {
   type PunaESynuar,
 } from "@/lib/meso-logjika";
 import { prekja } from "@/lib/prekja";
+import { useProfiliDetajet } from "@/lib/profili-detajet";
+import { kontekstiNgaProfili, renditSipasProfilit } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -38,6 +41,8 @@ const PA_INTERNET = "Burimet po i shfaqim nga telefoni; progresi dhe zgjedhjet d
 const NUMRAT = new Map(FUSHAT.map((f) => [f.id, numriIBurimeveTeFushes(f.id, KATALOGU)]));
 
 type Parametrat = { aftesi?: string; puna?: string };
+
+const NORMALIZIMI = { normalizo: normalizoAftesine, celes };
 
 export default function Meso() {
   const p = useLocalSearchParams<Parametrat>();
@@ -276,6 +281,9 @@ function TitulliISeksionit({ children }: { children: string }) {
 
 function PerPunetETua({ punet, progresi }: Leximet) {
   const router = useRouter();
+  // Profili (profili-kontekst.ts): aftësitë që thua se i ke shkojnë në fund; ato që s'i ke dalin të parat.
+  const { sesioni } = useSesioni();
+  const { profili: detajet } = useProfiliDetajet(sesioni?.user.id ?? null);
   if (punet.teDhenat === null) {
     return punet.gabimi !== null ? (
       <KartaEGabimit gabimi={punet.gabimi} mbetet="zgjedhjet për punët e tua s'shfaqen tani" provo={punet.rifresko} />
@@ -300,7 +308,12 @@ function PerPunetETua({ punet, progresi }: Leximet) {
     );
   }
 
-  const zgjedhjet = zgjedhjetPerPunet(punet.teDhenat, progresi.teDhenat ?? PA_PROGRES, KATALOGU);
+  const zgjedhjet = renditSipasProfilit(
+    zgjedhjetPerPunet(punet.teDhenat, progresi.teDhenat ?? PA_PROGRES, KATALOGU),
+    (z) => z.aftesia.emri,
+    kontekstiNgaProfili(detajet, NORMALIZIMI),
+    NORMALIZIMI,
+  );
   return (
     <>
       {zgjedhjet.length === 0 ? (

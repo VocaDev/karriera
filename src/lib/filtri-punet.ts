@@ -104,7 +104,10 @@ export function filtroPunet<T extends PunaPerFilter>(punet: readonly T[], f: Fil
 }
 
 /** Filtri i parë nga "Na trego për veten": fushat dhe lloji. Qyteti s'vendoset (do t'i fshihte punët remote). */
-export function filtriNgaProfili(d: ProfiliDetajet | null): FiltriIPuneve {
+/** Ajo që i duhet filtrit dhe përputhjes nga profili: ProfiliDetajet ose konteksti i tij (profili-kontekst.ts). */
+export type ProfiliPerPunet = Pick<ProfiliDetajet, "fushat" | "qyteti" | "remote" | "llojet">;
+
+export function filtriNgaProfili(d: ProfiliPerPunet | null): FiltriIPuneve {
   if (!d) return FILTRI_BOSH;
   return { ...FILTRI_BOSH, kategorite: [...d.fushat] };
 }
@@ -117,6 +120,8 @@ export type KontekstiIPerputhjes<T> = {
   kategoria: (p: T) => Kategoria;
   emriIKategorise: (k: Kategoria) => string;
   neQytet: (qytetiIPunes: string, qyteti: string) => boolean;
+  /** Aftësitë e profilit që i përmend shpallja (profili-kontekst.ts, aftesiteNeTekst). Pa të: s'numërohen. */
+  aftesite?: (p: T) => string[];
 };
 
 const EMRAT_E_LLOJEVE: Record<LlojiIPunes, string> = {
@@ -131,7 +136,7 @@ const EMRAT_E_LLOJEVE: Record<LlojiIPunes, string> = {
  * që del te karta ("Pse të sugjerohet"). Pa profil: 0 dhe asnjë arsye (lista mbetet si është).
  * S'është gatishmëri: kjo s'e lexon CV-në; "A jam gati?" mbetet numri i vërtetë.
  */
-export function perputhja<T extends PunaPerFilter>(p: T, d: ProfiliDetajet | null, k: KontekstiIPerputhjes<T>): Perputhja {
+export function perputhja<T extends PunaPerFilter>(p: T, d: ProfiliPerPunet | null, k: KontekstiIPerputhjes<T>): Perputhja {
   if (!d) return { pike: 0, arsyet: [] };
   let pike = 0;
   const arsyet: string[] = [];
@@ -152,6 +157,12 @@ export function perputhja<T extends PunaPerFilter>(p: T, d: ProfiliDetajet | nul
   if (lloji) {
     pike += 25;
     arsyet.push(EMRAT_E_LLOJEVE[lloji]);
+  }
+  // Aftësitë që i ke dhe që shpallja i përmend: 10 secila, deri në 20; totali s'kalon 100.
+  const aftesite = k.aftesite?.(p) ?? [];
+  if (aftesite.length > 0) {
+    pike = Math.min(100, pike + Math.min(20, aftesite.length * 10));
+    arsyet.push(`Ke: ${aftesite.slice(0, 2).join(", ")}`);
   }
   return { pike, arsyet };
 }
