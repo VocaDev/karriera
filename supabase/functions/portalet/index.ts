@@ -365,7 +365,8 @@ Deno.serve(async (req) => {
 
   // Pas çdo portali që u lexua pa gabim: të parat rifreskohen, të munguarat numërohen, 3 mungesa ose afati → mbyllur.
   // Një portal që dështoi ose ktheu listë bosh s'prek asgjë (një faqe e rënë s'i fshin shpalljet e veta).
-  for (const r of rezultatet.filter((x) => x.neListe > 0)) {
+  // As lista e lexuar pjesërisht (listaEPjesshme): punët te faqet e palexuara s'janë "mungesa".
+  for (const r of rezultatet.filter((x) => x.neListe > 0 && !x.listaEPjesshme)) {
     const { data, error } = await admin.rpc("portalet_pas_leximit", { p_portali: r.portali, p_te_para: r.teParaIds, p_dita: dita });
     if (error) {
       console.error(`[portalet] pas leximit ${r.portali}: ${error.message}`);

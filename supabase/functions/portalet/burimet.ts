@@ -43,6 +43,8 @@ export type RezultatiIBurimit = {
   dublikataNgaLista: string[];
   /** Çdo id ("<portali>-<id>") që u pa te lista në këtë lexim: ato që mungojnë 3 herë radhazi mbyllen. */
   teParaIds: string[];
+  /** true = lista s'u lexua e tëra (kufiri i faqeve): "portalet_pas_leximit" s'thirret, që asgjë të mos mbyllet gabim. */
+  listaEPjesshme?: boolean;
   /** Shpallje të reja që hynë vetëm me të dhënat e listës (u arrit kufiri i faqeve të detajeve). */
   paDetaje: number;
   gabime: string[];
@@ -453,7 +455,10 @@ export async function aprk(shf: Lexuesi, op: OpsionetEBurimit): Promise<Rezultat
       });
     }
   }
-  if (faqet > APRK_MAKS_FAQE) rez.gabime.push(`aprk: ${faqet} faqe, u lexuan ${APRK_MAKS_FAQE}`);
+  if (faqet > APRK_MAKS_FAQE) {
+    rez.gabime.push(`aprk: ${faqet} faqe, u lexuan ${APRK_MAKS_FAQE}`);
+    rez.listaEPjesshme = true; // faqet e palexuara s'janë "mungesa": ato punë s'duhen mbyllur
+  }
   rez.kandidate = kandidatet.length;
   for (const s of kandidatet) {
     const id = `aprk-${s.id_e_jashtme}`;

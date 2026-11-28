@@ -135,6 +135,24 @@ Deno.test("APRK: JSON-i publik → shpallje pa faqe detajesh; jashtë vendit dhe
   assert.equal(s.linku, "https://aprk.rks-gov.net/JobSeeker/VacancyDetailsOpen/72");
   assert.equal(s.afati, "2026-11-30", "23:00Z = mesnatë në Kosovë");
   assert.equal(shf.kerkuar.length, 1);
+  assert.ok(!r.listaEPjesshme, "lista u lexua e tëra");
+});
+
+Deno.test("APRK: kur ka më shumë faqe se kufiri, lista shënohet e pjesshme (asgjë s'mbyllet prej saj)", async () => {
+  for (const [faqet, ePjesshme] of [[5, false], [6, true]] as const) {
+    const kerkuar: string[] = [];
+    const shf: Lexuesi = {
+      merr: () => Promise.reject(new Error("s'pritej")),
+      merrJSON: (url: string) => {
+        kerkuar.push(url);
+        return Promise.resolve({ totalPages: faqet, Results: [{ ID: kerkuar.length, Title: "Pastruese", AbroadEmployment: true }] });
+      },
+    };
+    const r = await aprk(shf, opsionet());
+    assert.equal(kerkuar.length, 5);
+    assert.equal(r.neListe, 5);
+    assert.equal(r.listaEPjesshme === true, ePjesshme, `${faqet} faqe`);
+  }
 });
 
 Deno.test("Datat: ASP.NET /Date()/ dhe ISO në ditën e Kosovës", () => {
