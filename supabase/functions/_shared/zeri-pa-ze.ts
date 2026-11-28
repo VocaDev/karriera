@@ -4,11 +4,11 @@
 //
 // Tri roje, nga më e lira te më e shtrenjta:
 //   1. eshteHeshtje(pcm): audio pa tingull → s'i dërgohet fare Whisper-it (kursen edhe kuotën falas)
-//   2. tekstiNgaSegmentet(...): sinjalet e vetë Whisper-it (verbose_json): segmentet me no_speech_prob të lartë ose
-//      avg_logprob të ulët hidhen
+//   2. tekstiNgaSegmentet(...): sinjalet e vetë Whisper-it (verbose_json): hidhet vetëm segmenti që ka NJËKOHËSISHT
+//      no_speech_prob të lartë dhe avg_logprob të ulët (shqipja e vërtetë shpesh del nën -1.0, ndaj një sinjal s'mjafton)
 //   3. eshteHalucinacion(teksti) / eshtePergjigjeBosh(teksti): fjalitë e njohura të heshtjes dhe tekstet pa përmbajtje
 
-/** Kufijtë e Whisper-it (si heuristika e vetë OpenAI-t për heshtjen, pak më e rreptë). */
+/** Kufijtë e Whisper-it (si heuristika e vetë OpenAI-t për heshtjen: të dy sinjalet bashkë). */
 export const PRAGU_NO_SPEECH = 0.6;
 export const PRAGU_LOGPROB = -1.0;
 
@@ -31,7 +31,7 @@ export type SegmentiWhisper = { text?: unknown; no_speech_prob?: unknown; avg_lo
 export function eshteSegmentIFolur(s: SegmentiWhisper): boolean {
   const ns = typeof s.no_speech_prob === "number" ? s.no_speech_prob : 0;
   const lp = typeof s.avg_logprob === "number" ? s.avg_logprob : 0;
-  return ns < PRAGU_NO_SPEECH && lp > PRAGU_LOGPROB;
+  return !(ns >= PRAGU_NO_SPEECH && lp <= PRAGU_LOGPROB);
 }
 
 /**

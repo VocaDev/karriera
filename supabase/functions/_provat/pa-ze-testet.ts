@@ -63,23 +63,25 @@ Deno.test("përgjigje bosh: pa shkronja, fjali e heshtjes, e njëjta fjalë e p�
 
 // ---------- Sinjalet e Whisper-it ----------
 
-Deno.test("verbose_json: segmentet me no_speech_prob të lartë ose avg_logprob të ulët hidhen", () => {
+Deno.test("verbose_json: hidhet vetëm segmenti me no_speech_prob të lartë DHE avg_logprob të ulët", () => {
   assertEquals(
     tekstiNgaSegmentet({
       text: "Thank you. I built an app. Bye.",
       segments: [
-        { text: " Thank you.", no_speech_prob: 0.92, avg_logprob: -0.3 },
+        { text: " Zhurmë.", no_speech_prob: 0.92, avg_logprob: -1.4 },
         { text: " I built an app.", no_speech_prob: 0.05, avg_logprob: -0.25 },
-        { text: " Bye.", no_speech_prob: 0.1, avg_logprob: -1.6 },
+        { text: " Kam punuar dy vjet.", no_speech_prob: 0.1, avg_logprob: -1.6 },
+        { text: " With React.", no_speech_prob: 0.8, avg_logprob: -0.3 },
       ],
     }),
-    "I built an app.",
+    "I built an app. Kam punuar dy vjet. With React.",
   );
   assertEquals(tekstiNgaSegmentet({ text: "Mirë" }), "Mirë", "pa segmente: teksti si është");
-  assertEquals(tekstiNgaSegmentet({ segments: [{ text: "x", no_speech_prob: 0.99 }] }), "");
+  assertEquals(tekstiNgaSegmentet({ segments: [{ text: "x", no_speech_prob: 0.6, avg_logprob: -1 }] }), "", "te kufijtë: hidhet");
+  assertEquals(tekstiNgaSegmentet({ segments: [{ text: "x", no_speech_prob: 0.99 }] }), "x", "një sinjal s'mjafton");
 });
 
-Deno.test("Groq: kërkon verbose_json; heshtja ('Thank you.' me no_speech të lartë) kthehet bosh", async () => {
+Deno.test("Groq: kërkon verbose_json; heshtja ('Thank you.') kthehet bosh", async () => {
   Deno.env.set("GROQ_API_KEY", "prove");
   Deno.env.delete("SUPABASE_URL");
   const iVjetri = globalThis.fetch;
