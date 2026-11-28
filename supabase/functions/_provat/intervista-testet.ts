@@ -81,7 +81,7 @@ Deno.test("shembulli 4 · pyetje e përsëritur me fjalë pak të ndryshme zëve
     pyetja: "Si e testuat aplikacionin tuaj Karriera te ai projekt?",
   };
   assert(eshtePyetjeEPerseritur(ai.pyetja, teBera));
-  const opts = { ai, menyra: "vazhdo" as const, lejohetVazhdim: true, konteksti: KONTEKSTI, gjuha: "sq" as const, roli: "SWE" as const, nrPyetjeve: 2, nrAktual: 2 };
+  const opts = { ai, menyra: "vazhdo" as const, lejohetVazhdim: true, konteksti: KONTEKSTI, gjuha: "sq" as const, nrPyetjeve: 2, nrAktual: 2 };
   // para (pa listën e pyetjeve): pyetja e përsëritur kalonte
   assertEquals(vendosKthesen(opts).pyetja, ai.pyetja);
   // pas: zëvendësohet me një aftësi të shpalljes që s'është pyetur ende
