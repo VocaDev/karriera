@@ -6,6 +6,7 @@
 // "language" ISO-639-1 (sq / en / de), faturohet minimumi 10 s për kërkesë.
 import type { Gjuha } from "./intervista-ai.ts";
 import { type Degjuesi, GabimIZerit, SHKALLA_STT, shkruajWav, thirrOfruesin } from "./zeri.ts";
+import { mat, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai.ts";
 
 /** whisper-large-v3 ($0.111/orë) dëgjon më mirë shqip se -turbo ($0.04/orë); ndrysho këtu nëse prova tregon ndryshe. */
 export const MODELI_STT = "whisper-large-v3";
@@ -25,12 +26,37 @@ export function groq(): Degjuesi {
       forma.append("temperature", "0");
       // Emrat teknikë të punës dhe të CV-së (docs: "prompt" deri në 224 tokena, i përdorur si kontekst drejtshkrimi).
       if (fjalori) forma.append("prompt", fjalori);
-      const r = await thirrOfruesin(
-        URL,
-        { method: "POST", headers: { Authorization: `Bearer ${celesi}` }, body: forma },
-        "Dëgjimi",
-        "zeri-groq",
-      );
+      // Matësi (perdorimi_ai): Groq e faturon/numëron së paku 10 s për kërkesë, ndaj ruhen sekondat e faturuara.
+      const nisja = Date.now();
+      let statusi: number | null = null;
+      let r: Response;
+      try {
+        r = await thirrOfruesin(
+          URL,
+          { method: "POST", headers: { Authorization: `Bearer ${celesi}` }, body: forma },
+          "Dëgjimi",
+          "zeri-groq",
+        );
+        statusi = r.status;
+      } catch (e) {
+        statusi = e instanceof GabimIZerit ? (e.detaje?.status ?? null) : null;
+        throw e;
+      } finally {
+        const ok = statusi !== null && statusi >= 200 && statusi < 300;
+        await mat(matesiIParazgjedhur, {
+          funksioni: "intervista-zeri:stt",
+          ofruesi: "groq",
+          modeli: MODELI_STT,
+          modi: "falas",
+          rezultati: rezultatiNga(statusi, ok),
+          statusi_http: statusi,
+          vonesa_ms: Date.now() - nisja,
+          tokena_hyrje: null,
+          tokena_dalje: null,
+          sekonda_audio: Math.max(10, pcm.length / SHKALLA_STT),
+          riparim: false,
+        });
+      }
       let trupi: unknown;
       try {
         trupi = await r.json();

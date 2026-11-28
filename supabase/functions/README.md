@@ -4,7 +4,11 @@ Ky dosje ka funksionet e CV-së (`cv-review`, `cv-create`), `gati` (README i vet
 
 ## CV: dy funksione
 
-Dy funksione që thërrasin AI-në (Anthropic, `claude-haiku-5-5`: model i lehtë dhe i lirë, vendimi i Gentit 11.11) për CV-në.
+## Modi falas (28.11, vendimi i Gentit: "gjithçka falas gjatë zhvillimit")
+
+Çdo gjenerim teksti/JSON-i kalon nga `_shared/llm.ts`. Sekreti `AI_MODE`: `falas` (parazgjedhja) = Groq `openai/gpt-oss-120b` → Gemini `gemini-3.8-flash` → `gemini-3.5-flash-lite`; `pagese` = Claude si më parë (përshkrimet më poshtë). PDF-ja e CV-së shkon direkt te Gemini (Groq s'lexon PDF). JSON-i kontrollohet me të njëjtat skema Zod, me një riparim; kur asnjë ofrues s'përgjigjet, app-i merr 429 / 5xx me fjalitë e zakonshme. `INTERVISTA_VETEM_EN` (parazgjedhja `true`): intervista është vetëm në anglisht. Çdo thirrje (edhe STT/TTS) shënohet te `perdorimi_ai` (migrimi `20261128200000_perdorimi_ai.sql`, pyetjet te `supabase/sql/perdorimi.sql`). Krahasimi falas/pagese: [docs/falas-krahasimi.md](../../docs/falas-krahasimi.md).
+
+Dy funksione që thërrasin AI-në (në modin `pagese`: Anthropic, `claude-haiku-5-5`, model i lehtë dhe i lirë, vendimi i Gentit 11.11) për CV-në.
 `cv-review` me effort `medium`, `cv-create` me effort `low`. Haiku 5.5 s'ka model rezervë kur refuzon: funksioni kthen 422 me një fjali në shqip. Çelësi i AI-së jeton vetëm këtu, kurrë në app.
 
 Të dy funksionet e CV-së (si `gati` dhe `intervista-*`, me kufijtë e tyre) e kontrollojnë vetë thirrësin (`_shared/thirresi.ts`):
@@ -47,7 +51,7 @@ Rendi i vetëm për degën e bashkuar (7 degët e javës 14–15.11). **Migrimet
    7. `supabase/migrations/20261115120000_intervistat.sql` (kërkon `gatishmeria`: jep gabim nëse mungon)
    8. `supabase/migrations/20261115140000_punet_kerkesat.sql` (kolona `punet.kerkesat`, jsonb: kërkesat e shpalljes nga AI-ja; app-i e lexon, prandaj para merge-it)
    9. `supabase/migrations/20261115130000_intervista_zeri.sql` (minutat e zërit; kërkon `intervistat`)
-2. **Sekretet:** `supabase secrets set ANTHROPIC_API_KEY=<çelësi>` (ose Dashboard → Edge Functions → Secrets) dhe `supabase secrets set PORTALET_SEKRETI=<varg i rastësishëm, 32+ shenja>` (vetëm për `portalet`). Për intervistën me zë: `GROQ_API_KEY` (STT) dhe `GEMINI_API_KEY` (TTS, çelës AI Studio); pa to `intervista-zeri` kthen 503 `zeri_pa_konfigurim` dhe app-i vazhdon me shkrim. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` dhe `SUPABASE_SECRET_KEYS` i jep platforma vetë.
+2. **Sekretet:** `supabase secrets set ANTHROPIC_API_KEY=<çelësi>` (ose Dashboard → Edge Functions → Secrets) dhe `supabase secrets set PORTALET_SEKRETI=<varg i rastësishëm, 32+ shenja>` (vetëm për `portalet`). Për intervistën me zë: `GROQ_API_KEY` (STT) dhe `GEMINI_API_KEY` (TTS, çelës AI Studio); pa to `intervista-zeri` kthen 503 `zeri_pa_konfigurim` dhe app-i vazhdon me shkrim. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS` dhe `SUPABASE_SECRET_KEYS` i jep platforma vetë. Modi falas (28.11): `GROQ_API_KEY` dhe `GEMINI_API_KEY` mjaftojnë për gjithë AI-në; `AI_MODE` dhe `INTERVISTA_VETEM_EN` janë opsionale (parazgjedhjet `falas` dhe `true`); `ANTHROPIC_API_KEY` duhet vetëm për `AI_MODE=pagese`.
 3. **Deploy**, pa verifikimin e gateway-it (çelësat e rinj s'janë JWT; funksioni e verifikon vetë përdoruesin ose sekretin), në këtë rend:
    `supabase functions deploy cv-review --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr`
    `supabase functions deploy gati --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr`

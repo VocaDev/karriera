@@ -140,8 +140,9 @@ Deno.serve(async (req: Request) => {
 
     // ---------- Raporti ----------
     let ai;
+    const perdorur: { modeli?: string } = {};
     try {
-      ai = await gjeneroRaportin({ konteksti, intervistuesi, gjuha, kthesat });
+      ai = await gjeneroRaportin({ konteksti, intervistuesi, gjuha, kthesat, rezultati: perdorur });
     } catch (e) {
       await liro();
       if (e instanceof GabimIntervista) return gabim(e.message, e.status, e.kodi);
@@ -191,7 +192,7 @@ Deno.serve(async (req: Request) => {
             mungon: ai.gatishmeria.mungon.slice(0, 8),
             hapat: ai.tri_hapat_e_radhes.map((h) => h.trim()).filter(Boolean).slice(0, 3),
             arsyeja: ai.gatishmeria.arsyeja.trim() || "Nga intervista praktike.",
-            modeli: MODELI_RAPORTI,
+            modeli: perdorur.modeli ?? MODELI_RAPORTI,
           })
           .select("id")
           .single();
@@ -229,7 +230,7 @@ Deno.serve(async (req: Request) => {
       puna: { id: konteksti.puna.id, titulli: konteksti.puna.titulli, kompania: konteksti.puna.kompania },
       gjuha,
       intervistuesi,
-      modeli: MODELI_RAPORTI,
+      modeli: perdorur.modeli ?? MODELI_RAPORTI,
     };
 
     const { error: gabimiPerfundimit } = await t.admin
