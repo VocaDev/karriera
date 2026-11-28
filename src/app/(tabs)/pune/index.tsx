@@ -311,6 +311,20 @@ export default function Punet() {
         }}
       />
       <GradientiSiper brenda={18} />
+      {/* Pa CV: një shirit i vetëm sipër listës, jo e njëjta "Tani: CV" te çdo kartë (UX #6). */}
+      {!mysafir && !kaCv && punet !== null && punet.length > 0 && (
+        <Link href="/cv" asChild>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Ngarko CV-në dhe shih sa je gati për secilën punë">
+            <View style={[styles.shiritiICv, { backgroundColor: t.karta, borderColor: t.vija }]}>
+              <Ikona emri={IKONAT.dokumenti} madhesia={18} ngjyra={t.teksti} />
+              <T pesha="gjysme" madhesia={14} style={styles.flex}>
+                Ngarko CV-në dhe shih sa je gati për secilën punë
+              </T>
+              <Ikona emri={IKONAT.shigjeta} madhesia={13} ngjyra={t.zbehur} />
+            </View>
+          </Prekshme>
+        </Link>
+      )}
       {punet !== null && (
         <ShiritiPaInternet teksti={tekstiIPlote(PA_INTERNET_ME_LISTE)} style={styles.shiritiNeListe} />
       )}
@@ -550,6 +564,7 @@ function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolea
 }
 
 const styles = StyleSheet.create({
+  shiritiICv: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, minHeight: 48 },
   pastroKerkimin: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
   fushatJashte: { marginHorizontal: -18 },
   fushat: { gap: 8, paddingHorizontal: 18 },

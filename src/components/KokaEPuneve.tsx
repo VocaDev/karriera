@@ -63,7 +63,9 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
 function ButoniSillLinkun() {
   const router = useRouter();
   const { mysafir } = useSesioni();
-  const { stili, kyc } = useKycja();
+  const { stili } = useKycja();
+  // Mysafiri s'e sheh "+" (UX #13): pa llogari s'mund të shtojë punë, dhe një ikonë pa fjalë s'i thotë asgjë.
+  if (mysafir) return null;
   return (
     <Animated.View style={stili}>
       <Prekshme
@@ -73,7 +75,7 @@ function ButoniSillLinkun() {
         hitSlop={8}
         shkalla={0.9}
         // Mysafiri: pas hyrjes hapet vetë fleta "Sill linkun tënd".
-        onPress={() => (mysafir ? kyc("linku", "/pune/sill-linkun") : router.push("/pune/sill-linkun"))}
+        onPress={() => router.push("/pune/sill-linkun")}
         style={styles.butoni}
       >
         <Ikona emri={IKONAT.plus} madhesia={22} />
