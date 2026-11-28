@@ -18,6 +18,7 @@ import { lexoHistorikun } from "@/lib/intervista/klienti";
 import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
+import { HAPAT_E_NJOHJES, hapiKaPergjigje, useProfiliDetajet } from "@/lib/profili-detajet";
 import { listoPunet, type Puna } from "@/lib/punet";
 import { listoTeRuajturat } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
@@ -76,6 +77,7 @@ function SotIKerkuesit() {
   const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
+  const { profili: detajet, gati: detajetGati } = useProfiliDetajet(uid);
   const [iPunes, setIPunes] = useState(0); // cila punë në proces tregohet te karta e rrugës (kur ka disa)
 
   // Lexon burimet nga Supabase (RLS kthen vetëm të miat). Kthen true nëse të gjitha u lexuan.
@@ -276,6 +278,26 @@ function SotIKerkuesit() {
           </View>
         )}
       </KartaERruges>
+
+      {/* "Na trego për veten": vetëm kur profili ka më pak se 3 hapa të plotësuar (para migrimit të profili_detajet, ruajtja jep gabim në toast). */}
+      {detajetGati && (detajet === null || HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, detajet)).length < 3) && (
+        <Link href={"/njohja" as Href} asChild>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Na trego për veten. Rreth 2 minuta. Punët renditen sipas teje.">
+            <Karta style={styles.rreshtKarte}>
+              <Ikona emri={IKONAT.personi} madhesia={20} ngjyra={t.teksti} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={15.5}>
+                  Na trego për veten
+                </T>
+                <T zbehur madhesia={13}>
+                  Rreth 2 minuta · punët renditen sipas teje
+                </T>
+              </View>
+              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+            </Karta>
+          </Prekshme>
+        </Link>
+      )}
 
       {ditetEPraktikes !== null && (
         <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
