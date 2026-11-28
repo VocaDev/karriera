@@ -3,6 +3,7 @@ import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
 import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { emriUnikIKanalit } from "@/lib/kanalet";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { supabase } from "@/lib/supabase";
 
@@ -218,9 +219,10 @@ export async function ruajTekstinEShpalljes(id: string, teksti: string): Promise
 // Realtime-i zbaton të njëjtin RLS: vetëm llogaritë e kyçura i marrin ngjarjet. Kthen funksionin për t'u shkëputur.
 // Vetëm burimi = "perdoruesi": importi i përditshëm nga portalet shton dhjetëra rreshta njëherësh,
 // dhe secili do të jepte një njoftim dhe një dridhje. Ato dalin në listë me rifreskimin e radhës.
-export function degjoPunetERe(emriIKanalit: string, kurVjen: (puna: Puna) => void): () => void {
+// `baza` është vetëm etiketa e ekranit: çdo thirrje merr kanalin e vet (src/lib/kanalet.ts).
+export function degjoPunetERe(baza: string, kurVjen: (puna: Puna) => void): () => void {
   const kanali = supabase
-    .channel(emriIKanalit)
+    .channel(emriUnikIKanalit(baza))
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "punet", filter: "burimi=eq.perdoruesi" }, (ngjarja) => {
       kurVjen(nePune(ngjarja.new));
     })
