@@ -1,4 +1,4 @@
-// Kompania (bordi, ekrani 66): kush jeni, çka thonë kandidatët e dukshëm për pozitat tuaja, dhe llogaria.
+// Kompania (bordi, ekrani 66): kush jeni, çka thonë kandidatët e dukshëm për pozitat e tua, dhe llogaria.
 // Analitika llogaritet vetëm nga të dhëna të vërteta (kandidatët anonimë + totalet e serverit).
 // Plani me pagesë, ekipi dhe përmbledhja javore s'ekzistojnë ende: s'shfaqen (pa reklama për gjëra që s'punojnë).
 import { useFocusEffect } from "expo-router";
@@ -222,8 +222,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexGap: { flex: 1, gap: 3 },
   faqja: { padding: 18, gap: 12, paddingBottom: 120 },
-  kompania: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatari: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   kokaEGrupit: { paddingHorizontal: 6, marginTop: 6 },
   analitika: { gap: 10 },
   skeleti: { gap: 10 },

@@ -207,7 +207,7 @@ function Raporti() {
                   Nuk e sheh: emrin, CV-në, kontaktin
                 </T>
                 <T zbehur madhesia={13}>
-                  Kandidati ka zgjedhur të duket vetëm anonimisht, dhe etiketa e tij është tjetër te çdo pozitë. Pas ftesës bisedoni këtu; emrin dhe kontaktin i ndan vetëm ai, kur të vendosë.
+                  Kandidati ka zgjedhur të duket vetëm anonimisht, dhe etiketa e tij është tjetër te çdo pozitë. Pas ftesës bisedoni këtu; emrin dhe kontaktin i ndan vetëm kandidati, kur vetë e zgjedh.
                 </T>
               </View>
             </Karta>

@@ -1,5 +1,5 @@
 // Provat e fshirjes së llogarisë: pa rrjet, me Storage dhe Auth të rremë. npm run test:deno
-import { BUCKET, KONFIRMIMI, trajto, type Varesite } from "./logjika.ts";
+import { BUCKETS, KONFIRMIMI, trajto, type Varesite } from "./logjika.ts";
 
 const UNE = "11111111-1111-1111-1111-111111111111";
 const TJETRI = "22222222-2222-2222-2222-222222222222";
@@ -10,25 +10,29 @@ function barazo(marre: unknown, pritej: unknown, shenim = "") {
   if (a !== b) throw new Error(`${shenim} pritej ${b}, erdhi ${a}`);
 }
 
-function bota(nderhyrje: Partial<Varesite> = {}, skedaret: string[] = [`${UNE}/a.pdf`, `${TJETRI}/b.pdf`]) {
+// Disku i rremë: "<bucket>:<rruga>" (CV-të dhe fotot e profilit të dy përdoruesve).
+const DISKU = [`cv:${UNE}/a.pdf`, `cv:${TJETRI}/b.pdf`, `fotot:${UNE}/p.jpg`, `fotot:${TJETRI}/q.jpg`];
+
+function bota(nderhyrje: Partial<Varesite> = {}, skedaret: string[] = DISKU) {
   const disku = new Set(skedaret);
   const perdoruesit = new Set([UNE, TJETRI]);
   const thirrjet: string[] = [];
   const v: Varesite = {
     kushEshte: async (jwt) => (jwt === "jwt-imi" ? { id: UNE, email: "une@shembull.com" } : null),
-    listo: async (dosja, kufiri) => {
-      thirrjet.push(`listo ${dosja}`);
+    listo: async (bucket, dosja, kufiri) => {
+      thirrjet.push(`listo ${bucket}:${dosja}`);
       const zerat = new Map<string, boolean>();
+      const fillimi = `${bucket}:${dosja}/`;
       for (const rruga of disku) {
-        if (!rruga.startsWith(`${dosja}/`)) continue;
-        const [emri, ...mbetja] = rruga.slice(dosja.length + 1).split("/");
+        if (!rruga.startsWith(fillimi)) continue;
+        const [emri, ...mbetja] = rruga.slice(fillimi.length).split("/");
         zerat.set(emri, mbetja.length > 0);
       }
       return [...zerat].slice(0, kufiri).map(([emri, dosje]) => ({ emri, dosje }));
     },
-    fshiSkedaret: async (rruget) => {
-      thirrjet.push(`fshi ${rruget.length}`);
-      for (const r of rruget) disku.delete(r);
+    fshiSkedaret: async (bucket, rruget) => {
+      thirrjet.push(`fshi ${bucket} ${rruget.length}`);
+      for (const r of rruget) disku.delete(`${bucket}:${r}`);
     },
     fshiPerdoruesin: async (id) => {
       thirrjet.push(`perdoruesi ${id}`);
@@ -55,7 +59,7 @@ Deno.test("pa token, me token të pavlefshëm ose me GET s'fshihet asgjë", asyn
   ] as const) {
     const b = bota();
     barazo((await trajto(req, b.v)).status, statusi);
-    barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [2, 2, 0]);
+    barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [4, 2, 0]);
   }
 });
 
@@ -72,17 +76,22 @@ Deno.test("fshihet vetëm thirrësi, edhe kur trupi emërton dikë tjetër", asy
   const r = await trajto(kerkesa({ konfirmo: KONFIRMIMI, user_id: TJETRI, id: TJETRI, dosja: TJETRI }), b.v);
   barazo(r.status, 200);
   barazo(await r.json(), { fshire: true });
-  barazo([...b.disku], [`${TJETRI}/b.pdf`]);
+  barazo([...b.disku], [`cv:${TJETRI}/b.pdf`, `fotot:${TJETRI}/q.jpg`]);
   barazo([...b.perdoruesit], [TJETRI]);
   barazo(b.thirrjet.filter((t) => t.includes(TJETRI)), []);
-  barazo(BUCKET, "cv");
+  barazo(BUCKETS, ["cv", "fotot"]);
 });
 
 Deno.test("shumë skedarë dhe nëndosje: fshihen të gjithë para përdoruesit", async () => {
-  const skedaret = [...Array.from({ length: 230 }, (_, i) => `${UNE}/${i}.pdf`), `${UNE}/nen/dosje/x.pdf`, `${TJETRI}/b.pdf`];
+  const skedaret = [
+    ...Array.from({ length: 230 }, (_, i) => `cv:${UNE}/${i}.pdf`),
+    `cv:${UNE}/nen/dosje/x.pdf`,
+    `fotot:${UNE}/p.jpg`,
+    `cv:${TJETRI}/b.pdf`,
+  ];
   const b = bota({}, skedaret);
   barazo((await trajto(kerkesa(), b.v)).status, 200);
-  barazo([...b.disku], [`${TJETRI}/b.pdf`]);
+  barazo([...b.disku], [`cv:${TJETRI}/b.pdf`]);
   barazo(b.thirrjet.at(-1), `perdoruesi ${UNE}`);
 });
 
@@ -109,7 +118,7 @@ Deno.test("pa listën e llogarive të mbrojtura (LLOGARI_TE_MBROJTURA) s'fshihet
   const r = await trajto(kerkesa(), b.v);
   barazo(r.status, 503);
   barazo(await r.json(), { error: "Fshirja e llogarisë s'është gati ende." });
-  barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [2, 2, 0]);
+  barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [4, 2, 0]);
 });
 
 Deno.test("llogaritë e mbrojtura dhe një id e papritur s'fshihen", async () => {
@@ -119,4 +128,20 @@ Deno.test("llogaritë e mbrojtura dhe një id e papritur s'fshihen", async () =>
   const bosh = bota({ kushEshte: async () => ({ id: "", email: null }) });
   barazo((await trajto(kerkesa(), bosh.v)).status, 500);
   barazo(bosh.thirrjet, []);
+});
+
+Deno.test("fotoja e profilit fshihet si CV-ja; kur s'fshihet, llogaria mbetet", async () => {
+  const b = bota();
+  barazo((await trajto(kerkesa(), b.v)).status, 200);
+  barazo([...b.disku].some((r) => r.startsWith(`fotot:${UNE}/`)), false);
+  barazo(b.thirrjet.includes(`fshi fotot 1`), true);
+
+  // CV-të fshihen normalisht; vetëm bucket-i i fotove dështon.
+  const hedh = bota();
+  const fshiNormal = hedh.v.fshiSkedaret;
+  hedh.v.fshiSkedaret = (bucket, rruget) => (bucket === "fotot" ? Promise.reject(new Error("storage")) : fshiNormal(bucket, rruget));
+  const r = await trajto(kerkesa(), hedh.v);
+  barazo(r.status, 500);
+  barazo(JSON.stringify(await r.json()).includes("fotoja"), true);
+  barazo(hedh.perdoruesit.size, 2);
 });

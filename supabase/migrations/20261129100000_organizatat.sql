@@ -488,4 +488,42 @@ end $$;
 revoke execute on function public.mbyll_poziten(text, boolean) from public, anon;
 grant execute on function public.mbyll_poziten(text, boolean) to authenticated;
 
+-- ============================================================
+-- 7 · Të dhënat demo (supabase/sql/demo-qendra.sql) s'u shfaqen përdoruesve të vërtetë
+-- ============================================================
+-- punet.demo: pozitat e kompanive demo. llogarite_demo: llogaritë që i shohin të dhënat demo (qendra demo, studentët dhe
+-- kompanitë demo; seed-i i shton vetë, ekipi mund të shtojë llogarinë demo të kërkuesit me SQL). Pa grant për app-in.
+alter table public.punet add column if not exists demo boolean not null default false;
+
+create table if not exists public.llogarite_demo (
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  burimi      text not null default 'dore' check (burimi in ('dore', 'demo-qendra.sql')),  -- kush e shtoi: pastrimi heq vetëm të veten
+  krijuar_me  timestamptz not null default now()
+);
+alter table public.llogarite_demo enable row level security;
+revoke all on public.llogarite_demo from anon, authenticated;
+
+-- A jam llogari demo? (security definer: tabela s'ka grant; kthen vetëm po/jo për veten.)
+create or replace function public.jam_demo()
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.llogarite_demo d where d.user_id = auth.uid())
+$$;
+revoke execute on function public.jam_demo() from public, anon;
+grant execute on function public.jam_demo() to authenticated;
+
+-- Leximi i punëve (si te 20261118100000), plus: pozitat demo i sheh vetëm pronari dhe një llogari demo.
+drop policy if exists "punet_lexo" on public.punet;
+create policy "punet_lexo" on public.punet
+  for select to authenticated
+  using ((public.lloji_im() = 'kerkues' and not private and (not demo or public.jam_demo())) or pronari_id = auth.uid());
+
+-- Mysafiri (si te 20261125120000): asnjë pozitë demo.
+grant select (demo) on public.punet to anon;
+drop policy if exists "punet_lexo_mysafiri" on public.punet;
+create policy "punet_lexo_mysafiri" on public.punet
+  for select to anon
+  using (not private and aktive and not demo);
+
+
 notify pgrst, 'reload schema';
