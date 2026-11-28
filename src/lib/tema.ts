@@ -10,7 +10,11 @@ export type Tema = {
   vija: string;
   theksi: string; // portokallia: vetëm për progres, nota dhe veprimin kryesor
   theksiButë: string;
+  /** Portokallia për tekst nën 18 pt (kontrast ≥ 4.5:1); `theksi` mbetet për mbushje, unaza dhe numra të mëdhenj. */
+  theksiTekst: string;
   ok: string;
+  /** E gjelbra për tekst të vogël (p.sh. "+5"), kontrast ≥ 4.5:1. */
+  okTekst: string;
   keq: string;
   hija: string;
   errët: boolean;
@@ -21,11 +25,13 @@ const ECELET: Tema = {
   karta: "#FFFFFF",
   karta2: "#EEEDEB",
   teksti: "#141414",
-  zbehur: "#75726D",
+  zbehur: "#66635E", // 5.5:1 mbi sfondin (ishte #75726D, 4.39:1: nën AA)
   vija: "#E4E2DE",
   theksi: "#F2611D",
   theksiButë: "#FDE8DA",
+  theksiTekst: "#B93F0A",
   ok: "#1E9E5A",
+  okTekst: "#157A45",
   keq: "#D93A2B",
   hija: "#141414",
   errët: false,
@@ -40,7 +46,9 @@ const EERRET: Tema = {
   vija: "#2E2E31",
   theksi: "#FF7A3D",
   theksiButë: "#2B1A10",
+  theksiTekst: "#FF7A3D",
   ok: "#3DD68C",
+  okTekst: "#3DD68C",
   keq: "#FF6B6B",
   hija: "#000000",
   errët: true,

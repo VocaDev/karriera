@@ -270,7 +270,7 @@ export function HistoriaERreshtit({ historia, aktualiId }: { historia: Prova[]; 
 /** "+12 nga herë e kaluar" / "−5 nga herë e kaluar" / "Njësoj si herë e kaluar". Shenja e thotë, jo vetëm ngjyra. */
 export function NdryshimiChip({ delta }: { delta: number }) {
   const t = useTema();
-  const ngjyra = delta > 0 ? t.ok : delta < 0 ? t.keq : t.zbehur;
+  const ngjyra = delta > 0 ? t.okTekst : delta < 0 ? t.keq : t.zbehur;
   const teksti =
     delta === 0 ? "Njësoj si herë e kaluar" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)} nga herë e kaluar`;
   return (

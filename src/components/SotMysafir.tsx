@@ -205,7 +205,12 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
           </T>
         </View>
         {kycur ? (
-          <Ikona emri={IKONAT.kycja} madhesia={13} ngjyra={t.zbehur} />
+          // Jo vetëm një dry: me fjalë, çka e hap (UX #13).
+          <View style={[styles.meLlogari, { backgroundColor: t.karta2 }]}>
+            <T pesha="gjysme" madhesia={12} zbehur>
+              Me llogari
+            </T>
+          </View>
         ) : (
           <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
         )}
@@ -215,6 +220,7 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  meLlogari: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   flex: { flex: 1 },
   hero: { gap: 8 },
   titulli: { letterSpacing: -0.4 },

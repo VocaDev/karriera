@@ -383,7 +383,7 @@ export default function RezultatetEkrani() {
             {raporti.tri_hapat_e_radhes.map((h, i) => (
               <View key={`h${i}`} style={styles.hapi}>
                 <View style={[styles.numri, { backgroundColor: t.theksiButë }]}>
-                  <T pesha="trashe" madhesia={13} ngjyra={t.theksi}>
+                  <T pesha="trashe" madhesia={13} ngjyra={t.theksiTekst}>
                     {i + 1}
                   </T>
                 </View>

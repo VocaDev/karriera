@@ -2,10 +2,12 @@ import { Link, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { IKONA_BISEDA } from "@/components/ftesat/ButoniIBisedave";
+import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
-import RreshtiVecorise, { hapetVecoria } from "@/components/RreshtiVecorise";
+import { hapetVecoria } from "@/components/RreshtiVecorise";
 import SotMysafir from "@/components/SotMysafir";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
@@ -78,7 +80,8 @@ function SotIKerkuesit() {
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
   const { profili: detajet, gati: detajetGati } = useProfiliDetajet(uid);
-  const [iPunes, setIPunes] = useState(0); // cila punë në proces tregohet te karta e rrugës (kur ka disa)
+  const [iPunes, setIPunes] = useState(0);
+  const ftesatETeReja = useFtesatETeReja(); // cila punë në proces tregohet te karta e rrugës (kur ka disa)
 
   // Lexon burimet nga Supabase (RLS kthen vetëm të miat). Kthen true nëse të gjitha u lexuan.
   const ngarko = useCallback(async (): Promise<boolean> => {
@@ -133,12 +136,13 @@ function SotIKerkuesit() {
   // ---------- Gjendja e përdoruesit ----------
   const versionet = cvt?.ok ? cvt.v : null;
   const iAnalizuar = versionet?.find((v) => v.nota !== null) ?? null; // versionet vijnë më i riu i pari
-  const ruajtura = teRuajturat?.ok ? teRuajturat.v : null;
   const listaEPuneve = punet?.ok ? punet.v : null;
   // null = ende s'dihet. Nga këto vjen edhe lista e hapave, edhe "Hapi tjetër".
   const kaKontroll = kontrollet?.ok ? kontrollet.v.length > 0 : null;
   const kaIntervista = intervistat?.ok ? intervistat.v > 0 : null;
-  const hapiMbaruar = !iAnalizuar ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3; // hapat me radhë: CV, Përputhja, Intervista
+  const kaCv = (versionet?.length ?? 0) > 0;
+  // Hapat me radhë: CV, Përputhja, Intervista. CV-ja mjafton (analiza është sugjerim paralel, jo portë: UX #2).
+  const hapiMbaruar = !kaCv ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3;
 
   // Punët në proces: kontrollet e fundit "A jam gati?" (më e reja e para). Karta e rrugës tregon njërën, me ndërrues.
   const punetNeProces = kontrollet?.ok ? kontrollet.v : [];
@@ -148,48 +152,32 @@ function SotIKerkuesit() {
   const hapiIRruges = punaNeProces ? (kaIntervista ? 3 : 2) : hapiMbaruar;
 
   const cvVecoria = veco("cv");
-  const gatiVecoria = veco("gati");
   const intervistaVecoria = veco("intervista");
 
-  let nenCV: string | undefined;
+  // Rreshti i vetëm i CV-së (UX #11, #14): pa "v2 · analizuar", vetëm çka i duhet njeriut.
+  let nenCV: string;
   if (cvt === null) nenCV = "Po lexohet…";
   else if (versionet === null) nenCV = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (versionet.length === 0) nenCV = "Ende pa CV · ngarkoje ose ndërtoje";
-  else if (iAnalizuar) nenCV = `v${iAnalizuar.versioni} · analizuar · ${iAnalizuar.nota}/100 (vlerësim i AI-së)`;
-  else nenCV = `v${versionet[0].versioni} · pa analizë ende`;
-
-  let nenPunet: string | undefined;
-  if (teRuajturat === null) nenPunet = "Po lexohet…";
-  else if (ruajtura === null) nenPunet = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (ruajtura === 0) nenPunet = "Asnjë e ruajtur · prek shenjën e ruajtjes te një punë";
-  else nenPunet = `${ruajtura} ${ruajtura === 1 ? "punë e ruajtur" : "punë të ruajtura"}`;
-
-  let nenGati: string;
-  if (kontrollet === null) nenGati = "Po lexohet…";
-  else if (kaKontroll === null) nenGati = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (!kaKontroll) nenGati = "Ende pa kontroll · zgjidh një punë";
-  else nenGati = "E ke kontrolluar · provoje edhe për një punë tjetër";
-
-  let nenIntervista: string;
-  if (intervistat === null) nenIntervista = "Po lexohet…";
-  else if (kaIntervista === null) nenIntervista = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (!kaIntervista) nenIntervista = "Ende pa intervistë · AI-ja të pyet për punën që zgjedh";
-  else nenIntervista = "E ke bërë një intervistë · praktikoje përsëri";
+  else if (versionet.length === 0) nenCV = "Ende pa CV · ngarkoje ose ndërto një me 5 pyetje";
+  else if (iAnalizuar) nenCV = `CV-ja jote · ${iAnalizuar.nota}/100`;
+  else nenCV = "CV-ja jote · pa analizë ende";
 
   // Hapi tjetër: i pari që s'është bërë (e njëjta gjendje si te lista e hapave); nëse është i kyçur, e themi ndershmërisht.
   // CV-ja hapet vetëm kur veçoria është gati (ose në zhvillim); përndryshe tregojmë gjendjen e saj, jo një buton të vdekur.
   const cvHref: Href | null = hapetVecoria(cvVecoria) ? "/cv" : null;
   const cvShenim = tekstiIGjendjes(cvVecoria.gjendja);
   let tjeter: HapiTjeter | null = null;
-  if (versionet !== null && ruajtura !== null && kaKontroll !== null && kaIntervista !== null) {
+  if (versionet !== null && kaKontroll !== null && kaIntervista !== null) {
     if (versionet.length === 0) {
       tjeter = { titulli: "Ngarko CV-në", pershkrimi: "Një herë. AI-ja e lexon dhe të tregon çka e ngre dhe çka e ul.", href: cvHref, butoni: "Hap CV-në", shenim: cvShenim };
-    } else if (!iAnalizuar) {
-      tjeter = { titulli: "Analizoje CV-në", pershkrimi: "AI-ja e lexon CV-në dhe të jep këshilla konkrete.", href: cvHref, butoni: "Hap CV-në", shenim: cvShenim };
-    } else if (ruajtura === 0) {
-      tjeter = { titulli: "Zgjidh një punë", pershkrimi: "Ruaje punën që do. Pastaj shohim sa je gati për të.", href: "/pune", butoni: "Hap punët" };
     } else if (!kaKontroll) {
-      tjeter = hapiIVecorise(gatiVecoria);
+      // Pa portat "Analizoje" dhe "Ruaje" (UX #2): me një CV, hapi tjetër është vetë gatishmëria.
+      tjeter = {
+        titulli: "Zgjidh një punë dhe shih sa je gati",
+        pershkrimi: "Hap një punë dhe prek \"A jam gati për këtë?\".",
+        href: "/pune",
+        butoni: "Hap punët",
+      };
     } else if (!kaIntervista) {
       tjeter = hapiIVecorise(intervistaVecoria);
       // Intervista për punën që tregohet te karta, jo për një punë të rastit.
@@ -212,6 +200,29 @@ function SotIKerkuesit() {
         {dataSot()}
         {profili?.emri ? ` · ${profili.emri}` : ""}
       </T>
+
+      {/* Ftesat nga kompanitë sipër gjithçkaje (UX #8): Profili s'mjafton, kërkuesi duhet ta shohë menjëherë. */}
+      {ftesatETeReja > 0 && (
+        <Link href={"/ftesat" as Href} asChild>
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel={`${ftesatETeReja} ${ftesatETeReja === 1 ? "ftesë ose mesazh i ri" : "ftesa ose mesazhe të reja"} nga kompanitë. Hap ftesat.`}
+          >
+            <Karta style={[styles.rreshtKarte, { borderWidth: 1.5, borderColor: t.teksti }]}>
+              <Ikona emri={IKONA_BISEDA} madhesia={22} ngjyra={t.teksti} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={16}>
+                  {ftesatETeReja === 1 ? "Një kompani të shkroi" : `${ftesatETeReja} ftesa ose mesazhe të reja`}
+                </T>
+                <T zbehur madhesia={13}>
+                  Ti mbetesh anonim derisa të vendosësh vetë
+                </T>
+              </View>
+              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+            </Karta>
+          </Prekshme>
+        </Link>
+      )}
 
       <KartaERruges
         href={tjeter?.href ?? null}
@@ -317,12 +328,25 @@ function SotIKerkuesit() {
         </View>
       )}
 
-      <Karta style={styles.lista}>
-        <RreshtiVecorise vecoria={cvVecoria} bere={iAnalizuar !== null} nenTeksti={nenCV} />
-        <RreshtiVecorise vecoria={veco("punet")} bere={(ruajtura ?? 0) > 0} nenTeksti={nenPunet} />
-        <RreshtiVecorise vecoria={gatiVecoria} bere={kaKontroll === true} nenTeksti={nenGati} />
-        <RreshtiVecorise vecoria={intervistaVecoria} bere={kaIntervista === true} nenTeksti={nenIntervista} iFundit />
-      </Karta>
+      {/* Katër rreshtat e hapave u hoqën (UX #11): karta e rrugës është veprimi. Mbetet vetëm shkurtorja e CV-së. */}
+      {cvHref !== null && (
+        <Link href={cvHref} asChild>
+          <Prekshme accessibilityRole="button" accessibilityLabel={`CV-ja ime. ${nenCV}`}>
+            <Karta style={styles.rreshtKarte}>
+              <Ikona emri={IKONAT.dokumenti} madhesia={20} ngjyra={t.teksti} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={15.5}>
+                  CV-ja ime
+                </T>
+                <T zbehur madhesia={13}>
+                  {nenCV}
+                </T>
+              </View>
+              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+            </Karta>
+          </Prekshme>
+        </Link>
+      )}
 
       <Link href="/pune" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap listën e punëve">
@@ -440,7 +464,7 @@ function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit
             {kontrolli.perqindja}%
           </T>
           {ndryshimi !== null && (
-            <T pesha="gjysme" madhesia={12.5} ngjyra={delta !== null && delta > 0 ? t.ok : t.keq}>
+            <T pesha="gjysme" madhesia={12.5} ngjyra={delta !== null && delta > 0 ? t.okTekst : t.keq}>
               {ndryshimi}
             </T>
           )}

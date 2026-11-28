@@ -71,7 +71,7 @@ export function ShenjaEGjendjes({ gjendja }: { gjendja: GjendjaEBurimit | undefi
   return (
     <View style={styles.shenja}>
       <Ikona emri={mbaruar ? IKONAT.check : IKONAT_E_MESOS.ora} madhesia={12} ngjyra={mbaruar ? t.ok : t.theksi} />
-      <T pesha="trashe" madhesia={12} ngjyra={mbaruar ? t.ok : t.theksi}>
+      <T pesha="trashe" madhesia={12} ngjyra={mbaruar ? t.okTekst : t.theksi}>
         {mbaruar ? "E mbarove" : "E nisur"}
       </T>
     </View>

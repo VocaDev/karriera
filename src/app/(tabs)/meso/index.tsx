@@ -180,7 +180,7 @@ function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
             ? "Asnjë mungesë me burim"
             : `${m.mbuluar} nga ${m.gjithsej} mungesa të mbuluara`}
         </T>
-        <T pesha="trashe" madhesia={13.5} ngjyra={m.gati ? t.ok : t.zbehur}>
+        <T pesha="trashe" madhesia={13.5} ngjyra={m.gati ? t.okTekst : t.zbehur}>
           {m.gati ? "Mëso u krye" : `${kjo.perqindja}% gati`}
         </T>
       </View>

@@ -584,7 +584,7 @@ function Rreshti({
         </T>
       ) : null}
       {ndryshuar ? (
-        <T madhesia={10} pesha="trashe" ngjyra={meDore ? t.teksti : t.ok}>
+        <T madhesia={10} pesha="trashe" ngjyra={meDore ? t.teksti : t.okTekst}>
           {iHequr ? "HIQET" : meDore ? "NDRYSHUAR NGA TI" : ngaAI ? "NGA SUGJERIMET" : "NDRYSHUAR"}
         </T>
       ) : null}

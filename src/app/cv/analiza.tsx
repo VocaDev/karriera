@@ -530,7 +530,7 @@ export default function Analiza() {
                   {rishkrimi.para}
                 </T>
                 <View style={[styles.ndaresi, { backgroundColor: t.vija }]} />
-                <T ngjyra={t.ok} madhesia={11} pesha="trashe">
+                <T ngjyra={t.okTekst} madhesia={11} pesha="trashe">
                   PAS
                 </T>
                 <T pesha="mesme">{rishkrimi.pas}</T>

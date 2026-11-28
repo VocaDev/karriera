@@ -9,7 +9,8 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, Faqja, IKONAT, Ikona, Karta, Rruga, T } from "@/components/ui";
+import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
@@ -262,7 +263,8 @@ export default function DetajetEPunes() {
 
   return (
     <Faqja>
-      <Stack.Screen options={{ title: puna.kompania }} />
+      {/* Pa titull në kokë: titulli i madh poshtë e thotë (s'përsëritet kompania, UX #12). */}
+      <Stack.Screen options={{ title: "" }} />
       <ShiritiPaInternet teksti={paInternet("po ta shfaqim punën që e pe herën e fundit").cfare} />
       {ngaKesh && (
         <View style={[styles.kopja, { backgroundColor: t.karta2, borderColor: t.vija }]}>
@@ -270,7 +272,7 @@ export default function DetajetEPunes() {
             Po shfaqim kopjen e ruajtur
           </T>
           <Prekshme accessibilityRole="button" onPress={lexo} hitSlop={8} style={styles.kopjaButoni}>
-            <T pesha="trashe" madhesia={13.5} ngjyra={t.theksi}>
+            <T pesha="trashe" madhesia={13.5} ngjyra={t.theksiTekst}>
               Provo përsëri
             </T>
           </Prekshme>
@@ -463,7 +465,7 @@ export default function DetajetEPunes() {
                 ? 'Prek "A jam gati për këtë?" për të parë sa je gati për këtë punë'
                 : "Ngarko CV-në për të parë sa je gati për këtë punë"}
           </T>
-          <Rruga hapi={gatiPerqindja !== null ? 2 : kaCv ? 1 : 0} />
+          <RrugaEVogel tani={gatiPerqindja !== null ? 2 : kaCv ? 1 : 0} />
         </Karta>
       )}
     </Faqja>

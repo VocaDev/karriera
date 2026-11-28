@@ -1,6 +1,6 @@
 import { Link, Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-native-reanimated";
 
 import { etiketaEAfatit } from "@/components/afati";
@@ -328,6 +328,21 @@ export default function Punet() {
           clearButtonMode="while-editing"
           accessibilityLabel="Kërko punë"
         />
+        {/* Android s'ka clearButtonMode: × e vetë, 44 pt (UX #14). */}
+        {Platform.OS !== "ios" && kerkimi !== "" && (
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel="Pastro kërkimin"
+            hitSlop={6}
+            onPress={() => {
+              prekja.zgjedhje();
+              setKerkimi("");
+            }}
+            style={styles.pastroKerkimin}
+          >
+            <Ikona emri={IKONAT.mbyll} madhesia={20} ngjyra={t.zbehur} />
+          </Prekshme>
+        )}
       </View>
       {/* Fushat (WP7) si chip-a që rrëshqasin: 11 fusha s'hyjnë në një kontroll të segmentuar (AGENTS.md: 2–4). */}
       <ScrollView
@@ -535,6 +550,7 @@ function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolea
 }
 
 const styles = StyleSheet.create({
+  pastroKerkimin: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
   fushatJashte: { marginHorizontal: -18 },
   fushat: { gap: 8, paddingHorizontal: 18 },
   kokaEPlote: { gap: 12, marginBottom: 4 },
