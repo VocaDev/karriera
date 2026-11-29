@@ -18,6 +18,7 @@ import { pastroStreakun } from "@/lib/streak-ruajtja";
 import { pastroSnapshot } from "@/lib/snapshot";
 import { shenoDaljenVullnetare } from "@/lib/sesioni-skaduar";
 import { supabase } from "@/lib/supabase";
+import { pasRegjistrimit, type PasRegjistrimit } from "@/lib/regjistrimi";
 
 export type Lloji = "kerkues" | "punedhenes" | "qender";
 
@@ -76,7 +77,7 @@ export async function hyr(email: string, fjalekalimi: string): Promise<void> {
  * Krijon llogarinë. Emri, organizata dhe lloji i zgjedhur shkojnë si dëshirë te regjistrimi;
  * profilin e krijon serveri (trigger-i kur_krijohet_llogaria), që lejon vetëm "kerkues" ose "punedhenes".
  */
-export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
+export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<PasRegjistrimit> {
   const { data, error } = await supabase.auth.signUp({
     email: d.email.trim().toLowerCase(),
     password: d.fjalekalimi,
@@ -89,8 +90,9 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
     },
   });
   if (error) throw new Error(mesazhiIGabimit(error));
-  // Me "Confirm email" të fikur, Supabase kthen sesionin menjëherë.
-  if (!data.session) throw new Error("Llogaria u krijua, por duhet konfirmuar email-i para hyrjes.");
+  // Me "Confirm email" të fikur, Supabase kthen sesionin menjëherë: hyn drejt e te roli dhe njohja.
+  // Me konfirmim të ndezur s'ka sesion: ekrani tregon mesazhin e email-it (src/lib/regjistrimi.ts).
+  return pasRegjistrimit(data.session);
 }
 
 /**
