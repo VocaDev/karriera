@@ -15,7 +15,9 @@ export type LlogariaDemo = {
   fjalekalimi: string;
 };
 
-const ndezur = process.env.EXPO_PUBLIC_QUICK_LOGIN?.trim() === "true";
+// Ndezur vetëm me "1" ose "true". Pa vlerë (parazgjedhja, p.sh. për miqtë dhe familjen): asnjë buton demo.
+const vlera = process.env.EXPO_PUBLIC_QUICK_LOGIN?.trim().toLowerCase();
+const ndezur = vlera === "1" || vlera === "true";
 
 const KANDIDATET: { lloji: Lloji; teksti: string; email?: string; fjalekalimi?: string }[] = [
   {
@@ -38,7 +40,7 @@ const KANDIDATET: { lloji: Lloji; teksti: string; email?: string; fjalekalimi?: 
   },
 ];
 
-/** Bosh kur flamuri s'është "true". Një rol shfaqet vetëm kur i ka të dyja: email-in dhe fjalëkalimin. */
+/** Bosh kur flamuri s'është "1" ose "true". Një rol shfaqet vetëm kur i ka të dyja: email-in dhe fjalëkalimin. */
 export const LLOGARITE_DEMO: readonly LlogariaDemo[] = ndezur
   ? KANDIDATET.flatMap((k) => {
       const email = k.email?.trim();
