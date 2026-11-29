@@ -2,7 +2,7 @@
 // për një punë, zgjedhjet "për punët e tua" dhe kontrolli i formularit të certifikatës.
 // Vetëm import tipesh, që ta testojmë me node (tests/meso-*.test.mjs); katalogu jepet si parametër.
 // Ekranet e thërrasin përmes src/lib/meso.ts (ose me KATALOGU te src/data/meso/katalogu.ts).
-import type { Aftesia, Burimi, KategoriaMeso, Katalogu } from "../data/meso/tipet";
+import type { Aftesia, Burimi, KategoriaMeso, Katalogu, LlojiIBurimit, PrejardhjaEBurimit } from "../data/meso/tipet";
 
 // ---------- Përputhja ----------
 
@@ -30,23 +30,51 @@ export function aftesiteNgaTeksti(teksti: string, aftesite: readonly Aftesia[]):
 
 const peshaECertifikates = (b: Burimi) => (b.certifikata === "falas" ? 0 : b.certifikata === "me-pagese" ? 2 : 1);
 
+// Kur dy burime të sjella kanë të njëjtin vend brenda burimit të vet: videot, pastaj rrugët e plota.
+const PRIORITETI: Record<PrejardhjaEBurimit, number> = { youtube: 0, mslearn: 1, freecodecamp: 2, openlearn: 3 };
+
+function krahaso(x: readonly number[], y: readonly number[]): number {
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+
 /**
- * Burimet e këtyre aftësive: sipas renditjes së aftësive; brenda një aftësie, ato që e kanë si temë kryesore,
- * pastaj shqipja, pastaj ato me certifikatë falas. Renditja e katalogut ruan barazimet.
+ * Burimet e këtyre aftësive: sipas renditjes së aftësive; brenda një aftësie, ato që e kanë si temë kryesore, pastaj
+ * shqipja, pastaj të zgjedhurat me dorë (certifikata falas e para). Të sjellat nga katalogu përzihen mes burimeve
+ * (një nga YouTube, një nga Microsoft Learn, …), që asnjëri të mos e mbushë listën; brenda burimit: renditja e
+ * serverit, pastaj ato për fillestarë.
  */
 export function burimetPerAftesite(idte: readonly string[], burimet: readonly Burimi[]): Burimi[] {
-  const celesi = (b: Burimi): number[] => {
-    const vendet = b.aftesite.map((a) => idte.indexOf(a)).filter((i) => i >= 0);
-    const iPari = Math.min(...vendet);
-    return [iPari, b.aftesite[0] === idte[iPari] ? 0 : 1, b.gjuha === "sq" ? 0 : 1, peshaECertifikates(b)];
-  };
-  return burimet
-    .filter((b) => b.aftesite.some((a) => idte.includes(a)))
-    .map((b, i) => ({ b, k: [...celesi(b), i] }))
-    .sort((x, y) => {
-      for (let i = 0; i < x.k.length; i++) if (x.k[i] !== y.k[i]) return x.k[i] - y.k[i];
-      return 0;
+  const teMiat = burimet
+    .map((b, i) => {
+      const vendet = b.aftesite.map((a) => idte.indexOf(a)).filter((x) => x >= 0);
+      const iPari = Math.min(...vendet);
+      return { b, i, vendet: vendet.length, grupi: [iPari, b.aftesite[0] === idte[iPari] ? 0 : 1, b.gjuha === "sq" ? 0 : 1] };
     })
+    .filter((x) => x.vendet > 0);
+  // Vendi i secilit burim të sjellë brenda (grupit, burimit të vet).
+  const radha = new Map<Burimi, number>();
+  const numrat = new Map<string, number>();
+  const teSjella = teMiat
+    .filter((x) => x.b.prejardhja)
+    .sort(
+      (x, y) =>
+        (x.b.renditja ?? 0) - (y.b.renditja ?? 0) || Number(!x.b.fillestar) - Number(!y.b.fillestar) || x.i - y.i,
+    );
+  for (const x of teSjella) {
+    const celesi = `${x.grupi.join(".")}:${x.b.prejardhja}`;
+    const nr = numrat.get(celesi) ?? 0;
+    radha.set(x.b, nr);
+    numrat.set(celesi, nr + 1);
+  }
+  return teMiat
+    .map((x) => ({
+      b: x.b,
+      k: x.b.prejardhja
+        ? [...x.grupi, 1, radha.get(x.b) ?? 0, PRIORITETI[x.b.prejardhja], x.i]
+        : [...x.grupi, 0, peshaECertifikates(x.b), 0, x.i],
+    }))
+    .sort((x, y) => krahaso(x.k, y.k))
     .map((x) => x.b);
 }
 
@@ -105,16 +133,28 @@ export type MesoPerPunen = {
   kerkesat: KerkesaMeso[];
 };
 
+/** Një artikull i meso_katalogu që përdoruesi e ka shënuar: aftësitë ruhen bashkë me progresin. */
+export type ShenjaEJashtme = { aftesite: readonly string[]; gjendja: GjendjaEBurimit };
+
 export function mesoPerPunenMe(
   mungon: readonly { aftesia: string }[],
   progresi: ProgresiMeso,
   katalogu: Katalogu,
+  teJashtme: readonly ShenjaEJashtme[] = [],
 ): MesoPerPunen {
   const kerkesat = mungon.map(({ aftesia }): KerkesaMeso => {
-    const burimet = burimetPerTekstin(aftesia, katalogu);
-    const gjendjet = burimet.map((b) => progresi.get(b.id));
+    const idte = aftesiteNgaTeksti(aftesia, katalogu.aftesite);
+    const burimet = burimetPerAftesite(idte, katalogu.burimet);
+    const nga = teJashtme.filter((s) => s.aftesite.some((a) => idte.includes(a))).map((s) => s.gjendja);
+    const gjendjet = [...burimet.map((b) => progresi.get(b.id)), ...nga];
     const gjendja: GjendjaEKerkeses =
-      burimet.length === 0 ? "pa-burim" : gjendjet.includes("mbaruar") ? "mbaruar" : gjendjet.includes("nisur") ? "nisur" : "pa-nisur";
+      burimet.length === 0 && nga.length === 0
+        ? "pa-burim"
+        : gjendjet.includes("mbaruar")
+          ? "mbaruar"
+          : gjendjet.includes("nisur")
+            ? "nisur"
+            : "pa-nisur";
     return { aftesia, burimet, gjendja };
   });
   const meBurim = kerkesat.filter((k) => k.gjendja !== "pa-burim");
@@ -175,6 +215,163 @@ export function zgjedhjetPerPunet(
     }
   }
   return [...grupet.values()].sort((a, b) => b.punet.length - a.punet.length).slice(0, sa);
+}
+
+// ---------- Katalogu i sjellë nga serveri (public.meso_katalogu) ----------
+
+/**
+ * OpenLearn është CC BY-NC-SA (jo-komerciale). Sot app-i është falas. PARA se të ketë plan me pagesë, reklama apo
+ * çdo përdorim komercial: vendose true (dhe fshiji edhe në bazë: delete from meso_katalogu where jo_komerciale).
+ */
+export const PA_BURIMET_JOKOMERCIALE = false;
+
+/** YouTube: të dhënat s'mbahen mbi 30 ditë pa u rifreskuar (Developer Policies III.E.4). */
+export const DITET_E_YOUTUBE = 30;
+
+const LLOJET_E_KATALOGUT: Record<string, LlojiIBurimit> = {
+  modul: "modul",
+  rruge: "rruge",
+  video: "video",
+  certifikim: "certifikim",
+  seksion: "seksion",
+  kurs: "kurs",
+};
+
+export const EMRAT_E_PREJARDHJES: Record<PrejardhjaEBurimit, string> = {
+  mslearn: "Microsoft Learn",
+  youtube: "YouTube",
+  freecodecamp: "freeCodeCamp",
+  openlearn: "OpenLearn",
+};
+
+const tekstiJoBosh = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+
+export function koha(minuta: number): string {
+  const ore = Math.floor(minuta / 60);
+  const min = minuta % 60;
+  return ore === 0 ? `${min} min` : min === 0 ? `${ore} h` : `${ore} h ${min} min`;
+}
+
+/** Një rresht i meso_katalogu → Burimi; null kur s'ka formën e pritur, kur YouTube është i vjetruar ose kur është NC e hequr. */
+export function burimiNgaRreshti(v: unknown, tani: Date = new Date(), paJokomerciale = PA_BURIMET_JOKOMERCIALE): Burimi | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  const prejardhja = r.burimi;
+  if (typeof prejardhja !== "string" || !Object.hasOwn(EMRAT_E_PREJARDHJES, prejardhja)) return null;
+  const p = prejardhja as PrejardhjaEBurimit;
+  const lloji = typeof r.lloji === "string" ? LLOJET_E_KATALOGUT[r.lloji] : undefined;
+  if (!lloji || !tekstiJoBosh(r.id) || !tekstiJoBosh(r.titulli) || !tekstiJoBosh(r.lidhja) || !r.lidhja.startsWith("https://")) return null;
+  const aftesite = Array.isArray(r.aftesite) ? r.aftesite.filter(tekstiJoBosh) : [];
+  if (aftesite.length === 0 || (r.gjuha !== "sq" && r.gjuha !== "en")) return null;
+  const jokomerciale = r.jo_komerciale === true || p === "openlearn";
+  if (jokomerciale && paJokomerciale) return null;
+  const perditesuar = tekstiJoBosh(r.perditesuar) ? r.perditesuar : undefined;
+  if (p === "youtube") {
+    const mosha = perditesuar ? tani.getTime() - new Date(perditesuar).getTime() : Number.NaN;
+    if (!(mosha <= DITET_E_YOUTUBE * 86_400_000)) return null;
+  }
+  const shenimet: Partial<Record<PrejardhjaEBurimit, string>> = {
+    mslearn: "Trajnimi është falas te Microsoft Learn; për modulet merr distinktiv, jo certifikatë zyrtare.",
+    freecodecamp: "© freeCodeCamp.org. Hapet te faqja e tyre; Karriera s'kopjon mësimet.",
+    openlearn: "© The Open University (OpenLearn). Licencë jo-komerciale; hapet te faqja e tyre.",
+  };
+  return {
+    id: r.id,
+    titulli: r.titulli,
+    nga: tekstiJoBosh(r.autori) ? r.autori : EMRAT_E_PREJARDHJES[p],
+    url: r.lidhja,
+    lloji,
+    gjuha: r.gjuha,
+    aftesite,
+    certifikata: lloji === "certifikim" ? "falas" : p === "openlearn" ? "shiko-faqen" : "jo",
+    pershkrimi: tekstiJoBosh(r.pershkrimi) ? r.pershkrimi : "",
+    koha: typeof r.kohezgjatja === "number" && r.kohezgjatja > 0 ? koha(r.kohezgjatja) : undefined,
+    shenim: shenimet[p],
+    jokomerciale: jokomerciale || undefined,
+    prejardhja: p,
+    foto: tekstiJoBosh(r.foto) && r.foto.startsWith("https://") ? r.foto : undefined,
+    fillestar: r.niveli === "beginner",
+    renditja: typeof r.renditja === "number" ? r.renditja : 0,
+    perditesuar,
+  };
+}
+
+/** I njëjti material me link pak ndryshe (gjuha te adresa, parametrat e gjurmimit, "www") ka të njëjtin çelës. */
+export function celesiILidhjes(url: string): string {
+  const video = /youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})/.exec(url)?.[1];
+  if (video) return `yt:${video}`;
+  const lista = /youtube\.com\/playlist\?(?:[^#]*&)?list=([A-Za-z0-9_-]+)/.exec(url)?.[1];
+  if (lista) return `ytl:${lista}`;
+  return url
+    .replace(/^https?:\/\/(www\.)?/i, "")
+    .replace(/[?#].*$/, "")
+    .replace(/^(learn\.microsoft\.com)\/[a-z]{2}-[a-z]{2}(?=\/)/i, "$1")
+    .replace(/\/content-section-(0|overview)$/i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
+/** Të zgjedhurat me dorë të parat; nga të sjellat hiqen dyfishimet (me të zgjedhurat dhe mes vete). */
+export function bashkoBurimet(teZgjedhura: readonly Burimi[], teSjella: readonly Burimi[]): Burimi[] {
+  const pare = new Set(teZgjedhura.map((b) => celesiILidhjes(b.url)));
+  const dalja = [...teZgjedhura];
+  for (const b of teSjella) {
+    const celesi = celesiILidhjes(b.url);
+    if (pare.has(celesi)) continue;
+    pare.add(celesi);
+    dalja.push(b);
+  }
+  return dalja;
+}
+
+/** Etiketa e burimit që del te çdo artikull: platforma ku hapet. */
+export function etiketaEPrejardhjes(b: Pick<Burimi, "url" | "nga" | "prejardhja">): string {
+  if (b.prejardhja) return EMRAT_E_PREJARDHJES[b.prejardhja];
+  if (/^https:\/\/(www\.)?youtube\.com\//.test(b.url)) return "YouTube";
+  if (b.url.startsWith("https://learn.microsoft.com/")) return "Microsoft Learn";
+  if (b.url.startsWith("https://www.freecodecamp.org/")) return "freeCodeCamp";
+  if (b.url.startsWith("https://www.open.edu/")) return "OpenLearn";
+  return b.nga;
+}
+
+export const eshteNeYouTube = (url: string): boolean => /^https:\/\/(www\.)?youtube\.com\//.test(url);
+
+// ---------- Renditja sipas mungesave të përdoruesit ----------
+
+export type KontekstiIRenditjes = {
+  /** aftësia → sa punë të synuara e kërkojnë dhe s'e ke (nga `gati`). */
+  mungesat: ReadonlyMap<string, number>;
+  /** Aftësitë që profili ("Na trego për veten", profili-kontekst.ts) thotë se i ke. */
+  teProfilit: ReadonlySet<string>;
+};
+
+export function peshatEMungesave(punet: readonly PunaESynuar[], aftesite: readonly Aftesia[]): Map<string, number> {
+  const peshat = new Map<string, number>();
+  for (const puna of punet) {
+    const tePunes = new Set(puna.mungon.flatMap((m) => aftesiteNgaTeksti(m.aftesia, aftesite)));
+    for (const id of tePunes) peshat.set(id, (peshat.get(id) ?? 0) + 1);
+  }
+  return peshat;
+}
+
+/** Emrat e lirë të profilit ("React", "SQL") → id-të e aftësive të Mëso-s. */
+export function aftesiteEProfilit(emrat: readonly string[], aftesite: readonly Aftesia[]): Set<string> {
+  return new Set(emrat.flatMap((e) => aftesiteNgaTeksti(e, aftesite)));
+}
+
+/**
+ * Së pari çka të mungon (ato që i kërkojnë më shumë punë të parat), pastaj tjerat; ato që profili thotë se i ke
+ * shkojnë në fund të grupit të vet (mbase mungojnë vetëm te CV-ja). Brenda barazimit ruhet renditja hyrëse.
+ */
+export function renditSipasMungesave<T>(xs: readonly T[], idJa: (x: T) => string, k: KontekstiIRenditjes): T[] {
+  return xs
+    .map((x, i) => {
+      const id = idJa(x);
+      const pesha = k.mungesat.get(id) ?? 0;
+      return { x, k: [pesha > 0 ? 0 : 1, k.teProfilit.has(id) ? 1 : 0, -pesha, i] };
+    })
+    .sort((a, b) => krahaso(a.k, b.k))
+    .map((a) => a.x);
 }
 
 // ---------- Formulari i certifikatës ----------

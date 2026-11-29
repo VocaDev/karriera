@@ -14,7 +14,21 @@ export type KategoriaMeso =
   | "teknike"
   | "tjeter";
 
-export type LlojiIBurimit = "video" | "playlist" | "kurs" | "udhezues" | "ushtrime" | "test";
+export type LlojiIBurimit =
+  | "video"
+  | "playlist"
+  | "kurs"
+  | "udhezues"
+  | "ushtrime"
+  | "test"
+  // Vetëm nga meso_katalogu:
+  | "modul"
+  | "rruge"
+  | "certifikim"
+  | "seksion";
+
+/** Nga erdhi një rresht i meso_katalogu. Burimet e zgjedhura me dorë (burimet.ts) s'e kanë këtë fushë. */
+export type PrejardhjaEBurimit = "mslearn" | "youtube" | "freecodecamp" | "openlearn";
 
 /**
  * Çka dihet për certifikatën, siç u lexua te vetë faqja ditën e kontrollit:
@@ -45,6 +59,17 @@ export type Burimi = {
   koha?: string;
   /** Shënim i ndershëm për çmimin, llogarinë ose certifikatën. */
   shenim?: string;
+  /** Licencë jo-komerciale (OpenLearn, CC BY-NC-SA): hiqet para çdo plani me pagesë. */
+  jokomerciale?: boolean;
+  // ---- vetëm për rreshtat e meso_katalogu ----
+  prejardhja?: PrejardhjaEBurimit;
+  /** Fotoja siç e jep API-ja (YouTube). */
+  foto?: string;
+  fillestar?: boolean;
+  /** Më e vogla e para brenda burimit të vet. */
+  renditja?: number;
+  /** Kur u rifreskua nga serveri (ISO). */
+  perditesuar?: string;
 };
 
 export type Aftesia = {
