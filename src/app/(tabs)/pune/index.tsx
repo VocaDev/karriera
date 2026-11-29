@@ -5,6 +5,9 @@ import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-nati
 
 import { etiketaEAfatit } from "@/components/afati";
 import FletaEFiltrave from "@/components/FletaEFiltrave";
+import RreshtiSillLinkun from "@/components/RreshtiSillLinkun";
+import Vizatimi from "@/components/Vizatimi";
+import { rrugaPraktikes } from "@/lib/praktika";
 import KartaPunes from "@/components/KartaPunes";
 import ButonatEKokesSePuneve from "@/components/KokaEPuneve";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -78,7 +81,6 @@ function normalizo(teksti: string): string {
 
 // Mesazhet e rrjetit (mesazhet.ts): lista që pe herën e fundit mbetet në ekran, ose s'ka ende asnjë të ruajtur.
 const PA_INTERNET_ME_LISTE = paInternet("po t'i shfaqim punët që i pe herën e fundit");
-const PA_INTERNET_PA_LISTE = paInternet("s'kemi ende punë të ruajtura për t'i shfaqur");
 
 // Punët (bordi, ekrani 09), për kërkuesin dhe mysafirin: lexon, ruan me ⭐, s'poston (këtë e bën punëdhënësi).
 // Mysafiri lexon punët publike aktive (RLS anon); ⭐ i tij hap fletën "Krijo llogari që të ruash punët".
@@ -459,16 +461,20 @@ export default function Punet() {
   const kurSkaPune =
     punet === null ? (
       paInternetPaListe ? (
+        // Gjendja bosh (UX #9): vizatimi, çka është ky vend, dhe një veprim që punon pa internet. Lista rilexohet vetë kur
+        // kthehet interneti (useRrjeti) ose me tërheqje poshtë.
         <View style={styles.gabimi}>
-          <T pesha="trashe" madhesia={16}>
-            {PA_INTERNET_PA_LISTE.titulli}
+          <Vizatimi lloji="offline" />
+          <T pesha="trashe" madhesia={16} style={styles.qendroj} accessibilityLiveRegion="polite">
+            Pa internet. Kartat e praktikës punojnë edhe kështu.
           </T>
-          <T zbehur madhesia={14} style={styles.qendroj} accessibilityLiveRegion="polite">
-            {tekstiIPlote(PA_INTERNET_PA_LISTE)}
-          </T>
-          <Prekshme onPress={provoPerseri} accessibilityRole="button" accessibilityLabel="Provo përsëri leximin e punëve" style={[styles.butoni, { backgroundColor: t.teksti }]}>
+          <Prekshme
+            onPress={() => router.push(rrugaPraktikes("/praktika"))}
+            accessibilityRole="button"
+            style={[styles.butoni, { backgroundColor: t.teksti }]}
+          >
             <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
-              Provo përsëri
+              Praktiko pa internet
             </T>
           </Prekshme>
         </View>
@@ -495,25 +501,29 @@ export default function Punet() {
       )
     ) : kaFiltra && punet.length > 0 ? (
       <View style={styles.bosh}>
+        <Vizatimi lloji={filtri.vetemTeRuajturat && teRuajturat.size === 0 ? "ruajtura" : "kerkimi"} />
         <T pesha="trashe" madhesia={16}>
           {filtri.vetemTeRuajturat && teRuajturat.size === 0
             ? "Ende s'ke punë të ruajtura"
             : aferMeje
               ? `Asnjë punë në ${qytetiIm} ende`
-              : "Asnjë punë s'përputhet"}
+              : "Asnjë punë me këto filtra."}
         </T>
         <T zbehur madhesia={14} style={styles.qendroj}>
           {filtri.vetemTeRuajturat && teRuajturat.size === 0
             ? "Prek shenjën e ruajtjes te një kartë. Këtu i gjen te Filtro → Vetëm të ruajturat."
             : aferMeje
               ? "Punët nga distanca dalin edhe këtu. Fik \"Afër meje\" ose ndrysho qytetin për të parë të tjerat."
-              : "Provo një fjalë tjetër ose një rol tjetër."}
+              : "Provo një fjalë tjetër ose një fushë tjetër."}
         </T>
         <Prekshme onPress={pastroFiltrat} accessibilityRole="button" accessibilityLabel="Pastro filtrat dhe shfaq punët" style={[styles.butoni, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
             Pastro filtrat
           </T>
         </Prekshme>
+        <View style={styles.sillLinkun}>
+          <RreshtiSillLinkun />
+        </View>
       </View>
     ) : (
       <View style={styles.bosh}>
@@ -523,6 +533,9 @@ export default function Punet() {
         <T zbehur madhesia={14} style={styles.qendroj}>
           Kur një punëdhënës poston, puna del këtu menjëherë.
         </T>
+        <View style={styles.sillLinkun}>
+          <RreshtiSillLinkun />
+        </View>
       </View>
     );
 
@@ -540,6 +553,8 @@ export default function Punet() {
       itemLayoutAnimation={qetesi ? undefined : LEVIZJA_E_LISTES}
       ListHeaderComponent={koka}
       ListEmptyComponent={kurSkaPune}
+      // UX #15: në fund të listës, në vend të "+" pa fjalë në kokë.
+      ListFooterComponent={punetEFiltruara && punetEFiltruara.length > 0 ? <View style={styles.fundiIListes}><RreshtiSillLinkun /></View> : undefined}
       renderItem={({ item }) => (
         <Animated.View entering={item.id === ePunesSeRe && !qetesi ? HYRJA_E_PUNES_SE_RE : undefined}>
           <Link href={`/pune/${item.id}`} asChild>
@@ -615,6 +630,8 @@ const styles = StyleSheet.create({
   skeletet: { gap: 10 },
   gabimi: { alignItems: "center", gap: 8, paddingTop: 40, paddingHorizontal: 12 },
   bosh: { alignItems: "center", gap: 6, paddingTop: 48 },
+  sillLinkun: { alignSelf: "stretch", marginTop: 24 },
+  fundiIListes: { marginTop: 8 },
   qendroj: { textAlign: "center" },
   butoni: { marginTop: 8, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
 });

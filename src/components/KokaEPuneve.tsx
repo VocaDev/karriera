@@ -1,18 +1,14 @@
 // Butonat e kokës së Punëve (AGENTS.md, "Native feel" #1: butonat e kokës shkojnë në kokë, jo në përmbajtje):
-// "Filtro" (me numrin e filtrave aktivë), "Hyr" për mysafirin dhe "+" për "Sill linkun tënd".
-// Mysafiri: "+" është i kyçur (dridhje + fleta "Krijo llogari"). "Vetëm të ruajturat" është te fleta e filtrave.
-import { useRouter } from "expo-router";
+// "Filtro" (me numrin e filtrave aktivë), "Hyr" për mysafirin, zilja dhe bisedat. "Sill linkun tënd" s'është më "+" pa
+// fjalë këtu (UX #15): është rreshti "Ke parë punë diku tjetër?" në fund të listës. "Vetëm të ruajturat" është te fleta.
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import ButoniHyr from "@/components/ButoniHyr";
 import ButoniIBisedave from "@/components/ftesat/ButoniIBisedave";
 import ButoniINjoftimeve from "@/components/njoftimet/ButoniINjoftimeve";
 import Prekshme from "@/components/Prekshme";
-import { IKONAT, Ikona, T } from "@/components/ui";
-import { useKycja } from "@/lib/mysafiri";
+import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
-import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
 type Props = {
@@ -28,7 +24,6 @@ export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFilt
       <ButoniINjoftimeve />
       <ButoniIBisedave />
       {kurHapetFiltri && <ButoniIFiltrave numri={numriIFiltrave} kurPrek={kurHapetFiltri} />}
-      <ButoniSillLinkun />
     </View>
   );
 }
@@ -59,30 +54,6 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
         </View>
       )}
     </Prekshme>
-  );
-}
-
-function ButoniSillLinkun() {
-  const router = useRouter();
-  const { mysafir } = useSesioni();
-  const { stili } = useKycja();
-  // Mysafiri s'e sheh "+" (UX #13): pa llogari s'mund të shtojë punë, dhe një ikonë pa fjalë s'i thotë asgjë.
-  if (mysafir) return null;
-  return (
-    <Animated.View style={stili}>
-      <Prekshme
-        accessibilityRole="button"
-        accessibilityLabel="Sill linkun tënd"
-        accessibilityHint="Shto një punë që e gjete diku tjetër"
-        hitSlop={8}
-        shkalla={0.9}
-        // Mysafiri: pas hyrjes hapet vetë fleta "Sill linkun tënd".
-        onPress={() => router.push("/pune/sill-linkun")}
-        style={styles.butoni}
-      >
-        <Ikona emri={IKONAT.plus} madhesia={22} />
-      </Prekshme>
-    </Animated.View>
   );
 }
 
