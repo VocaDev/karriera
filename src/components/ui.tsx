@@ -2,8 +2,9 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { SymbolView } from "expo-symbols";
-import { useContext, useEffect, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import {
+  RefreshControl,
   KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
@@ -33,13 +34,17 @@ export function Faqja({
   pa_scroll = false,
   me_fusha = false,
   fundi,
+  rifresko,
 }: {
   children: ReactNode;
   pa_scroll?: boolean;
   me_fusha?: boolean;
   fundi?: ReactNode;
+  /** Tërhiq për rifreskim: rrotullimi i sistemit qëndron sa zgjat leximi i vërtetë. */
+  rifresko?: () => Promise<unknown>;
 }) {
   const t = useTema();
+  const [rifreskim, setRifreskim] = useState(false);
   const kufijte = useSafeAreaInsets();
   const lartesiaKokes = useContext(HeaderHeightContext) ?? 0;
   // Android (edge-to-edge) s'e zvogëlon vetë dritaren kur del tastiera. Në iPhone mjafton ScrollView-ja
@@ -70,6 +75,21 @@ export function Faqja({
         keyboardShouldPersistTaps={me_fusha ? "handled" : undefined}
         automaticallyAdjustKeyboardInsets={me_fusha && !ngreFaqen}
         keyboardDismissMode={me_fusha ? "interactive" : undefined}
+        refreshControl={
+          rifresko ? (
+            <RefreshControl
+              refreshing={rifreskim}
+              onRefresh={async () => {
+                setRifreskim(true);
+                try {
+                  await rifresko();
+                } finally {
+                  setRifreskim(false);
+                }
+              }}
+            />
+          ) : undefined
+        }
       >
         {children}
       </ScrollView>

@@ -33,6 +33,15 @@ export default function HistorikuEkrani() {
   const { kaInternet } = useRrjeti(() => setRilexo((n) => n + 1));
 
   const ngarko = useCallback(() => setGjendja({ lloji: "ngarkon" }), []);
+  // Tërhiq për rifreskim: lexon sërish; nëse dështon, lista që ishte në ekran mbetet.
+  const rifresko = useCallback(async () => {
+    try {
+      const rreshtat = await lexoHistorikun();
+      setGjendja({ lloji: "gati", rreshtat });
+    } catch {
+      prekja.gabim();
+    }
+  }, []);
   useEffect(() => {
     let aktiv = true;
     lexoHistorikun()
@@ -60,7 +69,7 @@ export default function HistorikuEkrani() {
     notatEPara.length >= 2 ? (notatEPara[0].nota as number) - (notatEPara[notatEPara.length - 1].nota as number) : null;
 
   return (
-    <Faqja>
+    <Faqja rifresko={rifresko}>
       <Titulli>Intervistat e tua</Titulli>
       <ShiritiPaInternet teksti={tekstiIPlote(PA_INTERNET_HISTORIKU)} />
 
