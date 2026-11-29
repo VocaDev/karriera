@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
+import Vizatimi from "@/components/Vizatimi";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Chip, Faqja, Karta, T, Titulli } from "@/components/ui";
@@ -77,14 +78,16 @@ export default function HistorikuEkrani() {
       )}
 
       {gjendja.lloji === "gati" && rreshtat.length === 0 && (
-        <Karta style={styles.karta}>
-          <T pesha="trashe" madhesia={16}>
-            S&apos;ke bërë ende intervistë
+        // Gjendja bosh (UX #9): vizatimi nga Unaza, çka është ky vend, një veprim.
+        <Karta style={[styles.karta, styles.bosh]}>
+          <Vizatimi lloji="intervista" />
+          <T pesha="trashe" madhesia={17}>
+            Ende asnjë intervistë
           </T>
-          <T zbehur madhesia={14}>
-            Pas intervistës së parë, këtu shihni notën dhe sa u rrit gatishmëria për çdo punë.
+          <T zbehur madhesia={14} style={styles.qendroj}>
+            Intervista e parë zgjat rreth 5 minuta. Pyetjet janë për punën që zgjedh ti.
           </T>
-          <Butoni teksti="Fillo një intervistë" onPress={() => router.push("/intervista")} />
+          <Butoni teksti="Fillo të parën" onPress={() => router.push("/intervista")} />
         </Karta>
       )}
 
@@ -178,6 +181,8 @@ function formatoDaten(iso: string): string {
 }
 
 const styles = StyleSheet.create({
+  bosh: { alignItems: "center", gap: 10 },
+  qendroj: { textAlign: "center" },
   flex: { flex: 1, gap: 3 },
   karta: { gap: 12 },
   lista: { padding: 0, overflow: "hidden" },
