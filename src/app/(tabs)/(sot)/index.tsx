@@ -86,6 +86,31 @@ function SotIKerkuesit() {
   const [iPunes, setIPunes] = useState(0);
   const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null; historia: Prova[] } | null>(null);
   const { profili: detajet } = useProfiliDetajet(uid);
+  // "Si funksionon Karriera?" (UX #14): 7 ditët e para të llogarisë, derisa ta mbyllësh me ×.
+  const [siFunksiononMbyllur, setSiFunksiononMbyllur] = useState(true);
+  const [llogariERe, setLlogariERe] = useState(false);
+  const krijuarMe = sesioni?.user.created_at ?? "";
+  useEffect(() => {
+    const krijuar = Date.parse(krijuarMe);
+    const eRe = !Number.isNaN(krijuar) && Date.now() - krijuar < 7 * 24 * 3600 * 1000;
+    if (!uid || !eRe) return;
+    let aktiv = true;
+    AsyncStorage.getItem(`karriera.kreu.si-funksionon.${uid}`)
+      .then((v) => {
+        if (!aktiv) return;
+        setLlogariERe(true);
+        setSiFunksiononMbyllur(v === "1");
+      })
+      .catch(() => {});
+    return () => {
+      aktiv = false;
+    };
+  }, [uid, krijuarMe]);
+  function mbyllSiFunksionon() {
+    prekja.zgjedhje();
+    setSiFunksiononMbyllur(true);
+    if (uid) AsyncStorage.setItem(`karriera.kreu.si-funksionon.${uid}`, "1").catch(() => {});
+  }
   // "Që herën e fundit": vizita e mëparshme lexohet një herë kur hapet Kreu, pastaj ruhet kjo.
   const [heraEFundit, setHeraEFundit] = useState<string | null>(null);
   useEffect(() => {
@@ -335,6 +360,27 @@ function SotIKerkuesit() {
           setIPunes((i) => (i - 1 + Math.max(punetNeProces.length, 1)) % Math.max(punetNeProces.length, 1));
         }}
       />
+
+      {llogariERe && !siFunksiononMbyllur && (
+        <View style={[styles.siFunksionon, { backgroundColor: t.karta, borderColor: t.vija }]}>
+          <Link href={"/si-funksionon" as Href} asChild>
+            <Prekshme accessibilityRole="button" accessibilityLabel="Si funksionon Karriera? 30 sekonda" style={styles.siFunksiononTeksti}>
+              <Pllaka emri={{ ios: "questionmark", android: "help_outline" }} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={15.5}>
+                  Si funksionon Karriera?
+                </T>
+                <T zbehur madhesia={13}>
+                  30 sekonda, 3 hapa
+                </T>
+              </View>
+            </Prekshme>
+          </Link>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Mos e shfaq më" hitSlop={6} onPress={mbyllSiFunksionon} style={styles.mbyllRreshtin}>
+            <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={15} ngjyra={t.zbehur} />
+          </Prekshme>
+        </View>
+      )}
 
       {rreshtiIRi && (
         <T zbehur madhesia={14} style={styles.qeHereEFundit}>
@@ -699,6 +745,9 @@ const styles = StyleSheet.create({
   butoniIHapit: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, minHeight: 52, marginTop: 4 },
   rreshtiIListes: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 16, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
   iFundit: { borderBottomWidth: 0 },
+  siFunksionon: { flexDirection: "row", alignItems: "center", borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingLeft: 14 },
+  siFunksiononTeksti: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, minHeight: 56 },
+  mbyllRreshtin: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: 4 },
   pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   tjeter: { gap: 4, marginTop: 4 },
   butoni: {

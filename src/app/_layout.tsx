@@ -200,6 +200,11 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="ftesat/index" options={{ title: "Ftesat dhe bisedat" }} />
             <Stack.Screen name="ftesat/[id]" options={{ title: "" }} />
             <Stack.Screen name="njoftimet" options={{ title: "Njoftimet" }} />
+            {/* "Si funksionon Karriera?" (UX #14): fletë e shkurtër nga Kreu. */}
+            <Stack.Screen
+              name="si-funksionon"
+              options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
+            />
             <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
             {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
             <Stack.Screen
