@@ -20,6 +20,7 @@ import { lexoStatistiken, vleresoKameren, type VleresimiIKameres } from "@/lib/i
 import { KOHA } from "@/lib/levizja";
 import { rrugaMesoMe } from "@/lib/meso";
 import { NdryshimiChip, UnazaEGatishmerise } from "@/components/GatiPjeset";
+import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
 import { fjaliaENdryshimit } from "@/lib/gati-momentet";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
@@ -263,6 +264,9 @@ export default function RezultatetEkrani() {
           </T>
           {/* Unaza numëron nga numri i vjetër te i riu kur intervista sapo e rriti (UX #2); "+N" del i fundit. */}
           <View style={styles.unaza}>
+            <View style={styles.ndihmaEUnazes}>
+              <ShpjegimiINumrit lloji="gatishmeria" />
+            </View>
             <UnazaEGatishmerise perqindja={g.pas} nga={iRi && g.para !== null ? g.para : undefined} madhesia={120} meHaptik={rritjeTani} />
             {ndryshimi !== null && ndryshimi > 0 && (
               <NdryshimiChip delta={ndryshimi} pasNumerimit={rritjeTani} teksti={`+${ndryshimi} nga kjo intervistë`} />
@@ -300,9 +304,10 @@ export default function RezultatetEkrani() {
           <T pesha="shumeTrashe" madhesia={34} maxFontSizeMultiplier={1.2} accessibilityLabel={`Nota ${raporti.nota} nga 100`}>
             {raporti.nota}
           </T>
-          <T zbehur madhesia={15}>
+          <T zbehur madhesia={15} style={styles.flex}>
             /100 · nota e intervistës
           </T>
+          <ShpjegimiINumrit lloji="intervista" />
         </View>
         <T madhesia={15} style={styles.rreshtat}>
           {raporti.permbledhja}
@@ -617,6 +622,7 @@ const styles = StyleSheet.create({
   rresht: { flexDirection: "row", alignItems: "center", gap: 8 },
   rreshtiINumrave: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
   unaza: { alignItems: "center", gap: 8 },
+  ndihmaEUnazes: { position: "absolute", right: 0, top: 0, zIndex: 1 },
   qendroj: { textAlign: "center" },
   rreshtat: { lineHeight: 20 },
   seksioni: { marginTop: 10 },

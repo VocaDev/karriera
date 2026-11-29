@@ -31,6 +31,7 @@ import {
   zbatohetVete,
   type Zgjedhjet,
 } from "@/lib/rindertimi";
+import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
 import { useTema } from "@/lib/tema";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { useZgjedhjet } from "@/lib/zgjedhjet";
@@ -353,9 +354,13 @@ export default function Analiza() {
         </View>
 
         <Karta style={styles.notaKarta}>
-          <T zbehur pesha="trashe" madhesia={12}>
-            NOTA E CV-SË
-          </T>
+          <View style={styles.kokaENotes}>
+            <T zbehur pesha="trashe" madhesia={12} style={styles.flex}>
+              NOTA E CV-SË
+            </T>
+            {/* "?" pranë numrit të AI-së (UX #14). */}
+            <ShpjegimiINumrit lloji="cv" />
+          </View>
           <View style={styles.notaRreshti} accessible accessibilityLabel={`Nota ${analiza.nota} nga 100`}>
             <T ngjyra={t.theksi} pesha="shumeTrashe" madhesia={54} maxFontSizeMultiplier={1.2}>
               {analiza.nota}
@@ -634,6 +639,7 @@ export default function Analiza() {
 }
 
 const styles = StyleSheet.create({
+  kokaENotes: { flexDirection: "row", alignItems: "center", marginVertical: -10 },
   flex: { flex: 1 },
   gap6: { gap: 6 },
   qender: { flex: 1, justifyContent: "center", alignItems: "center", gap: 14, paddingTop: 60 },
