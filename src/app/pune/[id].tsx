@@ -208,6 +208,17 @@ export default function DetajetEPunes() {
       } else {
         await hiqeNgaTeRuajturat(id);
         prekja.zgjedhje();
+        // Zhbërje në vend të konfirmimit (UX "Also"): 5 s për ta kthyer.
+        njofto("U hoq nga të ruajturat", "info", {
+          teksti: "Zhbëje",
+          onPress: () => {
+            setERuajtur(true);
+            ruajPunen(id).catch((e: unknown) => {
+              setERuajtur(false);
+              njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
+            });
+          },
+        });
       }
     } catch (e) {
       setERuajtur(!ruaje);

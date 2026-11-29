@@ -272,7 +272,11 @@ export default function Punet() {
     ndrysho(ruaje);
     try {
       if (ruaje) await ruajPunen(id);
-      else await hiqeNgaTeRuajturat(id);
+      else {
+        await hiqeNgaTeRuajturat(id);
+        // Zhbërje në vend të konfirmimit (UX "Also"): 5 s për ta kthyer.
+        njofto("U hoq nga të ruajturat", "info", { teksti: "Zhbëje", onPress: () => void ndryshoRuajtjen(id, true) });
+      }
     } catch (e) {
       ndrysho(!ruaje);
       prekja.gabim();
