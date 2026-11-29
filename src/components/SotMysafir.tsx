@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { ButoniKryesor } from "@/components/Forma";
+import { UnazaEGatishmerise } from "@/components/GatiPjeset";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -112,26 +113,43 @@ export default function SotMysafir() {
           Karriera e krahason CV-në tënde me një punë konkrete, të tregon çka të mungon dhe të lë ta praktikosh
           intervistën derisa të bëhesh gati.
         </T>
-        <RrugaEMadhe tani={0} />
-        <ButoniKryesor
-          teksti="Krijo llogari"
-          onPress={() => {
-            prekja.zgjedhje();
-            router.push(rrugaEHyrjes({ menyra: "regjistrohu" }));
-          }}
-        />
-        {/* Vlera para llogarisë (UX #2): një rezultat shembull, pa AI dhe i shënuar qartë si shembull. */}
+        {/* Shembulli duket si gjëja e vërtetë (UX, "Guest Kreu"): unaza 62 % me etiketën "Shembull" mbi të. */}
         <Prekshme
           accessibilityRole="button"
-          accessibilityLabel="Shiko një shembull të rezultatit A jam gati"
+          accessibilityLabel="Shembull: 62 për qind gati për Asistent/e administrative. Hap shembullin"
           onPress={() => {
             prekja.zgjedhje();
             router.push("/shembull" as Href);
           }}
+          style={styles.unaza}
+        >
+          <UnazaEGatishmerise perqindja={62} madhesia={120} />
+          <View style={[styles.etiketa, { backgroundColor: t.teksti }]}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.sfondi}>
+              Shembull
+            </T>
+          </View>
+        </Prekshme>
+        <RrugaEMadhe tani={0} />
+        {/* Vlera para llogarisë (UX #2): shembulli është butoni kryesor, llogaria e dyta. */}
+        <ButoniKryesor
+          teksti="Shiko një shembull"
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push("/shembull" as Href);
+          }}
+        />
+        <Prekshme
+          accessibilityRole="button"
+          accessibilityLabel="Krijo llogari"
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push(rrugaEHyrjes({ menyra: "regjistrohu" }));
+          }}
           style={styles.shembull}
         >
           <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-            Shiko një shembull
+            Krijo llogari
           </T>
         </Prekshme>
         <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.qendroj}>
@@ -148,7 +166,9 @@ export default function SotMysafir() {
       <Link href="/pune" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap listën e punëve">
           <Karta style={styles.rreshtKarte}>
-            <Ikona emri={IKONAT.canta} madhesia={20} ngjyra={t.theksi} />
+            <View style={[styles.pllaka, { backgroundColor: t.karta2 }]}>
+              <Ikona emri={IKONAT.canta} madhesia={18} ngjyra={t.teksti} />
+            </View>
             <View style={styles.flex}>
               {punet === null ? (
                 <Pulsi>
@@ -238,6 +258,9 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
 
 const styles = StyleSheet.create({
   shembull: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  unaza: { alignSelf: "center", alignItems: "center", marginVertical: 4 },
+  etiketa: { position: "absolute", bottom: -6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   meLlogari: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   flex: { flex: 1 },
   hero: { gap: 8 },
