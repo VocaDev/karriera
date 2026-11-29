@@ -14,7 +14,7 @@ export * from "./profili-detajet-logjika";
 const KOLONAT_BAZE =
   "fushat, niveli, universiteti, fakulteti, viti, qyteti, remote, zhvendosje, llojet, aftesite, pikat_e_forta, gjuhet, prioritetet, paga_min, paga_max, linqet";
 const KOLONAT = `${KOLONAT_BAZE}, fusha_tjeter`;
-/** Kolona s'ekziston ende (migrimi 20261129140000 s'është aplikuar): lexohet dhe ruhet pa të. */
+/** Kolona s'ekziston ende (migrimi 20261129160000 s'është aplikuar): lexohet dhe ruhet pa të. */
 const mungonKolona = (code: string | undefined) => code === "42703" || code === "PGRST204";
 export const MESAZHI_PA_FUSHE_TJETER =
   "U ruajt, përveç fushës që e shkrove te “Tjetër”: e mbajmë në këtë telefon derisa të hapet në server.";

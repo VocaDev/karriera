@@ -156,7 +156,7 @@ test("vetemFushat: rreshti përmban vetëm kolonat e dhëna", () => {
   assert.deepEqual(vetemFushat(d, []), {});
 });
 
-// "Tjetër: shkruaje vetë" (kolona fusha_tjeter, migrimi 20261129140000).
+// "Tjetër: shkruaje vetë" (kolona fusha_tjeter, migrimi 20261129160000).
 import { gabimetEProfilit as gabimetT, ngaRreshti as ngaRreshtiT, pastroProfilin as pastroT } from "../src/lib/profili-detajet-logjika.ts";
 
 test("fusha_tjeter: ruhet vetëm me 'tjeter' te fushat, e pastruar dhe deri 60 shenja", () => {
