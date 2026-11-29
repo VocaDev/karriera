@@ -5,7 +5,7 @@ import { Link, Stack, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
-import { IKONA_RUAJ } from "@/components/ikonatERuajtjes";
+import Vizatimi from "@/components/Vizatimi";
 import Prekshme from "@/components/Prekshme";
 import { HAPAT, RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { Pulsi, Vije } from "@/components/Skeleti";
@@ -93,23 +93,24 @@ export default function GatiEMia() {
       )}
 
       {punet !== null && punet.length === 0 && (
-        <Karta style={styles.bosh}>
-          <Ikona emri={IKONA_RUAJ} madhesia={28} ngjyra={t.teksti} />
-          <T pesha="trashe" madhesia={17}>
+        // Gjendja bosh që fton (UX #9): vizatimi nga Unaza, një fjali çka është ky vend, një buton.
+        <View style={styles.boshEMadhe}>
+          <Vizatimi lloji="ruajtura" />
+          <T pesha="trashe" madhesia={17} style={styles.qendroj}>
             Ende s&apos;ke punë të ruajtura
           </T>
-          <T zbehur madhesia={14}>
-            Ruaj punët që të interesojnë dhe këtu sheh sa je gati për secilën. Te Punët, prek shenjën e ruajtjes në
-            kartë.
+          <T zbehur madhesia={14.5} style={styles.qendroj}>
+            Punët që të pëlqejnë i mban këtu, me afatin e tyre, dhe sheh sa je gati për secilën. Te Punët, prek
+            shenjën e ruajtjes në kartë.
           </T>
           <Link href="/pune" asChild>
             <Prekshme accessibilityRole="button" style={StyleSheet.flatten([styles.butoni, { backgroundColor: t.teksti }])}>
               <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
-                Hap Punët
+                Shiko punët
               </T>
             </Prekshme>
           </Link>
-        </Karta>
+        </View>
       )}
 
       {punet !== null && punet.length > 0 && (
@@ -169,6 +170,7 @@ const styles = StyleSheet.create({
   lista: { gap: 10 },
   skeleti: { gap: 8 },
   bosh: { gap: 10, alignItems: "flex-start" },
+  boshEMadhe: { gap: 12, alignItems: "center", paddingVertical: 28, paddingHorizontal: 12 },
   butoni: { borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
   rreshti: { flexDirection: "row", alignItems: "center", gap: 12 },
   djathtas: { alignItems: "flex-end", gap: 2, flexDirection: "row" },
