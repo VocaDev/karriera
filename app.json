@@ -3,6 +3,9 @@
     "name": "Karriera",
     "slug": "karriera",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "karriera",
@@ -80,6 +83,9 @@
       "eas": {
         "projectId": "13d65231-8990-40d8-b593-b0bb32e52ba6"
       }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/13d65231-8990-40d8-b593-b0bb32e52ba6"
     }
   }
 }
