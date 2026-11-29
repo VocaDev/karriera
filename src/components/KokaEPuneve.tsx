@@ -9,7 +9,7 @@ import ButoniINjoftimeve from "@/components/njoftimet/ButoniINjoftimeve";
 import Prekshme from "@/components/Prekshme";
 import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 type Props = {
   /** Sa filtra janë ndezur te fleta "Filtro" (numri del te butoni). Pa `kurHapetFiltri`, butoni s'shfaqet. */
@@ -45,7 +45,10 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
       }}
       style={styles.butoni}
     >
-      <Ikona emri={IKONA_FILTRI} madhesia={22} ngjyra={t.teksti} />
+      <Ikona emri={IKONA_FILTRI} madhesia={20} ngjyra={t.teksti} />
+      <T madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+        Filtro
+      </T>
       {numri > 0 && (
         <View style={[styles.numri, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={11} ngjyra={t.sfondi} maxFontSizeMultiplier={1.2}>
@@ -59,6 +62,6 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
 
 const styles = StyleSheet.create({
   rreshti: { flexDirection: "row", alignItems: "center", gap: 4 },
-  butoni: { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  numri: { position: "absolute", top: 4, right: 2, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  butoni: { minWidth: 48, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 1, paddingHorizontal: 2 },
+  numri: { position: "absolute", top: 0, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 });

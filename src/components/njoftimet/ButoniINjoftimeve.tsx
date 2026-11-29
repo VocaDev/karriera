@@ -7,7 +7,7 @@ import Prekshme from "@/components/Prekshme";
 import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 import { useNjoftimetEPalexuara } from "./useNjoftimetEPalexuara";
 
@@ -31,7 +31,11 @@ export default function ButoniINjoftimeve() {
       }}
       style={styles.butoni}
     >
-      <Ikona emri={IKONA_ZILJA} madhesia={22} ngjyra={t.teksti} />
+      <Ikona emri={IKONA_ZILJA} madhesia={20} ngjyra={t.teksti} />
+      {/* Etiketë me fjalë nën ikonë (UX "Also"): ikona vetëm s'mjafton për të gjithë. */}
+      <T madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+        Njoftimet
+      </T>
       {n > 0 && (
         <View style={[styles.shenja, { backgroundColor: t.keq }]}>
           <T pesha="trashe" madhesia={11} ngjyra="#FFFFFF" maxFontSizeMultiplier={1.2}>
@@ -44,11 +48,11 @@ export default function ButoniINjoftimeve() {
 }
 
 const styles = StyleSheet.create({
-  butoni: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  butoni: { minWidth: 52, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 1, paddingHorizontal: 2 },
   shenja: {
     position: "absolute",
-    top: 4,
-    right: 2,
+    top: 0,
+    right: 4,
     minWidth: 17,
     height: 17,
     borderRadius: 9,
