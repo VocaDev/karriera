@@ -22,19 +22,23 @@
 // AI-ja (kërkesat) vetëm në modin falas (_shared/llm.ts, AI_MODE): në modin me pagesë importi s'e thërret fare.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 import { modiAI } from "../_shared/llm.ts";
-import { lexoBurimet, RADHA, trupiNgaFaqja } from "./burimet.ts";
+import { kategoriaEPunes, type Kategoria } from "../_shared/kategorite.ts";
+import { faktetNgaFaqja, lexoBurimet, RADHA, trupiNgaFaqja } from "./burimet.ts";
 import {
   eshteENjejta,
   gjurma,
   hiqDublikatat,
   neRresht,
+  normalizoQytetin,
+  permbledhja,
+  prej,
   sot,
   TE_GJITHA_FUSHAT,
   type Portali,
   type Roli,
   type RreshtiPunes,
 } from "./harta.ts";
-import { fushatNgaKerkesat, nxirrKerkesat, shtoKerkesat, type RaportiAI } from "./kerkesat.ts";
+import { fushatNgaKerkesat, kerkesatPaAI, nxirrKerkesat, shtoKerkesat, type RaportiAI } from "./kerkesat.ts";
 import { Shfletuesi } from "./shfletuesi.ts";
 
 const MAKS_DETAJE = 20;
@@ -44,7 +48,10 @@ const MAKS_LINQE = 8; // linqe të munguara që kontrollohen për 404/410 në nj
 const COPA = 100; // id në një filtër "in" (URL-ja e PostgREST-it ka kufi)
 const MAKS_RIFRESKIM = 25; // shpallje të vjetra pa kërkesa që plotësohen në një ekzekutim "rifresko_kerkesat"
 const KOHA_AI_MS = 125_000; // pas kësaj s'nisim thirrje të reja AI (Edge Function ka 150 s)
-const KOHA_LINQET_MS = 110_000; // pas kësaj s'nis kontroll linku (secili deri 2 s pauzë + 20 s afat, brenda 150 s)
+const MAKS_PLOTESIM = 30; // rreshta të vjetër që rihapen në një ekzekutim (kompania nga slug-u, ose pa kërkesa)
+const KOHA_PLOTESIM_MS = 112_000; // pas kësaj s'rihapet asnjë faqe (2 s pauzë + 20 s afat → brenda 150 s)
+const KOHA_AI_PLOTESIM_MS = 95_000; // pas kësaj plotësimi s'nis thirrje AI
+const KOHA_LINQET_MS = 100_000;// pas kësaj s'nis kontroll linku (secili deri 2 s pauzë + 20 s afat, brenda 150 s)
 const HEADERS = { "Content-Type": "application/json" };
 
 function json(data: unknown, status = 200): Response {
@@ -227,6 +234,134 @@ async function kontrolloLinqet(admin: SupabaseClient, shf: Shfletuesi, portali: 
   return raporti;
 }
 
+type RreshtiPerPlotesim = {
+  id: string;
+  titulli: string;
+  kompania: string;
+  qyteti: string;
+  roli: Roli;
+  portali: Portali;
+  linku: string;
+  aftesite: string[];
+  afati: string | null;
+  kerkesat: unknown;
+  detaje_me: string | null;
+};
+
+type RaportiIPlotesimit = {
+  te_gjetura: number;
+  hapur: number;
+  kompani: number; // kompania u zëvendësua me atë të faqes
+  kerkesa_pa_ai: number;
+  kerkesa_me_ai: number;
+  mbyllur: number; // 404/410
+  pa_kohe: number;
+  gabime: string[];
+};
+
+/**
+ * Rihap faqet e rreshtave aktivë që s'u lexuan kurrë me detaje (`detaje_me` null: kompania nga slug-u i listës, ose
+ * karta /jobs?id=N) dhe pastaj të atyre pa `kerkesat` (më të vjetrit së pari). Deri në MAKS_PLOTESIM, me të njëjtin
+ * shfletues të sjellshëm, brenda kohës. Kërkesat: së pari pa AI (struktura e shpalljes), AI-ja vetëm me buxhetin e mbetur.
+ * Çdo rresht i hapur merr `detaje_me = tani`, që radha të ecë edhe kur një faqe s'ka tekst.
+ */
+async function plotesoDetajet(
+  admin: SupabaseClient,
+  shf: Shfletuesi,
+  portalet: Portali[],
+  op: { afati: number; afatiIAI: number; maksAI: number; dita: string },
+): Promise<RaportiIPlotesimit> {
+  const raporti: RaportiIPlotesimit = {
+    te_gjetura: 0, hapur: 0, kompani: 0, kerkesa_pa_ai: 0, kerkesa_me_ai: 0, mbyllur: 0, pa_kohe: 0, gabime: [],
+  };
+  if (!portalet.length || Date.now() > op.afati) return raporti;
+  const { data, error } = await admin
+    .from("punet")
+    .select("id, titulli, kompania, qyteti, roli, portali, linku, aftesite, afati, kerkesat, detaje_me")
+    .eq("burimi", "portal")
+    .eq("aktive", true)
+    .in("portali", portalet)
+    .or("detaje_me.is.null,kerkesat.is.null")
+    .order("detaje_me", { ascending: true, nullsFirst: true })
+    .order("krijuar_me", { ascending: true })
+    .limit(MAKS_PLOTESIM);
+  if (error) {
+    raporti.gabime.push(`leximi: ${error.message}`);
+    return raporti;
+  }
+  const rreshtat = (data ?? []) as RreshtiPerPlotesim[];
+  raporti.te_gjetura = rreshtat.length;
+  let thirrjeAI = 0;
+  for (const r of rreshtat) {
+    if (Date.now() > op.afati) {
+      raporti.pa_kohe++;
+      continue;
+    }
+    let html: string;
+    try {
+      html = await shf.merr(r.linku);
+    } catch (e) {
+      const m = (e as Error).message;
+      if (/^HTTP (404|410):/.test(m)) {
+        await admin.from("punet").update({ aktive: false }).eq("id", r.id).eq("burimi", "portal");
+        raporti.mbyllur++;
+      } else if (raporti.gabime.length < 5) raporti.gabime.push(`${r.id}: ${m}`.slice(0, 160));
+      continue;
+    }
+    raporti.hapur++;
+    const f = faktetNgaFaqja(r.portali, html);
+    const ndryshimet: Record<string, unknown> = { detaje_me: new Date().toISOString() };
+    let kompania = r.kompania;
+    let qyteti = r.qyteti;
+    if (f?.kompania) {
+      kompania = prej(f.kompania, 2, 80, r.kompania);
+      if (f.qyteti) qyteti = normalizoQytetin(f.qyteti);
+      if (kompania !== r.kompania) raporti.kompani++;
+      ndryshimet.kompania = kompania;
+      ndryshimet.qyteti = qyteti;
+      ndryshimet.gjurma = gjurma(r.titulli, kompania);
+      ndryshimet.pershkrimi = permbledhja(r.roli, kompania, qyteti, {
+        portali: r.portali, id_e_jashtme: "", linku: r.linku, titulli: r.titulli, kompania, qyteti, afati: r.afati,
+        kategoria: null, orari: f.orari, teksti: null, trupi: null,
+      });
+    }
+    if (!r.kerkesat && f?.trupi) {
+      let k = kerkesatPaAI({ titulli: r.titulli, kompania, qyteti, orari: f.orari }, f.trupi);
+      if (k) raporti.kerkesa_pa_ai++;
+      else if (thirrjeAI < op.maksAI && Date.now() < op.afatiIAI) {
+        thirrjeAI++;
+        const p = await nxirrKerkesat({ titulli: r.titulli, kompania, qyteti, portali: r.portali }, f.trupi);
+        k = p.kerkesat;
+        if (k) raporti.kerkesa_me_ai++;
+      }
+      if (k) Object.assign(ndryshimet, fushatNgaKerkesat(r.roli, r.aftesite, k));
+    }
+    const { error: gabim } = await admin.from("punet").update(ndryshimet).eq("id", r.id).eq("burimi", "portal");
+    if (gabim && raporti.gabime.length < 5) raporti.gabime.push(`${r.id}: ${gabim.message}`.slice(0, 160));
+  }
+  console.log(`[portalet] plotësimi: ${JSON.stringify({ ...raporti, gabime: raporti.gabime.length })}`);
+  return raporti;
+}
+
+/** Rreshtat "portal" pa `kategoria` (të importuar para kolonës) e marrin nga titulli. Vetëm shkrime, pa HTTP. */
+async function plotesoKategorite(admin: SupabaseClient): Promise<number> {
+  const { data, error } = await admin.from("punet").select("id, titulli, roli").eq("burimi", "portal").is("kategoria", null).limit(1000);
+  if (error || !data?.length) return 0;
+  const sipasFushes = new Map<Kategoria, string[]>();
+  for (const r of data as { id: string; titulli: string; roli: string }[]) {
+    const k = kategoriaEPunes(r.titulli, r.roli);
+    sipasFushes.set(k, [...(sipasFushes.get(k) ?? []), r.id]);
+  }
+  let shkruar = 0;
+  for (const [k, ids] of sipasFushes) {
+    for (const copa of copat(ids)) {
+      const { error: gabim } = await admin.from("punet").update({ kategoria: k }).in("id", copa).eq("burimi", "portal");
+      if (!gabim) shkruar += copa.length;
+    }
+  }
+  return shkruar;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Vetëm POST." }, 405);
 
@@ -342,6 +477,8 @@ Deno.serve(async (req) => {
     shkruar: 0,
     pas_leximit: {} as Partial<Record<Portali, PasLeximit>>,
     linqet: {} as Partial<Record<Portali, Awaited<ReturnType<typeof kontrolloLinqet>>>>,
+    plotesuar: null as RaportiIPlotesimit | null,
+    kategorite: 0,
   };
   if (provo) return json({ ...raporti, rreshtat: perTeShkruar });
 
@@ -376,6 +513,16 @@ Deno.serve(async (req) => {
     raporti.pas_leximit[r.portali] = data as PasLeximit;
     raporti.linqet[r.portali] = await kontrolloLinqet(admin, shf, r.portali, nisja + KOHA_LINQET_MS);
   }
+
+  // Plotësimi: rreshta të vjetër pa kompaninë e vërtetë (nga slug-u) ose pa kërkesa, pak nga pak (kohë + AI e mbetur).
+  const teLexuarat = rezultatet.map((r) => r.portali).filter((p) => p === "kosovajob" || p === "telegrafi");
+  raporti.plotesuar = await plotesoDetajet(admin, shf, teLexuarat, {
+    afati: nisja + KOHA_PLOTESIM_MS,
+    afatiIAI: nisja + KOHA_AI_PLOTESIM_MS,
+    maksAI: Math.max(0, maksAI - ai.thirrje),
+    dita,
+  });
+  raporti.kategorite = await plotesoKategorite(admin);
 
   console.log(
     `[portalet] ${dita}: ${raporti.shkruar} të reja, ${JSON.stringify(raporti.pas_leximit)}, ${teDeshtuara.length} gabime portali`,

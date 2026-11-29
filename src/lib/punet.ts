@@ -5,6 +5,7 @@ import { filtriIAfatit } from "@/lib/afati";
 import { ngjarje } from "@/lib/analitika";
 import { etiketaEBurimit } from "@/lib/etiketat";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { eshteFaqeJoShpallje, shpalljaNgaLinku, type ShpalljaEPortalit } from "@/lib/linku-portalit";
 import { emriUnikIKanalit } from "@/lib/kanalet";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { supabase } from "@/lib/supabase";
@@ -331,6 +332,9 @@ const tekstMeKufi = (v: unknown, min: number, maks: number): string | null => {
 export async function lexoShpalljenNgaLinku(linku: string, roli?: Puna["roli"] | null): Promise<ShpalljaELexuar> {
   const kontrolli = kontrolloLinkun(linku);
   if (!kontrolli.ok) throw new Error(kontrolli.gabimi);
+  // Faqja kryesore ose një listë punësh: s'e harxhojmë një lexim (kufiri 20 në ditë) për diçka që s'është shpallje.
+  const joShpallje = eshteFaqeJoShpallje(kontrolli.linku);
+  if (joShpallje) throw new Error(joShpallje);
   const body: Record<string, string> = { linku: kontrolli.linku };
   if (roli === "SWE" || roli === "Asistent/PR") body.roli = roli;
 
@@ -349,6 +353,10 @@ export async function lexoShpalljenNgaLinku(linku: string, roli?: Puna["roli"] |
 
   const d = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   if (d.linku !== kontrolli.linku) throw new Error("S'arritëm ta lexojmë këtë faqe.");
+  // Linku pas ridrejtimeve tregon id-në e shpalljes (KosovaJob /jobs?id=N): shtoPunenNgaLinku e përdor për dublikatat.
+  const linkuFundit = tekst(d.linku_fundit);
+  const shpallja = shpalljaNgaLinku(kontrolli.linku) ?? (linkuFundit?.startsWith("https://") ? shpalljaNgaLinku(linkuFundit) : null);
+  if (shpallja) shpalljetELexuara.set(kontrolli.linku, shpallja);
   const kerkesat = lexoKerkesat(d.kerkesat);
   return {
     linku: kontrolli.linku,
@@ -369,11 +377,29 @@ function gabimiIShtimit(gabimi: { code?: string; hint?: string | null; message?:
   return new Error(mesazhiIGabimit(gabimi));
 }
 
-/** Puna e dukshme për mua me këtë link (imja private, ose një shpallje publike, p.sh. nga portali), ose null. */
+/** Linku i kanonizuar → shpallja e portalit që serveri gjeti pas ridrejtimeve (vetëm në këtë sesion të app-it). */
+const shpalljetELexuara = new Map<string, ShpalljaEPortalit>();
+
+/**
+ * Puna e dukshme për mua me këtë link (imja private, ose një shpallje publike, p.sh. nga portali), ose null.
+ * E njëjta shpallje e portalit njihet edhe me një link tjetër (kosovajob.com/jobs?id=N ↔ /kompania/titulli),
+ * sipas portali + id_e_jashtme.
+ */
 async function gjePunenMeLink(linku: string): Promise<Puna | null> {
   const { data, error } = await supabase.from("punet").select(FUSHAT).eq("linku", linku).limit(1).maybeSingle();
   if (error) throw new Error(mesazhiIGabimit(error));
-  return data ? nePune(data) : null;
+  if (data) return nePune(data);
+  const shpallja = shpalljaNgaLinku(linku) ?? shpalljetELexuara.get(linku) ?? null;
+  if (!shpallja) return null;
+  const sipasId = await supabase
+    .from("punet")
+    .select(FUSHAT)
+    .eq("portali", shpallja.portali)
+    .eq("id_e_jashtme", shpallja.id_e_jashtme)
+    .limit(1)
+    .maybeSingle();
+  if (sipasId.error) throw new Error(mesazhiIGabimit(sipasId.error));
+  return sipasId.data ? nePune(sipasId.data) : null;
 }
 
 /**

@@ -207,40 +207,46 @@ export const KATEGORITE: Record<Kategoria, Fusha> = {
 // "Mësimdhënës i programimit" është arsim, "Sales (software)" është shitje, "Asistent dentar" është shëndetësi,
 // dhe vendi i punës ("në hotel") vendos vetëm kur asnjë profesion s'u gjet ("Kontabilist në hotel" = financë).
 const RREGULLAT: [Kategoria, RegExp][] = [
-  ["arsim", /\b(mesimdhen\w*|mesues\w*|profesor\w*|ligjerues\w*|teacher\w*|teaching|tutor|edukator\w*|kopsht(i|it)?|instruktor\w*|trainer)\b/],
+  [
+    "arsim",
+    /\b(mesimdhen\w*|mesues\w*|profesor\w*|ligjerues\w*|teacher\w*|teaching|tutor|edukator\w*|kopsht(i|it)?|instruktor\w*|trainer|trajner\w*|shkoll\w*|school|e ?learning|instructional design|admissions|registrar|nanny|babysitter|dado|childcare|kujdes\w* (per|ndaj) femij\w*)\b/,
+  ],
   [
     "shitje",
-    /\b(shitj\w*|shites\w*|sales|telesales|call ?(center|centre|qend\w*)|arkatar\w*|cashier|agjent\w*\b(?! (i |te )?siguris)|zhvill\w* (i |e |te )?biznes\w*|business develop\w*|account (manager|executive)|(customer|client) (service|support|care|success)|sherbim\w* (ndaj|me) klient\w*|perkrahje\w* (te |e )?klient\w*)\b/,
+    /\b(shitj\w*|shites\w*|sales|telesales|call ?(center|centre|qend\w*)|call agent|arkatar\w*|cashier|agjent\w*\b(?! (i |te )?siguris)|agent(in)?|telefonagent\w*|outbound|inbound|kundenberat\w*|kundenservice|telephone service|telefon\w* (service|sherbim\w*)|zhvill\w* (i |e |te )?biznes\w*|business develop\w*|account (manager|executive)|(customer|client) (service|support|care|success|experience)|sherbim\w* (ndaj|me) klient\w*|perkrahje\w* (te |e )?klient\w*|sektorist\w*|merchandiser\w*|komercialist\w*|komercial\w*|store manager|menaxher\w* (i |e )*(dyqan\w*|pikes|shitore\w*|rajonal\w*)|kategori menaxher\w*|category manager|florist\w*|sherbyes\w* (i |e )?derivat\w*|leasing)\b/,
   ],
   [
     "hoteleri",
-    /\b(kamarier\w*|waiter|waitress|banak\w*|barist\w*|bartender|kuzhin\w*|kitchen|chef|cook|picamjesht\w*|pastiqer\w*|furrtar\w*|hostes\w*|housekeep\w*|turiz\w*|turistik\w*|mikpritj\w*|hospitality|catering)\b/,
+    /\b(kamarier\w*|waiter|waitress|banak\w*|barist\w*|bartender|shankist\w*|runner|kuzhin\w*|kitchen|chef|cook|picamjesht\w*|pastiqer\w*|furrtar\w*|hostes\w*|housekeep\w*|turiz\w*|turistik\w*|mikpritj\w*|hospitality|catering|pastrues\w*|pastrim\w*|higjienist\w*|cleaner|cleaning|sanitar\w*)\b/,
   ],
   [
     "shendetesi",
-    /\b(infermier\w*|nurse|nursing|mjek\w*|doktor\w*|doctor|dentar\w*|dental|dentist\w*|stomatolog\w*|farmac\w*|pharma\w*|laborant\w*|laborator\w*|fizioterap\w*|mami|psikolog\w*|medic\w*|radiolog\w*|caregiver)\b/,
+    /\b(infermier\w*|nurse|nursing|mjek\w*|doktor\w*|doctor|dentar\w*|dental|dentist\w*|stomatolog\w*|farmac\w*|pharma\w*|laborant\w*|laborator\w*|fizioterap\w*|mami|psikolog\w*|medic\w*|radiolog\w*|caregiver|kujdes\w* shendetes\w*|qkmf|klinik\w*|clinic\w*|spital\w*|hospital\w*|pflege\w*)\b/,
   ],
   [
     "marketing",
-    /\b(marketing\w*|social media|media sociale|rrjete\w* sociale|copywriter|seo|content (creator|writer)|graphic design\w*|(grafik\w* dizajn\w*|dizajn\w* grafik\w*))\b/,
+    /\b(marketing\w*|social media|media sociale|rrjete\w* sociale|copywriter|seo|content (creator|writer|sourcer)|creator content|graphic design\w*|(grafik\w* dizajn\w*|dizajn\w* grafik\w*)|brand manager|branding|video ?editor\w*|montazhier\w*|photographer|fotograf\w*|videographer|scriptwriter|gazetar\w*|journalist\w*|redaktor\w*)\b/,
   ],
   [
     "teknologji",
-    /\b(developer\w*|zhvillues\w*|programer\w*|programues\w*|programmer\w*|programim\w*|software|softuer\w*|front ?end|back ?end|full ?stack|devops|android|ios|flutter|react|angular|vue|node|java|javascript|php|python|laravel|dotnet|c#|qa|quality assurance|tester|test automation|data (engineer|analyst|scientist)|machine learning|web dev\w*|cyber\w*|help ?desk|sysadmin|system admin\w*|network\w*|rrjet\w*|databaz\w*|database|it|ict)\b/,
+    /\b(developer\w*|zhvillues\w*|programer\w*|programues\w*|programmer\w*|programim\w*|software|softuer\w*|front ?end|back ?end|full ?stack|devops|android|ios|flutter|react|angular|vue|node|java|javascript|php|python|laravel|dotnet|c#|qa|quality assurance|(?<!product )tester|test automation|data (engineer|analyst|scientist)|machine learning|web dev\w*|cyber\w*|help ?desk|it support|technical support|support engineer|sysadmin|system admin\w*|system engineer\w*|network\w*|rrjet\w*|databaz\w*|database|it|ict|ti|tik|sap|salesforce|dynamics 365|microsoft bc|erp|business analyst|aplikacion\w*|application\w*|cloud|sistem\w* informativ\w*)\b/,
   ],
-  ["financa", /\b(kontabil\w*|financ\w*|accountant|accounting|auditor\w*|audit|bank\w*|kredi\w*|loan|teller|ekonomist\w*|tatim\w*|payroll)\b/],
+  [
+    "financa",
+    /\b(kontabil\w*|financ\w*|accountant|accounting|auditor\w*|audit\w*|bank\w*|kredi\w*|loan|teller|ekonomist\w*|tatim\w*|payroll|kalkulant\w*|kolektim\w*|collection\w*|asset\w*|aset\w*|pasuri\w*|m a|thesar\w*|treasury|sigurim\w* (jete|shendetesor|pasurie)|insurance)\b/,
+  ],
   [
     "transport",
-    /\b(shofer\w*|vozites\w*|driver|kurier\w*|courier|delivery|shperndar\w*|logjistik\w*|logistic\w*|magazin\w*|depo\w*|warehouse|dispatcher|transport\w*|forklift)\b/,
+    /\b(shofer\w*|vozites\w*|driver|kurier\w*|korrier\w*|courier|delivery|liferues\w*|shperndar\w*|postier\w*|logjistik\w*|logistic\w*|magazin\w*|depo\w*|warehouse|stoq\w*|stock\w*|pranues\w* (i |e )?mall\w*|dispatcher|transport\w*|forklift)\b/,
   ],
   [
     "teknike",
-    /\b(inxhinier\w*|engineer\w*|elektri\w*|elektroteknik\w*|mekanik\w*|mechanic\w*|ndertim\w*|construction|arkitekt\w*|architect\w*|montues\w*|montazh\w*|saldues\w*|welder|prodhim\w*|production|teknik\w*|technician|instalues\w*|mirembajt\w*|hidraulik\w*|marangoz\w*|zdrukthtar\w*)\b/,
+    /\b(inxhinier\w*|engineer\w*|elektri\w*|elektroteknik\w*|mekanik\w*|mechanic\w*|ndertim\w*|construction|arkitekt\w*|architect\w*|montues\w*|monter\w*|montazh\w*|saldues\w*|welder|prodhim\w*|production|teknik\w*|technician|instalues\w*|hidroinstal\w*|instalim\w*|serviser\w*|mirembajt\w*|hidraulik\w*|marangoz\w*|zdrukthtar\w*|mobil\w*|mjesht\w*|operator\w* (ne |i |e )?(cnc|kanteric\w*|makin\w*)|cnc|rrobaqeps\w*|qendist\w*|patronist\w*|tekstil\w*|cable|jointer|facility|gardener|kopshtar\w*|fabrik\w*|factory|punetor\w* (ne |per )?(ferm\w*|paketim\w*|prodhim\w*))\b/,
   ],
   ["hoteleri", /\b(hotel\w*|restorant\w*|restaurant\w*)\b/],
   [
     "zyre",
-    /\b(asistent\w*|assistant\w*|administrat\w*|zyre\w*|zyra|office|recepsion\w*|reception\w*|front desk|sekretar\w*|secretary|protokoll\w*|arkiv\w*|pr|public relations|marredhenie\w* me publik\w*|komunikim\w*|communication\w*|community manager|hr|human resources|burime\w* njerezore|data entry|perkthyes\w*|translator|koordinator\w*|coordinator)\b/,
+    /\b(asistent\w*|assistant\w*|administrat\w*|zyre\w*|zyra|office|recepsion\w*|reception\w*|front desk|sekretar\w*|secretary|protokoll\w*|arkiv\w*|pr|public relations|marredhenie\w* me publik\w*|komunikim\w*|communication\w*|community manager|hr|human resources|burime\w* njerezore|data entry|perkthyes\w*|translator|koordinator\w*|coordinator|zyrtar\w*|officer|nepunes\w*|ligjor\w*|legal|jurist\w*|avokat\w*|lawyer|recruit\w*|rekrut\w*|hiring manager|prokurim\w*|procurement|project (manager|advisor|coordinator|officer)|menaxher\w* (i |e )*projekt\w*|document controller|operations|operacion\w*|property manager|drejtor\w*|director|manager|menaxher\w*|researcher|research analyst|analist\w*|analyst)\b/,
   ],
 ];
 

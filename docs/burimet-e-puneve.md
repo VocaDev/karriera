@@ -97,3 +97,25 @@ Me 20 faqe detajesh në ditë, KosovaJob plotësohet me tekst gradualisht; Teleg
    `portalet-telegrafi`, `punet-pastrimi`). Një provë e vërtetë pa pritur: `select public.thirr_portalet('aprk');`, pas ~1 min
    `select status_code, left(content, 300) from net._http_response order by id desc limit 1;` → 200.
 7. **App-i** (me release-in e radhës): `src/lib/punet.ts` (emrat e burimeve). Pa të, një punë nga Telegrafi/APRK s'tregon emrin e burimit.
+
+## Rregullimet pas QA-së (29.11, dega `claude/portalet-fix-2911`)
+
+- **KosovaJob `jobs?id=N`**: kartat e promovuara (41 nga 447 më 28.11) lexohen. S'kanë kompani në kartë, prandaj presin
+  faqen e shpalljes (s'hyjnë me emër të sajuar). Dry run 29.11: 443 në listë (më parë 406).
+- **Kompania**: nga karta kur e tregon, përndryshe nga slug-u vetëm si rezervë me `detaje_me = null`. Çdo ekzekutim rihap
+  deri në 30 rreshta të tillë (dhe pastaj ata pa `kerkesat`, më të vjetrit së pari), brenda 112 s dhe me pauzat e robots.txt:
+  kompania, qyteti dhe gjurma përditësohen nga faqja.
+- **Dublikatat**: duhet i njëjti qytet edhe kur titulli + kompania përputhen (dy dyqane të një firme në dy qytete = dy punë).
+- **Fushat** (`_shared/kategorite.ts`, sq + en + de): "tjeter" ra nga 35.6% në 9.4% te 416 titujt e vërtetë
+  (`fixtures/titujt-kosovajob-2811.txt`); dry run i gjallë: 9.9%. Ruhet te kolona e re `punet.kategoria`.
+  Punët IT (IT System Engineer, Network, Helpdesk, Zyrtar i TI-së) janë SWE; "Paid Product Tester" s'është.
+- **Titujt** > 120 shenja priten te fjala e fundit me "…"; "Disa lokacione" → "Disa qytete".
+- **Kërkesat**: së pari pa AI (pikat ≤ 10 fjalë nën "Kërkesat", "Detyrat", "Ofrojmë"…, gjuhët, vitet, arsimi), pastaj AI-ja
+  falas me buxhetin e mbetur (≤ 8 thirrje për ekzekutim gjithsej).
+- **Sill linkun tënd**: KosovaJob, Telegrafi dhe APRK lexohen me parserët e importit (`lexuar_nga: "portal"`), edhe kur AI-ja
+  dështon; kërkesat pa AI si rezervë. App-i: dublikata edhe sipas portali + id_e_jashtme (`jobs?id=N` ↔ slug, nga
+  `linku_fundit` i serverit) dhe faqet kryesore / listat refuzohen para leximit (`src/lib/linku-portalit.ts`).
+
+**Deploy (shtesë, para funksionit)**: `supabase/migrations/20261129200000_punet_kategoria_detajet.sql` (kolonat `kategoria`,
+`detaje_me`). Pa të, shkrimi i rreshtave të rinj dështon. Pastaj `supabase functions deploy portalet` dhe `lexo-linkun`
+(`--no-verify-jwt` vetëm për `portalet`). App-i: `src/lib/punet.ts` + `src/lib/linku-portalit.ts` me release-in e radhës.
