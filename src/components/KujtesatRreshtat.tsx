@@ -9,10 +9,12 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { T } from "@/components/ui";
 import {
+  fikAfatet,
   fikKujtesenDitore,
   fikPunetERe,
   lejaEshteDhene,
   MBESHTETEN_NJOFTIMET,
+  ndizAfatet,
   ndizKujtesenDitore,
   ndizPunetERe,
   ndryshoOrenEKujteses,
@@ -35,7 +37,7 @@ export default function KujtesatRreshtat({ emriIRolit }: { emriIRolit: string })
   const vonesa = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Një kujtesë e ndezur, por leja u hoq te cilësimet e telefonit: e themi, që të mos presë diçka që s'vjen.
-  const kaTeNdezura = c.ditore || c.punetERe;
+  const kaTeNdezura = c.ditore || c.punetERe || c.afatet;
   useEffect(() => {
     if (!kaTeNdezura) return;
     let aktiv = true;
@@ -84,6 +86,15 @@ export default function KujtesatRreshtat({ emriIRolit }: { emriIRolit: string })
     setDukeNdryshuar(true);
     if (vlera) pasLejes(await ndizKujtesenDitore(), `Kujtesa çdo ditë në ${ora(c.ora, c.minuta)}`);
     else await fikKujtesenDitore();
+    setDukeNdryshuar(false);
+  }
+
+  async function ndryshoAfatet(vlera: boolean) {
+    if (duke_ndryshuar) return;
+    prekja.zgjedhje();
+    setDukeNdryshuar(true);
+    if (vlera) pasLejes(await ndizAfatet(), "Do të të kujtojmë afatet e punëve që ruajte");
+    else await fikAfatet();
     setDukeNdryshuar(false);
   }
 
@@ -192,6 +203,24 @@ export default function KujtesatRreshtat({ emriIRolit }: { emriIRolit: string })
           disabled={duke_ndryshuar}
           accessibilityLabel="Njoftim për punë të reja për rolin tënd"
           accessibilityLabelledBy="kujtesa-punet"
+        />
+      </View>
+
+      <View style={[styles.rreshti, vija]}>
+        <View style={styles.teksti}>
+          <T pesha="gjysme" madhesia={15} nativeID="kujtesa-afatet">
+            Afatet e punëve që ruajte
+          </T>
+          <T zbehur madhesia={13}>
+            3 ditë dhe 1 ditë para afatit, në 9:00. Të shumtën 2 në javë.
+          </T>
+        </View>
+        <Switch
+          value={c.afatet}
+          onValueChange={ndryshoAfatet}
+          disabled={duke_ndryshuar}
+          accessibilityLabel="Kujtesa për afatet e punëve të ruajtura"
+          accessibilityLabelledBy="kujtesa-afatet"
         />
       </View>
 

@@ -31,6 +31,7 @@ import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
 import StreakKarta from "@/components/StreakKarta";
 import { ditaLokale, javaJote } from "@/lib/streak";
 import { lexoDitet } from "@/lib/streak-ruajtja";
+import { riplanifikoAfatet } from "@/lib/kujtesat";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { afatiIPunes } from "@/components/afati";
 import { UnazaEGatishmerise } from "@/components/GatiPjeset";
@@ -150,7 +151,7 @@ function SotIKerkuesit() {
     setRifreskim(false);
     if (!ok) {
       prekja.gabim();
-      njofto("S'u rifreskua gjithçka. Provo përsëri.", "gabim");
+      njofto("Disa gjëra s'u lexuan. Tërhiqe poshtë dhe provojmë sërish.", "gabim");
     }
   }
 
@@ -269,6 +270,24 @@ function SotIKerkuesit() {
     })),
     afatiMeIAfert: afatet.length ? Math.min(...afatet) : null,
   });
+
+  // Kujtesat e afateve (UX #5): riplanifikohen kur ndryshojnë punët e ruajtura, afatet ose %.
+  const punetMeAfat = (listaEPuneve ?? [])
+    .filter((p) => idteERuajtura.has(p.id) && p.aktive && !!p.afati)
+    .map((p) => ({
+      id: p.id,
+      titulli: p.titulli,
+      kompania: p.kompania,
+      afati: p.afati as string,
+      perqindja: kontrolletOk.find((k) => k.puna_id === p.id)?.perqindja ?? null,
+    }));
+  const celesiIAfateve = JSON.stringify(punetMeAfat);
+  useEffect(() => {
+    if (listaEPuneve === null || !teRuajturat?.ok) return;
+    void riplanifikoAfatet(JSON.parse(celesiIAfateve) as typeof punetMeAfat);
+    // celesiIAfateve mbart gjithë listën: riplanifikohet vetëm kur ndryshon diçka e vërtetë.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [celesiIAfateve]);
 
   useEffect(() => {
     if (!idEPunes) return;

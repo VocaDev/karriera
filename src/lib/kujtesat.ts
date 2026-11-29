@@ -6,6 +6,7 @@
 // Push nga serveri (njoftime kur app-i s'është hapur fare) kërkon development build: src/lib/push.ts, docs/njoftimet.md.
 // Zgjedhjet ruhen vetëm në këtë telefon; kur del nga llogaria, të gjitha fiken.
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { planiIKujtesave, type PunaMeAfat } from "@/lib/afatet-logjika";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { useRouter, type Href } from "expo-router";
@@ -30,7 +31,6 @@ export const VONESA_E_PUNEVE_TE_REJA_S = 120;
 
 /** Rrugët që mund t'i hapë një njoftim: vetëm këto, asgjë nga jashtë. */
 const RRUGET = { pune: "/pune", intervista: "/intervista" } as const satisfies Record<string, Href>;
-type Rruga = (typeof RRUGET)[keyof typeof RRUGET];
 
 if (MBESHTETEN_NJOFTIMET) {
   // Edhe kur app-i është i hapur, njoftimi del lart (kujtesa ditore mund të vijë ndërsa je brenda).
@@ -46,8 +46,8 @@ if (MBESHTETEN_NJOFTIMET) {
 
 // ---------- Zgjedhjet (vetëm në telefon) ----------
 
-export type CilesimetEKujtesave = { ditore: boolean; ora: number; minuta: number; punetERe: boolean };
-const FILLESTARE: CilesimetEKujtesave = { ditore: false, ora: 18, minuta: 0, punetERe: false };
+export type CilesimetEKujtesave = { ditore: boolean; ora: number; minuta: number; punetERe: boolean; afatet: boolean };
+const FILLESTARE: CilesimetEKujtesave = { ditore: false, ora: 18, minuta: 0, punetERe: false, afatet: false };
 
 let cilesimet: CilesimetEKujtesave = FILLESTARE;
 let lexuar = false;
@@ -61,7 +61,7 @@ function lexoNgaTeksti(v: string | null): CilesimetEKujtesave {
     const r = o as Record<string, unknown>;
     const ora = typeof r.ora === "number" && r.ora >= 0 && r.ora <= 23 ? Math.floor(r.ora) : FILLESTARE.ora;
     const minuta = typeof r.minuta === "number" && r.minuta >= 0 && r.minuta <= 59 ? Math.floor(r.minuta) : FILLESTARE.minuta;
-    return { ditore: r.ditore === true, ora, minuta, punetERe: r.punetERe === true };
+    return { ditore: r.ditore === true, ora, minuta, punetERe: r.punetERe === true, afatet: r.afatet === true };
   } catch {
     return FILLESTARE;
   }
@@ -155,8 +155,8 @@ async function planifikoDitoren(ora: number, minuta: number) {
   await Notifications.scheduleNotificationAsync({
     identifier: ID_DITORE,
     content: {
-      title: "Praktiko sot",
-      body: "Një intervistë e shkurtër praktike sot të afron te puna që do.",
+      title: "5 minuta praktikë?",
+      body: "Një pyetje e re të pret. 5 minuta sot të afrojnë te puna që do.",
       data: { rruga: RRUGET.intervista },
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: ora, minute: minuta, channelId: KANALI },
@@ -212,8 +212,8 @@ export async function fikPunetERe() {
 /** Dalja nga llogaria: kujtesat i takojnë llogarisë, prandaj fiken dhe anulohen në telefon. */
 export async function fikTeGjitha() {
   await lexo();
-  if (cilesimet.ditore || cilesimet.punetERe) ruaj({ ditore: false, punetERe: false });
-  if (MBESHTETEN_NJOFTIMET) await Promise.all([anulo(ID_DITORE), anulo(ID_PUNET)]);
+  if (cilesimet.ditore || cilesimet.punetERe || cilesimet.afatet) ruaj({ ditore: false, punetERe: false, afatet: false });
+  if (MBESHTETEN_NJOFTIMET) await Promise.all([anulo(ID_DITORE), anulo(ID_PUNET), anuloAfatet()]);
 }
 
 const sot = () => new Date().toISOString();
@@ -305,11 +305,55 @@ export function useNjoftimiIPuneveTeReja({ aktiv, roli, neListe }: { aktiv: bool
   }, [ndezur, roli]);
 }
 
+// ---------- Afatet e punëve të ruajtura (UX #5) ----------
+// Njoftime lokale (punojnë edhe në Expo Go): 3 ditë dhe 1 ditë para afatit, maks. 2 në javë (src/lib/afatet-logjika.ts).
+// Riplanifikohen sa herë Kreu lexon punët e ruajtura; prekja hap punën.
+
+const PREFIKSI_AFATI = "afati-";
+
+async function anuloAfatet() {
+  try {
+    const te = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(te.filter((n) => n.identifier.startsWith(PREFIKSI_AFATI)).map((n) => anulo(n.identifier)));
+  } catch {
+    // s'ka çka të anulohet
+  }
+}
+
+/** Planifikon kujtesat e afateve nga e para (anulon të vjetrat). Pa leje ose e fikur: s'bën asgjë. */
+export async function riplanifikoAfatet(punet: readonly PunaMeAfat[]): Promise<void> {
+  if (!MBESHTETEN_NJOFTIMET) return;
+  await lexo();
+  if (!cilesimet.afatet || !(await lejaEshteDhene())) return;
+  await anuloAfatet();
+  for (const k of planiIKujtesave(punet, new Date())) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: k.id,
+      content: { title: k.titulli, body: k.teksti, data: { rruga: `/pune/${k.puna_id}` } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: k.kur, channelId: KANALI },
+    }).catch(() => {});
+  }
+}
+
+export async function ndizAfatet(): Promise<LejaENjoftimeve> {
+  const leja = await kerkoLejen();
+  if (leja !== "dhene") return leja;
+  ruaj({ afatet: true });
+  return "dhene";
+}
+
+export async function fikAfatet() {
+  ruaj({ afatet: false });
+  if (MBESHTETEN_NJOFTIMET) await anuloAfatet();
+}
+
 // ---------- Prekja e njoftimit ----------
 
-function rrugaNgaTeDhenat(data: unknown): Rruga | null {
+function rrugaNgaTeDhenat(data: unknown): Href | null {
   if (!data || typeof data !== "object") return null;
   const r = (data as Record<string, unknown>).rruga;
+  // Rrugët e njohura, dhe një punë e caktuar (kujtesat e afateve): asgjë tjetër, asgjë nga jashtë.
+  if (typeof r === "string" && /^\/pune\/[A-Za-z0-9-]{1,64}$/.test(r)) return r as Href;
   return Object.values(RRUGET).find((x) => x === r) ?? null;
 }
 
