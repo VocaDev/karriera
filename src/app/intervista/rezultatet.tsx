@@ -19,6 +19,8 @@ import { AvatariIntervistuesit, Butoni, KartaEGabimit } from "@/lib/intervista/u
 import { lexoStatistiken, vleresoKameren, type VleresimiIKameres } from "@/lib/intervista/kamera";
 import { KOHA } from "@/lib/levizja";
 import { rrugaMesoMe } from "@/lib/meso";
+import { NdryshimiChip, UnazaEGatishmerise } from "@/components/GatiPjeset";
+import { fjaliaENdryshimit } from "@/lib/gati-momentet";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
 
@@ -29,7 +31,8 @@ import { useTema } from "@/lib/tema";
 type Gjendja =
   | { lloji: "ngarkon" }
   | { lloji: "pret" }
-  | { lloji: "gati"; raporti: Raporti; info: IntervistaInfo; biseda: RreshtiIBisedes[] }
+  // iRi: raporti u krijua tani (pas intervistës), jo u lexua më vonë: vetëm atëherë numri numëron lart (UX #2).
+  | { lloji: "gati"; raporti: Raporti; info: IntervistaInfo; biseda: RreshtiIBisedes[]; iRi?: boolean }
   | { lloji: "aktive" }
   | { lloji: "nuk_u_gjet" }
   | { lloji: "bosh" }
@@ -53,8 +56,10 @@ async function ngarkoRezultatet(id: string, iGjalle: () => boolean, vendos: (g: 
       try {
         const raporti = await krijoRaportin(id);
         if (!iGjalle()) return;
-        prekja.sukses();
-        return vendos({ lloji: "gati", raporti, info: lexuar.info, biseda: lexuar.biseda });
+        // Kur gatishmëria u rrit, haptiku vjen kur numri arrin te vlera e re (unaza); përndryshe menjëherë.
+        const g = raporti.gatishmeria;
+        if (!(g.para !== null && g.pas !== null && g.pas > g.para)) prekja.sukses();
+        return vendos({ lloji: "gati", raporti, info: lexuar.info, biseda: lexuar.biseda, iRi: true });
       } catch (e) {
         // Një kërkesë tjetër (ekrani i intervistës) po e shkruan raportin: prit dhe pyet sërish.
         if (e instanceof GabimIIntervistes && e.kodi === "po_perpunohet") {
@@ -222,16 +227,24 @@ export default function RezultatetEkrani() {
     );
   }
 
-  const { raporti, biseda, info } = gjendja;
+  const { raporti, biseda, info, iRi = false } = gjendja;
   const intervistuesi = PAMJA_E_INTERVISTUESIT[info.intervistuesi];
   const g = raporti.gatishmeria;
   const ndryshimi = g.para !== null && g.pas !== null ? g.pas - g.para : null;
+  const rritjeTani = iRi && ndryshimi !== null && ndryshimi > 0;
+  // "+8 nga kjo intervistë. Je më afër." / "E njëjta si herën e kaluar…" / rënia e shpjeguar (UX #2, #12).
+  const fjalia = fjaliaENdryshimit({
+    delta: ndryshimi,
+    burimi: "intervista",
+    ngaIntervista: true,
+    mungon: g.mungon.map((m) => m.aftesia),
+  });
   const pergjigjet = new Map(biseda.map((k) => [k.nr, k.pergjigja]));
 
   return (
     <Faqja>
       {zgjedhesi}
-      <Titulli>Intervista mbaroi</Titulli>
+      <Titulli>{rritjeTani ? "Intervista mbaroi. Je më afër." : "Intervista mbaroi"}</Titulli>
       <T zbehur madhesia={15}>
         {raporti.puna.titulli} · {raporti.puna.kompania}
       </T>
@@ -248,23 +261,23 @@ export default function RezultatetEkrani() {
           <T pesha="trashe" madhesia={14} zbehur>
             Gatishmëria për këtë punë
           </T>
-          <View style={styles.rreshtiINumrave}>
-            {g.para !== null && (
-              <>
-                <T pesha="gjysme" madhesia={22} zbehur maxFontSizeMultiplier={1.3}>
-                  {g.para}%
-                </T>
-                <Ikona emri={IKONAT.shigjeta} madhesia={16} ngjyra={t.zbehur} />
-              </>
-            )}
-            <T pesha="shumeTrashe" madhesia={40} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
-              {g.pas}%
-            </T>
-            {ndryshimi !== null && ndryshimi !== 0 && (
-              <Chip teksti={`${ndryshimi > 0 ? "+" : ""}${ndryshimi} nga kjo intervistë`} theks={ndryshimi > 0} />
+          {/* Unaza numëron nga numri i vjetër te i riu kur intervista sapo e rriti (UX #2); "+N" del i fundit. */}
+          <View style={styles.unaza}>
+            <UnazaEGatishmerise perqindja={g.pas} nga={iRi && g.para !== null ? g.para : undefined} madhesia={120} meHaptik={rritjeTani} />
+            {ndryshimi !== null && ndryshimi > 0 && (
+              <NdryshimiChip delta={ndryshimi} pasNumerimit={rritjeTani} teksti={`+${ndryshimi} nga kjo intervistë`} />
             )}
           </View>
-          <Progresi vlera={g.pas / 100} />
+          {g.para !== null && (
+            <T zbehur madhesia={13.5} style={styles.qendroj}>
+              Ishte {g.para}% para kësaj interviste.
+            </T>
+          )}
+          {fjalia && (
+            <T pesha="gjysme" madhesia={15} style={styles.qendroj}>
+              {fjalia}
+            </T>
+          )}
           <T zbehur madhesia={13.5} style={styles.rreshtat}>
             {g.para === null ? "Hera e parë që matet për këtë punë. " : ""}
             {g.arsyeja}
@@ -603,6 +616,8 @@ const styles = StyleSheet.create({
   karta: { gap: 10 },
   rresht: { flexDirection: "row", alignItems: "center", gap: 8 },
   rreshtiINumrave: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
+  unaza: { alignItems: "center", gap: 8 },
+  qendroj: { textAlign: "center" },
   rreshtat: { lineHeight: 20 },
   seksioni: { marginTop: 10 },
   ePerdoruesit: { borderLeftWidth: 3, paddingLeft: 10 },

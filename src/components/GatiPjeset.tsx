@@ -21,6 +21,7 @@ import type { CvEFundit, Prova } from "@/lib/gati";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { duhetNumeruar, numriNeProgres } from "@/lib/numerimi";
 import type { Puna } from "@/lib/punet";
+import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
 
 // ---------- Unaza e rezultatit ----------
@@ -33,7 +34,18 @@ const PERIMETRI = 2 * Math.PI * R;
 const RrethiIAnimuar = Animated.createAnimatedComponent(Circle);
 export const KOHA_E_UNAZES = 600;
 
-export function UnazaEGatishmerise({ perqindja, madhesia = 136, nga }: { perqindja: number; madhesia?: number; nga?: number }) {
+export function UnazaEGatishmerise({
+  perqindja,
+  madhesia = 136,
+  nga,
+  meHaptik = false,
+}: {
+  perqindja: number;
+  madhesia?: number;
+  nga?: number;
+  /** Momenti i rritjes (UX #2): një haptik suksesi kur numërimi mbaron (me Reduce Motion: menjëherë). */
+  meHaptik?: boolean;
+}) {
   const shkalla = madhesia / 176;
   const t = useTema();
   const qetesi = useReducedMotion();
@@ -48,6 +60,11 @@ export function UnazaEGatishmerise({ perqindja, madhesia = 136, nga }: { perqind
     progresi.set(qetesi ? v : withTiming(v, { duration: KOHA_E_UNAZES, easing: LEHTESIMI.hyrje }));
   }, [v, qetesi, progresi]);
 
+  // Me Reduce Motion s'ka numërim: haptiku vjen menjëherë, kuptimi mbetet.
+  useEffect(() => {
+    if (meHaptik && !rritje) prekja.sukses();
+  }, [meHaptik, rritje]);
+
   useEffect(() => {
     if (!rritje) return;
     const fillimi = Date.now();
@@ -59,11 +76,12 @@ export function UnazaEGatishmerise({ perqindja, madhesia = 136, nga }: { perqind
         kuadri = requestAnimationFrame(hapi);
       } else {
         ngritja.set(withSequence(withTiming(1.06, { duration: 100, easing: LEHTESIMI.hyrje }), withTiming(1, { duration: KOHA.shpejt, easing: LEHTESIMI.levizje })));
+        if (meHaptik) prekja.sukses();
       }
     };
     kuadri = requestAnimationFrame(hapi);
     return () => cancelAnimationFrame(kuadri);
-  }, [rritje, nga, perqindja, ngritja]);
+  }, [rritje, nga, perqindja, ngritja, meHaptik]);
 
   const harku = useAnimatedProps(() => ({ strokeDashoffset: PERIMETRI * (1 - progresi.get()) }));
   const stiliINumrit = useAnimatedStyle(() => ({ transform: [{ scale: ngritja.get() }] }));
@@ -294,18 +312,27 @@ export function HistoriaERreshtit({ historia, aktualiId }: { historia: Prova[]; 
   );
 }
 
-/** "+12 nga herë e kaluar" / "−5 nga herë e kaluar" / "Njësoj si herë e kaluar". Shenja e thotë, jo vetëm ngjyra. */
-export function NdryshimiChip({ delta }: { delta: number }) {
+/**
+ * "+12 nga herë e kaluar" (sukses, me shenjë + dhe fjalë). Pas një numërimi (UX #2) shfaqet i fundit, pasi numri arrin.
+ * Një rënie s'merr chip: fjalia nën numër e shpjegon (UX #12, fjaliaENdryshimit), kurrë një "−5" i zhveshur.
+ */
+export function NdryshimiChip({ delta, pasNumerimit = false, teksti: tekstiIDhene }: { delta: number; pasNumerimit?: boolean; teksti?: string }) {
   const t = useTema();
-  const ngjyra = delta > 0 ? t.okTekst : delta < 0 ? t.keq : t.zbehur;
-  const teksti =
-    delta === 0 ? "Njësoj si herë e kaluar" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)} nga herë e kaluar`;
+  const qetesi = useReducedMotion();
+  if (delta < 0) return null;
+  const teksti = tekstiIDhene ?? (delta === 0 ? "Njësoj si herë e kaluar" : `+${delta} nga herë e kaluar`);
+  const rritje = delta > 0;
   return (
-    <View style={[styles.ndryshimi, { backgroundColor: t.karta2 }]} accessible accessibilityLabel={teksti.replace("−", "minus ")}>
-      <T pesha="gjysme" madhesia={13} ngjyra={ngjyra}>
+    <Animated.View
+      entering={pasNumerimit && !qetesi ? FadeIn.delay(KOHA_E_UNAZES).duration(KOHA.mesme) : undefined}
+      style={[styles.ndryshimi, { backgroundColor: rritje ? t.okButë : t.karta2 }]}
+      accessible
+      accessibilityLabel={teksti}
+    >
+      <T pesha="gjysme" madhesia={13} ngjyra={rritje ? t.okTekst : t.zbehur}>
         {teksti}
       </T>
-    </View>
+    </Animated.View>
   );
 }
 
