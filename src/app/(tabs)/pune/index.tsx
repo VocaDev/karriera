@@ -45,7 +45,7 @@ import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } f
 import { aftesiteNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
 import { celes, normalizoAftesine } from "@/data/aftesite";
-import { SHKRONJAT, useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, SHKRONJAT, useTema } from "@/lib/tema";
 
 // Kur lista ndryshon (p.sh. erdhi një punë e re lart), kartat e tjera rrëshqasin poshtë në vend që të kërcejnë.
 const LEVIZJA_E_LISTES = LinearTransition.duration(KOHA.mesme).easing(LEHTESIMI.levizje);
@@ -338,7 +338,7 @@ export default function Punet() {
           <Prekshme accessibilityRole="button" accessibilityLabel="Ngarko CV-në dhe shih sa je gati për secilën punë">
             <View style={[styles.shiritiICv, { backgroundColor: t.karta, borderColor: t.vija }]}>
               <Ikona emri={IKONAT.dokumenti} madhesia={18} ngjyra={t.teksti} />
-              <T pesha="gjysme" madhesia={14} style={styles.flex}>
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body} style={styles.flex}>
                 Ngarko CV-në dhe shih sa je gati për secilën punë
               </T>
               <Ikona emri={IKONAT.shigjeta} madhesia={13} ngjyra={t.zbehur} />
@@ -422,12 +422,12 @@ export default function Punet() {
           ) : (
             <Ikona emri={IKONAT.pin} madhesia={14} ngjyra={aferMeje ? t.sfondi : t.teksti} />
           )}
-          <T pesha="gjysme" madhesia={14} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body} ngjyra={aferMeje ? t.sfondi : t.teksti}>
             Afër meje
           </T>
           {punetAferMeje !== null && (
             <View style={[styles.numri, { backgroundColor: aferMeje ? t.zbehur : t.karta2 }]}>
-              <T pesha="trashe" madhesia={12} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={aferMeje ? t.sfondi : t.teksti}>
                 {punetAferMeje.length}
               </T>
             </View>
@@ -441,9 +441,9 @@ export default function Punet() {
             hitSlop={{ top: 5, bottom: 5 }}
             style={styles.ndrysho}
           >
-            <T zbehur madhesia={13.5} numberOfLines={1}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={1}>
               {qytetiIm} ·{" "}
-              <T pesha="gjysme" madhesia={13.5}>
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption}>
                 Ndrysho
               </T>
             </T>
@@ -459,28 +459,28 @@ export default function Punet() {
     punet === null ? (
       paInternetPaListe ? (
         <View style={styles.gabimi}>
-          <T pesha="trashe" madhesia={16}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             {PA_INTERNET_PA_LISTE.titulli}
           </T>
-          <T zbehur madhesia={14} style={styles.qendroj} accessibilityLiveRegion="polite">
+          <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qendroj} accessibilityLiveRegion="polite">
             {tekstiIPlote(PA_INTERNET_PA_LISTE)}
           </T>
           <Prekshme onPress={provoPerseri} accessibilityRole="button" accessibilityLabel="Provo përsëri leximin e punëve" style={[styles.butoni, { backgroundColor: t.teksti }]}>
-            <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
               Provo përsëri
             </T>
           </Prekshme>
         </View>
       ) : gabimi ? (
         <View style={styles.gabimi}>
-          <T pesha="trashe" madhesia={16}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             {eshteGabimKohe(gabimi) ? VONON.titulli : "S'u lexuan punët"}
           </T>
-          <T zbehur madhesia={14} style={styles.qendroj}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qendroj}>
             {eshteGabimKohe(gabimi) ? `${gabimi} ${VONON.bere}` : gabimi}
           </T>
           <Prekshme onPress={provoPerseri} accessibilityRole="button" accessibilityLabel="Provo përsëri leximin e punëve" style={[styles.butoni, { backgroundColor: t.teksti }]}>
-            <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
               Provo përsëri
             </T>
           </Prekshme>
@@ -494,14 +494,14 @@ export default function Punet() {
       )
     ) : kaFiltra && punet.length > 0 ? (
       <View style={styles.bosh}>
-        <T pesha="trashe" madhesia={16}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
           {filtri.vetemTeRuajturat && teRuajturat.size === 0
             ? "Ende s'ke punë të ruajtura"
             : aferMeje
               ? `Asnjë punë në ${qytetiIm} ende`
               : "Asnjë punë s'përputhet"}
         </T>
-        <T zbehur madhesia={14} style={styles.qendroj}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qendroj}>
           {filtri.vetemTeRuajturat && teRuajturat.size === 0
             ? "Prek shenjën e ruajtjes te një kartë. Këtu i gjen te Filtro → Vetëm të ruajturat."
             : aferMeje
@@ -509,17 +509,17 @@ export default function Punet() {
               : "Provo një fjalë tjetër ose një rol tjetër."}
         </T>
         <Prekshme onPress={pastroFiltrat} accessibilityRole="button" accessibilityLabel="Pastro filtrat dhe shfaq punët" style={[styles.butoni, { backgroundColor: t.teksti }]}>
-          <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
             Pastro filtrat
           </T>
         </Prekshme>
       </View>
     ) : (
       <View style={styles.bosh}>
-        <T pesha="trashe" madhesia={16}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
           Ende s&apos;ka shpallje
         </T>
-        <T zbehur madhesia={14} style={styles.qendroj}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qendroj}>
           Kur një punëdhënës poston, puna del këtu menjëherë.
         </T>
       </View>
@@ -579,7 +579,7 @@ function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolea
         aktiv ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, borderColor: t.vija, borderWidth: StyleSheet.hairlineWidth },
       ]}
     >
-      <T pesha="gjysme" madhesia={14} ngjyra={aktiv ? t.sfondi : t.teksti}>
+      <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body} ngjyra={aktiv ? t.sfondi : t.teksti}>
         {teksti}
       </T>
     </Prekshme>
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 44,
   },
-  fusha: { flex: 1, fontFamily: SHKRONJAT.normal, fontSize: 15, paddingVertical: 10 },
+  fusha: { flex: 1, fontFamily: SHKRONJAT.normal, fontSize: SHKALLA_TEKSTIT.body, paddingVertical: 10 },
   // Chip-i i bordit (drejtimi D): 34 pt i lartë, i rrumbullakët, hije shumë e lehtë në temën e çelët.
   chipet: { flexDirection: "row", alignItems: "center", gap: 10 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 999 },

@@ -32,7 +32,7 @@ import { prekja } from "@/lib/prekja";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { kontekstiNgaProfili, renditSipasProfilit } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const PA_PROGRES: ProgresiMeso = new Map();
 const PA_INTERNET = "Burimet po i shfaqim nga telefoni; progresi dhe zgjedhjet duan internet";
@@ -109,22 +109,22 @@ function PerNjeAftesi({ aftesi, titulliIPunes, progresi }: { aftesi: string; tit
     <>
       <Titulli>Mëso: {aftesi}</Titulli>
       {titulliIPunes && (
-        <T zbehur madhesia={14}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
           Për: {titulliIPunes}
         </T>
       )}
       {burimet.length === 0 ? (
         <Karta style={styles.bosh}>
-          <T pesha="trashe" madhesia={16}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             S&apos;kemi burim të zgjedhur për këtë
           </T>
-          <T zbehur madhesia={13.5}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             Disa kërkesa, si diploma ose vitet e përvojës, s&apos;mbyllen me një kurs. Për të tjerat, shiko fushat te Mëso.
           </T>
         </Karta>
       ) : (
         <>
-          <T zbehur madhesia={13.5}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             Mjafton një burim i mbaruar për ta shënuar këtë mungesë si të mbuluar. Shqipja është e para.
           </T>
           {burimet.map((b) => (
@@ -161,10 +161,10 @@ function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
     return (
       <>
         <Karta style={styles.bosh}>
-          <T pesha="trashe" madhesia={16}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             S&apos;e gjetëm kontrollin e kësaj pune
           </T>
-          <T zbehur madhesia={13.5}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             Hape punën dhe prek &quot;A jam gati?&quot;, pastaj kthehu këtu.
           </T>
         </Karta>
@@ -180,12 +180,12 @@ function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
     <>
       <Titulli>Mëso: {kjo.titulli}</Titulli>
       <View style={styles.numrat}>
-        <T zbehur madhesia={13.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
           {m.gjithsej === 0
             ? "Asnjë mungesë me burim"
             : `${m.mbuluar} nga ${m.gjithsej} mungesa të mbuluara`}
         </T>
-        <T pesha="trashe" madhesia={13.5} ngjyra={m.gati ? t.okTekst : t.zbehur}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={m.gati ? t.okTekst : t.zbehur}>
           {m.gati ? "Mëso u krye" : `${kjo.perqindja}% gati`}
         </T>
       </View>
@@ -198,10 +198,10 @@ function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
               {k.gjendja === "mbaruar" && <Ikona emri={IKONAT.check} madhesia={13} ngjyra={t.sfondi} />}
             </View>
             <View style={styles.flex}>
-              <T pesha="trashe" madhesia={15.5}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                 {k.aftesia}
               </T>
-              <T zbehur={k.gjendja !== "nisur"} madhesia={13} ngjyra={k.gjendja === "nisur" ? t.theksi : undefined}>
+              <T zbehur={k.gjendja !== "nisur"} madhesia={SHKALLA_TEKSTIT.caption} ngjyra={k.gjendja === "nisur" ? t.theksi : undefined}>
                 {GJENDJET[k.gjendja]}
                 {hapet ? ` · ${k.burimet.length === 1 ? "1 burim" : `${k.burimet.length} burime`}` : ""}
               </T>
@@ -227,7 +227,7 @@ function PerNjePune({ puna, punet, progresi }: { puna: string } & Leximet) {
           </View>
         );
       })}
-      <T zbehur madhesia={13}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
         Shenjat i vendos ti. Përqindja ndryshon vetëm kur &quot;A jam gati?&quot; llogaritet përsëri ose pas intervistës.
       </T>
       <ButoniIVogel
@@ -258,10 +258,10 @@ function Rreshti({ ikona, titulli, nen, onPress }: { ikona: { ios: string; andro
           <Ikona emri={ikona} madhesia={19} />
         </View>
         <View style={styles.flex}>
-          <T pesha="trashe" madhesia={15.5}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             {titulli}
           </T>
-          <T zbehur madhesia={13}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {nen}
           </T>
         </View>
@@ -273,7 +273,7 @@ function Rreshti({ ikona, titulli, nen, onPress }: { ikona: { ios: string; andro
 
 function TitulliISeksionit({ children }: { children: string }) {
   return (
-    <T pesha="trashe" madhesia={18} accessibilityRole="header" style={styles.seksioni}>
+    <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header" style={styles.seksioni}>
       {children}
     </T>
   );
@@ -297,10 +297,10 @@ function PerPunetETua({ punet, progresi }: Leximet) {
   if (punet.teDhenat.length === 0) {
     return (
       <Karta style={styles.bosh}>
-        <T pesha="trashe" madhesia={16}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
           Ende s&apos;ke kontrolluar asnjë punë
         </T>
-        <T zbehur madhesia={13.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
           Hap një punë dhe prek &quot;A jam gati?&quot;. Çka të mungon del këtu, me burime falas.
         </T>
         <ButoniIVogel teksti="Shiko punët" onPress={() => router.push("/pune")} />
@@ -318,7 +318,7 @@ function PerPunetETua({ punet, progresi }: Leximet) {
     <>
       {zgjedhjet.length === 0 ? (
         <Karta style={styles.bosh}>
-          <T zbehur madhesia={13.5}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             Për mungesat e punëve të fundit s&apos;ka diçka të re këtu: i ke mbuluar, ose s&apos;mbyllen me kurs.
           </T>
         </Karta>
@@ -326,10 +326,10 @@ function PerPunetETua({ punet, progresi }: Leximet) {
         zgjedhjet.map((z) => (
           <View key={z.aftesia.id} style={styles.zgjedhja}>
             <View>
-              <T pesha="trashe" madhesia={15}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                 {z.aftesia.emri}
               </T>
-              <T zbehur madhesia={12.5}>
+              <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                 E kërkon: {z.punet.join(", ")}
               </T>
             </View>
@@ -343,7 +343,7 @@ function PerPunetETua({ punet, progresi }: Leximet) {
               accessibilityLabel={`Të gjitha burimet për ${z.aftesia.emri}`}
               style={styles.lidhja}
             >
-              <T pesha="gjysme" madhesia={13.5}>
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption}>
                 Të gjitha për këtë
               </T>
               <Ikona emri={IKONAT.shigjeta} madhesia={11} />
@@ -384,7 +384,7 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
   const nisur = vlerat.length - mbaruar;
   return (
     <>
-      <T zbehur madhesia={14}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
         Burime falas për çka të mungon: video, kurse dhe disa certifikata.
       </T>
 
@@ -422,7 +422,7 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
           onPress={() => router.push(rrugaMeso(`/meso/fusha/${f.id}`))}
         />
       ))}
-      <T zbehur madhesia={12.5}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
         Burimet janë të ofruesve të tyre dhe hapen te faqet e tyre. Linket u kontrolluan më {dataShqip(KONTROLLUAR_ME)};
         çmimet dhe certifikatat mund të ndryshojnë.
       </T>

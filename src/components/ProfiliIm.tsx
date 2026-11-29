@@ -22,7 +22,7 @@ import { HAPAT_E_NJOHJES, hapiKaPergjigje, PROFILI_BOSH, useProfiliDetajet } fro
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 type EmriIkones = { ios: string; android: string };
 
@@ -58,18 +58,18 @@ function RreshtiLista({
     >
       <Ikona emri={ikona} madhesia={18} ngjyra={t.theksi} />
       <View style={styles.flex}>
-        <T pesha="gjysme" madhesia={15.5}>
+        <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
           {titulli}
         </T>
         {nentitulli ? (
-          <T zbehur madhesia={13}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {nentitulli}
           </T>
         ) : null}
       </View>
       {numri > 0 && (
         <View style={[styles.shenja, { backgroundColor: t.keq }]}>
-          <T pesha="trashe" madhesia={12} ngjyra="#FFFFFF" maxFontSizeMultiplier={1.2}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra="#FFFFFF" maxFontSizeMultiplier={1.2}>
             {numri > 9 ? "9+" : numri}
           </T>
         </View>
@@ -149,20 +149,20 @@ export default function ProfiliIm() {
           <Ikona emri={ikona} madhesia={26} ngjyra={t.sfondi} />
         </View>
         <View style={styles.flex}>
-          <T pesha="trashe" madhesia={17}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline}>
             {profili.emri || "Pa emër"}
           </T>
-          <T zbehur madhesia={13.5}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {sesioni?.user.email}
           </T>
           <View style={[styles.lloji, { backgroundColor: t.theksiButë }]}>
-            <T pesha="gjysme" madhesia={12} ngjyra={t.theksi}>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksi}>
               {etiketaELlogarise(EMRAT_E_LLOJEVE[profili.lloji], profili.organizata)}
             </T>
           </View>
           {/* Roli dhe gjuha: vetëm për kërkuesin (punëdhënësi dhe qendra s'i kanë). */}
           {kerkues && profili.roli_synuar && (
-            <T zbehur madhesia={13} style={styles.roli}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.roli}>
               {EMRAT_E_ROLEVE[profili.roli_synuar].titulli}, intervista në{" "}
               {VETEM_ANGLISHT ? "anglisht" : EMRAT_E_GJUHEVE[profili.gjuha]}
             </T>
@@ -231,13 +231,13 @@ export default function ProfiliIm() {
         <Karta style={styles.teRuajturat}>
           <View style={styles.rreshti}>
             <Ikona emri={IKONAT.ylli} madhesia={18} ngjyra={t.theksi} />
-            <T pesha="trashe" madhesia={16}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
               Të ruajturat{teRuajturat ? ` (${teRuajturat.length})` : ""}
             </T>
           </View>
           {gabimi && teRuajturat === null ? (
             <>
-              <T madhesia={13.5} accessibilityLiveRegion="polite">
+              <T madhesia={SHKALLA_TEKSTIT.caption} accessibilityLiveRegion="polite">
                 {pamjaEGabimit(gabimi, "S'u lexuan të ruajturat", "s'kemi ende punë të ruajtura për t'i shfaqur").teksti}
               </T>
               <Prekshme
@@ -249,7 +249,7 @@ export default function ProfiliIm() {
                 }}
                 style={styles.provo}
               >
-                <T pesha="trashe" madhesia={14} ngjyra={t.theksi}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.theksi}>
                   Provo përsëri
                 </T>
               </Prekshme>
@@ -257,7 +257,7 @@ export default function ProfiliIm() {
           ) : teRuajturat === null ? (
             <SkeletiITeRuajturave />
           ) : teRuajturat.length === 0 ? (
-            <T zbehur madhesia={13.5}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
               Prek ☆ te një punë për ta ruajtur këtu. I sheh vetëm ti.
             </T>
           ) : (
@@ -265,10 +265,10 @@ export default function ProfiliIm() {
               <Link key={p.puna_id} href={`/pune/${p.puna_id}`} asChild>
                 <Prekshme style={StyleSheet.flatten([styles.puna, { borderTopColor: t.vija }])} accessibilityRole="button" accessibilityLabel={`${p.titulli}, ${p.kompania}, ${p.qyteti}`}>
                   <View style={styles.flex}>
-                    <T pesha="gjysme" madhesia={15}>
+                    <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
                       {p.titulli}
                     </T>
-                    <T zbehur madhesia={13}>
+                    <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                       {p.kompania}, {p.qyteti}
                     </T>
                   </View>
