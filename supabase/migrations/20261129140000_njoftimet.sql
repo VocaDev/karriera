@@ -6,6 +6,8 @@
 --
 -- RENDI: pas 20261129110000_ftesat.sql, 20261129120000_qendra.sql (kategoria_e_punes), 20261128235000_profili_detajet.sql
 -- dhe 20261129130000_pajisjet.sql; pas deploy-it të funksionit dergo-njoftim. Mund të ekzekutohet disa herë.
+-- Numërimi i punëve të reja (këtu dhe te 20261129150000) lexon punet.kategoria (20261129200000) dhe punet.vendi
+-- (20261129210000): funksionet krijohen edhe pa to, por cron-i dështon derisa të aplikohen edhe ato dy.
 --
 -- Para këtij migrimi (si te portalet, 20261128170000):
 --   1. supabase functions deploy dergo-njoftim --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr
@@ -305,9 +307,11 @@ declare
 begin
   -- Zilja: "N punë të reja që të përshtaten", një herë në ditë (indeksi unik), për çdo kërkues me fusha që përputhen.
   with punet_e_reja as (
-    select public.kategoria_e_punes(p.titulli, p.roli) as kategoria
+    -- Vetëm punët e Kosovës (vendi null): lista e parazgjedhur te Punët s'i tregon ato të Gjermanisë. Fusha merret nga
+    -- punet.kategoria (e shkruan importi), që numri të përputhet me app-in; funksioni SQL vetëm kur mungon.
+    select coalesce(p.kategoria, public.kategoria_e_punes(p.titulli, p.roli)) as kategoria
     from public.punet p
-    where p.burimi = 'portal' and p.aktive and not p.private and p.krijuar_me > now() - interval '1 day'
+    where p.burimi = 'portal' and p.aktive and not p.private and p.krijuar_me > now() - interval '1 day' and p.vendi is null
   ),
   numrat as (
     select d.user_id, count(*)::int as n

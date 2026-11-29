@@ -77,9 +77,11 @@ declare
   v_i integer := 1;
 begin
   with punet_e_javes as (
-    select public.kategoria_e_punes(p.titulli, p.roli) as kategoria
+    -- Vetëm punët e Kosovës (vendi null): lista e parazgjedhur te Punët s'i tregon ato të Gjermanisë. Fusha merret nga
+    -- punet.kategoria (e shkruan importi), që numri të përputhet me app-in; funksioni SQL vetëm kur mungon.
+    select coalesce(p.kategoria, public.kategoria_e_punes(p.titulli, p.roli)) as kategoria
     from public.punet p
-    where p.burimi = 'portal' and p.aktive and not p.private and p.krijuar_me > now() - interval '7 days'
+    where p.burimi = 'portal' and p.aktive and not p.private and p.krijuar_me > now() - interval '7 days' and p.vendi is null
   ),
   numrat as (
     select d.user_id, count(*)::int as n
