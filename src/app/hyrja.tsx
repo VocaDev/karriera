@@ -164,6 +164,8 @@ export default function Hyrja() {
   const [provoi, setProvoi] = useState(false);
   const [duke_punuar, setDukePunuar] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
+  // Konfirmimi i email-it i ndezur: llogaria u krijua, por pa sesion. Informacion, jo gabim.
+  const [konfirmo, setKonfirmo] = useState<string | null>(null);
   // Cili buton demo po hyn (spinner vetëm te ai). Mbetet null kur hyrja demo është e fikur.
   const [demoNeHyrje, setDemoNeHyrje] = useState<Lloji | null>(null);
 
@@ -244,6 +246,7 @@ export default function Hyrja() {
     setHapi(1);
     setProvoi(false);
     setGabimi(null);
+    setKonfirmo(null);
   }
 
   async function dergo() {
@@ -256,9 +259,17 @@ export default function Hyrja() {
     }
     setDukePunuar(true);
     setGabimi(null);
+    setKonfirmo(null);
     try {
       if (regjistrim) {
-        await regjistrohu({ email, fjalekalimi, emri, lloji, organizata });
+        const pas = await regjistrohu({ email, fjalekalimi, emri, lloji, organizata });
+        if (pas.gjendja === "konfirmo_email") {
+          // Pa sesion: s'ka ku të shkojë; mesazhi mbetet në ekran dhe butoni kthehet.
+          prekja.sukses();
+          setKonfirmo(pas.mesazhi);
+          setDukePunuar(false);
+          return;
+        }
       } else {
         await hyr(email, fjalekalimi);
       }
@@ -663,6 +674,14 @@ export default function Hyrja() {
                 <Ikona emri={IKONAT.alarm} madhesia={18} ngjyra={t.keq} />
                 <T madhesia={14} ngjyra={t.keq} style={styles.flex}>
                   {gabimi}
+                </T>
+              </View>
+            )}
+            {konfirmo && (
+              <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
+                <Ikona emri={IKONAT.email} madhesia={18} ngjyra={t.teksti} />
+                <T madhesia={14} style={styles.flex}>
+                  {konfirmo}
                 </T>
               </View>
             )}
