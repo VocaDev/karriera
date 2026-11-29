@@ -17,6 +17,7 @@ import { numriIFtesaveTeReja } from "@/lib/ftesat";
 import { uRritNumriIFtesave } from "@/lib/ftesat-njoftim-logjika";
 import type { RoliSynuar } from "@/lib/hyrja";
 import { merrLejenENjoftimeve, type LejaENjoftimeve } from "@/lib/kujtesat-leja";
+import { rrugaEPrekjes } from "@/lib/njoftimet-logjika";
 import { degjoPunetERe, numroPunetERe } from "@/lib/punet";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 
@@ -406,14 +407,6 @@ export async function fikAfatet() {
 
 // ---------- Prekja e njoftimit ----------
 
-function rrugaNgaTeDhenat(data: unknown): Href | null {
-  if (!data || typeof data !== "object") return null;
-  const r = (data as Record<string, unknown>).rruga;
-  // Rrugët e njohura, dhe një punë e caktuar (kujtesat e afateve): asgjë tjetër, asgjë nga jashtë.
-  if (typeof r === "string" && /^\/pune\/[A-Za-z0-9-]{1,64}$/.test(r)) return r as Href;
-  return Object.values(RRUGET).find((x) => x === r) ?? null;
-}
-
 function useHapjaNgaNjoftimiNative(gati: boolean) {
   const router = useRouter();
   const pergjigja = Notifications.useLastNotificationResponse();
@@ -427,11 +420,11 @@ function useHapjaNgaNjoftimiNative(gati: boolean) {
     if (eTrajtuara.current.has(celesi)) return;
     eTrajtuara.current.add(celesi);
     Notifications.clearLastNotificationResponseAsync().catch(() => {});
-    const rruga = rrugaNgaTeDhenat(n.request.content.data);
+    const rruga = rrugaEPrekjes(n.request.content.data, Object.values(RRUGET)) as Href | null;
     // Rojet te _layout.tsx vendosin nëse ekrani hapet (p.sh. intervista kërkon llogari).
     if (rruga) router.navigate(rruga);
   }, [gati, pergjigja, router]);
 }
 
-/** Prekja e një njoftimi hap ekranin e vet (Punët ose nisjen e intervistës), edhe kur app-i hapet nga njoftimi. */
+/** Prekja e një njoftimi hap ekranin e vet (Punët, intervistën ose zilen), edhe kur app-i hapet nga njoftimi. */
 export const useHapjaNgaNjoftimi: (gati: boolean) => void = MBESHTETEN_NJOFTIMET ? useHapjaNgaNjoftimiNative : () => {};

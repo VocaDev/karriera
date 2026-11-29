@@ -41,6 +41,18 @@ export function ngaRreshti(r: Record<string, unknown>): Njoftimi | null {
   };
 }
 
+/**
+ * Ku të çojë prekja e një njoftimi të telefonit; `rrugetETona` = rrugët e kujtesave lokale. Push-i i serverit
+ * (dergo-njoftim) s'sjell rrugë, vetëm { lloji, ftesa_id? }: çdo lloj, edhe i panjohur, hap zilen, ku rreshti ka
+ * lidhjen e saktë. Asgjë nga të dhënat s'bëhet vetë rrugë, përveç një pune të caktuar (kujtesat e afateve).
+ */
+export function rrugaEPrekjes(data: unknown, rrugetETona: readonly string[]): string | null {
+  if (!data || typeof data !== "object") return null;
+  const { rruga, lloji } = data as Record<string, unknown>;
+  if (typeof rruga === "string" && (rrugetETona.includes(rruga) || /^\/pune\/[A-Za-z0-9-]{1,64}$/.test(rruga))) return rruga;
+  return typeof lloji === "string" && lloji ? "/njoftimet" : null;
+}
+
 const dita = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 /** Dy grupet e listës: "Sot" dhe "Më herët" (pa grupe bosh), më të rejat lart. */

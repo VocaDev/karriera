@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { grupoSipasDites, kohaENjoftimit, lidhjaESigurt, ngaRreshti } from "../src/lib/njoftimet-logjika.ts";
+import { grupoSipasDites, kohaENjoftimit, lidhjaESigurt, ngaRreshti, rrugaEPrekjes } from "../src/lib/njoftimet-logjika.ts";
 
 const tani = new Date(2026, 10, 29, 15, 0);
 const r = (id, ore, extra = {}) => ({
@@ -55,4 +55,27 @@ test("ngaRreshti: llojet afati dhe permbledhje_javore; lidhjet e serverit", () =
   assert.equal(ngaRreshti(r("6", 10, { lloji: "afati", lidhja: "/pune/7f3a" })).lidhja, "/pune/7f3a");
   assert.equal(ngaRreshti(r("7", 10, { lloji: "permbledhje_javore", lidhja: "/permbledhja" })).lloji, "permbledhje_javore");
   assert.equal(ngaRreshti(r("8", 10, { titulli: "x".repeat(100) })).titulli.length, 80);
+});
+
+test("rrugaEPrekjes: kujtesat lokale hapin ekranin e vet", () => {
+  const tonat = ["/pune", "/intervista"];
+  assert.equal(rrugaEPrekjes({ rruga: "/pune" }, tonat), "/pune");
+  assert.equal(rrugaEPrekjes({ rruga: "/intervista" }, tonat), "/intervista");
+  assert.equal(rrugaEPrekjes({ rruga: "/pune/kosovajob-123" }, tonat), "/pune/kosovajob-123");
+});
+
+test("rrugaEPrekjes: push-i i serverit, edhe me lloj të panjohur, hap zilen", () => {
+  const tonat = ["/pune", "/intervista"];
+  for (const lloji of ["ftese", "mesazh", "punet", "afati", "java", "diçka_e_re"]) {
+    assert.equal(rrugaEPrekjes({ lloji }, tonat), "/njoftimet", lloji);
+  }
+  assert.equal(rrugaEPrekjes({ lloji: "mesazh", ftesa_id: "33333333-3333-4333-8333-333333333333" }, tonat), "/njoftimet");
+});
+
+test("rrugaEPrekjes: asnjë rrugë nga jashtë; pa lloj dhe pa rrugë të njohur s'hapet asgjë", () => {
+  const tonat = ["/pune", "/intervista"];
+  for (const data of [null, undefined, "x", {}, { lloji: "" }, { lloji: 5 }, { rruga: "https://keq.example" }, { rruga: "/cilesimet" }, { rruga: "/pune/../cilesimet" }]) {
+    assert.equal(rrugaEPrekjes(data, tonat), null, JSON.stringify(data));
+  }
+  assert.equal(rrugaEPrekjes({ rruga: "https://keq.example", lloji: "mesazh" }, tonat), "/njoftimet", "rruga e huaj injorohet");
 });
