@@ -1,6 +1,6 @@
 // Plotëso profilin (rishikimi UX #3): emri, linqet dhe gjithçka që s'hyn te 4 ekranet e Njohjes, në seksione, me matës. Vetëm ti i sheh (RLS, vetëm pronari);
 // punëdhënësi s'sheh asgjë prej këtyre derisa ta zbulosh vetë identitetin (rregulli i anonimitetit).
-// TODO(foto): expo-image-picker s'është i instaluar; bucket "fotot" + RLS gati te migrimi 20261128235000
+// Fotoja: seksioni i parë (src/components/RedaktuesiIFotos.tsx), te bucket-i privat "fotot".
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
@@ -23,6 +23,7 @@ import {
   RedaktuesiIStudimeve,
 } from "@/components/njohja/Pjeset";
 import { useNjoftim } from "@/components/Njoftimet";
+import RedaktuesiIFotos from "@/components/RedaktuesiIFotos";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Karta, Progresi, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
@@ -158,6 +159,7 @@ export default function NdryshoProfilin() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
+        <RedaktuesiIFotos uid={uid} emri={emriIDukshem || profiliIBazes?.emri || null} />
         {/* Matësi: sa nga 10 pjesët e "Na trego për veten" janë plotësuar (opsionale, pa nxitim). */}
         <View style={styles.matesi} accessible accessibilityLabel={`${plotesuar} nga ${HAPAT_E_NJOHJES.length} pjesë të plotësuara`}>
           <T pesha="gjysme" madhesia={14}>

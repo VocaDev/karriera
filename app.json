@@ -40,6 +40,12 @@
       ],
       "expo-sharing",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Karriera e përdor galerinë vetëm kur zgjedh një foto për profilin tënd. Fotoja e sheh vetëm ti."
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "Karriera e përdor mikrofonin vetëm kur prek butonin për t'iu përgjigjur intervistës me zë. Zëri kthehet në tekst dhe nuk ruhet."
