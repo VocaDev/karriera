@@ -9,6 +9,7 @@ import { pastroZgjedhjet } from "@/lib/zgjedhjet";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
+import { harroKetePajisje } from "@/lib/push-dalja";
 import { pastroZgjedhjenEIntervistuesit } from "@/lib/pastrimi-intervistuesit";
 import { pastroDraftetEProfilit } from "@/lib/profili-detajet";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
@@ -175,6 +176,7 @@ export async function vendosFjalekaliminERi(fjalekalimi: string): Promise<void> 
 /** Dalja: fshin sesionin nga telefoni. */
 export async function dil(): Promise<void> {
   shenoDaljenVullnetare(); // dalja jonë s'është "sesion i mbaruar"
+  await harroKetePajisje(); // njoftimet e kësaj llogarie s'vijnë më në këtë telefon (sa sesioni është ende aktiv)
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(mesazhiIGabimit(error));
   await pastroTeDhenatELokale(); // asgjë e ruajtur për llogaritë s'mbetet në telefon pas daljes

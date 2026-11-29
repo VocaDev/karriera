@@ -60,20 +60,11 @@ Prandaj tani njoftimet janë vetëm lokale. Kodi për push është gati te `src/
    Asnjë nga këto s'hyn në repo (repo-ja është publike).
 4. **Tabela e token-ave** (migrim i ri; s'ekziston ende, s'është shkruar si skedar):
    ```sql
-   create table public.push_tokenat (
-     token text primary key,
-     perdoruesi_id uuid not null default auth.uid() references auth.users on delete cascade,
-     platforma text not null check (platforma in ('ios', 'android')),
-     krijuar_me timestamptz not null default now()
-   );
-   alter table public.push_tokenat enable row level security;
-   create policy push_tokenat_te_miat on public.push_tokenat
-     for all to authenticated
-     using (perdoruesi_id = (select auth.uid()))
-     with check (perdoruesi_id = (select auth.uid()));
+   -- Tani: supabase/migrations/20261129130000_pajisjet.sql (dega claude/push-2911): tabela pajisjet (token, user_id,
+   -- platform, njoftimet_aktive, updated_at; RLS vetëm të miat) + RPC regjistro_pajisjen dhe ndrysho_njoftimet.
    ```
 5. **Sender-i.** Një Edge Function (p.sh. `njofto-punet`) që, kur shtohet një punë (trigger ose webhook i bazës), gjen
    token-at e kërkuesve me atë rol dhe thërret `https://exp.host/--/api/v2/push/send` me `{ to, title, body, data: { rruga: "/pune" } }`.
    Token-at lexohen me çelësin e serverit, vetëm brenda funksionit. Token-at që kthejnë `DeviceNotRegistered` fshihen.
-6. **Ndize.** `PUSH_NGA_SERVERI = true`. `_layout.tsx` thërret `regjistroPerPush()` pas hyrjes së kërkuesit. Prekja e njoftimit
+6. **Ndize.** `PUSH_NGA_SERVERI = true` (bërë 29.11). `_layout.tsx` thërret `regjistroNeHeshtje()` pas hyrjes së kërkuesit, vetëm kur leja është dhënë; leja kërkohet te Cilësimet → Njoftimet ose pas ftesës së parë. Prekja e njoftimit
    përdor të njëjtin `data.rruga` si njoftimet lokale, kështu që s'ndryshon asgjë tjetër.

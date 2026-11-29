@@ -3,6 +3,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import KartaENjoftimeve from "@/components/KartaENjoftimeve";
 import { MesazhiNeQender } from "@/components/Kandidatet";
 import RreshtiIFteses, { oraERreshtit } from "@/components/rolet/RreshtiIFteses";
 import VetemKerkuesi from "@/components/rolet/VetemKerkuesi";
@@ -65,6 +66,9 @@ function FtesatEMia() {
           Kompanitë të shohin si &quot;Kandidati #…&quot;. Emrin dhe kontaktin i ndan vetëm ti, kur të duash.
         </T>
       </View>
+
+      {/* Pas ftesës së parë, një herë: a të njoftojmë kur të shkruan një kompani (leja kërkohet vetëm me prekje). */}
+      {ftesat !== null && <KartaENjoftimeve ftesat={ftesat.length} />}
 
       {ftesat === null ? (
         gabimi ? (
