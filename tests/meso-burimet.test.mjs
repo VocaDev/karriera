@@ -90,6 +90,12 @@ test("Kërkesat siç i shkruan `gati` (sq, en, de) njihen", () => {
   for (const [teksti, prisja] of rastet) assert.ok(idte(teksti).includes(prisja), `${teksti} → ${idte(teksti)}`);
 });
 
+test("Java Script dhe JavaScript të çojnë te të njëjtat burime", () => {
+  const burimet = burimetPerTekstin("JavaScript", KATALOGU);
+  assert.ok(burimet.length > 0);
+  assert.deepEqual(burimetPerTekstin("Java Script", KATALOGU), burimet);
+});
+
 test("Fjalët që ngjajnë s'ngatërrohen", () => {
   assert.ok(!idte("React Native").includes("react"));
   assert.ok(!idte("JavaScript").includes("programim"));

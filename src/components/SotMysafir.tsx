@@ -14,6 +14,7 @@ import { TabScroll } from "@/components/TabEkrani";
 import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
 import { titujtEPare } from "@/components/titujtEPuneve";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { paInternet } from "@/lib/mesazhet";
 import { rrugaEHyrjes, useKycja, type Arsyeja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
@@ -39,7 +40,9 @@ const HAPAT: Hapi[] = [
   },
   {
     titulli: "Intervista me AI",
-    pershkrimi: "AI-ja të pyet për punën që zgjedh, në shqip, anglisht ose gjermanisht",
+    pershkrimi: VETEM_ANGLISHT
+      ? "AI-ja të pyet në anglisht për punën që zgjedh"
+      : "AI-ja të pyet për punën që zgjedh, në shqip, anglisht ose gjermanisht",
     lloji: "kycur",
     arsyeja: "intervista",
     kthehu: "/stervitja",

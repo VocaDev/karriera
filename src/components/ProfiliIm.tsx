@@ -14,10 +14,13 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
+import { listoVersionet } from "@/lib/cv";
 import { etiketaELlogarise } from "@/lib/etiketat";
 import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
 import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
+import { useLeximin } from "@/lib/meso-leximi";
 import { paInternet } from "@/lib/mesazhet";
+import { nentitulliCV } from "@/lib/profili-cv";
 import { HAPAT_E_NJOHJES, hapiKaPergjigje, PROFILI_BOSH, useProfiliDetajet } from "@/lib/profili-detajet";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
@@ -101,6 +104,8 @@ export default function ProfiliIm() {
   const { sesioni, profili } = useSesioni();
   const kerkues = profili?.lloji === "kerkues";
   const ftesatETeReja = useFtesatETeReja();
+  const uid = sesioni?.user.id;
+  const { teDhenat: cvt } = useLeximin(listoVersionet, uid ?? "mysafir", kerkues && !!uid);
   // "Na trego për veten": sa hapa janë plotësuar (vetëm kërkuesi; RLS: vetëm i yti).
   const { profili: detajet } = useProfiliDetajet(kerkues ? (sesioni?.user.id ?? null) : null);
   const hapatEPlotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, detajet ?? PROFILI_BOSH)).length;
@@ -204,8 +209,8 @@ export default function ProfiliIm() {
             <RreshtiLista
               kufi
               ikona={IKONAT.dokumenti}
-              titulli="CV-ja ime"
-              nentitulli="Ngarko, analizo dhe ndërto CV-në"
+              titulli="CV-ja jote"
+              nentitulli={cvt === null ? undefined : nentitulliCV(cvt)}
               onPress={() => router.push("/cv")}
             />
             <RreshtiLista

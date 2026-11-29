@@ -1,7 +1,8 @@
 // Mëso, pjesa e pastër (pa rrjet, pa React): përputhja e "çka të mungon" me burimet, kur Mëso llogaritet e bërë
 // për një punë, zgjedhjet "për punët e tua" dhe kontrolli i formularit të certifikatës.
-// Vetëm import tipesh, që ta testojmë me node (tests/meso-*.test.mjs); katalogu jepet si parametër.
+// Testohet me node (tests/meso-*.test.mjs); katalogu jepet si parametër.
 // Ekranet e thërrasin përmes src/lib/meso.ts (ose me KATALOGU te src/data/meso/katalogu.ts).
+import { normalizoAftesine } from "../data/aftesite.ts";
 import type { Aftesia, Burimi, KategoriaMeso, Katalogu } from "../data/meso/tipet";
 
 // ---------- Përputhja ----------
@@ -20,7 +21,7 @@ const USHQIMI = /ushqim|\bfood\b|haccp|lebensmittel|kuzhin|kitchen/;
 
 /** Aftësitë që përmend një kërkesë, sipas renditjes së katalogut (më specifikja e para). Bosh = s'kemi burim. */
 export function aftesiteNgaTeksti(teksti: string, aftesite: readonly Aftesia[]): string[] {
-  const t = normalizoTekstin(teksti);
+  const t = normalizoTekstin(normalizoAftesine(teksti));
   if (KREDENCIALI.test(t)) return [];
   const gjetura = aftesite.filter((a) => a.modeli.test(t)).map((a) => a.id);
   // "Higjiena spitalore" s'është higjienë e ushqimit.
