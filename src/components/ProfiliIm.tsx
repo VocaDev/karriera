@@ -13,6 +13,9 @@ import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
+import FotoEProfilit from "@/components/FotoEProfilit";
+import { IKONA_E_RUAJTUR } from "@/components/ikonatERuajtjes";
+import Monograma from "@/components/Monograma";
 import { IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
 import { listoVersionet } from "@/lib/cv";
 import { etiketaELlogarise } from "@/lib/etiketat";
@@ -59,7 +62,9 @@ function RreshtiLista({
         kufi && { borderTopColor: t.vija, borderTopWidth: StyleSheet.hairlineWidth },
       ]}
     >
-      <Ikona emri={ikona} madhesia={18} ngjyra={t.theksi} />
+      <View style={[styles.pllaka, { backgroundColor: t.karta2 }]}>
+        <Ikona emri={ikona} madhesia={17} ngjyra={t.teksti} />
+      </View>
       <View style={styles.flex}>
         <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
           {titulli}
@@ -149,10 +154,21 @@ export default function ProfiliIm() {
       {/* Punëdhënësi dhe qendra s'kanë kokë të sistemit (tab-at e tyre janë pa Stack): titulli mbetet në faqe. */}
       {!kerkues && <Titulli>Profili</Titulli>}
 
-      <Karta style={styles.koka}>
-        <View style={[styles.avatari, { backgroundColor: t.teksti }]}>
-          <Ikona emri={ikona} madhesia={26} ngjyra={t.sfondi} />
-        </View>
+      <Karta style={[styles.koka, kerkues && styles.kokaPaKarte]}>
+        {kerkues ? (
+          // Fotoja (ose inicialet): prekja hap "Plotëso profilin", ku ndryshohet.
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel="Ndrysho foton dhe profilin"
+            onPress={() => router.push("/profili/ndrysho" as Href)}
+          >
+            <FotoEProfilit uid={uid ?? null} emri={profili.emri} madhesia={72} />
+          </Prekshme>
+        ) : (
+          <View style={[styles.avatari, { backgroundColor: t.teksti }]}>
+            <Ikona emri={ikona} madhesia={26} ngjyra={t.sfondi} />
+          </View>
+        )}
         <View style={styles.flex}>
           <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline}>
             {profili.emri || "Pa emër"}
@@ -160,11 +176,16 @@ export default function ProfiliIm() {
           <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {sesioni?.user.email}
           </T>
-          <View style={[styles.lloji, { backgroundColor: t.theksiButë }]}>
-            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksi}>
+          <View style={[styles.lloji, { backgroundColor: t.karta2 }]}>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption}>
               {etiketaELlogarise(EMRAT_E_LLOJEVE[profili.lloji], profili.organizata)}
             </T>
           </View>
+          {kerkues && teRuajturat !== null && teRuajturat.length > 0 && (
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} style={styles.roli}>
+              {teRuajturat.length === 1 ? "1 punë në proces" : `${teRuajturat.length} punë në proces`}
+            </T>
+          )}
           {/* Roli dhe gjuha: vetëm për kërkuesin (punëdhënësi dhe qendra s'i kanë). */}
           {kerkues && profili.roli_synuar && (
             <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.roli}>
@@ -235,7 +256,7 @@ export default function ProfiliIm() {
       {kerkues && (
         <Karta style={styles.teRuajturat}>
           <View style={styles.rreshti}>
-            <Ikona emri={IKONAT.ylli} madhesia={18} ngjyra={t.theksi} />
+            <Ikona emri={IKONA_E_RUAJTUR} madhesia={18} ngjyra={t.theksi} />
             <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
               Të ruajturat{teRuajturat ? ` (${teRuajturat.length})` : ""}
             </T>
@@ -263,12 +284,13 @@ export default function ProfiliIm() {
             <SkeletiITeRuajturave />
           ) : teRuajturat.length === 0 ? (
             <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-              Prek ☆ te një punë për ta ruajtur këtu. I sheh vetëm ti.
+              Prek shenjën e ruajtjes te një punë për ta mbajtur këtu, me afatin e saj. I sheh vetëm ti.
             </T>
           ) : (
             teRuajturat.map((p) => (
               <Link key={p.puna_id} href={`/pune/${p.puna_id}`} asChild>
                 <Prekshme style={StyleSheet.flatten([styles.puna, { borderTopColor: t.vija }])} accessibilityRole="button" accessibilityLabel={`${p.titulli}, ${p.kompania}, ${p.qyteti}`}>
+                  <Monograma kompania={p.kompania} madhesia={36} />
                   <View style={styles.flex}>
                     <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
                       {p.titulli}
@@ -303,8 +325,10 @@ const styles = StyleSheet.create({
   roli: { marginTop: 2 },
   faqja: { padding: 18, gap: 12, paddingBottom: 120 },
   gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 320 },
-  lista: { padding: 0 },
-  listaBrenda: { borderRadius: 22, overflow: "hidden" },
+  lista: { padding: 0, borderRadius: 14 },
+  listaBrenda: { borderRadius: 14, overflow: "hidden" },
+  pllaka: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  kokaPaKarte: { backgroundColor: "transparent", shadowOpacity: 0, elevation: 0, borderWidth: 0, paddingHorizontal: 2 },
   shenja: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
   rreshtiLista: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
   provo: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
