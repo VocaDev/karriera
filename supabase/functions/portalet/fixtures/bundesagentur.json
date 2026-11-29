@@ -1,0 +1,5 @@
+{"ergebnisliste":[
+{"stellenangebotsart":"AUSBILDUNG","stellenangebotsTitel":"Ausbildung - Kaufmann im Einzelhandel (m/w/d) - Hamburg","firma":"Handel Fiktiv GmbH","referenznummer":"10000-1234567890-S","stellenlokationen":[{"adresse":{"ort":"Hamburg","land":"DEUTSCHLAND"}}]},
+{"stellenangebotsart":"AUSBILDUNG","stellenangebotsTitel":"Lehre Koch","firma":"Gasthaus AT","referenznummer":"20000-1-S","stellenlokationen":[{"adresse":{"ort":"Wien","land":"OESTERREICH"}}]},
+{"stellenangebotsart":"AUSBILDUNG","stellenangebotsTitel":"Wir suchen Dich","firma":"Praxis Fiktiv","referenznummer":"30000-2-S","stellenlokationen":[{"adresse":{"ort":"Köln","land":"DEUTSCHLAND"}}]}
+],"maxErgebnisse":3,"page":1,"size":100}

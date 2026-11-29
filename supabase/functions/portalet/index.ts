@@ -24,6 +24,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.1
 import { modiAI } from "../_shared/llm.ts";
 import { kategoriaEPunes, type Kategoria } from "../_shared/kategorite.ts";
 import { faktetNgaFaqja, lexoBurimet, RADHA, trupiNgaFaqja } from "./burimet.ts";
+import type { TabelaATS } from "./burimet-te-reja.ts";
 import {
   eshteENjejta,
   gjurma,
@@ -343,6 +344,23 @@ async function plotesoDetajet(
   return raporti;
 }
 
+type Konfigurimi = { burimet: Map<string, { aktive: boolean; kufiri: number | null }>; ats: TabelaATS[] };
+
+/**
+ * Tabelat burimet dhe burimet_ats (migrimi 20261129210000). Pa to (para migrimit) kthehet bosh: të gjitha burimet
+ * aktive me kufijtë e parazgjedhur, pa tabela ATS.
+ */
+async function lexoKonfigurimin(admin: SupabaseClient): Promise<Konfigurimi> {
+  const k: Konfigurimi = { burimet: new Map(), ats: [] };
+  const b = await admin.from("burimet").select("emri, aktive, kufiri");
+  if (b.error) console.warn(`[portalet] tabela burimet: ${b.error.message}`);
+  for (const r of (b.data ?? []) as { emri: string; aktive: boolean; kufiri: number | null }[]) k.burimet.set(r.emri, r);
+  const a = await admin.from("burimet_ats").select("platforma, slug, kompania, rajoni").eq("aktive", true);
+  if (a.error) console.warn(`[portalet] tabela burimet_ats: ${a.error.message}`);
+  k.ats = (a.data ?? []) as TabelaATS[];
+  return k;
+}
+
 /** Rreshtat "portal" pa `kategoria` (të importuar para kolonës) e marrin nga titulli. Vetëm shkrime, pa HTTP. */
 async function plotesoKategorite(admin: SupabaseClient): Promise<number> {
   const { data, error } = await admin.from("punet").select("id, titulli, roli").eq("burimi", "portal").is("kategoria", null).limit(1000);
@@ -418,11 +436,21 @@ Deno.serve(async (req) => {
   const gjurmetAktive = new Set(aktivet.map((r) => r.gjurma));
   const linqetAktive = new Map(aktivet.map((r) => [r.linku, r.id]));
 
+  // Konfigurimi pa deploy: kill switch dhe kufiri (tabela burimet), tabelat ATS (burimet_ats).
+  const konfigurimi = await lexoKonfigurimin(admin);
+  const fikur = portalet.filter((p) => konfigurimi.burimet.get(p)?.aktive === false);
+  if (fikur.length) console.log(`[portalet] të fikura te tabela burimet: ${fikur.join(", ")}`);
+  const teLejuara = portalet.filter((p) => !fikur.includes(p));
+
   const fillimi = new Date().toISOString();
   const shf = new Shfletuesi((m) => console.log(`[portalet] ${m}`));
   // Një portal i rënë (robots, HTTP, faqe e ndryshuar) s'i ndal të tjerët: gabimi shkon te raporti.
-  const { rezultatet, teDeshtuara } = await lexoBurimet(portalet, shf, (deTani) => ({
+  const { rezultatet, teDeshtuara } = await lexoBurimet(teLejuara, shf, (deTani, portali) => ({
     teGjitha,
+    ats: konfigurimi.ats,
+    kufiri: konfigurimi.burimet.get(portali)?.kufiri ?? null,
+    reliefwebAppname: Deno.env.get("RELIEFWEB_APPNAME") ?? null,
+    dita: sot(),
     eshteERe: (p, id) => !idTeNjohura.has(`${p}-${id}`),
     eshteDublikate: (titulli, kompania) => {
       const g = gjurma(titulli, kompania);
@@ -472,6 +500,7 @@ Deno.serve(async (req) => {
       gabime: r.gabime.slice(0, 10),
     })),
     te_deshtuara: teDeshtuara,
+    te_fikura: fikur,
     dublikata: dublikata.slice(0, 50),
     ai,
     shkruar: 0,
@@ -527,5 +556,5 @@ Deno.serve(async (req) => {
   console.log(
     `[portalet] ${dita}: ${raporti.shkruar} të reja, ${JSON.stringify(raporti.pas_leximit)}, ${teDeshtuara.length} gabime portali`,
   );
-  return json(raporti, portalet.length > 0 && teDeshtuara.length >= portalet.length ? 502 : 200);
+  return json(raporti, teLejuara.length > 0 && teDeshtuara.length >= teLejuara.length ? 502 : 200);
 });

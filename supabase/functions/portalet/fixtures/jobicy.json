@@ -1,0 +1,5 @@
+{"apiVersion":"2","friendlyNotice":"Please credit Jobicy","jobCount":3,"hasMore":false,"jobs":[
+{"id":900001,"url":"https://jobicy.com/jobs/900001-junior-frontend-developer","jobTitle":"Junior Frontend Developer","companyName":"Studio Shembull","jobIndustry":["Engineering"],"jobType":["Full-Time"],"jobGeo":"Europe","jobLevel":"Junior","jobExcerpt":"Fictional.","jobDescription":"<p>Requirements:</p><ul><li>React basics</li><li>Good English</li></ul>","pubDate":"2026-11-29T10:00:00+00:00"},
+{"id":900002,"url":"https://jobicy.com/jobs/900002-frontend-developer-uk","jobTitle":"Frontend Developer","companyName":"UK Fiktive","jobType":["Full-Time"],"jobGeo":"UK","jobLevel":"Any","jobDescription":"<p>UK only</p>"},
+{"id":900003,"url":"https://jobicy.com/jobs/900003-senior-backend","jobTitle":"Senior Backend Engineer","companyName":"Evropa Fiktive","jobType":["Full-Time"],"jobGeo":"Europe","jobLevel":"Senior","jobDescription":"<p>Senior</p>"}
+]}

@@ -1,0 +1,6 @@
+{"status":0,"message":null,"data":{"returnObject":{"count":4,"data":[
+{"id":91001,"code":"RPC1","status":2,"translate":{"al":"Zyrtar/e për Teknologji Informative","en":"x"},"organisation":{"al":"Komuna Prizren","en":"Municipality of Prizren"},"advertisments":[{"referenceNumber":"RN00091001","closeDate":"2026-12-27T00:00:00Z","state":2}]},
+{"id":91002,"code":"RPC2","status":3,"translate":{"al":"Asistent Administrativ"},"organisation":{"al":"Ministria Fiktive"},"advertisments":[{"referenceNumber":"RN00091002","closeDate":"2026-11-01T00:00:00Z"}]},
+{"id":91003,"code":"RPC3","status":2,"translate":{"al":"Zyrtar Ligjor"},"organisation":{"al":"Ministria Fiktive e Drejtësisë"},"advertisments":[{"referenceNumber":"RN00091003","closeDate":"2026-11-20T00:00:00Z"}]},
+{"id":91004,"code":"RPC4","status":2,"translate":{"al":"Asistent/e Administrativ/e"},"organisation":{"al":"Agjencia Fiktive"},"advertisments":[{"referenceNumber":"RN00091004","closeDate":"2026-12-10T00:00:00Z"}]}
+]}}}

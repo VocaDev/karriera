@@ -207,6 +207,20 @@ export const KATEGORITE: Record<Kategoria, Fusha> = {
 // "Mësimdhënës i programimit" është arsim, "Sales (software)" është shitje, "Asistent dentar" është shëndetësi,
 // dhe vendi i punës ("në hotel") vendos vetëm kur asnjë profesion s'u gjet ("Kontabilist në hotel" = financë).
 const RREGULLAT: [Kategoria, RegExp][] = [
+  // Gjermanisht (Bundesagentur, Ausbildung): fjalë që s'përplasen me shqipen/anglishten, ndaj vijnë të parat.
+  ["shendetesi", /\b(zahnmedizin\w*|medizinisch\w*|mfa|pflegefach\w*|pflege\w*|horakustik\w*|orthopad\w*|gesundheits\w*|physiotherap\w*|apothek\w*|pharmazeutisch\w*)\b/],
+  ["teknologji", /\b(fachinformatik\w*|informatik\w*|anwendungsentwickl\w*|systemintegration|digitalisierungsmanagement)\b/],
+  ["shitje", /\b(verkauf\w*|verkaufer\w*|fachverkauf\w*|einzelhandel\w*|handelsfachwirt\w*|kundenberat\w*|kundenservice)\b/],
+  ["financa", /\b(bankkauf\w*|steuerfachangestellt\w*|buchhalt\w*|versicherungs\w*|finanzwirt\w*)\b/],
+  ["hoteleri", /\b(koch|kochin|koche|gastronom\w*|gastgewerbe|hotelfach\w*|restaurantfach\w*|fleischer\w*|backer\w*|konditor\w*)\b/],
+  ["transport", /\b(lager\w*|logistik\w*|berufskraftfahr\w*|fachlagerist\w*|spedition\w*|umzug\w*)\b/],
+  [
+    "teknike",
+    /\b(maler|lackierer\w*|metalltechnik\w*|metallbau\w*|elektroniker\w*|mechatronik\w*|anlagenmechanik\w*|industriemechanik\w*|tischler\w*|schreiner\w*|maurer\w*|zimmerer\w*|kfz|feinwerkmechanik\w*|orthopadietechnik\w*)\b/,
+  ],
+  ["arsim", /\b(erzieher\w*|heimerzieher\w*|kinderpfleg\w*|padagog\w*|sozialassistent\w*)\b/],
+  ["marketing", /\b(mediengestalt\w*|marketingkommunikation)\b/],
+  ["zyre", /\b(buro\w*|industriekauf\w*|kaufmann|kauffrau|kaufleute|verwaltungsfach\w*|notarfachangestellt\w*|rechtsanwaltsfachangestellt\w*|beamt\w*|betriebswirtschaft\w*)\b/],
   [
     "arsim",
     /\b(mesimdhen\w*|mesues\w*|profesor\w*|ligjerues\w*|teacher\w*|teaching|tutor|edukator\w*|kopsht(i|it)?|instruktor\w*|trainer|trajner\w*|shkoll\w*|school|e ?learning|instructional design|admissions|registrar|nanny|babysitter|dado|childcare|kujdes\w* (per|ndaj) femij\w*)\b/,

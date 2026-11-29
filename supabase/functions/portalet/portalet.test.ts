@@ -180,7 +180,8 @@ Deno.test("Një burim i prishur s'i ndal të tjerët", async () => {
 });
 
 Deno.test("RADHA: vetëm burimet e lejuara (pa PortalPune, OfertaPune)", () => {
-  assert.deepEqual(RADHA, ["kosovajob", "telegrafi", "aprk"]);
+  assert.deepEqual(RADHA, ["kosovajob", "telegrafi", "aprk", "konkursi", "osce", "ats", "jobicy", "himalayas", "bundesagentur", "reliefweb"]);
+  for (const p of ["portalpune", "ofertapune"]) assert.ok(!RADHA.includes(p as never), p);
 });
 
 // ---------------------------------------------------------------- Harta: roli, fusha, dublikatat

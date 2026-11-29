@@ -119,3 +119,69 @@ Me 20 faqe detajesh në ditë, KosovaJob plotësohet me tekst gradualisht; Teleg
 **Deploy (shtesë, para funksionit)**: `supabase/migrations/20261129200000_punet_kategoria_detajet.sql` (kolonat `kategoria`,
 `detaje_me`). Pa të, shkrimi i rreshtave të rinj dështon. Pastaj `supabase functions deploy portalet` dhe `lexo-linkun`
 (`--no-verify-jwt` vetëm për `portalet`). App-i: `src/lib/punet.ts` + `src/lib/linku-portalit.ts` me release-in e radhës.
+
+## Burimet e reja (29.11, natën; dega `claude/portalet-fix-2911`)
+
+Një adaptor për burim te `supabase/functions/portalet/burimet-te-reja.ts`, JSON-i së pari, pa AI. Çdo rresht ka
+`attribution` (kredia) dhe `source_url` (faqja te burimi). Konfigurimi pa deploy: tabela `burimet` (kill switch + kufiri)
+dhe `burimet_ats` (tabelat e firmave). Migrimi `20261129210000_burimet_e_reja.sql`.
+
+| Burimi | Metoda | Lejohet? | Dry run 29.11 (në listë → hyjnë) | Mbyllja |
+|---|---|---|---|---|
+| ATS (Greenhouse…) | API publike të tabelave | ✅ API publike | 1 → 1 (Inspire11, Prishtinë) | mungon te tabela |
+| OSCE | `/latest-jobs` (10 të rejat), 10 s pauzë | ✅ robots `Disallow:` bosh [a] | 10 → 3 (Misioni në Kosovë) | afati (Closing Date) |
+| Jobicy | API v2, `geo=europe` | ✅ me kredi + link [b] | 100 → 2 | mungon te feed-i |
+| Himalayas | API search `country=XK`, Entry-level | ✅ me kredi + applicationLink [c] | 135 → 81 | afati (expiryDate) + mungesa |
+| Bundesagentur | Jobsuche API v6, Ausbildung, ≤ 200 | ⚠️ kushtet s'janë publike: vëllim i vogël, kill switch | 200 → 182 | 21 ditë pa u parë |
+| konkursi.rks-gov.net | JSON publik i HRMIS (POST), pa hyrje | ✅ pa robots.txt, pa hyrje | 134 → 131 (të hapura) | mungon te lista / afati |
+| ReliefWeb | API v2 me `appname` | ⏳ pret appname-in (email) | anashkalohet | afati |
+
+- Gjithsej në dry run: 218 rreshta pa Bundesagentur + 182 Bundesagentur; "tjeter" 5.5% te të parët.
+- **ATS të verifikuara**: vetëm `greenhouse/inspire11` (1 punë në Prishtinë më 29.11). Wolt (`greenhouse/wolt`) ka punësuar në
+  Prishtinë por sot s'ka asnjë: hyn joaktive. Fresha, SAWOO, EverHype: asnjë tabelë publike te Greenhouse / Lever / Ashby /
+  Workable / Personio me këto emra. Continuity Global Solutions (Workable, Camp Bondsteel) kërkon leje sigurie të SHBA-së:
+  s'është për studentët tanë. Firmë e re: `insert into public.burimet_ats (platforma, slug, kompania) values (...)`.
+- **OSCE**: kërkimi (`/jobs/search/`) dhe faqet sipas vendit u kthejnë 403 / ridrejtim botëve: s'i anashkalojmë. Lexojmë vetëm
+  10 shpalljet më të reja, ndaj lista është gjithmonë "e pjesshme" (asgjë s'mbyllet nga mungesa; afati i mbyll).
+- **Jobicy**: "Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons
+  redirect to the original job URL" (te përgjigjja e API-së). `linku` = URL-ja e Jobicy.
+- **Himalayas**: API falas, pa çelës; `linku` (butoni "Apliko") = `applicationLink`, `source_url` = faqja e tyre.
+- **Bundesagentur**: v4 kthen 403 tani; v6 punon me client-id publik `jobboerse-jobsuche`. Vetëm `angebotsart=4` (Ausbildung /
+  duales Studium), e publikuar në 7 ditët e fundit, vetëm Gjermani, vetëm me fushë WP7; `vendi = 'Gjermani'`.
+  Fikja: `update public.burimet set aktive = false where emri = 'bundesagentur';`
+- **konkursi**: `POST /api/job/getJobPostings/sq` kthen JSON pa hyrje (faqja e lexon vetë); ~2 MB për 100 rreshta, 3 faqe.
+  Linku: `/advertisement/details?refNumber=RN…`. Qyteti nga "Komuna X"; institucionet qendrore = "Kosovë".
+- **ReliefWeb**: sekreti `RELIEFWEB_APPNAME` (Genti e kërkon me email); pa të burimi kthen 0 dhe s'bën kërkesë.
+- **S'përdoren**: DuaPune, PortalPune, OfertaPune, MerrJep, Njoftime, Arbeitnow, kopje agregatorësh, LinkedIn, Indeed,
+  Facebook, Remotive, We Work Remotely.
+
+[a] https://vacancies.osce.org/robots.txt · [b] https://jobi.cy/apidocs · [c] https://himalayas.app/api
+
+### UI (dizajnerit; s'i preka)
+
+`src/app/pune/[id].tsx`, pas rreshtit 311 (`{emriIPortalit && <Chip teksti={emriIPortalit} />}`), dhe nën kompaninë:
+
+```tsx
+{puna.remote && <Chip teksti="Remote" />}
+{puna.vendi && <Chip teksti={puna.vendi} />}
+```
+
+```tsx
+{puna.attribution ? (
+  <T zbehur madhesia={12.5} onPress={puna.source_url ? () => WebBrowser.openBrowserAsync(puna.source_url!) : undefined}
+     accessibilityRole={puna.source_url ? "link" : undefined}>
+    Burimi: {puna.attribution}
+  </T>
+) : null}
+```
+
+Butoni "Apliko" mbetet `puna.linku` (Himalayas: applicationLink; Jobicy: linku i tyre). Punët: filtri "Gjermani" =
+`listoPunet(mysafir, "Gjermani")` (`src/lib/punet.ts`; parazgjedhja `null` = Kosova + remote, pa Gjermaninë), si chip pranë
+"Afër meje"; "Remote" = `p.remote`.
+
+### Deploy (shtesë)
+
+1. `supabase/migrations/20261129210000_burimet_e_reja.sql` (pas 20261129200000), PARA funksionit dhe PARA app-it:
+   app-i i ri lexon `attribution, source_url, remote, vendi` (pa migrimin lista dështon).
+2. Opsionale: sekreti `RELIEFWEB_APPNAME` kur të vijë.
+3. Deploy `portalet`; provë pa shkrim: `{"provo": true, "portalet": ["konkursi"], "maks_ai": 0}`.

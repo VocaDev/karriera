@@ -15,6 +15,7 @@
 //                   JSON që e lexon vetë faqja (/JobSeeker/Vacancies), pa hyrje.
 //   MerrJep         robots.txt ndalon "listing aggregation" → NUK përdoret.
 import { roliIPunes, type Portali, type ShpalljaBruto } from "./harta.ts";
+import { ats, bundesagentur, himalayas, jobicy, konkursi, osce, reliefweb, type TabelaATS } from "./burimet-te-reja.ts";
 import type { Shfletuesi } from "./shfletuesi.ts";
 
 /** Ajo që një burim i duhet nga shfletuesi (testet japin një të rremë me fixture, pa rrjet). */
@@ -23,6 +24,14 @@ export type Lexuesi = Pick<Shfletuesi, "merr" | "merrJSON">;
 export type OpsionetEBurimit = {
   /** true = çdo fushë pune (roli "Tjetër" për të tjerat); false = vetëm SWE dhe Asistent/PR (HARTA). */
   teGjitha: boolean;
+  /** Tabelat ATS aktive (tabela burimet_ats). */
+  ats?: TabelaATS[];
+  /** Kufiri i burimit nga tabela burimet (sa shpallje lexohen); null = parazgjedhja e burimit. */
+  kufiri?: number | null;
+  /** ReliefWeb: appname i miratuar (sekreti RELIEFWEB_APPNAME); pa të burimi anashkalohet. */
+  reliefwebAppname?: string | null;
+  /** Data e sotme në Kosovë (YYYY-MM-DD). */
+  dita?: string;
   /** Faqja e shpalljes merret vetëm për shpalljet e reja (që s'janë ende në databazë). */
   eshteERe: (portali: Portali, idEJashtme: string) => boolean;
   /** Sa faqe shpalljesh lejohen për një portal në një ekzekutim (koha e Edge Function është e kufizuar). */
@@ -50,12 +59,12 @@ export type RezultatiIBurimit = {
   gabime: string[];
 };
 
-function rezultatBosh(portali: Portali): RezultatiIBurimit {
+export function rezultatBosh(portali: Portali): RezultatiIBurimit {
   return { portali, neListe: 0, kandidate: 0, shpalljet: [], teNjohura: [], dublikataNgaLista: [], teParaIds: [], paDetaje: 0, gabime: [] };
 }
 
 /** A ia vlen të hapet faqja e kësaj shpalljeje (HARTA, ose çdo vend pune kur teGjitha)? */
-const eKandidat = (op: OpsionetEBurimit, titulli: string, kategoria: string | null = null) =>
+export const eKandidat = (op: OpsionetEBurimit, titulli: string, kategoria: string | null = null) =>
   roliIPunes(titulli, kategoria, op.teGjitha) !== null;
 
 // ---------------------------------------------------------------- ndihmës
@@ -553,13 +562,20 @@ export const BURIMET: Record<Portali, (shf: Lexuesi, op: OpsionetEBurimit) => Pr
   ofertapune,
   telegrafi,
   aprk,
+  ats,
+  osce,
+  jobicy,
+  himalayas,
+  bundesagentur,
+  konkursi,
+  reliefweb,
 };
 /**
  * Portalet që lexohen, me radhë (për dublikatat mbahet shpallja e portalit të parë).
  * S'janë këtu: OfertaPune (403 edhe te robots.txt), PortalPune (kushtet kërkojnë pëlqim me shkrim; 403 nga serveri).
  * I respektojmë dhe s'provojmë t'i anashkalojmë (pa User-Agent të rremë). Parserët mbeten vetëm nëse na lejojnë me shkrim.
  */
-export const RADHA: Portali[] = ["kosovajob", "telegrafi", "aprk"];
+export const RADHA: Portali[] = ["kosovajob", "telegrafi", "aprk", "konkursi", "osce", "ats", "jobicy", "himalayas", "bundesagentur", "reliefweb"];
 
 /**
  * Lexon portalet me radhë. Një portal që hedh gabim (robots, HTTP, faqe e ndryshuar) shkon te `teDeshtuara`
@@ -568,7 +584,7 @@ export const RADHA: Portali[] = ["kosovajob", "telegrafi", "aprk"];
 export async function lexoBurimet(
   portalet: Portali[],
   shf: Lexuesi,
-  opsionet: (deTani: RezultatiIBurimit[]) => OpsionetEBurimit,
+  opsionet: (deTani: RezultatiIBurimit[], portali: Portali) => OpsionetEBurimit,
   burimet: Partial<Record<Portali, (shf: Lexuesi, op: OpsionetEBurimit) => Promise<RezultatiIBurimit>>> = BURIMET,
 ): Promise<{ rezultatet: RezultatiIBurimit[]; teDeshtuara: { portali: Portali; gabimi: string }[] }> {
   const rezultatet: RezultatiIBurimit[] = [];
@@ -580,7 +596,7 @@ export async function lexoBurimet(
       continue;
     }
     try {
-      rezultatet.push(await lexo(shf, opsionet(rezultatet)));
+      rezultatet.push(await lexo(shf, opsionet(rezultatet, portali)));
     } catch (e) {
       teDeshtuara.push({ portali, gabimi: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
     }

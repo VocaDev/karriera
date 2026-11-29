@@ -29,6 +29,13 @@ export type Puna = {
   kerkesat: Kerkesat | null; // nxjerrë nga AI-ja nga shpallja e portalit; null = s'u nxor (shih lexoKerkesat)
   // true = shtuar nga kërkuesi me "Sill linkun tënd": e sheh vetëm ai (RLS, migrimi 20261118100000).
   private: boolean;
+  /** Kredia e burimit ("Jobicy", "OSCE"…) dhe faqja e shpalljes te burimi; null = s'ka (rreshtat e vjetër). */
+  attribution?: string | null;
+  source_url?: string | null;
+  /** Punë nga distanca (Jobicy, Himalayas, ATS remote). */
+  remote?: boolean;
+  /** Shteti kur s'është Kosova ("Gjermani"); null = Kosovë. */
+  vendi?: string | null;
 };
 
 /**
@@ -83,7 +90,19 @@ function nePune(rreshti: unknown): Puna {
   return { ...r, pronari_id: r.pronari_id ?? null, kerkesat: lexoKerkesat(r.kerkesat), private: r.private === true };
 }
 
-export type Portali = "kosovajob" | "portalpune" | "ofertapune" | "telegrafi" | "aprk";
+export type Portali =
+  | "kosovajob"
+  | "portalpune"
+  | "ofertapune"
+  | "telegrafi"
+  | "aprk"
+  | "ats"
+  | "osce"
+  | "jobicy"
+  | "himalayas"
+  | "bundesagentur"
+  | "konkursi"
+  | "reliefweb";
 
 // I njëjti emër si te supabase/functions/portalet/harta.ts.
 export const EMRI_I_PORTALIT: Record<Portali, string> = {
@@ -92,32 +111,39 @@ export const EMRI_I_PORTALIT: Record<Portali, string> = {
   ofertapune: "OfertaPune",
   telegrafi: "Telegrafi Jobs",
   aprk: "APRK",
+  ats: "Faqja e karrierës së kompanisë",
+  osce: "OSCE",
+  jobicy: "Jobicy",
+  himalayas: "Himalayas",
+  bundesagentur: "Bundesagentur für Arbeit",
+  konkursi: "Konkursi (Qeveria e Kosovës)",
+  reliefweb: "ReliefWeb",
 };
 
 /** Teksti i burimit për kartën e punës: emri i portalit, punëdhënësi, ose "vetëm ti". */
 export const burimiIPunes = (puna: Pick<Puna, "private" | "burimi" | "portali">): string =>
   etiketaEBurimit(puna, EMRI_I_PORTALIT);
 
-const FUSHAT =
-  "id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, krijuar_me, pronari_id, linku, portali, afati, aktive, kerkesat, private";
+// `string` (jo tekst literal): supabase-js s'e analizon listën e kolonave si tip (me 20 kolona del TS2590).
+const FUSHAT: string =
+  "id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, krijuar_me, pronari_id, linku, portali, afati, aktive, kerkesat, private, attribution, source_url, remote, vendi";
 
 // Mysafiri (anon) lexon vetëm këto kolona: pa pronari_id (kush e postoi). Njëlloj si grant-i i kolonave për anon te
 // migrimi 20261125120000_punet_mysafiri.sql; RLS-i i jep vetëm punët publike aktive.
-const FUSHAT_PUBLIKE =
-  "id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, krijuar_me, linku, portali, afati, aktive, kerkesat, private";
+const FUSHAT_PUBLIKE: string =
+  "id, titulli, kompania, qyteti, roli, pershkrimi, aftesite, burimi, krijuar_me, linku, portali, afati, aktive, kerkesat, private, attribution, source_url, remote, vendi";
 
 const fushat = (mysafir: boolean) => (mysafir ? FUSHAT_PUBLIKE : FUSHAT);
 
 // M1: lexon listën nga tabela "punet" (më të rejat lart). Vetëm punët aktive me afat të hapur: shpalljet e skaduara
 // të portaleve mbeten në tabelë (që ⭐ të mos humbasin), por s'dalin më në listë. Afati kontrollohet edhe këtu, se
 // "aktive" e përditëson vetëm importi ditor.
-export async function listoPunet(mysafir = false): Promise<Puna[]> {
-  const { data, error } = await supabase
-    .from("punet")
-    .select(fushat(mysafir))
-    .eq("aktive", true)
-    .or(filtriIAfatit())
-    .order("krijuar_me", { ascending: false });
+// `vendi`: null (parazgjedhja) = Kosova dhe remote, pa punët jashtë vendit; "Gjermani" = vetëm ato (filtri te Punët).
+export async function listoPunet(mysafir = false, vendi: string | null = null): Promise<Puna[]> {
+  const pyetja = supabase.from("punet").select(fushat(mysafir)).eq("aktive", true).or(filtriIAfatit());
+  const { data, error } = await (vendi ? pyetja.eq("vendi", vendi) : pyetja.is("vendi", null)).order("krijuar_me", {
+    ascending: false,
+  });
   if (error) throw new Error(mesazhiIGabimit(error));
   return data.map(nePune);
 }

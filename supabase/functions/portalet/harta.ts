@@ -2,7 +2,19 @@
 // Pa API të Deno-s: e njëjta skedë punon edhe te prova lokale me Node (scripts/provo-portalet.ts).
 import { KATEGORITE, type Kategoria, kategoriaEPunes } from "../_shared/kategorite.ts";
 
-export type Portali = "kosovajob" | "portalpune" | "ofertapune" | "telegrafi" | "aprk";
+export type Portali =
+  | "kosovajob"
+  | "portalpune"
+  | "ofertapune"
+  | "telegrafi"
+  | "aprk"
+  | "ats"
+  | "osce"
+  | "jobicy"
+  | "himalayas"
+  | "bundesagentur"
+  | "konkursi"
+  | "reliefweb";
 /** Rolet e HARTA-s (filtri i ngushtë). */
 export type RoliIHartes = "SWE" | "Asistent/PR";
 /** Vlerat e kolonës punet.roli. "Tjetër" = çdo fushë tjetër (WP7: "A jam gati?" dhe intervista punojnë për çdo punë). */
@@ -14,6 +26,13 @@ export const EMRI_I_PORTALIT: Record<Portali, string> = {
   ofertapune: "OfertaPune",
   telegrafi: "Telegrafi Jobs",
   aprk: "APRK",
+  ats: "Faqja e karrierës së kompanisë",
+  osce: "OSCE",
+  jobicy: "Jobicy",
+  himalayas: "Himalayas",
+  bundesagentur: "Bundesagentur für Arbeit",
+  konkursi: "Konkursi (Qeveria e Kosovës)",
+  reliefweb: "ReliefWeb",
 };
 
 /**
@@ -59,6 +78,12 @@ export type ShpalljaBruto = {
   trupi: string | null;
   /** true = faktet (kompania, qyteti) janë nga faqja e shpalljes ose nga një burim i plotë (APRK), jo nga slug-u i listës. */
   meDetaje?: boolean;
+  /** Faqja e shpalljes te burimi (kur linku i aplikimit është tjetër) dhe teksti i kredisë ("Jobicy"). */
+  burimiUrl?: string | null;
+  atribuimi?: string | null;
+  remote?: boolean;
+  /** Shteti kur s'është Kosova ("Gjermani"). */
+  vendi?: string | null;
 };
 
 /** Rreshti që shkon te public.punet (fushat e migrimit 20261114120000_punet_portalet.sql). */
@@ -83,6 +108,10 @@ export type RreshtiPunes = {
   kategoria: Kategoria;
   /** Kur u lexua faqja e shpalljes; null = vetëm nga lista (kompania nga slug-u): plotësohet më vonë. */
   detaje_me: string | null;
+  source_url: string | null;
+  attribution: string | null;
+  remote: boolean;
+  vendi: string | null;
 };
 
 /** Pa shkronja të mëdha, pa shenja (ë → e, ç → c), vetëm shkronja dhe numra. */
@@ -365,7 +394,7 @@ export function neRresht(
   if (/\b(jashte vendit|abroad|on site libya)\b/.test(normalizo(`${s.qyteti ?? ""} ${s.titulli}`))) return null;
   const titulli = prej(s.titulli, 3, 120, "Pozitë pune");
   const kompania = prej(s.kompania ?? "", 2, 80, "Kompani e pa emërtuar");
-  const qyteti = normalizoQytetin(s.qyteti);
+  const qyteti = s.remote && !s.qyteti ? "Remote" : normalizoQytetin(s.qyteti);
   const aftesite = gjejAftesite(roli, s.titulli, s.teksti, s.trupi);
   return {
     id: `${s.portali}-${s.id_e_jashtme}`,
@@ -386,6 +415,10 @@ export function neRresht(
     kerkesat: null,
     kategoria: kategoriaEPunes(titulli, roli),
     detaje_me: s.meDetaje ? tani : null,
+    source_url: s.burimiUrl ?? null,
+    attribution: s.atribuimi ?? null,
+    remote: s.remote === true,
+    vendi: s.vendi ?? null,
   };
 }
 
