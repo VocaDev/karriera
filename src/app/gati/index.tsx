@@ -5,6 +5,7 @@ import { Link, Stack, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import Monograma from "@/components/Monograma";
 import Vizatimi from "@/components/Vizatimi";
 import Prekshme from "@/components/Prekshme";
 import { HAPAT, RrugaEVogel } from "@/components/RrugaEGatishmerise";
@@ -122,6 +123,7 @@ export default function GatiEMia() {
                 accessibilityLabel={`${p.titulli}, ${p.kompania}. ${p.perqindja !== null ? `${p.perqindja} për qind gati` : "Ende pa kontroll"}`}
               >
                 <Karta style={styles.rreshti}>
+                  <Monograma kompania={p.kompania} />
                   <View style={styles.flex}>
                     <T pesha="trashe" madhesia={16} numberOfLines={2}>
                       {p.titulli}
