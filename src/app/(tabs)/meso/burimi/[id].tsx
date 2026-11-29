@@ -3,9 +3,16 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Share, StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 import { ButoniKryesor } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -15,11 +22,13 @@ import { Vije, Pulsi } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
 import { ButoniIVogel, KartaEGabimit, KartaPerMysafirin } from "@/components/meso/Gjendjet";
 import { Fotoja, IKONAT_E_MESOS, metaEBurimit } from "@/components/meso/RreshtiBurimit";
-import { Chip, Ikona, Karta, T, Titulli } from "@/components/ui";
+import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
+import { Chip, IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
 import { KONTROLLUAR_ME } from "@/data/meso/burimet";
-import { emriIAftesise, gjejBurimin } from "@/data/meso/katalogu";
+import { emriIAftesise, gjejBurimin, KATALOGU } from "@/data/meso/katalogu";
 import type { Burimi } from "@/data/meso/tipet";
-import { lexoProgresinMeso, ruajGjendjenEBurimit, rrugaCertifikatesSeRe, rrugaMeso } from "@/lib/meso";
+import { lexoProgresinMeso, mesoPerPunen, punetESynuara, ruajGjendjenEBurimit, rrugaCertifikatesSeRe, rrugaMeso } from "@/lib/meso";
+import { fjaliaEBravos, hapiUKryeTani, numratEAftesise } from "@/lib/meso-bravo";
 import { useLeximin } from "@/lib/meso-leximi";
 import { dataShqip, idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
@@ -71,6 +80,11 @@ function Detajet({ burimi }: { burimi: Burimi }) {
   const progresi = useLeximin(lexoProgresinMeso, sesioni?.user.id ?? "mysafir", !mysafir);
   const [duke_ruajtur, setDukeRuajtur] = useState(false);
   const zene = useRef(false);
+  // Puna nga vjen (?puna=): mungesat e saj, që të dimë kur "E mbarova" e kryen hapin Mëso të rrugës (UX #10).
+  const lexoPunen = useCallback(() => punetESynuara(5, puna || undefined), [puna]);
+  const punet = useLeximin(lexoPunen, `${sesioni?.user.id ?? "mysafir"}:${puna ?? ""}`, !mysafir && !!puna);
+  const punaESynuar = puna ? punet.teDhenat?.find((x) => x.puna_id === puna) : undefined;
+  const [hapiUKrye, setHapiUKrye] = useState(false);
 
   const gjendja = progresi.teDhenat?.get(burimi.id) ?? null;
   const kaFoto = idEVideos(burimi.url) !== null;
@@ -89,6 +103,7 @@ function Detajet({ burimi }: { burimi: Burimi }) {
   async function shenjo(e_re: GjendjaEBurimit | null) {
     const e_vjetra = gjendja;
     if (e_re === e_vjetra || zene.current) return;
+    const para = progresi.teDhenat ?? new Map<string, GjendjaEBurimit>();
     zene.current = true;
     setDukeRuajtur(true);
     prekja.zgjedhje();
@@ -104,7 +119,14 @@ function Detajet({ burimi }: { burimi: Burimi }) {
       await ruajGjendjenEBurimit(burimi.id, e_re);
       if (e_re === "mbaruar") {
         prekja.sukses();
-        njofto("U shënua si e mbaruar", "sukses");
+        // Zëri i trajnerit (UX #6): lavdëron gjënë konkrete, me numrat e vërtetë.
+        njofto(fjaliaEBravos(numratEAftesise(burimi, KATALOGU, para)), "sukses");
+        if (punaESynuar) {
+          const pas = new Map(para).set(burimi.id, "mbaruar" as const);
+          setHapiUKrye(hapiUKryeTani(mesoPerPunen(punaESynuar.mungon, para).gati, mesoPerPunen(punaESynuar.mungon, pas).gati));
+        }
+      } else {
+        setHapiUKrye(false);
       }
     } catch (e) {
       vendose(e_vjetra);
@@ -207,7 +229,10 @@ function Detajet({ burimi }: { burimi: Burimi }) {
             E shënon vetë, kur e ke bërë vërtet.
           </T>
           {/* Pas "E mbarova": hapi tjetër, jo rrugë qorre (UX #10). */}
-          {gjendja === "mbaruar" && (
+          {gjendja === "mbaruar" && hapiUKrye && puna && punaESynuar && (
+            <HapiMesoUKrye puna={puna} titulli={punaESynuar.titulli} />
+          )}
+          {gjendja === "mbaruar" && !hapiUKrye && (
             // Orientimi: hapat pas "E mbarova" hyjnë me zbehje (220 ms), jo papritur; Reduce Motion: menjëherë.
             <Animated.View entering={qetesi ? undefined : FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje)} style={styles.paMbarimit}>
             {puna ? (
@@ -240,8 +265,57 @@ function Detajet({ burimi }: { burimi: Burimi }) {
   );
 }
 
+/**
+ * Hapi Mëso u krye (UX #10): karta rrëshqet lart, rruga tregon Mëso ✓ dhe Gati si hapin tjetër, ✓ pulson një herë
+ * (1 → 1.15 → 1). Reduce Motion: shfaqet menjëherë, pa lëvizje. Butoni çon te "A jam gati?" për këtë punë.
+ */
+function HapiMesoUKrye({ puna, titulli }: { puna: string; titulli: string }) {
+  const t = useTema();
+  const router = useRouter();
+  const qetesi = useReducedMotion();
+  const zhvendosja = useSharedValue(qetesi ? 0 : 28);
+  const dukshmeria = useSharedValue(qetesi ? 1 : 0);
+  const shkalla = useSharedValue(1);
+  useEffect(() => {
+    if (qetesi) return;
+    zhvendosja.set(withTiming(0, { duration: KOHA.mesme + 80, easing: LEHTESIMI.hyrje }));
+    dukshmeria.set(withTiming(1, { duration: KOHA.mesme, easing: LEHTESIMI.hyrje }));
+    shkalla.set(
+      withSequence(
+        withTiming(1, { duration: KOHA.mesme }),
+        withTiming(1.15, { duration: 140, easing: LEHTESIMI.hyrje }),
+        withTiming(1, { duration: 180, easing: LEHTESIMI.hyrje }),
+      ),
+    );
+  }, [qetesi, zhvendosja, dukshmeria, shkalla]);
+  const stiliIKartes = useAnimatedStyle(() => ({ opacity: dukshmeria.get(), transform: [{ translateY: zhvendosja.get() }] }));
+  const stiliIShenjes = useAnimatedStyle(() => ({ transform: [{ scale: shkalla.get() }] }));
+  return (
+    <Animated.View style={[styles.hapiUKrye, { backgroundColor: t.karta2 }, stiliIKartes]} accessibilityLiveRegion="polite">
+      <View style={styles.rresht}>
+        <Animated.View style={[styles.shenja, { backgroundColor: t.okButë }, stiliIShenjes]}>
+          <Ikona emri={IKONAT.check} madhesia={16} ngjyra={t.okTekst} />
+        </Animated.View>
+        <T pesha="trashe" madhesia={16} style={styles.flex}>
+          Hapi Mëso u krye për {titulli}
+        </T>
+      </View>
+      <RrugaEMadhe tani={4} />
+      <ButoniKryesor
+        teksti="Kontrollo përsëri sa je gati"
+        onPress={() => {
+          prekja.zgjedhje();
+          router.push({ pathname: "/gati/[id]", params: { id: puna } } as unknown as Href);
+        }}
+      />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   paMbarimit: { gap: 10 },
+  hapiUKrye: { gap: 12, borderRadius: 14, padding: 14 },
+  shenja: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   fotoja: { alignSelf: "center", borderRadius: 12, overflow: "hidden" },
   luajVendi: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
