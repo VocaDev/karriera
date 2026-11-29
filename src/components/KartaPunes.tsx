@@ -18,7 +18,7 @@ import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import type { Puna } from "@/lib/punet";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 // Karta e punës në stilin D (bordi, ekrani 09): shirit "E RE", roli, titulli, kompania, burimi i vërtetë + afati,
 // dhe rruga me emra ("Tani: Intervista · 2 hapa deri te gati"). Pa CV, puna është te hapi CV; me CV, te Përputhja;
@@ -90,7 +90,7 @@ export default function KartaPunes({
         <Chip teksti={fusha} />
         {eRe && (
           <View style={[styles.eRe, { backgroundColor: t.theksiButë }]}>
-            <T pesha="trashe" madhesia={12} ngjyra={t.theksiTekst}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksiTekst}>
               E re
             </T>
           </View>
@@ -102,10 +102,10 @@ export default function KartaPunes({
       <View style={styles.kompania}>
         <Monograma kompania={puna.kompania} />
         <View style={styles.flex}>
-          <T pesha="trashe" madhesia={17} zbehur={mbyllur} style={styles.titulli}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} zbehur={mbyllur} style={styles.titulli}>
             {puna.titulli}
           </T>
-          <T zbehur madhesia={14}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
             {puna.kompania}, {puna.qyteti}
           </T>
         </View>
@@ -118,7 +118,7 @@ export default function KartaPunes({
             accessible
             accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}
           >
-            <T zbehur madhesia={12.5} style={styles.burimi}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.burimi}>
               {burimiIPunes(puna)}
               {afati ? "  ·" : ""}
             </T>
@@ -128,7 +128,7 @@ export default function KartaPunes({
                 {(afati.kaloi || afati.afer) && (
                   <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
                 )}
-                <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
+                <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
                   {afati.teksti}
                 </T>
               </View>
@@ -158,8 +158,8 @@ export default function KartaPunes({
       </View>
 
       {!mbyllur && arsyet && arsyet.length > 0 && (
-        <T zbehur madhesia={12.5} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
-          <T pesha="gjysme" madhesia={12.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption}>
             Pse të sugjerohet:{" "}
           </T>
           {arsyet.join(" · ")}
@@ -167,7 +167,7 @@ export default function KartaPunes({
       )}
 
       {mbyllur ? (
-        <T zbehur madhesia={13} style={styles.mbyllur}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.mbyllur}>
           S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
         </T>
       ) : gatishmeria === null ? null : (
@@ -178,10 +178,10 @@ export default function KartaPunes({
           </View>
           {(
             <View style={styles.perqindja} accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
-              <T pesha="shumeTrashe" madhesia={18} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
+              <T pesha="shumeTrashe" madhesia={SHKALLA_TEKSTIT.headline} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
                 {gatishmeria}%
               </T>
-              <T zbehur madhesia={11} maxFontSizeMultiplier={1.2}>
+              <T zbehur madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.2}>
                 gati
               </T>
             </View>

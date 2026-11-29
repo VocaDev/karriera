@@ -21,7 +21,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
-import { SHKRONJAT, useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, SHKRONJAT, useTema } from "@/lib/tema";
 
 /**
  * Faqja: sfondi me gradientin portokalli lart (si në bord) dhe ScrollView.
@@ -97,7 +97,7 @@ type Pesha = keyof typeof SHKRONJAT;
 /** Tekst me fontin e bordit; `zbehur` për tekstin dytësor. */
 export function T({
   pesha = "normal",
-  madhesia = 15,
+  madhesia = SHKALLA_TEKSTIT.body,
   zbehur = false,
   ngjyra,
   style,
@@ -118,7 +118,7 @@ export function T({
 /** Titulli i madh i ekranit (h-l në bord). */
 export function Titulli({ children }: { children: ReactNode }) {
   return (
-    <T pesha="trashe" madhesia={30} style={{ letterSpacing: -0.75 }}>
+    <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.display} style={{ letterSpacing: -0.75 }}>
       {children}
     </T>
   );
@@ -192,7 +192,7 @@ export function Chip({ teksti, aktiv = false, theks = false }: { teksti: string;
   const ngjyra = aktiv ? t.sfondi : theks ? t.theksi : t.teksti;
   return (
     <View style={[styles.chip, { backgroundColor: sfondi }]}>
-      <T pesha="gjysme" madhesia={12} ngjyra={ngjyra}>
+      <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={ngjyra}>
         {teksti}
       </T>
     </View>

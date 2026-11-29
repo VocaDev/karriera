@@ -14,13 +14,14 @@ import { TabScroll } from "@/components/TabEkrani";
 import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
 import { titujtEPare } from "@/components/titujtEPuneve";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { paInternet } from "@/lib/mesazhet";
 import { rrugaEHyrjes, useKycja, type Arsyeja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
 import { prekja } from "@/lib/prekja";
 import { listoPunet, type Puna } from "@/lib/punet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 type Hapi =
   | { titulli: string; pershkrimi: string; lloji: "hapur"; href: Href }
@@ -39,7 +40,9 @@ const HAPAT: Hapi[] = [
   },
   {
     titulli: "Intervista me AI",
-    pershkrimi: "AI-ja të pyet për punën që zgjedh, në shqip, anglisht ose gjermanisht",
+    pershkrimi: VETEM_ANGLISHT
+      ? "AI-ja të pyet në anglisht për punën që zgjedh"
+      : "AI-ja të pyet për punën që zgjedh, në shqip, anglisht ose gjermanisht",
     lloji: "kycur",
     arsyeja: "intervista",
     kthehu: "/stervitja",
@@ -102,10 +105,10 @@ export default function SotMysafir() {
       {lista && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët që i pe herën e fundit").cfare} />}
 
       <Karta style={styles.hero}>
-        <T pesha="trashe" madhesia={22} accessibilityRole="header" style={styles.titulli}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header" style={styles.titulli}>
           Sa je gati për punën që do?
         </T>
-        <T zbehur madhesia={14.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
           Karriera e krahason CV-në tënde me një punë konkrete, të tregon çka të mungon dhe të lë ta praktikosh
           intervistën derisa të bëhesh gati.
         </T>
@@ -127,11 +130,11 @@ export default function SotMysafir() {
           }}
           style={styles.shembull}
         >
-          <T pesha="trashe" madhesia={15}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             Shiko një shembull
           </T>
         </Prekshme>
-        <T zbehur madhesia={13} style={styles.qendroj}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.qendroj}>
           Pa llogari: shiko punët dhe praktiko pa internet.
         </T>
       </Karta>
@@ -156,19 +159,19 @@ export default function SotMysafir() {
                 </Pulsi>
               ) : lista === null ? (
                 <>
-                  <T pesha="trashe" madhesia={15.5}>
+                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                     S&apos;u lexuan punët
                   </T>
-                  <T zbehur madhesia={13}>
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                     Hape listën për të provuar përsëri
                   </T>
                 </>
               ) : (
                 <>
-                  <T pesha="trashe" madhesia={15.5}>
+                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                     {lista.length} punë në Karriera
                   </T>
-                  <T zbehur madhesia={13} numberOfLines={2}>
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={2}>
                     {lista.length === 0
                       ? "Ende s'ka shpallje"
                       : titujtEPare(lista)}
@@ -211,17 +214,17 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
     >
       <Animated.View style={[styles.rreshti, stili]}>
         <View style={styles.info}>
-          <T pesha="trashe" madhesia={15.5}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             {hapi.titulli}
           </T>
-          <T zbehur madhesia={13}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {hapi.pershkrimi}
           </T>
         </View>
         {kycur ? (
           // Jo vetëm një dry: me fjalë, çka e hap (UX #13).
           <View style={[styles.meLlogari, { backgroundColor: t.karta2 }]}>
-            <T pesha="gjysme" madhesia={12} zbehur>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} zbehur>
               Me llogari
             </T>
           </View>

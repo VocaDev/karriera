@@ -150,11 +150,16 @@ export async function ftesatEMia(): Promise<FtesaIme[]> {
   });
 }
 
-/** Sa ftesa kanë diçka të re për mua (badge). 0 kur serveri s'e ka ende funksionin. */
-export async function numriIFtesaveTeReja(): Promise<number> {
+/** Sa ftesa kanë diçka të re për mua. Shenja pranon 0 si rezervë, njoftimi kërkon lexim të vlefshëm. */
+export async function numriIFtesaveTeReja({ raportoGabimin = false } = {}): Promise<number> {
   const { data, error } = await supabase.rpc("numri_i_ftesave_te_reja");
-  if (error) return 0;
-  return typeof data === "number" ? data : 0;
+  if (error) {
+    if (raportoGabimin) hidhGabimin(error);
+    return 0;
+  }
+  if (typeof data === "number" && Number.isSafeInteger(data) && data >= 0) return data;
+  if (raportoGabimin) throw new Error("Numri i ftesave nuk u lexua.");
+  return 0;
 }
 
 // ---------- Një ftesë ----------

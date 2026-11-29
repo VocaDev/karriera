@@ -26,7 +26,7 @@ import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { listoPunet, type Puna } from "@/lib/punet";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
 import StreakKarta from "@/components/StreakKarta";
 import { ditaLokale, javaJote } from "@/lib/streak";
@@ -393,7 +393,7 @@ function SotIKerkuesit() {
       )}
 
       {rreshtiIRi && (
-        <T zbehur madhesia={14} style={styles.qeHereEFundit}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qeHereEFundit}>
           {rreshtiIRi}
         </T>
       )}
@@ -408,10 +408,10 @@ function SotIKerkuesit() {
             <Karta style={[styles.rreshtKarte, { borderWidth: 1.5, borderColor: t.teksti }]}>
               <Pllaka emri={IKONA_BISEDA} />
               <View style={styles.flex}>
-                <T pesha="trashe" madhesia={16}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                   {ftesatETeReja === 1 ? "Një kompani të shkroi" : `${ftesatETeReja} ftesa ose mesazhe të reja`}
                 </T>
-                <T zbehur madhesia={13}>
+                <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                   Ti mbetesh anonim derisa të vendosësh vetë
                 </T>
               </View>
@@ -425,7 +425,7 @@ function SotIKerkuesit() {
         href={tjeter?.href ?? null}
         etiketa={tjeter ? `Hapi tjetër: ${tjeter.titulli}${punaNeProces ? `. Për ${punaNeProces.titulli}, ${punaNeProces.kompania}` : ""}` : "Rruga drejt punës"}
       >
-        <T zbehur madhesia={14}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
           Rruga drejt punës
         </T>
         <RrugaEMadhe tani={hapiIRruges} />
@@ -438,30 +438,30 @@ function SotIKerkuesit() {
               </View>
             </Pulsi>
           ) : (
-            <T zbehur madhesia={13.5}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
               S&apos;u lexua gjendja jote. Tërhiqe poshtë për të provuar përsëri.
             </T>
           )
         ) : (
           <View style={styles.tjeter}>
-            <T zbehur madhesia={13}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
               Hapi tjetër
             </T>
             {tjeter.href !== null ? (
               // Një buton i zi me hapin me fjalë (UX #1): veprimi i vetëm i ekranit.
               <View style={[styles.butoniIHapit, { backgroundColor: t.teksti }]}>
-                <T pesha="trashe" madhesia={16} ngjyra={t.sfondi} style={styles.flex} numberOfLines={2}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi} style={styles.flex} numberOfLines={2}>
                   {tjeter.titulli}
                 </T>
                 <Ikona emri={SHIGJETA_E_MADHE} madhesia={20} ngjyra={t.sfondi} />
               </View>
             ) : (
-              <T pesha="trashe" madhesia={18}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline}>
                 {tjeter.titulli}
               </T>
             )}
             {tjeter.href === null && (
-              <T pesha="gjysme" madhesia={13.5} zbehur>
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} zbehur>
                 {tjeter.shenim}
               </T>
             )}
@@ -476,7 +476,7 @@ function SotIKerkuesit() {
       {/* "Gatishmëria jote": vetëm kontrollet e vërteta (tabela gatishmeria). Pa asnjë kontroll, blloku s'shfaqet. */}
       {kontrollet?.ok && kontrollet.v.length > 0 && (
         <View style={styles.gatishmeria}>
-          <T pesha="trashe" madhesia={17} accessibilityRole="header">
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header">
             Gatishmëria jote
           </T>
           <Karta style={styles.lista}>
@@ -495,10 +495,10 @@ function SotIKerkuesit() {
             <View style={[styles.rreshtiIListes, { borderBottomColor: t.vija }]}>
               <Pllaka emri={IKONAT.dokumenti} />
               <View style={styles.flex}>
-                <T pesha="trashe" madhesia={15.5}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                   CV-ja ime
                 </T>
-                <T zbehur madhesia={13}>
+                <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                   {nenCV}
                 </T>
               </View>
@@ -522,19 +522,19 @@ function SotIKerkuesit() {
                 </Pulsi>
               ) : listaEPuneve === null ? (
                 <>
-                  <T pesha="trashe" madhesia={15.5}>
+                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                     S&apos;u lexuan punët
                   </T>
-                  <T zbehur madhesia={13}>
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                     Hape listën për të provuar përsëri
                   </T>
                 </>
               ) : (
                 <>
-                  <T pesha="trashe" madhesia={15.5}>
+                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                     {listaEPuneve.length} punë në Karriera
                   </T>
-                  <T zbehur madhesia={13} numberOfLines={2}>
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={2}>
                     {listaEPuneve.length === 0
                       ? "Ende s'ka shpallje"
                       : titujtEPare(listaEPuneve)}
@@ -552,10 +552,10 @@ function SotIKerkuesit() {
           <View style={[styles.rreshtiIListes, styles.iFundit]}>
             <Pllaka emri={IKONAT.grafiku} />
             <View style={styles.flex}>
-              <T pesha="trashe" madhesia={15.5}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                 Përmbledhja ime
               </T>
-              <T zbehur madhesia={13}>
+              <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                 Rezultatet e fundit, edhe pa internet
               </T>
             </View>
@@ -719,19 +719,19 @@ function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit
         ])}
       >
         <View style={styles.flex}>
-          <T pesha="trashe" madhesia={15} numberOfLines={1}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} numberOfLines={1}>
             {kontrolli.titulli}
           </T>
-          <T zbehur madhesia={13} numberOfLines={1}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={1}>
             {kontrolli.kompania}
           </T>
         </View>
         <View style={styles.perqindja}>
-          <T pesha="shumeTrashe" madhesia={20} maxFontSizeMultiplier={1.2} ngjyra={t.theksi}>
+          <T pesha="shumeTrashe" madhesia={SHKALLA_TEKSTIT.headline} maxFontSizeMultiplier={1.2} ngjyra={t.theksi}>
             {kontrolli.perqindja}%
           </T>
           {ndryshimi !== null && (
-            <T pesha="gjysme" madhesia={12.5} ngjyra={delta !== null && delta > 0 ? t.okTekst : t.keq}>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={delta !== null && delta > 0 ? t.okTekst : t.keq}>
               {ndryshimi}
             </T>
           )}

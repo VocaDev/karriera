@@ -13,9 +13,12 @@ import { useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 
+import { numriIFtesaveTeReja } from "@/lib/ftesat";
+import { uRritNumriIFtesave } from "@/lib/ftesat-njoftim-logjika";
 import type { RoliSynuar } from "@/lib/hyrja";
 import { merrLejenENjoftimeve, type LejaENjoftimeve } from "@/lib/kujtesat-leja";
 import { degjoPunetERe, numroPunetERe } from "@/lib/punet";
+import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 
 /** Njoftimet lokale janë vetëm në telefon (iOS dhe Android); në web s'ka asgjë për të planifikuar. */
 export const MBESHTETEN_NJOFTIMET = Platform.OS === "ios" || Platform.OS === "android";
@@ -23,6 +26,7 @@ export const MBESHTETEN_NJOFTIMET = Platform.OS === "ios" || Platform.OS === "an
 const KANALI = "kujtesat"; // Android 8+: çdo njoftim i përket një kanali; përdoruesi e fik veç te cilësimet e telefonit
 const ID_DITORE = "praktiko-sot";
 const ID_PUNET = "punet-e-reja";
+const LLOJI_FTESAT = "ftesat-e-reja";
 const CELESI = "karriera.kujtesat";
 const CELESI_VIZITA = "karriera.punet.vizita"; // ISO: herën e fundit që e hape listën e Punëve
 const CELESI_NJOFTUAR = "karriera.punet.njoftuar"; // ISO: herën e fundit që të njoftuam për punë të reja
@@ -35,10 +39,11 @@ const RRUGET = { pune: "/pune", intervista: "/intervista" } as const satisfies R
 if (MBESHTETEN_NJOFTIMET) {
   // Edhe kur app-i është i hapur, njoftimi del lart (kujtesa ditore mund të vijë ndërsa je brenda).
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async (njoftimi) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      // Android e fsheh banderolën në plan të parë kur shouldPlaySound është false.
+      shouldPlaySound: Platform.OS === "android" && njoftimi.request.content.data?.lloji === LLOJI_FTESAT,
       shouldSetBadge: false,
     }),
   });
@@ -214,6 +219,58 @@ export async function fikTeGjitha() {
   await lexo();
   if (cilesimet.ditore || cilesimet.punetERe || cilesimet.afatet) ruaj({ ditore: false, punetERe: false, afatet: false });
   if (MBESHTETEN_NJOFTIMET) await Promise.all([anulo(ID_DITORE), anulo(ID_PUNET), anuloAfatet()]);
+}
+
+/** Lexon numrin kur kërkuesi e hap app-in ose kthehet në të. Kontrolli i parë vendos bazën. */
+export function useNjoftimiIFtesaveTeReja(uid: string | null) {
+  useEffect(() => {
+    if (!MBESHTETEN_NJOFTIMET || !uid) return;
+    const celesi = `karriera.ftesat.numri.${uid}`;
+    let aktiv = true;
+    let dukeLexuar = false;
+    const nePlanTePare = () => aktiv && AppState.currentState === "active";
+
+    async function kontrollo() {
+      if (dukeLexuar) return;
+      dukeLexuar = true;
+      try {
+        const [para, tani] = await Promise.all([
+          AsyncStorage.getItem(celesi),
+          meKohe(numriIFtesaveTeReja({ raportoGabimin: true }), KOHA_E_LEXIMIT),
+        ]);
+        if (!nePlanTePare()) return;
+        if (uRritNumriIFtesave(para, tani)) {
+          const leja = await Notifications.getPermissionsAsync();
+          if (!nePlanTePare()) return;
+          if (leja.granted) {
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: "Të reja te ftesat",
+                body: "Ke ftesa ose mesazhe të reja. Shikoji te Profili.",
+                data: { lloji: LLOJI_FTESAT },
+              },
+              trigger: null,
+            });
+          }
+        }
+        if (aktiv && para !== String(tani)) await AsyncStorage.setItem(celesi, String(tani));
+      } catch {
+        // Kur kontrolli dështon, baza e fundit vlen deri në hapjen e radhës.
+        if (__DEV__) console.warn("Kontrolli i ftesave të reja dështoi.");
+      } finally {
+        dukeLexuar = false;
+      }
+    }
+
+    const abonimi = AppState.addEventListener("change", (gjendja) => {
+      if (gjendja === "active") void kontrollo();
+    });
+    if (nePlanTePare()) void kontrollo();
+    return () => {
+      aktiv = false;
+      abonimi.remove();
+    };
+  }, [uid]);
 }
 
 const sot = () => new Date().toISOString();
