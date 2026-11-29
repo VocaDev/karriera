@@ -155,3 +155,16 @@ test("vetemFushat: rreshti përmban vetëm kolonat e dhëna", () => {
   assert.deepEqual(vetemFushat(d, ["qyteti"]), { qyteti: "Pejë" });
   assert.deepEqual(vetemFushat(d, []), {});
 });
+
+// "Tjetër: shkruaje vetë" (kolona fusha_tjeter, migrimi 20261129160000).
+import { gabimetEProfilit as gabimetT, ngaRreshti as ngaRreshtiT, pastroProfilin as pastroT } from "../src/lib/profili-detajet-logjika.ts";
+
+test("fusha_tjeter: ruhet vetëm me 'tjeter' te fushat, e pastruar dhe deri 60 shenja", () => {
+  assert.equal(pastroT({ ...PROFILI_BOSH, fushat: ["tjeter"], fusha_tjeter: "  Foto   grafi " }).fusha_tjeter, "Foto grafi");
+  assert.equal(pastroT({ ...PROFILI_BOSH, fushat: ["arsim"], fusha_tjeter: "Fotografi" }).fusha_tjeter, null);
+  assert.equal(pastroT({ ...PROFILI_BOSH, fushat: ["tjeter"], fusha_tjeter: "   " }).fusha_tjeter, null);
+  assert.ok(gabimetT({ ...PROFILI_BOSH, fushat: ["tjeter"], fusha_tjeter: "a".repeat(61) }).fusha_tjeter);
+  assert.equal(gabimetT({ ...PROFILI_BOSH, fushat: ["tjeter"], fusha_tjeter: "Fotografi" }).fusha_tjeter, undefined);
+  assert.equal(ngaRreshtiT({ fushat: ["tjeter"], fusha_tjeter: "Fotografi" }).fusha_tjeter, "Fotografi");
+  assert.equal(ngaRreshtiT({ fushat: ["tjeter"] }).fusha_tjeter, null);
+});

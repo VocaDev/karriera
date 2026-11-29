@@ -3,12 +3,16 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Chip, Faqja, IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
+import GrafikuITrendit from "@/components/GrafikuITrendit";
 import { gjykimiIPerqindjes } from "@/lib/gati";
+import { useSesioni } from "@/lib/sesioni";
+import { lexoTrendinLokal, rifreskoTrendin, titulliITrendit, type PikaETrendit } from "@/lib/trendi";
 import { lexoSnapshotin, type Hyrja, type Snapshot, type SnapshotCv, type SnapshotGati, type SnapshotIntervista } from "@/lib/snapshot";
 import { useTema } from "@/lib/tema";
 
-// "Përmbledhja ime": rezultatet e fundit të ruajtura në telefon. Lexon VETËM snapshot-in (AsyncStorage), kurrë rrjetin,
-// prandaj hapet edhe në modalitetin e aeroplanit. Çdo bllok ka datën kur u ruajt, dhe një gjendje bosh të ndershme.
+// "Përmbledhja ime": rezultatet e fundit të ruajtura në telefon. Lexon snapshot-in (AsyncStorage), prandaj hapet edhe
+// në modalitetin e aeroplanit. I vetmi lexim nga rrjeti është trendi i çdo pune (UX #13), në sfond: kur s'ka internet
+// mbetet trendi i ruajtur herën e fundit. Çdo bllok ka datën kur u ruajt, dhe një gjendje bosh të ndershme.
 // Rezultatet i shkruajnë ekranet e tyre (cv/analiza, intervista/rezultatet, gati/[id]) kur i lexojnë me sukses.
 
 const MAKS_HAPAT = 3;
@@ -355,7 +359,23 @@ function BllokuGati({ hyrjet }: { hyrjet: Hyrja<SnapshotGati>[] }) {
 }
 
 function KartaGati({ hyrja }: { hyrja: Hyrja<SnapshotGati> }) {
+  const t = useTema();
   const g = hyrja.te_dhenat;
+  const { sesioni } = useSesioni();
+  const uid = sesioni?.user.id ?? null;
+  const [trendi, setTrendi] = useState<PikaETrendit[]>([]);
+  // Trendi: së pari ai i ruajtur (pa rrjet), pastaj rifreskimi nga serveri kur ka internet.
+  useFocusEffect(
+    useCallback(() => {
+      if (!uid) return;
+      let aktiv = true;
+      void lexoTrendinLokal(uid, g.puna.id).then((x) => aktiv && x.length > 0 && setTrendi(x));
+      void rifreskoTrendin(uid, g.puna.id).then((x) => aktiv && x !== null && setTrendi(x));
+      return () => {
+        aktiv = false;
+      };
+    }, [uid, g.puna.id]),
+  );
   return (
     <Karta style={styles.karta}>
       <T pesha="trashe" madhesia={15.5} numberOfLines={2}>
@@ -365,14 +385,21 @@ function KartaGati({ hyrja }: { hyrja: Hyrja<SnapshotGati> }) {
         {g.puna.kompania}
       </T>
       <View style={styles.rreshtiINumrave}>
-        <T pesha="shumeTrashe" madhesia={34} maxFontSizeMultiplier={1.2} accessibilityLabel={`Gati ${g.perqindja} për qind`}>
+        {/* Numri kryesor i produktit: i madh (UX #13), portokalli sepse është progres. */}
+        <T
+          pesha="shumeTrashe"
+          madhesia={44}
+          maxFontSizeMultiplier={1.2}
+          ngjyra={t.theksi}
+          accessibilityLabel={`Gati ${g.perqindja} për qind`}
+        >
           {g.perqindja}%
         </T>
         <T zbehur madhesia={14} style={styles.flex}>
           {gjykimiIPerqindjes(g.perqindja)}
         </T>
       </View>
-      <Progresi vlera={g.perqindja / 100} />
+      {titulliITrendit(trendi) ? <GrafikuITrendit pikat={trendi} /> : <Progresi vlera={g.perqindja / 100} />}
       {g.mungon.length > 0 ? (
         <View style={styles.grupi}>
           <T pesha="trashe" madhesia={13} zbehur>

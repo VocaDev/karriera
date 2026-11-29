@@ -48,3 +48,69 @@ export function shtoDiten(ditet: readonly Dita[], dita: Dita, maks = 60): Dita[]
   combined.sort((a, b) => b.localeCompare(a));
   return combined.slice(0, maks);
 }
+
+// ---------- Ritmi javor (UX #4, 29.11): 3 ditë praktikë në javë, pa rivendosje ----------
+// Zëvendëson serinë ditore në Kre. Përdor të njëjtat ditë të ruajtura (streak-ruajtja + historiku i intervistave), prandaj
+// s'ka asgjë për të migruar: ditët e vjetra numërohen menjëherë në javët e tyre. Java nis të hënën.
+
+export const OBJEKTIVI_JAVOR = 3;
+
+/** E hëna e javës së një date, si "YYYY-MM-DD". */
+export function eHenaEJaves(data: Date): Dita {
+  const d = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+  const ndryshimi = (d.getDay() + 6) % 7; // e hënë = 0 … e diel = 6
+  d.setDate(d.getDate() - ndryshimi);
+  return ditaLokale(d);
+}
+
+function ditetSipasJaves(ditet: readonly Dita[]): Map<Dita, Set<Dita>> {
+  const m = new Map<Dita, Set<Dita>>();
+  for (const d of ditet) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    const java = eHenaEJaves(new Date(`${d}T00:00:00`));
+    const s = m.get(java) ?? new Set<Dita>();
+    s.add(d);
+    m.set(java, s);
+  }
+  return m;
+}
+
+export type JavaJote = {
+  /** Ditë të ndryshme me praktikë këtë javë (mund të jetë mbi 3). */
+  bere: number;
+  /** Java u mbyll (≥ 3 ditë). */
+  mbyllur: boolean;
+  /** Javë rresht me ≥ 3 ditë: java e tanishme numërohet vetëm kur është mbyllur. */
+  javeRresht: number;
+  /** Sa ditë kanë mbetur në javë, përfshi sot (e hënë 7 … e diel 1). */
+  diteTeMbetura: number;
+};
+
+export function javaJote(ditet: readonly Dita[], sot: Date): JavaJote {
+  const sipasJaves = ditetSipasJaves(ditet);
+  const kjoJave = eHenaEJaves(sot);
+  const bere = sipasJaves.get(kjoJave)?.size ?? 0;
+  const mbyllur = bere >= OBJEKTIVI_JAVOR;
+  let javeRresht = 0;
+  const java = new Date(`${kjoJave}T00:00:00`);
+  if (!mbyllur) java.setDate(java.getDate() - 7); // java e tanishme s'ka mbaruar: s'e prish vargun
+  while ((sipasJaves.get(ditaLokale(java))?.size ?? 0) >= OBJEKTIVI_JAVOR) {
+    javeRresht++;
+    java.setDate(java.getDate() - 7);
+  }
+  return { bere, mbyllur, javeRresht, diteTeMbetura: 7 - ((sot.getDay() + 6) % 7) };
+}
+
+/** Teksti i kartës "Java jote", me zërin e trajnerit: pa faj, pa nxitim; "mbetet" vetëm nga e enjtja. */
+export function tekstiIJaves(j: JavaJote, sot: Date): { titulli: string; shenimi: string } {
+  const titulli = `Java jote · ${Math.min(j.bere, OBJEKTIVI_JAVOR)} nga ${OBJEKTIVI_JAVOR} ditë`;
+  const rresht = j.javeRresht > 1 ? ` ${j.javeRresht} javë rresht.` : "";
+  if (j.mbyllur) return { titulli, shenimi: `E mbylle javën. Shihemi të hënën.${rresht}` };
+  if (j.bere === 0 && j.diteTeMbetura >= 4) return { titulli, shenimi: "Fillo javën: 3 ditë praktikë, 5 minuta secila." };
+  const mbeten = OBJEKTIVI_JAVOR - j.bere;
+  const ditaEJaves = (sot.getDay() + 6) % 7; // 3 = e enjte
+  if (ditaEJaves >= 3 && mbeten <= j.diteTeMbetura) {
+    return { titulli, shenimi: `Edhe ${mbeten} ditë praktikë këtë javë. 5 minuta mjaftojnë.` };
+  }
+  return { titulli, shenimi: "Çdo ditë me praktikë numëron. Një ditë e humbur s'prish asgjë." };
+}

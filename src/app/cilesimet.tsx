@@ -9,6 +9,7 @@ import ButoniDil from "@/components/ButoniDil";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import DukshmeriaRreshti from "@/components/DukshmeriaRreshti";
 import KujtesatRreshtat from "@/components/KujtesatRreshtat";
+import PushRreshti from "@/components/PushRreshti";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { Faqja, IKONAT, Ikona, T } from "@/components/ui";
@@ -32,6 +33,7 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { paInternet, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { useSesioni } from "@/lib/sesioni";
+import { PUSH_NGA_SERVERI } from "@/lib/vecorite";
 import { useTema } from "@/lib/tema";
 
 type EmriIkones = { ios: string; android: string };
@@ -194,11 +196,12 @@ export default function CilesimetEkrani() {
         titulli="Njoftimet"
         shenimi={
           MBESHTETEN_NJOFTIMET
-            ? "Të dyja të fikura si parazgjedhje. Planifikohen në këtë telefon; kur del nga llogaria, fiken."
+            ? "Të gjitha të fikura si parazgjedhje. Kujtesat planifikohen në këtë telefon; kur del nga llogaria, fiken."
             : undefined
         }
       >
         <KujtesatRreshtat emriIRolit={neMesTeFjalise(EMRAT_E_ROLEVE[roli].titulli)} />
+        {PUSH_NGA_SERVERI && <PushRreshti />}
       </Grupi>
 
       <Grupi

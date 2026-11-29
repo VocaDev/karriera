@@ -97,11 +97,31 @@ export function RedaktuesiIFushave({ d, ndrysho, gabimet }: Redaktuesi) {
             key={k}
             teksti={EMRAT_E_KATEGORIVE[k]}
             zgjedhur={d.fushat.includes(k)}
-            onPress={() => ndryshoMeKufi(d.fushat, k, KUFIJTE.fushat, (fushat) => ndrysho({ fushat }))}
+            onPress={() =>
+              ndryshoMeKufi(d.fushat, k, KUFIJTE.fushat, (fushat) =>
+                // Pa "Tjetër", teksti i lirë s'ka kuptim: hiqet bashkë me të.
+                ndrysho(fushat.includes("tjeter") ? { fushat } : { fushat, fusha_tjeter: null }),
+              )
+            }
           />
         ))}
       </View>
       <Udhezimi shfaq={!!gabimet.fushat}>{gabimet.fushat ?? ""}</Udhezimi>
+      {d.fushat.includes("tjeter") && (
+        <>
+          <Fusha
+            value={d.fusha_tjeter ?? ""}
+            onChangeText={(v) => ndrysho({ fusha_tjeter: v.length ? v : null })}
+            placeholder="Tjetër: shkruaje vetë, p.sh. Fotografi"
+            accessibilityLabel="Fusha tjetër, shkruaje vetë"
+            maxLength={KUFIJTE.fushaTjeter}
+            autoCapitalize="sentences"
+            returnKeyType="done"
+            gabim={!!gabimet.fusha_tjeter}
+          />
+          <Udhezimi shfaq={!!gabimet.fusha_tjeter}>{gabimet.fusha_tjeter ?? ""}</Udhezimi>
+        </>
+      )}
     </View>
   );
 }

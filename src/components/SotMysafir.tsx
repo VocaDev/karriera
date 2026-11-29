@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { ButoniKryesor } from "@/components/Forma";
+import { UnazaEGatishmerise } from "@/components/GatiPjeset";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -14,13 +15,14 @@ import { TabScroll } from "@/components/TabEkrani";
 import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
 import { titujtEPare } from "@/components/titujtEPuneve";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { paInternet } from "@/lib/mesazhet";
 import { rrugaEHyrjes, useKycja, type Arsyeja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
 import { prekja } from "@/lib/prekja";
 import { listoPunet, type Puna } from "@/lib/punet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 type Hapi =
   | { titulli: string; pershkrimi: string; lloji: "hapur"; href: Href }
@@ -39,7 +41,9 @@ const HAPAT: Hapi[] = [
   },
   {
     titulli: "Intervista me AI",
-    pershkrimi: "AI-ja të pyet për punën që zgjedh, në shqip, anglisht ose gjermanisht",
+    pershkrimi: VETEM_ANGLISHT
+      ? "AI-ja të pyet në anglisht për punën që zgjedh"
+      : "AI-ja të pyet për punën që zgjedh, në shqip, anglisht ose gjermanisht",
     lloji: "kycur",
     arsyeja: "intervista",
     kthehu: "/stervitja",
@@ -102,36 +106,53 @@ export default function SotMysafir() {
       {lista && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët që i pe herën e fundit").cfare} />}
 
       <Karta style={styles.hero}>
-        <T pesha="trashe" madhesia={22} accessibilityRole="header" style={styles.titulli}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header" style={styles.titulli}>
           Sa je gati për punën që do?
         </T>
-        <T zbehur madhesia={14.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
           Karriera e krahason CV-në tënde me një punë konkrete, të tregon çka të mungon dhe të lë ta praktikosh
           intervistën derisa të bëhesh gati.
         </T>
-        <RrugaEMadhe tani={0} />
-        <ButoniKryesor
-          teksti="Krijo llogari"
-          onPress={() => {
-            prekja.zgjedhje();
-            router.push(rrugaEHyrjes({ menyra: "regjistrohu" }));
-          }}
-        />
-        {/* Vlera para llogarisë (UX #2): një rezultat shembull, pa AI dhe i shënuar qartë si shembull. */}
+        {/* Shembulli duket si gjëja e vërtetë (UX, "Guest Kreu"): unaza 62 % me etiketën "Shembull" mbi të. */}
         <Prekshme
           accessibilityRole="button"
-          accessibilityLabel="Shiko një shembull të rezultatit A jam gati"
+          accessibilityLabel="Shembull: 62 për qind gati për Asistent/e administrative. Hap shembullin"
           onPress={() => {
             prekja.zgjedhje();
             router.push("/shembull" as Href);
           }}
+          style={styles.unaza}
+        >
+          <UnazaEGatishmerise perqindja={62} madhesia={120} />
+          <View style={[styles.etiketa, { backgroundColor: t.teksti }]}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.sfondi}>
+              Shembull
+            </T>
+          </View>
+        </Prekshme>
+        <RrugaEMadhe tani={0} />
+        {/* Vlera para llogarisë (UX #2): shembulli është butoni kryesor, llogaria e dyta. */}
+        <ButoniKryesor
+          teksti="Shiko një shembull"
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push("/shembull" as Href);
+          }}
+        />
+        <Prekshme
+          accessibilityRole="button"
+          accessibilityLabel="Krijo llogari"
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push(rrugaEHyrjes({ menyra: "regjistrohu" }));
+          }}
           style={styles.shembull}
         >
-          <T pesha="trashe" madhesia={15}>
-            Shiko një shembull
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+            Krijo llogari
           </T>
         </Prekshme>
-        <T zbehur madhesia={13} style={styles.qendroj}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.qendroj}>
           Pa llogari: shiko punët dhe praktiko pa internet.
         </T>
       </Karta>
@@ -145,7 +166,9 @@ export default function SotMysafir() {
       <Link href="/pune" asChild>
         <Prekshme accessibilityRole="button" accessibilityLabel="Hap listën e punëve">
           <Karta style={styles.rreshtKarte}>
-            <Ikona emri={IKONAT.canta} madhesia={20} ngjyra={t.theksi} />
+            <View style={[styles.pllaka, { backgroundColor: t.karta2 }]}>
+              <Ikona emri={IKONAT.canta} madhesia={18} ngjyra={t.teksti} />
+            </View>
             <View style={styles.flex}>
               {punet === null ? (
                 <Pulsi>
@@ -156,19 +179,19 @@ export default function SotMysafir() {
                 </Pulsi>
               ) : lista === null ? (
                 <>
-                  <T pesha="trashe" madhesia={15.5}>
+                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                     S&apos;u lexuan punët
                   </T>
-                  <T zbehur madhesia={13}>
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                     Hape listën për të provuar përsëri
                   </T>
                 </>
               ) : (
                 <>
-                  <T pesha="trashe" madhesia={15.5}>
+                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                     {lista.length} punë në Karriera
                   </T>
-                  <T zbehur madhesia={13} numberOfLines={2}>
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={2}>
                     {lista.length === 0
                       ? "Ende s'ka shpallje"
                       : titujtEPare(lista)}
@@ -211,17 +234,17 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
     >
       <Animated.View style={[styles.rreshti, stili]}>
         <View style={styles.info}>
-          <T pesha="trashe" madhesia={15.5}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             {hapi.titulli}
           </T>
-          <T zbehur madhesia={13}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {hapi.pershkrimi}
           </T>
         </View>
         {kycur ? (
           // Jo vetëm një dry: me fjalë, çka e hap (UX #13).
           <View style={[styles.meLlogari, { backgroundColor: t.karta2 }]}>
-            <T pesha="gjysme" madhesia={12} zbehur>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} zbehur>
               Me llogari
             </T>
           </View>
@@ -235,6 +258,9 @@ function RreshtiIHapit({ hapi, iFundit }: { hapi: Hapi; iFundit: boolean }) {
 
 const styles = StyleSheet.create({
   shembull: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  unaza: { alignSelf: "center", alignItems: "center", marginVertical: 4 },
+  etiketa: { position: "absolute", bottom: -6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   meLlogari: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   flex: { flex: 1 },
   hero: { gap: 8 },

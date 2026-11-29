@@ -33,6 +33,7 @@ import {
   GabimPaCV,
   GabimPaKerkesa,
   gatishmeriaEFundit,
+  gatishmeriaPerPune,
   gjykimiIPerqindjes,
   historiaEPunes,
   KUFIRI_DITOR_GATI,
@@ -58,6 +59,9 @@ import { gjePunen, type Puna } from "@/lib/punet";
 import { lexoListenEPunes } from "@/lib/punet-kesh";
 import { paInternet as mesazhiPaInternet, PA_INTERNET_SHKURT, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
+import { eshteNumriIPare, fjaliaENdryshimit as fjaliaENdryshimitPer, fjaliaENumritTePare } from "@/lib/gati-momentet";
+import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTema } from "@/lib/tema";
 
 type Gjendja =
@@ -131,6 +135,10 @@ export default function GatiEkrani() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke_lexuar" });
   const [historia, setHistoria] = useState<Prova[]>([]); // kontrollet e kësaj pune, më i riu i pari
+  // Numri i mëparshëm kur një kontroll i ri sapo mbaroi: unaza numëron lart prej tij (vetëm për këtë rezultat).
+  const [ngritja, setNgritja] = useState<{ id: string; nga: number; mungonMeParë: string[] } | null>(null);
+  // Rezultati që sapo u llogarit (jo i lexuar nga serveri): për "Numri yt i parë" (UX #3).
+  const [iRiId, setIRiId] = useState<string | null>(null);
   const [kufiri, setKufiri] = useState<Kufiri | null>(null); // null = s'dihet (funksioni i vjetër ose pa internet)
   // "Te punët" kthehet te tab-i ekzistues (dismissTo), s'e monton një tab bar të dytë me replace (crash-i A2 i QA-së).
   const kthehuTePunet = () => router.dismissTo("/pune");
@@ -166,10 +174,13 @@ export default function GatiEkrani() {
       // Ruajtësi i kohës: një lidhje që varet bëhet gabim me "Provo përsëri", jo rrotë pa fund.
       const { rezultati, kufiri: kufiriRi } = await meKohe(llogaritGatishmerine(puna.id), KOHA_E_AI, VONON.gati);
       if (!aktiv.current) return;
-      prekja.sukses();
+      // Rritja ka haptikun e vet kur numërimi mbaron (UX #2); përndryshe sukses menjëherë.
+      if (!(iFundit && rezultati.perqindja > iFundit.perqindja)) prekja.sukses();
       kufiriIPyetur.current = kufiriRi !== null;
       if (kufiriRi) setKufiri(kufiriRi);
       setHistoria((h) => [eProva(rezultati), ...h.filter((p) => p.id !== rezultati.id)]);
+      setNgritja(iFundit ? { id: rezultati.id, nga: iFundit.perqindja, mungonMeParë: iFundit.mungon.map((m) => m.aftesia) } : null);
+      setIRiId(rezultati.id);
       setGjendja({ lloji: "rezultati", puna, cv, rezultati });
     } catch (e) {
       if (!aktiv.current) return;
@@ -510,6 +521,9 @@ export default function GatiEkrani() {
           rezultati={rezultati}
           kesh={gjendja.kesh ?? null}
           historia={historia}
+          ngaPerqindja={ngritja?.id === rezultati.id ? ngritja.nga : undefined}
+          mungonMeParë={ngritja?.id === rezultati.id ? ngritja.mungonMeParë : null}
+          iRi={iRiId === rezultati.id}
           kufiri={kufiri}
           paInternet={!kaInternet}
           onRillogarit={() => {
@@ -542,6 +556,9 @@ function Rezultati({
   rezultati,
   kesh,
   historia,
+  ngaPerqindja,
+  mungonMeParë,
+  iRi,
   kufiri,
   paInternet,
   onRillogarit,
@@ -551,6 +568,12 @@ function Rezultati({
   rezultati: Gatishmeria;
   kesh: { punaIPlote: boolean } | null; // rezultati u lexua nga telefoni (pa internet), jo nga serveri
   historia: Prova[];
+  /** Numri para kontrollit që sapo mbaroi: unaza numëron lart prej tij kur u rrit. */
+  ngaPerqindja?: number;
+  /** Çka mungonte te kontrolli i mëparshëm (kur e dimë): rënia emëron mungesën e re (UX #12). */
+  mungonMeParë: string[] | null;
+  /** Rezultat i sapollogaritur në këtë ekran. */
+  iRi: boolean;
   kufiri: Kufiri | null;
   paInternet: boolean;
   onRillogarit: () => void;
@@ -571,6 +594,35 @@ function Rezultati({
 
   const nga = rezultati.burimi === "intervista" ? "Pas intervistës" : "Nga CV-ja";
   const delta = ndryshimiKundrejtParaprakut(historia, rezultati);
+  const fjaliaENdryshimit = fjaliaENdryshimitPer({
+    delta,
+    burimi: rezultati.burimi,
+    mungon: rezultati.mungon.map((m) => m.aftesia),
+    mungonMeParë,
+    arsyeja: rezultati.arsyeja,
+  });
+  const rritjeTani = ngaPerqindja !== undefined && rezultati.perqindja > ngaPerqindja;
+
+  // "Numri yt i parë" (UX #3): një herë për llogari, kur ky është kontrolli i parë i sapollogaritur në gjithë llogarinë.
+  const [numriIPare, setNumriIPare] = useState(false);
+  const uid = sesioni?.user.id ?? null;
+  useEffect(() => {
+    if (!iRi || !uid) return;
+    let gjalle = true;
+    const celesi = `karriera.numriIPare.${uid}`;
+    Promise.all([AsyncStorage.getItem(celesi).catch(() => "1"), gatishmeriaPerPune().catch(() => null)]).then(([flamuri, punet]) => {
+      // Pa listën e punëve s'e dimë a është vërtet i pari: s'e themi.
+      if (!gjalle || punet === null) return;
+      const po = eshteNumriIPare({ iRi, punetMeRezultat: punet.size, historiaEPunes: historia.length, shfaqurMeParë: flamuri !== null });
+      if (po) setNumriIPare(true);
+      if (flamuri === null) void AsyncStorage.setItem(celesi, "1").catch(() => {});
+    });
+    return () => {
+      gjalle = false;
+    };
+    // Vetëm kur del një rezultat i ri; historia lexohet në atë moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [iRi, uid, rezultati.id]);
   // CV-ja është ndërruar pas kësaj llogaritjeje: numri mund të mos jetë më i saktë.
   const cvMeERe =
     cv !== null &&
@@ -646,7 +698,18 @@ function Rezultati({
       <Faqja>
         <ShiritiPaInternet teksti={mesazhiPaInternet("po ta shfaqim rezultatin që e pe herën e fundit", false).cfare} />
         <View style={styles.koka}>
-          <UnazaEGatishmerise perqindja={rezultati.perqindja} />
+          {numriIPare && (
+            <T pesha="trashe" madhesia={14} ngjyra={t.theksiTekst} accessibilityRole="header">
+              Numri yt i parë
+            </T>
+          )}
+          <View style={styles.unazaMeNdihme}>
+            <UnazaEGatishmerise perqindja={rezultati.perqindja} nga={ngaPerqindja} meHaptik={rritjeTani} />
+            {/* "?" pranë numrit të AI-së (UX #14). */}
+            <View style={styles.ndihma}>
+              <ShpjegimiINumrit lloji="gatishmeria" />
+            </View>
+          </View>
           <T pesha="trashe" madhesia={18} style={[styles.qendroj, styles.gjykimi]} accessibilityRole="header">
             {gjykimiIPerqindjes(rezultati.perqindja)}
           </T>
@@ -656,8 +719,35 @@ function Rezultati({
           <View style={styles.chipat}>
             <Chip teksti={`${nga} · ${dataEPlote(rezultati.krijuar_me)}`} />
             {kesh && <Chip teksti="Kopja e ruajtur në telefon" />}
-            {delta !== null && <NdryshimiChip delta={delta} />}
+            {delta !== null && delta > 0 && <NdryshimiChip delta={delta} pasNumerimit={rritjeTani} />}
           </View>
+          {/* Çka do të thotë ndryshimi, me fjalë (UX #2, #12): rritja lavdërohet, rënia shpjegohet me të dhënat. */}
+          {fjaliaENdryshimit && (
+            <T madhesia={14.5} style={styles.qendroj}>
+              {fjaliaENdryshimit}
+            </T>
+          )}
+          {numriIPare && (
+            <View style={styles.iPari}>
+              <T madhesia={15} style={styles.qendroj}>
+                {fjaliaENumritTePare({
+                  perqindja: rezultati.perqindja,
+                  titulli: puna.titulli,
+                  ke: rezultati.ke.length,
+                  mungon: rezultati.mungon.length,
+                })}
+              </T>
+              <T zbehur madhesia={14} style={styles.qendroj}>
+                Nga këtu vetëm rritet, kur praktikon.
+              </T>
+              {rezultati.mungon.length > 0 && (
+                <Butoni
+                  teksti="Shiko si ta rritësh"
+                  onPress={() => router.push(rrugaMesoMe({ puna: puna.id, aftesi: rezultati.mungon[0]?.aftesia }))}
+                />
+              )}
+            </View>
+          )}
         </View>
 
         <Karta style={styles.karta}>
@@ -689,7 +779,11 @@ function Rezultati({
             </View>
           )}
           <T pesha="trashe" madhesia={15} style={styles.titulliIDyte}>
-            Çka të mungon{rezultati.mungon.length > 0 ? ` · ${rezultati.mungon.length}` : ""}
+            {rezultati.mungon.length === 0
+              ? "Çka të mungon"
+              : rezultati.mungon.length === 1
+                ? "1 gjë për ta mbyllur"
+                : `${rezultati.mungon.length} gjëra për t'i mbyllur`}
           </T>
           {rezultati.mungon.length === 0 ? (
             <T zbehur madhesia={13.5}>
@@ -946,6 +1040,9 @@ const styles = StyleSheet.create({
   ikonaEMadhe: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   koka: { alignItems: "center", gap: 8, paddingTop: 2 },
   gjykimi: { letterSpacing: -0.3 },
+  unazaMeNdihme: { alignItems: "center", justifyContent: "center" },
+  ndihma: { position: "absolute", right: -46, top: 0 },
+  iPari: { gap: 8, alignItems: "stretch", alignSelf: "stretch", marginTop: 4 },
   chipat: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", alignItems: "center" },
   karta: { gap: 10 },
   kartaPaHapesire: { paddingVertical: 4 },

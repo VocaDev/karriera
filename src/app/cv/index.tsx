@@ -158,7 +158,7 @@ export default function CvIndex() {
   const eFundit = teDhenat?.eFundit ?? null;
 
   return (
-    <Faqja>
+    <Faqja rifresko={lexo}>
       {teDhenat && (
         <ShiritiPaInternet teksti={paInternet("po t'i shfaqim CV-të që i pe herën e fundit").cfare} />
       )}

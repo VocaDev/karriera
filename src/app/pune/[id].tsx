@@ -2,7 +2,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, Share, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import KerkesatEPunes from "@/components/KerkesatEPunes";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -13,6 +13,7 @@ import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
+import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
 import { paInternet, VONON } from "@/lib/mesazhet";
@@ -23,7 +24,7 @@ import { etiketaEAfatit } from "@/components/afati";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 // Ikonat e veprimeve (vetëm në këtë ekran): SF Symbols në iPhone, Material Symbols në Android.
 const IKONA_NDAJE = { ios: "square.and.arrow.up", android: "share" };
@@ -114,6 +115,11 @@ export default function DetajetEPunes() {
     }, [id, mundRuan]),
   );
 
+  // Shenja e ruajtjes "kërcen" një herë kur ruhet (hook-et para kthimeve të hershme).
+  const qetesiERuajtjes = useReducedMotion();
+  const shenja = useSharedValue(1);
+  const stiliIShenjes = useAnimatedStyle(() => ({ transform: [{ scale: shenja.get() }] }));
+
   // Interneti u kthye: nga kopja e ruajtur ose nga gabimi, puna rilexohet nga burimi.
   useRrjeti(() => {
     if (ngaKesh || gabimi) lexo();
@@ -122,10 +128,10 @@ export default function DetajetEPunes() {
   if (gabimi) {
     return (
       <View style={[styles.qendra, { backgroundColor: t.sfondi }]}>
-        <T pesha="trashe" madhesia={16}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
           {pamjaEGabimit(gabimi, "S'u lexua puna", "s'kemi ende këtë punë të ruajtur për ta shfaqur").titulli}
         </T>
-        <T zbehur madhesia={14} style={styles.qendroj} accessibilityLiveRegion="polite">
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qendroj} accessibilityLiveRegion="polite">
           {pamjaEGabimit(gabimi, "S'u lexua puna", "s'kemi ende këtë punë të ruajtur për ta shfaqur").teksti}
         </T>
         <Prekshme
@@ -138,7 +144,7 @@ export default function DetajetEPunes() {
           }}
           style={[styles.butoniVogel, { backgroundColor: t.teksti }]}
         >
-          <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
             Provo përsëri
           </T>
         </Prekshme>
@@ -191,6 +197,10 @@ export default function DetajetEPunes() {
     const ruaje = !eRuajtur;
     setDukeRuajtur(true);
     setERuajtur(ruaje);
+    // Shenja "kërcen" një herë kur ruhet (si te karta); me Reduce Motion vetëm ndryshimi i ikonës.
+    if (ruaje && !qetesiERuajtjes) {
+      shenja.set(withSequence(withTiming(1.25, { duration: 110, easing: LEHTESIMI.hyrje }), withTiming(1, { duration: KOHA.mesme, easing: LEHTESIMI.levizje })));
+    }
     try {
       if (ruaje) {
         await ruajPunen(id);
@@ -198,6 +208,17 @@ export default function DetajetEPunes() {
       } else {
         await hiqeNgaTeRuajturat(id);
         prekja.zgjedhje();
+        // Zhbërje në vend të konfirmimit (UX "Also"): 5 s për ta kthyer.
+        njofto("U hoq nga të ruajturat", "info", {
+          teksti: "Zhbëje",
+          onPress: () => {
+            setERuajtur(true);
+            ruajPunen(id).catch((e: unknown) => {
+              setERuajtur(false);
+              njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
+            });
+          },
+        });
       }
     } catch (e) {
       setERuajtur(!ruaje);
@@ -270,11 +291,11 @@ export default function DetajetEPunes() {
       <ShiritiPaInternet teksti={paInternet("po ta shfaqim punën që e pe herën e fundit").cfare} />
       {ngaKesh && (
         <View style={[styles.kopja, { backgroundColor: t.karta2, borderColor: t.vija }]}>
-          <T pesha="gjysme" madhesia={13.5} style={styles.kopjaTeksti}>
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} style={styles.kopjaTeksti}>
             Po shfaqim kopjen e ruajtur
           </T>
           <Prekshme accessibilityRole="button" onPress={lexo} hitSlop={8} style={styles.kopjaButoni}>
-            <T pesha="trashe" madhesia={13.5} ngjyra={t.theksiTekst}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksiTekst}>
               Provo përsëri
             </T>
           </Prekshme>
@@ -297,7 +318,7 @@ export default function DetajetEPunes() {
             {(afati.kaloi || afati.afer) && (
               <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
             )}
-            <T pesha="gjysme" madhesia={12} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
               {afati.teksti}
             </T>
           </View>
@@ -310,10 +331,10 @@ export default function DetajetEPunes() {
         )}
         {emriIPortalit && <Chip teksti={emriIPortalit} />}
       </View>
-      <T pesha="trashe" madhesia={26} style={styles.titulli} accessibilityRole="header">
+      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.title} style={styles.titulli} accessibilityRole="header">
         {puna.titulli}
       </T>
-      <T zbehur madhesia={15}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
         {puna.kompania} · {puna.qyteti}
       </T>
 
@@ -331,7 +352,7 @@ export default function DetajetEPunes() {
               style={[styles.butoni, { backgroundColor: t.teksti }]}
             >
               <Ikona emri={IKONAT.kycja} madhesia={15} ngjyra={t.sfondi} />
-              <T pesha="trashe" madhesia={16} ngjyra={t.sfondi}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
                 A jam gati për këtë?
               </T>
             </Prekshme>
@@ -351,7 +372,7 @@ export default function DetajetEPunes() {
             onPress={() => router.push({ pathname: "/gati/[id]", params: { id: puna.id } })}
             style={[styles.butoni, { backgroundColor: t.teksti }]}
           >
-            <T pesha="trashe" madhesia={16} ngjyra={t.sfondi}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
               {gatiPerqindja !== null ? `Shiko gatishmërinë · ${gatiPerqindja}%` : "A jam gati për këtë?"}
             </T>
           </Prekshme>
@@ -367,13 +388,13 @@ export default function DetajetEPunes() {
             style={[styles.butoni, styles.butoniDytesor, { borderColor: t.vija, backgroundColor: t.karta }]}
           >
             <Ikona emri={IKONA_SHFLETUESI} madhesia={18} ngjyra={t.teksti} />
-            <T pesha="trashe" madhesia={16}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
               {afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
             </T>
           </Prekshme>
         )}
         {afati?.kaloi && (
-          <T zbehur madhesia={13} style={styles.shenimiIMbylljes}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.shenimiIMbylljes}>
             {afati.pershkrimi}. S&apos;pranon më aplikime, por mund ta përdorësh për të praktikuar intervistën.
           </T>
         )}
@@ -391,7 +412,7 @@ export default function DetajetEPunes() {
                 style={[styles.veprimi, styles.paRritje, { backgroundColor: t.karta, shadowColor: t.hija }]}
               >
                 <Ikona emri={IKONA_RUAJ} madhesia={16} ngjyra={t.teksti} />
-                <T pesha="trashe" madhesia={14.5}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                   Ruaje
                 </T>
               </Prekshme>
@@ -406,8 +427,10 @@ export default function DetajetEPunes() {
               onPress={ndryshoRuajtjen}
               style={[styles.veprimi, { backgroundColor: eRuajtur ? t.theksiButë : t.karta, shadowColor: t.hija }]}
             >
-              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
-              <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.theksiTekst : t.teksti}>
+              <Animated.View style={stiliIShenjes}>
+                <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+              </Animated.View>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={eRuajtur ? t.theksiTekst : t.teksti}>
                 {eRuajtur ? "E ruajtur" : "Ruaje"}
               </T>
             </Prekshme>
@@ -419,7 +442,7 @@ export default function DetajetEPunes() {
             style={[styles.veprimi, { backgroundColor: t.karta, shadowColor: t.hija }]}
           >
             <Ikona emri={IKONA_NDAJE} madhesia={16} />
-            <T pesha="trashe" madhesia={14.5}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
               Ndaje
             </T>
           </Prekshme>
@@ -436,7 +459,7 @@ export default function DetajetEPunes() {
                 style={[styles.veprimi, { backgroundColor: t.karta, shadowColor: t.hija }]}
               >
                 <Ikona emri={IKONA_TEKSTI} madhesia={16} />
-                <T pesha="trashe" madhesia={14.5}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                   {puna.pershkrimi.trim() ? "Ndrysho tekstin" : "Shto tekstin"}
                 </T>
               </Prekshme>
@@ -449,13 +472,13 @@ export default function DetajetEPunes() {
                 style={[styles.veprimi, { backgroundColor: t.karta, shadowColor: t.hija }]}
               >
                 <Ikona emri={IKONAT.kosha} madhesia={16} ngjyra={t.keq} />
-                <T pesha="trashe" madhesia={14.5} ngjyra={t.keq}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.keq}>
                   Fshije
                 </T>
               </Prekshme>
             </View>
             {!puna.pershkrimi.trim() && (
-              <T zbehur madhesia={13}>
+              <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                 Pa tekstin e shpalljes, “A jam gati?” s&apos;di çka kërkon kjo punë. Shtoje me “Shto tekstin”.
               </T>
             )}
@@ -468,10 +491,10 @@ export default function DetajetEPunes() {
       {/* Ku je në rrugë: vetëm për kërkuesin (punëdhënësi s'ka CV). */}
       {mundRuan && (
         <Karta style={styles.rrugaKarta}>
-          <T pesha="trashe" madhesia={14}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             Tani: {gatiPerqindja !== null ? "Intervista" : kaCv ? "Përputhja" : "CV"}
           </T>
-          <T zbehur madhesia={13}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {gatiPerqindja !== null
               ? `Je ${gatiPerqindja}% gati. Praktiko intervistën për ta rritur numrin.`
               : kaCv

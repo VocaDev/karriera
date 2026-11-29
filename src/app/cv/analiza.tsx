@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import Animated, { LinearTransition, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,6 +12,7 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Chip, Faqja, Ikona, IKONAT, Karta, Progresi, T, Titulli } from "@/components/ui";
+import { Pulsi, Vije } from "@/components/Skeleti";
 import { analizaPerCV, analizoCV, listoVersionet, type AnalizaERuajtur, type SugjerimCV } from "@/lib/cv";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
@@ -30,6 +31,7 @@ import {
   zbatohetVete,
   type Zgjedhjet,
 } from "@/lib/rindertimi";
+import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
 import { useTema } from "@/lib/tema";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { useZgjedhjet } from "@/lib/zgjedhjet";
@@ -352,9 +354,13 @@ export default function Analiza() {
         </View>
 
         <Karta style={styles.notaKarta}>
-          <T zbehur pesha="trashe" madhesia={12}>
-            NOTA E CV-SË
-          </T>
+          <View style={styles.kokaENotes}>
+            <T zbehur pesha="trashe" madhesia={12} style={styles.flex}>
+              NOTA E CV-SË
+            </T>
+            {/* "?" pranë numrit të AI-së (UX #14). */}
+            <ShpjegimiINumrit lloji="cv" />
+          </View>
           <View style={styles.notaRreshti} accessible accessibilityLabel={`Nota ${analiza.nota} nga 100`}>
             <T ngjyra={t.theksi} pesha="shumeTrashe" madhesia={54} maxFontSizeMultiplier={1.2}>
               {analiza.nota}
@@ -419,7 +425,14 @@ export default function Analiza() {
             ) : null}
 
             {!zgjedhjetGati ? (
-              <ActivityIndicator color={t.zbehur} />
+              // Skeleti në formën e grupeve të sugjerimeve (titulli + dy rreshta), jo rrotë: asgjë s'kërcen kur vijnë.
+              <Pulsi>
+                <View style={styles.grupi} accessible accessibilityLabel="Po lexohen zgjedhjet e tua">
+                  <Vije gjeresia="40%" lartesia={16} />
+                  <Vije gjeresia="92%" lartesia={44} rrezja={12} />
+                  <Vije gjeresia="92%" lartesia={44} rrezja={12} />
+                </View>
+              </Pulsi>
             ) : (
               grupet.map((g) => {
                 const vendosur = g.lista.filter((s) => zgjedhjet.vendimet[s.id]).length;
@@ -626,6 +639,7 @@ export default function Analiza() {
 }
 
 const styles = StyleSheet.create({
+  kokaENotes: { flexDirection: "row", alignItems: "center", marginVertical: -10 },
   flex: { flex: 1 },
   gap6: { gap: 6 },
   qender: { flex: 1, justifyContent: "center", alignItems: "center", gap: 14, paddingTop: 60 },

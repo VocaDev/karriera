@@ -9,6 +9,8 @@ import type { GjuhaEProfilit, LlojiIPunes, Niveli, Prioriteti, ProfiliDetajet } 
 
 export type KontekstiIProfilit = {
   fushat: Kategoria[];
+  /** "Tjetër: shkruaje vetë" (p.sh. "Fotografi"); null kur s'ka. */
+  fushaTjeter: string | null;
   niveli: Niveli | null;
   /** "Shkenca Kompjuterike, UMIB, viti 3" ose null. */
   studimet: string | null;
@@ -51,6 +53,7 @@ export function kontekstiNgaProfili(d: ProfiliDetajet | null, n: Normalizimi = N
   if (d.viti) studimet.push(`viti ${d.viti}`);
   return {
     fushat: [...d.fushat],
+    fushaTjeter: d.fushat.includes("tjeter") ? d.fusha_tjeter?.trim().replace(/\s+/g, " ") || null : null,
     niveli: d.niveli,
     studimet: studimet.length ? studimet.join(", ") : null,
     qyteti: d.qyteti?.trim() || null,
@@ -99,4 +102,13 @@ export function renditSipasProfilit<T>(xs: readonly T[], emri: (x: T) => string,
   const me: T[] = [];
   for (const x of xs) (kaAftesine(k, emri(x), n) ? me : pa).push(x);
   return [...pa, ...me];
+}
+
+/**
+ * Fusha e shkruar vetë ("Fotografi") e gjetur te shpallja, si fjalë e plotë: kthen tekstin (për "Pse të sugjerohet"),
+ * ose null. E njëjta rregull si aftesiteNeTekst.
+ */
+export function fushaTjeterNeTekst(k: Pick<KontekstiIProfilit, "fushaTjeter"> | null, teksti: string, n: Normalizimi = NORMALIZIMI_I_THJESHTE): string | null {
+  if (!k?.fushaTjeter) return null;
+  return aftesiteNeTekst({ aftesite: [k.fushaTjeter] }, teksti, n)[0] ?? null;
 }

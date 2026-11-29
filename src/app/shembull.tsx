@@ -95,7 +95,7 @@ export default function Shembull() {
       <T zbehur madhesia={13} style={styles.qendroj}>
         Me llogari, kjo llogaritet nga CV-ja jote dhe shpallja e vërtetë, për çdo punë që zgjedh.
       </T>
-      <Butoni teksti="Krijo llogari" onPress={() => router.push(rrugaEHyrjes({ menyra: "regjistrohu" }) as Href)} />
+      <Butoni teksti="Bëje për CV-në tënde · 2 minuta" onPress={() => router.push(rrugaEHyrjes({ menyra: "regjistrohu" }) as Href)} />
     </Faqja>
   );
 }

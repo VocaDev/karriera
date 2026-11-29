@@ -31,6 +31,7 @@ function ListaEPartnereve() {
   const [kompanite, setKompanite] = useState<KompaniPartnere[] | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [duke, setDuke] = useState<string | null>(null);
+  const [rifreskim, setRifreskim] = useState(false);
 
   const ngarko = useCallback(async () => {
     try {
@@ -71,7 +72,14 @@ function ListaEPartnereve() {
   const teTjerat = kompanite?.filter((k) => k.gjendja !== "pranuar") ?? [];
 
   return (
-    <TabScroll>
+    <TabScroll
+      refreshing={rifreskim}
+      onRefresh={async () => {
+        setRifreskim(true);
+        await ngarko();
+        setRifreskim(false);
+      }}
+    >
       <Karta style={styles.karta}>
         <T pesha="trashe" madhesia={16}>
           Fto një kompani që s&apos;është ende në Karriera

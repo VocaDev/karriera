@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
+import Monograma from "@/components/Monograma";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
@@ -17,7 +18,7 @@ import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import type { Puna } from "@/lib/punet";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 // Karta e punës në stilin D (bordi, ekrani 09): shirit "E RE", roli, titulli, kompania, burimi i vërtetë + afati,
 // dhe rruga me emra ("Tani: Intervista · 2 hapa deri te gati"). Pa CV, puna është te hapi CV; me CV, te Përputhja;
@@ -89,7 +90,7 @@ export default function KartaPunes({
         <Chip teksti={fusha} />
         {eRe && (
           <View style={[styles.eRe, { backgroundColor: t.theksiButë }]}>
-            <T pesha="trashe" madhesia={12} ngjyra={t.theksiTekst}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksiTekst}>
               E re
             </T>
           </View>
@@ -97,12 +98,18 @@ export default function KartaPunes({
         {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
 
-      <T pesha="trashe" madhesia={17} zbehur={mbyllur} style={styles.titulli}>
-        {puna.titulli}
-      </T>
-      <T zbehur madhesia={14}>
-        {puna.kompania}, {puna.qyteti}
-      </T>
+      {/* Monogrami i kompanisë (UX #8): spirancë vizuale neutrale, pa logo dhe pa ngjyrë për kompani. */}
+      <View style={styles.kompania}>
+        <Monograma kompania={puna.kompania} />
+        <View style={styles.flex}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} zbehur={mbyllur} style={styles.titulli}>
+            {puna.titulli}
+          </T>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
+            {puna.kompania}, {puna.qyteti}
+          </T>
+        </View>
+      </View>
 
       <View style={styles.fundi}>
         <View style={styles.flex}>
@@ -111,7 +118,7 @@ export default function KartaPunes({
             accessible
             accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}
           >
-            <T zbehur madhesia={12.5} style={styles.burimi}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.burimi}>
               {burimiIPunes(puna)}
               {afati ? "  ·" : ""}
             </T>
@@ -121,7 +128,7 @@ export default function KartaPunes({
                 {(afati.kaloi || afati.afer) && (
                   <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
                 )}
-                <T pesha="gjysme" madhesia={12.5} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
+                <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
                   {afati.teksti}
                 </T>
               </View>
@@ -151,8 +158,8 @@ export default function KartaPunes({
       </View>
 
       {!mbyllur && arsyet && arsyet.length > 0 && (
-        <T zbehur madhesia={12.5} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
-          <T pesha="gjysme" madhesia={12.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption}>
             Pse të sugjerohet:{" "}
           </T>
           {arsyet.join(" · ")}
@@ -160,7 +167,7 @@ export default function KartaPunes({
       )}
 
       {mbyllur ? (
-        <T zbehur madhesia={13} style={styles.mbyllur}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.mbyllur}>
           S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
         </T>
       ) : gatishmeria === null ? null : (
@@ -171,10 +178,10 @@ export default function KartaPunes({
           </View>
           {(
             <View style={styles.perqindja} accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
-              <T pesha="shumeTrashe" madhesia={18} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
+              <T pesha="shumeTrashe" madhesia={SHKALLA_TEKSTIT.headline} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
                 {gatishmeria}%
               </T>
-              <T zbehur madhesia={11} maxFontSizeMultiplier={1.2}>
+              <T zbehur madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.2}>
                 gati
               </T>
             </View>
@@ -186,6 +193,7 @@ export default function KartaPunes({
 }
 
 const styles = StyleSheet.create({
+  kompania: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
   burimiDheAfati: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
   afati: { flexDirection: "row", alignItems: "center", gap: 4 },
   karta: {
@@ -212,7 +220,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   koka: { flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" },
   eRe: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
-  titulli: { marginTop: 8, lineHeight: 21 },
+  titulli: { lineHeight: 21 },
   fundi: { flexDirection: "row", alignItems: "center", marginTop: 2 },
   burimi: { marginTop: 2 },
   // ⭐ në skajin e djathtë të kartës, në rreshtin e burimit: 44 pt prekje, i lidhur me kartën, jo pezull.

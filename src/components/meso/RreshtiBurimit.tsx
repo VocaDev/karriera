@@ -10,7 +10,7 @@ import type { Burimi, CertifikataEBurimit, LlojiIBurimit } from "@/data/meso/tip
 import { rrugaMeso } from "@/lib/meso";
 import { etiketaEPrejardhjes, idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
 import { prekja } from "@/lib/prekja";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export const EMRAT_E_LLOJEVE_TE_BURIMIT: Record<LlojiIBurimit, string> = {
   video: "Video",
@@ -88,7 +88,7 @@ export function ShenjaEGjendjes({ gjendja }: { gjendja: GjendjaEBurimit | undefi
   return (
     <View style={styles.shenja}>
       <Ikona emri={mbaruar ? IKONAT.check : IKONAT_E_MESOS.ora} madhesia={12} ngjyra={mbaruar ? t.ok : t.theksi} />
-      <T pesha="trashe" madhesia={12} ngjyra={mbaruar ? t.okTekst : t.theksi}>
+      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={mbaruar ? t.okTekst : t.theksi}>
         {mbaruar ? "E mbarove" : "E nisur"}
       </T>
     </View>
@@ -125,10 +125,10 @@ export default function RreshtiBurimit({ burimi, gjendja }: { burimi: Burimi; gj
       <Karta style={styles.karta}>
         <Fotoja burimi={burimi} gjeresia={76} lartesia={54} />
         <View style={styles.info}>
-          <T pesha="trashe" madhesia={15} numberOfLines={3}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} numberOfLines={3}>
             {burimi.titulli}
           </T>
-          <T zbehur madhesia={12.5}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {nenTeksti}
           </T>
           <View style={styles.etiketat}>

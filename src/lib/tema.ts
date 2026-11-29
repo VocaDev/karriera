@@ -80,3 +80,11 @@ export const SHKRONJAT = {
   trashe: "PlusJakartaSans_700Bold",
   shumeTrashe: "PlusJakartaSans_800ExtraBold",
 } as const;
+
+export const SHKALLA_TEKSTIT = {
+  display: 30,
+  title: 26,
+  headline: 18,
+  body: 15,
+  caption: 12,
+} as const;
