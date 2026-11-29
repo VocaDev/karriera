@@ -1,26 +1,36 @@
-// Mëso: burimet e një fushe (të njëjtat fusha si WP7), të grupuara sipas aftësisë. Të paketuara në app.
+// Mëso: burimet e një fushe (të njëjtat fusha si WP7), të grupuara sipas aftësisë. Së pari aftësitë që të mungojnë
+// te punët e synuara. Të zgjedhurat janë në app; me llogari u shtohen artikujt e meso_katalogu.
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { TabScroll } from "@/components/TabEkrani";
+import Atribuimi from "@/components/meso/Atribuimi";
 import { ButoniIVogel } from "@/components/meso/Gjendjet";
-import RreshtiBurimit from "@/components/meso/RreshtiBurimit";
-import { T, Titulli } from "@/components/ui";
+import ListaEBurimeve, { PaBurimeShtese } from "@/components/meso/ListaEBurimeve";
+import { useKatalogun, useKontekstinERenditjes } from "@/components/meso/useKatalogun";
+import { Chip, T, Titulli } from "@/components/ui";
 import { KATALOGU } from "@/data/meso/katalogu";
 import { gjejFushen } from "@/data/meso/kategorite";
-import { lexoProgresinMeso, rrugaMeso } from "@/lib/meso";
+import { lexoProgresinMeso, punetESynuara, rrugaMeso } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
-import { seksionetEFushes } from "@/lib/meso-logjika";
+import { renditSipasMungesave, seksionetEFushes } from "@/lib/meso-logjika";
 import { useSesioni } from "@/lib/sesioni";
+
+const lexoPunet = () => punetESynuara();
 
 export default function FushaEMesos() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { sesioni, mysafir } = useSesioni();
-  // Vetëm për shenjat "e nisur / e mbarove": pa to lista punon njëlloj, ndaj gabimi s'zë vend këtu.
-  const progresi = useLeximin(lexoProgresinMeso, sesioni?.user.id ?? "mysafir", !mysafir);
+  const uid = sesioni?.user.id ?? "mysafir";
+  // Vetëm për shenjat dhe renditjen: pa to lista punon njëlloj, ndaj gabimi i tyre s'zë vend këtu.
+  const progresi = useLeximin(lexoProgresinMeso, uid, !mysafir);
+  const punet = useLeximin(lexoPunet, uid, !mysafir);
+  const konteksti = useKontekstinERenditjes(punet.teDhenat, sesioni?.user.id ?? null);
   const fusha = gjejFushen(id);
+  const aftesiteEFushes = fusha ? KATALOGU.aftesite.filter((a) => a.kategorite.includes(fusha.id)).map((a) => a.id) : [];
+  const { katalogu, leximi } = useKatalogun(aftesiteEFushes, uid, !mysafir);
 
   if (!fusha) {
     return (
@@ -32,31 +42,42 @@ export default function FushaEMesos() {
     );
   }
 
+  const seksionet = renditSipasMungesave(seksionetEFushes(fusha.id, katalogu), (s) => s.aftesia.id, konteksti);
+
   return (
-    <TabScroll onRefresh={mysafir ? undefined : progresi.rifresko} refreshing={progresi.rifreskon}>
+    <TabScroll
+      onRefresh={
+        mysafir
+          ? undefined
+          : () => {
+              leximi.rifresko();
+              progresi.rifresko();
+            }
+      }
+      refreshing={leximi.rifreskon || progresi.rifreskon}
+    >
       <Stack.Screen options={{ title: "" }} />
-      <ShiritiPaInternet teksti="Lista është në telefon; për t'i hapur burimet duhet internet" />
+      <ShiritiPaInternet teksti="Të zgjedhurat janë në telefon; për t'i hapur burimet duhet internet" />
       <Titulli>{fusha.emri}</Titulli>
-      {seksionetEFushes(fusha.id, KATALOGU).map((s) => (
-        <Seksioni key={s.aftesia.id} titulli={s.aftesia.emri}>
-          {s.burimet.map((b) => (
-            <RreshtiBurimit key={b.id} burimi={b} gjendja={progresi.teDhenat?.get(b.id)} />
-          ))}
-        </Seksioni>
+      {leximi.gabimi !== null && <PaBurimeShtese gabimi={leximi.gabimi} provo={leximi.rifresko} />}
+      {seksionet.map((s) => (
+        <View key={s.aftesia.id} style={styles.seksioni}>
+          <View style={styles.koka}>
+            <T pesha="trashe" madhesia={17} accessibilityRole="header" style={styles.flex}>
+              {s.aftesia.emri}
+            </T>
+            {konteksti.mungesat.has(s.aftesia.id) && <Chip teksti="Të mungon" theks />}
+          </View>
+          <ListaEBurimeve burimet={s.burimet} progresi={progresi.teDhenat} sa={5} />
+        </View>
       ))}
+      <Atribuimi />
     </TabScroll>
   );
 }
 
-function Seksioni({ titulli, children }: { titulli: string; children: React.ReactNode }) {
-  return (
-    <>
-      <T pesha="trashe" madhesia={17} accessibilityRole="header" style={styles.titulli}>
-        {titulli}
-      </T>
-      {children}
-    </>
-  );
-}
-
-const styles = StyleSheet.create({ titulli: { marginTop: 10 } });
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  seksioni: { gap: 12, marginTop: 10 },
+  koka: { flexDirection: "row", alignItems: "center", gap: 8 },
+});

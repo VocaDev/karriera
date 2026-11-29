@@ -2,35 +2,39 @@
 //   /meso                      "për punët e tua" (mungesat e kontrolleve të fundit), progresi, certifikatat, fushat
 //   /meso?aftesi=<kërkesa>     burimet për një mungesë (teksti i `gati`, p.sh. "Testimi (Jest)"); `puna` = id, vetëm konteksti
 //   /meso?puna=<id>            të gjitha mungesat e një pune dhe sa prej tyre janë mbuluar
-// Katalogu është në app, prandaj shfletimi punon edhe pa internet; progresi dhe punët lexohen nga serveri.
+// Burimet e zgjedhura me dorë janë në app (shfletimi punon edhe pa internet); me llogari u shtohen artikujt e
+// meso_katalogu (Microsoft Learn, YouTube, freeCodeCamp, OpenLearn), të renditur sipas asaj që të mungon.
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { TabScroll } from "@/components/TabEkrani";
+import Atribuimi from "@/components/meso/Atribuimi";
 import { ButoniIVogel, KartaEGabimit, KartaPerMysafirin, SkeletiIBurimeve } from "@/components/meso/Gjendjet";
+import ListaEBurimeve, { PaBurimeShtese } from "@/components/meso/ListaEBurimeve";
+import { useKatalogun, useKontekstinERenditjes } from "@/components/meso/useKatalogun";
 import RreshtiBurimit, { IKONAT_E_MESOS } from "@/components/meso/RreshtiBurimit";
 import { IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { KONTROLLUAR_ME } from "@/data/meso/burimet";
 import { KATALOGU } from "@/data/meso/katalogu";
-import { celes, normalizoAftesine } from "@/data/aftesite";
 import { FUSHAT } from "@/data/meso/kategorite";
 import { lexoProgresinMeso, mesoPerPunen, punetESynuara, rrugaMeso, rrugaMesoMe } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
 import {
-  burimetPerTekstin,
+  aftesiteNgaTeksti,
+  burimetPerAftesite,
   dataShqip,
   numriIBurimeveTeFushes,
+  peshatEMungesave,
+  renditSipasMungesave,
   zgjedhjetPerPunet,
   type KerkesaMeso,
   type ProgresiMeso,
   type PunaESynuar,
 } from "@/lib/meso-logjika";
 import { prekja } from "@/lib/prekja";
-import { useProfiliDetajet } from "@/lib/profili-detajet";
-import { kontekstiNgaProfili, renditSipasProfilit } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -41,8 +45,6 @@ const PA_INTERNET = "Burimet po i shfaqim nga telefoni; progresi dhe zgjedhjet d
 const NUMRAT = new Map(FUSHAT.map((f) => [f.id, numriIBurimeveTeFushes(f.id, KATALOGU)]));
 
 type Parametrat = { aftesi?: string; puna?: string };
-
-const NORMALIZIMI = { normalizo: normalizoAftesine, celes };
 
 export default function Meso() {
   const p = useLocalSearchParams<Parametrat>();
@@ -73,6 +75,8 @@ export default function Meso() {
           aftesi={aftesi}
           titulliIPunes={punet.teDhenat?.find((x) => x.puna_id === puna)?.titulli}
           progresi={progresi.teDhenat ?? PA_PROGRES}
+          uid={uid}
+          mysafir={mysafir}
         />
       ) : puna && !mysafir ? (
         <PerNjePune puna={puna} punet={punet} progresi={progresi} />
@@ -103,8 +107,22 @@ function TeGjithaButoni() {
 
 // ---------- /meso?aftesi=… ----------
 
-function PerNjeAftesi({ aftesi, titulliIPunes, progresi }: { aftesi: string; titulliIPunes?: string; progresi: ProgresiMeso }) {
-  const burimet = burimetPerTekstin(aftesi, KATALOGU);
+function PerNjeAftesi({
+  aftesi,
+  titulliIPunes,
+  progresi,
+  uid,
+  mysafir,
+}: {
+  aftesi: string;
+  titulliIPunes?: string;
+  progresi: ProgresiMeso;
+  uid: string;
+  mysafir: boolean;
+}) {
+  const idte = aftesiteNgaTeksti(aftesi, KATALOGU.aftesite);
+  const { katalogu, leximi } = useKatalogun(idte, uid, !mysafir);
+  const burimet = burimetPerAftesite(idte, katalogu.burimet);
   return (
     <>
       <Titulli>Mëso: {aftesi}</Titulli>
@@ -127,9 +145,8 @@ function PerNjeAftesi({ aftesi, titulliIPunes, progresi }: { aftesi: string; tit
           <T zbehur madhesia={13.5}>
             Mjafton një burim i mbaruar për ta shënuar këtë mungesë si të mbuluar. Shqipja është e para.
           </T>
-          {burimet.map((b) => (
-            <RreshtiBurimit key={b.id} burimi={b} gjendja={progresi.get(b.id)} />
-          ))}
+          {leximi.gabimi !== null && <PaBurimeShtese gabimi={leximi.gabimi} provo={leximi.rifresko} />}
+          <ListaEBurimeve key={aftesi} burimet={burimet} progresi={progresi} />
         </>
       )}
       <TeGjithaButoni />
@@ -281,9 +298,13 @@ function TitulliISeksionit({ children }: { children: string }) {
 
 function PerPunetETua({ punet, progresi }: Leximet) {
   const router = useRouter();
-  // Profili (profili-kontekst.ts): aftësitë që thua se i ke shkojnë në fund; ato që s'i ke dalin të parat.
   const { sesioni } = useSesioni();
-  const { profili: detajet } = useProfiliDetajet(sesioni?.user.id ?? null);
+  const uid = sesioni?.user.id ?? null;
+  // Artikujt e katalogut vetëm për aftësitë që mungojnë; renditja: ato që i kërkojnë më shumë punë të parat, ato që
+  // profili thotë se i ke në fund (mbase mungojnë vetëm te CV-ja).
+  const konteksti = useKontekstinERenditjes(punet.teDhenat, uid);
+  const teMunguara = useMemo(() => [...peshatEMungesave(punet.teDhenat ?? [], KATALOGU.aftesite).keys()], [punet.teDhenat]);
+  const { katalogu, leximi } = useKatalogun(teMunguara, uid ?? "mysafir", uid !== null);
   if (punet.teDhenat === null) {
     return punet.gabimi !== null ? (
       <KartaEGabimit gabimi={punet.gabimi} mbetet="zgjedhjet për punët e tua s'shfaqen tani" provo={punet.rifresko} />
@@ -308,14 +329,14 @@ function PerPunetETua({ punet, progresi }: Leximet) {
     );
   }
 
-  const zgjedhjet = renditSipasProfilit(
-    zgjedhjetPerPunet(punet.teDhenat, progresi.teDhenat ?? PA_PROGRES, KATALOGU),
-    (z) => z.aftesia.emri,
-    kontekstiNgaProfili(detajet, NORMALIZIMI),
-    NORMALIZIMI,
+  const zgjedhjet = renditSipasMungesave(
+    zgjedhjetPerPunet(punet.teDhenat, progresi.teDhenat ?? PA_PROGRES, katalogu),
+    (z) => z.aftesia.id,
+    konteksti,
   );
   return (
     <>
+      {leximi.gabimi !== null && <PaBurimeShtese gabimi={leximi.gabimi} provo={leximi.rifresko} />}
       {zgjedhjet.length === 0 ? (
         <Karta style={styles.bosh}>
           <T zbehur madhesia={13.5}>
@@ -418,14 +439,14 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
           key={f.id}
           ikona={f.ikona}
           titulli={f.emri}
-          nen={`${NUMRAT.get(f.id)} burime`}
+          nen={`${NUMRAT.get(f.id)} të zgjedhura me dorë`}
           onPress={() => router.push(rrugaMeso(`/meso/fusha/${f.id}`))}
         />
       ))}
       <T zbehur madhesia={12.5}>
-        Burimet janë të ofruesve të tyre dhe hapen te faqet e tyre. Linket u kontrolluan më {dataShqip(KONTROLLUAR_ME)};
-        çmimet dhe certifikatat mund të ndryshojnë.
+        Linket e zgjedhura me dorë u kontrolluan më {dataShqip(KONTROLLUAR_ME)}; çmimet dhe certifikatat mund të ndryshojnë.
       </T>
+      <Atribuimi />
     </>
   );
 }
