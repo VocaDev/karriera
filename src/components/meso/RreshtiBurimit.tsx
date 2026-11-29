@@ -8,7 +8,7 @@ import Prekshme from "@/components/Prekshme";
 import { Chip, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import type { Burimi, CertifikataEBurimit, LlojiIBurimit } from "@/data/meso/tipet";
 import { rrugaMeso } from "@/lib/meso";
-import { idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
+import { etiketaEPrejardhjes, idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
 
@@ -19,6 +19,10 @@ export const EMRAT_E_LLOJEVE_TE_BURIMIT: Record<LlojiIBurimit, string> = {
   udhezues: "Udhëzues",
   ushtrime: "Ushtrime",
   test: "Test",
+  modul: "Modul",
+  rruge: "Rrugë mësimi",
+  certifikim: "Certifikim",
+  seksion: "Seksion",
 };
 
 export const IKONAT_E_MESOS = {
@@ -42,18 +46,31 @@ export const metaEBurimit = (b: Burimi) =>
   [EMRAT_E_LLOJEVE_TE_BURIMIT[b.lloji], meGjuhe(b.gjuha), b.koha].filter(Boolean).join(" · ");
 
 const ikonaELlojit = (l: LlojiIBurimit) =>
-  l === "video" ? IKONAT_E_MESOS.luaj : l === "playlist" ? IKONAT_E_MESOS.lista : IKONAT_E_MESOS.libri;
+  l === "video"
+    ? IKONAT_E_MESOS.luaj
+    : l === "playlist" || l === "rruge"
+      ? IKONAT_E_MESOS.lista
+      : l === "certifikim"
+        ? IKONAT_E_MESOS.certifikata
+        : IKONAT_E_MESOS.libri;
 
-/** Fotoja e videos (img.youtube.com, pa çelës); pa internet ose te faqet tjera mbetet ikona. */
+/** Fotoja që jep API-ja, ose e videos (img.youtube.com, pa çelës); null kur burimi s'ka foto. */
+export function fotojaEBurimit(b: Burimi): string | null {
+  if (b.foto) return b.foto;
+  const videoId = idEVideos(b.url);
+  return videoId ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : null;
+}
+
+/** Pa internet ose te burimet pa foto mbetet ikona. */
 export function Fotoja({ burimi, gjeresia, lartesia }: { burimi: Burimi; gjeresia: number; lartesia: number }) {
   const t = useTema();
-  const videoId = idEVideos(burimi.url);
+  const foto = fotojaEBurimit(burimi);
   return (
     <View style={[styles.fotoja, { width: gjeresia, height: lartesia, backgroundColor: t.karta2 }]}>
       <Ikona emri={ikonaELlojit(burimi.lloji)} madhesia={20} ngjyra={t.zbehur} />
-      {videoId && (
+      {foto && (
         <Image
-          source={{ uri: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` }}
+          source={{ uri: foto }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={180}
@@ -83,6 +100,9 @@ export default function RreshtiBurimit({ burimi, gjendja }: { burimi: Burimi; gj
   const router = useRouter();
   const { puna } = useLocalSearchParams<{ puna?: string }>();
   const certifikata = ETIKETA_E_CERTIFIKATES[burimi.certifikata];
+  // Çdo artikull thotë nga vjen; kur "nga" është vetë platforma, s'përsëritet.
+  const platforma = etiketaEPrejardhjes(burimi);
+  const nenTeksti = [burimi.nga === platforma ? null : burimi.nga, metaEBurimit(burimi)].filter(Boolean).join(" · ");
   return (
     <Prekshme
       onPress={() => {
@@ -93,8 +113,9 @@ export default function RreshtiBurimit({ burimi, gjendja }: { burimi: Burimi; gj
       accessibilityRole="button"
       accessibilityLabel={[
         burimi.titulli,
-        burimi.nga,
-        metaEBurimit(burimi),
+        platforma,
+        nenTeksti,
+        burimi.prejardhja ? null : "E zgjedhur me dorë",
         certifikata,
         gjendja === "mbaruar" ? "E mbarove" : gjendja === "nisur" ? "E nisur" : null,
       ]
@@ -108,14 +129,14 @@ export default function RreshtiBurimit({ burimi, gjendja }: { burimi: Burimi; gj
             {burimi.titulli}
           </T>
           <T zbehur madhesia={12.5}>
-            {burimi.nga} · {metaEBurimit(burimi)}
+            {nenTeksti}
           </T>
-          {(certifikata || gjendja) && (
-            <View style={styles.etiketat}>
-              {certifikata && <Chip teksti={certifikata} />}
-              <ShenjaEGjendjes gjendja={gjendja} />
-            </View>
-          )}
+          <View style={styles.etiketat}>
+            <Chip teksti={platforma} />
+            {!burimi.prejardhja && <Chip teksti="E zgjedhur" />}
+            {certifikata && <Chip teksti={certifikata} />}
+            <ShenjaEGjendjes gjendja={gjendja} />
+          </View>
         </View>
         <Ikona emri={IKONAT.shigjeta} madhesia={13} ngjyra={t.zbehur} />
       </Karta>

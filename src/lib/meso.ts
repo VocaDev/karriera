@@ -9,6 +9,7 @@ import type { AftesiaQeMungon } from "@/lib/gati";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import {
   mesoPerPunenMe,
+  shenjatEJashtme,
   type CertifikataERe,
   type GjendjaEBurimit,
   type MesoPerPunen,
@@ -32,7 +33,16 @@ export const rrugaMesoMe = (params: { aftesi?: string; puna?: string }) => ({ pa
  * `.gati` = çdo mungesë që ka burim ka të paktën një burim të mbaruar (rregulli i plotë: meso-logjika.ts).
  */
 export function mesoPerPunen(mungon: readonly Pick<AftesiaQeMungon, "aftesia">[], progresi: ProgresiMeso): MesoPerPunen {
-  return mesoPerPunenMe(mungon, progresi, KATALOGU);
+  return mesoPerPunenMe(mungon, progresi, KATALOGU, shenjatEJashtme(progresi, AFTESITE_E_ARTIKUJVE));
+}
+
+// Aftësitë e artikujve të katalogut sipas id-së: nga rreshtat e progresit dhe nga leximi i katalogut
+// (meso-katalogu.ts). Janë të dhëna publike të artikullit; gjendja vjen gjithmonë nga harta e thirrësit, që
+// thirrësit e `mesoPerPunen` (A jam gati?, Kreu) të mos ndryshojnë.
+const AFTESITE_E_ARTIKUJVE = new Map<string, readonly string[]>();
+
+export function mbajMendAftesite(id: string, aftesite: readonly string[]): void {
+  if (aftesite.length > 0) AFTESITE_E_ARTIKUJVE.set(id, aftesite);
 }
 
 /** Tabelat s'janë ende në server (migrimi s'është aplikuar): ekrani e thotë qartë, shfletimi vazhdon. */
@@ -50,23 +60,43 @@ function gabimi(e: { code?: string; message?: string }): Error {
 
 // ---------- Progresi ----------
 
+/** Kolona meso_progresi.aftesite s'është ende në server (migrimi 20261129213000 s'është aplikuar). */
+const paKolonen = (e: { code?: string }) => e.code === "42703" || e.code === "PGRST204";
+
 export async function lexoProgresinMeso(): Promise<Map<string, GjendjaEBurimit>> {
-  const { data, error } = await supabase.from("meso_progresi").select("burimi_id, gjendja");
+  const mePlot = await supabase.from("meso_progresi").select("burimi_id, gjendja, aftesite");
+  const { data, error } = mePlot.error && paKolonen(mePlot.error)
+    ? await supabase.from("meso_progresi").select("burimi_id, gjendja")
+    : mePlot;
   if (error) throw gabimi(error);
   const harta = new Map<string, GjendjaEBurimit>();
-  for (const r of data as { burimi_id: unknown; gjendja: unknown }[]) {
-    if (typeof r.burimi_id === "string" && (r.gjendja === "nisur" || r.gjendja === "mbaruar")) harta.set(r.burimi_id, r.gjendja);
+  for (const r of (data ?? []) as { burimi_id: unknown; gjendja: unknown; aftesite?: unknown }[]) {
+    if (typeof r.burimi_id !== "string" || (r.gjendja !== "nisur" && r.gjendja !== "mbaruar")) continue;
+    harta.set(r.burimi_id, r.gjendja);
+    if (Array.isArray(r.aftesite)) {
+      mbajMendAftesite(r.burimi_id, r.aftesite.filter((a): a is string => typeof a === "string"));
+    }
   }
   return harta;
 }
 
-/** E shënon vetë përdoruesi. `null` = hiqe shenjën (pa nisur). */
-export async function ruajGjendjenEBurimit(burimiId: string, gjendja: GjendjaEBurimit | null): Promise<void> {
-  const { error } =
-    gjendja === null
-      ? // .eq zgjedh CILIN burim; RLS-i lejon të fshihet vetëm rreshti im.
-        await supabase.from("meso_progresi").delete().eq("burimi_id", burimiId)
-      : await supabase.from("meso_progresi").upsert({ burimi_id: burimiId, gjendja }, { onConflict: "user_id,burimi_id" });
+/**
+ * E shënon vetë përdoruesi. `null` = hiqe shenjën (pa nisur). `aftesite` jepet vetëm për artikujt e katalogut: ruhen
+ * me shenjën, që hapi "Mëso" të mbetet i saktë edhe kur artikulli del nga katalogu.
+ */
+export async function ruajGjendjenEBurimit(
+  burimiId: string,
+  gjendja: GjendjaEBurimit | null,
+  aftesite: readonly string[] = [],
+): Promise<void> {
+  if (gjendja === null) {
+    // .eq zgjedh CILIN burim; RLS-i lejon të fshihet vetëm rreshti im.
+    const { error } = await supabase.from("meso_progresi").delete().eq("burimi_id", burimiId);
+    if (error) throw gabimi(error);
+    return;
+  }
+  const rreshti = { burimi_id: burimiId, gjendja, ...(aftesite.length > 0 ? { aftesite: aftesite.slice(0, 8) } : {}) };
+  const { error } = await supabase.from("meso_progresi").upsert(rreshti, { onConflict: "user_id,burimi_id" });
   if (error) throw gabimi(error);
 }
 

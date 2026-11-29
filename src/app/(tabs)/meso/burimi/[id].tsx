@@ -3,7 +3,7 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Linking, Share, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { ButoniKryesor } from "@/components/Forma";
@@ -12,15 +12,17 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Vije, Pulsi } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { ButoniIVogel, KartaEGabimit, KartaPerMysafirin } from "@/components/meso/Gjendjet";
-import { Fotoja, IKONAT_E_MESOS, metaEBurimit } from "@/components/meso/RreshtiBurimit";
+import { LidhjetEYouTube } from "@/components/meso/Atribuimi";
+import { ButoniIVogel, KartaEGabimit, KartaPerMysafirin, SkeletiIBurimeve } from "@/components/meso/Gjendjet";
+import { Fotoja, fotojaEBurimit, IKONAT_E_MESOS, metaEBurimit } from "@/components/meso/RreshtiBurimit";
 import { Chip, Ikona, Karta, T, Titulli } from "@/components/ui";
 import { KONTROLLUAR_ME } from "@/data/meso/burimet";
 import { emriIAftesise, gjejBurimin } from "@/data/meso/katalogu";
 import type { Burimi } from "@/data/meso/tipet";
 import { lexoProgresinMeso, ruajGjendjenEBurimit, rrugaCertifikatesSeRe, rrugaMeso } from "@/lib/meso";
+import { eshteIdEKatalogut, lexoArtikujtEKatalogut } from "@/lib/meso-katalogu";
 import { useLeximin } from "@/lib/meso-leximi";
-import { dataShqip, idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
+import { dataShqip, eshteNeYouTube, etiketaEPrejardhjes, type GjendjaEBurimit } from "@/lib/meso-logjika";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -41,7 +43,26 @@ function tekstiICertifikates(b: Burimi): string {
 export default function BurimiIMesos() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const burimi = gjejBurimin(id);
+  const { sesioni, mysafir } = useSesioni();
+  const zgjedhur = gjejBurimin(id);
+  // Artikujt e meso_katalogu lexohen nga serveri (me llogari).
+  const idEKatalogut = !zgjedhur && typeof id === "string" && eshteIdEKatalogut(id) ? id : "";
+  const lexo = useCallback(() => lexoArtikujtEKatalogut(idEKatalogut ? [idEKatalogut] : []), [idEKatalogut]);
+  const nga = useLeximin(lexo, `${sesioni?.user.id ?? "mysafir"}:${idEKatalogut}`, !mysafir && idEKatalogut !== "");
+  const burimi = zgjedhur ?? nga.teDhenat?.[0];
+
+  if (!burimi && idEKatalogut && !mysafir && nga.teDhenat === null) {
+    return (
+      <TabScroll>
+        <Stack.Screen options={{ title: "" }} />
+        {nga.gabimi !== null ? (
+          <KartaEGabimit gabimi={nga.gabimi} mbetet="ky burim s'shfaqet tani" provo={nga.rifresko} />
+        ) : (
+          <SkeletiIBurimeve sa={1} etiketa="Po lexohet burimi" />
+        )}
+      </TabScroll>
+    );
+  }
 
   if (!burimi) {
     return (
@@ -70,16 +91,22 @@ function Detajet({ burimi }: { burimi: Burimi }) {
   const zene = useRef(false);
 
   const gjendja = progresi.teDhenat?.get(burimi.id) ?? null;
-  const kaFoto = idEVideos(burimi.url) !== null;
+  const kaFoto = fotojaEBurimit(burimi) !== null;
+  const neYouTube = eshteNeYouTube(burimi.url);
+  const platforma = etiketaEPrejardhjes(burimi);
   const gjeresiaEFotos = Math.min(width - 36, 520);
 
   async function hape() {
     prekja.zgjedhje();
+    const deshtoi = () => njofto("S'u hap burimi. Provo përsëri.", "gabim");
+    // YouTube: te app-i i tyre kur është i instaluar (rregullat e YouTube-it: video luhet te player-i i vet).
+    const [e_para, rezerva] = neYouTube
+      ? [() => Linking.openURL(burimi.url), () => WebBrowser.openBrowserAsync(burimi.url)]
+      : [() => WebBrowser.openBrowserAsync(burimi.url), () => Linking.openURL(burimi.url)];
     try {
-      await WebBrowser.openBrowserAsync(burimi.url);
+      await e_para();
     } catch {
-      // Pa shfletues brenda app-it (rrallë): e hap sistemi (shfletuesi ose app-i i YouTube-it).
-      Linking.openURL(burimi.url).catch(() => njofto("S'u hap burimi. Provo përsëri.", "gabim"));
+      await rezerva().catch(deshtoi);
     }
   }
 
@@ -98,7 +125,7 @@ function Detajet({ burimi }: { burimi: Burimi }) {
       });
     vendose(e_re); // menjëherë në ekran; kthehet mbrapsht nëse ruajtja dështon
     try {
-      await ruajGjendjenEBurimit(burimi.id, e_re);
+      await ruajGjendjenEBurimit(burimi.id, e_re, burimi.prejardhja ? burimi.aftesite : []);
       if (e_re === "mbaruar") {
         prekja.sukses();
         njofto("U shënua si e mbaruar", "sukses");
@@ -131,12 +158,15 @@ function Detajet({ burimi }: { burimi: Burimi }) {
 
       <Titulli>{burimi.titulli}</Titulli>
       <T zbehur madhesia={14}>
-        {burimi.nga} · {metaEBurimit(burimi)}
+        {burimi.nga === platforma ? metaEBurimit(burimi) : `${burimi.nga} · ${metaEBurimit(burimi)}`}
       </T>
-      <T madhesia={15.5} style={styles.pershkrimi}>
-        {burimi.pershkrimi}
-      </T>
+      {burimi.pershkrimi !== "" && (
+        <T madhesia={15.5} style={styles.pershkrimi}>
+          {burimi.pershkrimi}
+        </T>
+      )}
       <View style={styles.aftesite}>
+        <Chip teksti={platforma} aktiv />
         {burimi.aftesite.map((a) => (
           <Chip key={a} teksti={emriIAftesise(a)} />
         ))}
@@ -160,11 +190,20 @@ function Detajet({ burimi }: { burimi: Burimi }) {
           </T>
         )}
         <T zbehur madhesia={12.5}>
-          Linku u kontrollua më {dataShqip(KONTROLLUAR_ME)}.
+          {!burimi.prejardhja
+            ? `Zgjedhur me dorë. Linku u kontrollua më ${dataShqip(KONTROLLUAR_ME)}.`
+            : burimi.perditesuar && burimi.prejardhja !== "openlearn"
+              ? `Nga ${platforma}, lexuar më ${dataShqip(burimi.perditesuar)}.`
+              : `Nga ${platforma}.`}
         </T>
       </Karta>
 
-      <ButoniKryesor teksti={kaFoto ? "Shiko videon" : "Hap burimin"} accessibilityHint="Hapet te faqja e ofruesit" onPress={hape} />
+      <ButoniKryesor
+        teksti={neYouTube ? "Hap te YouTube" : "Hap burimin"}
+        accessibilityHint="Hapet te faqja e ofruesit"
+        onPress={hape}
+      />
+      {neYouTube && <LidhjetEYouTube />}
       <ButoniIVogel
         teksti="Ndaje linkun"
         onPress={() => {
