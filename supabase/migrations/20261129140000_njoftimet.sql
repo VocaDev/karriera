@@ -1,4 +1,8 @@
--- 29.11 · Push nga serveri: ftesë e re, mesazh i ri, punë të reja (një herë në ditë). NUK është aplikuar.
+-- 29.11 · Njoftimet: zilja në app (tabela njoftimet) dhe push nga serveri, për ftesë të re, mesazh të ri dhe punë të
+-- reja (një herë në ditë). NUK është aplikuar.
+--
+-- Zilja: çdo ngjarje shkruan një rresht te public.njoftimet për marrësin, GJITHMONË (edhe pa telefon, edhe me push të
+-- fikur). Push-i është shtesë: vetëm me pajisje aktive, dhe për përmbledhjet me kufirin javor (dergo-njoftim).
 --
 -- RENDI: pas 20261129110000_ftesat.sql, 20261129120000_qendra.sql (kategoria_e_punes), 20261128235000_profili_detajet.sql
 -- dhe 20261129130000_pajisjet.sql; pas deploy-it të funksionit dergo-njoftim. Mund të ekzekutohet disa herë.
@@ -29,20 +33,122 @@ create extension if not exists pg_net with schema extensions;
 
 
 -- ============================================================
--- 1 · Regjistri i njoftimeve të dërguara (kufijtë: 1 për bisedë në 5 minuta, 1 përmbledhje punësh në ditë)
+-- 1 · Regjistri i push-eve të dërguara (1 për bisedë në 5 minuta; kufiri javor i përmbledhjeve te dergo-njoftim)
 -- ============================================================
 create table if not exists public.njoftimet_e_derguara (
   id          bigint generated always as identity primary key,
   user_id     uuid not null references auth.users (id) on delete cascade,
-  lloji       text not null check (lloji in ('ftese', 'mesazh', 'punet')),
+  lloji       text not null check (lloji in ('ftese', 'mesazh', 'punet', 'afati', 'java')),
   ftesa_id    uuid references public.ftesat (id) on delete cascade,
   krijuar_me  timestamptz not null default now(),
   dita        date generated always as ((krijuar_me at time zone 'UTC')::date) stored
 );
-create unique index if not exists njoftimet_punet_nje_ne_dite on public.njoftimet_e_derguara (user_id, dita) where lloji = 'punet';
+-- Kufiri javor i push-eve (dergo-njoftim numëron punet / afati / java në 7 ditë dhe i shkruan këto rreshta vetë).
+create index if not exists njoftimet_e_derguara_kufiri on public.njoftimet_e_derguara (user_id, krijuar_me)
+  where lloji in ('punet', 'afati', 'java');
 create index if not exists njoftimet_mesazh_kufiri on public.njoftimet_e_derguara (user_id, ftesa_id, krijuar_me) where lloji = 'mesazh';
 alter table public.njoftimet_e_derguara enable row level security;
 revoke all on public.njoftimet_e_derguara from anon, authenticated;   -- vetëm serveri
+
+
+-- ============================================================
+-- 1b · Zilja: public.njoftimet
+-- ============================================================
+-- Pronari lexon rreshtat e vet dhe ndryshon VETËM lexuar_me (grant me kolonë); s'shton e s'fshin. I shkruan serveri.
+-- lloji:  pune_te_reja · ftese · mesazh · afati (20261129150000) · permbledhje_javore (20261129150000)
+-- lidhja: rruga në app ku çon trokitja (p.sh. /ftesat/<id>, /organizata/ftesat/<id>, /pune, /pune/<id>).
+-- mesazh: një rresht i PALEXUAR për bisedë; mesazhet e reja e rifreskojnë (krijuar_me, teksti) në vend që të shtojnë.
+-- Ruajtja: 60 ditë (pastro_njoftimet, çdo ditë 03:20 UTC).
+create table if not exists public.njoftimet (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  lloji       text not null check (lloji in ('pune_te_reja', 'ftese', 'mesazh', 'afati', 'permbledhje_javore')),
+  titulli     text not null check (char_length(titulli) between 1 and 80),
+  teksti      text not null check (char_length(teksti) between 1 and 200),
+  lidhja      text check (lidhja is null or lidhja ~ '^/[A-Za-z0-9/_.:-]{0,200}$'),
+  ftesa_id    uuid references public.ftesat (id) on delete cascade,   -- vetëm ftese / mesazh
+  puna_id     text references public.punet (id) on delete cascade,    -- vetëm afati
+  lexuar_me   timestamptz,
+  krijuar_me  timestamptz not null default now(),
+  dita        date generated always as ((krijuar_me at time zone 'UTC')::date) stored
+);
+create index if not exists njoftimet_e_mia on public.njoftimet (user_id, krijuar_me desc);
+create unique index if not exists njoftimet_mesazh_nje_i_palexuar on public.njoftimet (user_id, ftesa_id)
+  where lloji = 'mesazh' and lexuar_me is null;
+create unique index if not exists njoftimet_punet_nje_ne_dite on public.njoftimet (user_id, dita) where lloji = 'pune_te_reja';
+
+alter table public.njoftimet enable row level security;
+revoke all on public.njoftimet from anon, authenticated;
+grant select on public.njoftimet to authenticated;
+grant update (lexuar_me) on public.njoftimet to authenticated;
+
+drop policy if exists "njoftimet_lexo_own" on public.njoftimet;
+create policy "njoftimet_lexo_own" on public.njoftimet
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "njoftimet_lexuar_own" on public.njoftimet;
+create policy "njoftimet_lexuar_own" on public.njoftimet
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Shënon të lexuara njoftimet e thirrësit: ids = null → të gjitha. Kthen sa u shënuan.
+create or replace function public.shenjo_te_lexuara(ids uuid[] default null)
+returns integer
+language sql volatile security invoker set search_path = '' as $$
+  with u as (
+    update public.njoftimet
+      set lexuar_me = now()
+      where user_id = auth.uid() and lexuar_me is null and (ids is null or id = any (ids))
+      returning 1
+  )
+  select count(*)::int from u;
+$$;
+revoke execute on function public.shenjo_te_lexuara(uuid[]) from public, anon;
+grant execute on function public.shenjo_te_lexuara(uuid[]) to authenticated;
+
+-- Badge-i i ziles pa e lexuar listën: numri i të palexuarave.
+create or replace function public.numri_i_njoftimeve()
+returns integer
+language sql stable security invoker set search_path = '' as $$
+  select count(*)::int from public.njoftimet where user_id = auth.uid() and lexuar_me is null;
+$$;
+revoke execute on function public.numri_i_njoftimeve() from public, anon;
+grant execute on function public.numri_i_njoftimeve() to authenticated;
+
+-- Realtime (opsional për app-in): zilja përditësohet pa rifreskim; RLS-i zbatohet edhe këtu.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'njoftimet') then
+    alter publication supabase_realtime add table public.njoftimet;
+  end if;
+end $$;
+
+-- Rreshti i ziles; brendshëm (vetëm trigger-at dhe cron-i).
+create or replace function public.shto_njoftimin(
+  p_user uuid, p_lloji text, p_titulli text, p_teksti text, p_lidhja text,
+  p_ftesa_id uuid default null, p_puna_id text default null
+)
+returns void
+language sql volatile security definer set search_path = '' as $$
+  insert into public.njoftimet (user_id, lloji, titulli, teksti, lidhja, ftesa_id, puna_id)
+  values (p_user, p_lloji, p_titulli, p_teksti, p_lidhja, p_ftesa_id, p_puna_id);
+$$;
+revoke execute on function public.shto_njoftimin(uuid, text, text, text, text, uuid, text) from public, anon, authenticated;
+
+-- Ruajtja: zilja 60 ditë, regjistri i push-eve 14 ditë.
+create or replace function public.pastro_njoftimet()
+returns integer
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_n integer;
+begin
+  delete from public.njoftimet where krijuar_me < now() - interval '60 days';
+  get diagnostics v_n = row_count;
+  delete from public.njoftimet_e_derguara where krijuar_me < now() - interval '14 days';
+  return v_n;
+end $$;
+revoke execute on function public.pastro_njoftimet() from public, anon, authenticated;
+select cron.schedule('njoftimet-pastro', '20 3 * * *', $$ select public.pastro_njoftimet() $$);
 
 
 -- ============================================================
@@ -91,6 +197,12 @@ create or replace function public.njofto_ftesen()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  begin
+    perform public.shto_njoftimin(new.kerkuesi_id, 'ftese', 'Ftesë e re', 'Ke një ftesë të re nga një kompani.',
+                                  '/ftesat/' || new.id, new.id);
+  exception when others then
+    raise warning 'Njoftimi i ziles s''u ruajt: %', sqlerrm;   -- zilja s'e prish kurrë ftesën
+  end;
   if public.thirr_njoftimin('ftese', array[new.kerkuesi_id], new.id) then
     insert into public.njoftimet_e_derguara (user_id, lloji, ftesa_id) values (new.kerkuesi_id, 'ftese', new.id);
   end if;
@@ -125,6 +237,16 @@ begin
     return null;
   end if;
   v_marresi := case when new.ana = 'kandidati' then f.punedhenesi_id else f.kerkuesi_id end;
+  -- Zilja: një rresht i palexuar për bisedë; mesazhet e reja e sjellin lart në vend që të shtojnë rreshta.
+  begin
+    insert into public.njoftimet (user_id, lloji, titulli, teksti, lidhja, ftesa_id)
+    values (v_marresi, 'mesazh', 'Mesazh i ri', 'Mesazh i ri në bisedë.',
+            case when new.ana = 'kandidati' then '/organizata/ftesat/' else '/ftesat/' end || f.id, f.id)
+    on conflict (user_id, ftesa_id) where lloji = 'mesazh' and lexuar_me is null
+    do update set krijuar_me = now(), teksti = 'Mesazhe të reja në bisedë.';
+  exception when others then
+    raise warning 'Njoftimi i ziles s''u ruajt: %', sqlerrm;
+  end;
   if exists (
     select 1 from public.njoftimet_e_derguara n
     where n.user_id = v_marresi and n.lloji = 'mesazh' and n.ftesa_id = f.id and n.krijuar_me > now() - interval '5 minutes'
@@ -179,24 +301,27 @@ returns integer
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_ids uuid[];
-  v_pjesa uuid[];
   v_i integer := 1;
 begin
-  delete from public.njoftimet_e_derguara where krijuar_me < now() - interval '14 days';
-
-  with fushat_e_reja as (
-    select array_agg(distinct public.kategoria_e_punes(p.titulli, p.roli)) as fushat
+  -- Zilja: "N punë të reja që të përshtaten", një herë në ditë (indeksi unik), për çdo kërkues me fusha që përputhen.
+  with punet_e_reja as (
+    select public.kategoria_e_punes(p.titulli, p.roli) as kategoria
     from public.punet p
     where p.burimi = 'portal' and p.aktive and not p.private and p.krijuar_me > now() - interval '1 day'
   ),
+  numrat as (
+    select d.user_id, count(*)::int as n
+    from public.profili_detajet d
+    join punet_e_reja r on r.kategoria = any (d.fushat)
+    group by d.user_id
+  ),
   te_rinj as (
-    insert into public.njoftimet_e_derguara (user_id, lloji)
-    select distinct d.user_id, 'punet'
-    from public.profili_detajet d, fushat_e_reja r
-    where r.fushat is not null
-      and d.fushat && r.fushat
-      and exists (select 1 from public.pajisjet pj where pj.user_id = d.user_id and pj.njoftimet_aktive)
-    on conflict (user_id, dita) where lloji = 'punet' do nothing
+    insert into public.njoftimet (user_id, lloji, titulli, teksti, lidhja)
+    select n.user_id, 'pune_te_reja', 'Punë të reja për ty',
+           case when n.n = 1 then '1 punë e re që të përshtatet' else n.n || ' punë të reja që të përshtaten' end,
+           '/pune'
+    from numrat n
+    on conflict (user_id, dita) where lloji = 'pune_te_reja' do nothing
     returning user_id
   )
   select array_agg(user_id) into v_ids from te_rinj;
@@ -204,10 +329,9 @@ begin
   if v_ids is null then
     return 0;
   end if;
-  -- dergo-njoftim pranon deri në 1000 përdorues në një thirrje
+  -- Push vetëm për rreshtat e rinj; dergo-njoftim zbaton opt-out-in dhe kufirin javor (2 push me kufi në 7 ditë).
   while v_i <= cardinality(v_ids) loop
-    v_pjesa := v_ids[v_i : v_i + 999];
-    perform public.thirr_njoftimin('punet', v_pjesa, null);
+    perform public.thirr_njoftimin('punet', v_ids[v_i : v_i + 999], null);
     v_i := v_i + 1000;
   end loop;
   return cardinality(v_ids);
@@ -221,5 +345,8 @@ select cron.schedule('njoftimet-punet', '45 5 * * *', $$ select public.njofto_pu
    1. fto_kandidatin → ftesa ruhet edhe pa sekret; me sekret, net._http_response ka një kërkesë 'ftese'.
    2. Kandidati: insert direkt te ftesa_mesazhet me ana 'kandidati' dhe faza 'ftuar' → 42501 (edhe si postgres).
    3. Dy mesazhe brenda 5 minutave → një njoftim 'mesazh' te njoftimet_e_derguara.
-   4. njofto_punet_e_reja() dy herë në të njëjtën ditë → herën e dytë 0.
+   4. njofto_punet_e_reja() dy herë në të njëjtën ditë → herën e dytë 0 (zilja një rresht).
+   5. Si A: select te njoftimet kthen vetëm rreshtat e A-së; update i titulli → refuzohet (vetëm lexuar_me);
+      insert / delete → refuzohen; shenjo_te_lexuara(null) i shënon të gjitha të A-së, asnjë të B-së.
+   6. Tre mesazhe në të njëjtën bisedë pa i lexuar → një rresht 'mesazh'; pasi lexohet, mesazhi tjetër hap rresht të ri.
 */
