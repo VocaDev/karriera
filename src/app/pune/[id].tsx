@@ -2,7 +2,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, Share, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import KerkesatEPunes from "@/components/KerkesatEPunes";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -13,6 +13,7 @@ import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
+import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
 import { paInternet, VONON } from "@/lib/mesazhet";
@@ -114,6 +115,11 @@ export default function DetajetEPunes() {
     }, [id, mundRuan]),
   );
 
+  // Shenja e ruajtjes "kërcen" një herë kur ruhet (hook-et para kthimeve të hershme).
+  const qetesiERuajtjes = useReducedMotion();
+  const shenja = useSharedValue(1);
+  const stiliIShenjes = useAnimatedStyle(() => ({ transform: [{ scale: shenja.get() }] }));
+
   // Interneti u kthye: nga kopja e ruajtur ose nga gabimi, puna rilexohet nga burimi.
   useRrjeti(() => {
     if (ngaKesh || gabimi) lexo();
@@ -191,6 +197,10 @@ export default function DetajetEPunes() {
     const ruaje = !eRuajtur;
     setDukeRuajtur(true);
     setERuajtur(ruaje);
+    // Shenja "kërcen" një herë kur ruhet (si te karta); me Reduce Motion vetëm ndryshimi i ikonës.
+    if (ruaje && !qetesiERuajtjes) {
+      shenja.set(withSequence(withTiming(1.25, { duration: 110, easing: LEHTESIMI.hyrje }), withTiming(1, { duration: KOHA.mesme, easing: LEHTESIMI.levizje })));
+    }
     try {
       if (ruaje) {
         await ruajPunen(id);
@@ -406,7 +416,9 @@ export default function DetajetEPunes() {
               onPress={ndryshoRuajtjen}
               style={[styles.veprimi, { backgroundColor: eRuajtur ? t.theksiButë : t.karta, shadowColor: t.hija }]}
             >
-              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+              <Animated.View style={stiliIShenjes}>
+                <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+              </Animated.View>
               <T pesha="trashe" madhesia={14.5} ngjyra={eRuajtur ? t.theksiTekst : t.teksti}>
                 {eRuajtur ? "E ruajtur" : "Ruaje"}
               </T>

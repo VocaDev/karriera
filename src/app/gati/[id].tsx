@@ -131,6 +131,8 @@ export default function GatiEkrani() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke_lexuar" });
   const [historia, setHistoria] = useState<Prova[]>([]); // kontrollet e kësaj pune, më i riu i pari
+  // Numri i mëparshëm kur një kontroll i ri sapo mbaroi: unaza numëron lart prej tij (vetëm për këtë rezultat).
+  const [ngritja, setNgritja] = useState<{ id: string; nga: number } | null>(null);
   const [kufiri, setKufiri] = useState<Kufiri | null>(null); // null = s'dihet (funksioni i vjetër ose pa internet)
   // "Te punët" kthehet te tab-i ekzistues (dismissTo), s'e monton një tab bar të dytë me replace (crash-i A2 i QA-së).
   const kthehuTePunet = () => router.dismissTo("/pune");
@@ -170,6 +172,7 @@ export default function GatiEkrani() {
       kufiriIPyetur.current = kufiriRi !== null;
       if (kufiriRi) setKufiri(kufiriRi);
       setHistoria((h) => [eProva(rezultati), ...h.filter((p) => p.id !== rezultati.id)]);
+      setNgritja(iFundit ? { id: rezultati.id, nga: iFundit.perqindja } : null);
       setGjendja({ lloji: "rezultati", puna, cv, rezultati });
     } catch (e) {
       if (!aktiv.current) return;
@@ -510,6 +513,7 @@ export default function GatiEkrani() {
           rezultati={rezultati}
           kesh={gjendja.kesh ?? null}
           historia={historia}
+          ngaPerqindja={ngritja?.id === rezultati.id ? ngritja.nga : undefined}
           kufiri={kufiri}
           paInternet={!kaInternet}
           onRillogarit={() => {
@@ -542,6 +546,7 @@ function Rezultati({
   rezultati,
   kesh,
   historia,
+  ngaPerqindja,
   kufiri,
   paInternet,
   onRillogarit,
@@ -551,6 +556,8 @@ function Rezultati({
   rezultati: Gatishmeria;
   kesh: { punaIPlote: boolean } | null; // rezultati u lexua nga telefoni (pa internet), jo nga serveri
   historia: Prova[];
+  /** Numri para kontrollit që sapo mbaroi: unaza numëron lart prej tij kur u rrit. */
+  ngaPerqindja?: number;
   kufiri: Kufiri | null;
   paInternet: boolean;
   onRillogarit: () => void;
@@ -646,7 +653,7 @@ function Rezultati({
       <Faqja>
         <ShiritiPaInternet teksti={mesazhiPaInternet("po ta shfaqim rezultatin që e pe herën e fundit", false).cfare} />
         <View style={styles.koka}>
-          <UnazaEGatishmerise perqindja={rezultati.perqindja} />
+          <UnazaEGatishmerise perqindja={rezultati.perqindja} nga={ngaPerqindja} />
           <T pesha="trashe" madhesia={18} style={[styles.qendroj, styles.gjykimi]} accessibilityRole="header">
             {gjykimiIPerqindjes(rezultati.perqindja)}
           </T>

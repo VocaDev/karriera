@@ -5,8 +5,10 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedProps,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
@@ -17,6 +19,7 @@ import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
 import { Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import type { CvEFundit, Prova } from "@/lib/gati";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
+import { duhetNumeruar, numriNeProgres } from "@/lib/numerimi";
 import type { Puna } from "@/lib/punet";
 import { useTema } from "@/lib/tema";
 
@@ -30,18 +33,40 @@ const PERIMETRI = 2 * Math.PI * R;
 const RrethiIAnimuar = Animated.createAnimatedComponent(Circle);
 export const KOHA_E_UNAZES = 600;
 
-export function UnazaEGatishmerise({ perqindja, madhesia = 136 }: { perqindja: number; madhesia?: number }) {
+export function UnazaEGatishmerise({ perqindja, madhesia = 136, nga }: { perqindja: number; madhesia?: number; nga?: number }) {
   const shkalla = madhesia / 176;
   const t = useTema();
   const qetesi = useReducedMotion();
   const v = perqindja / 100;
-  const progresi = useSharedValue(qetesi ? v : 0);
+  // Rritje pas një kontrolli të ri: harku nis nga numri i vjetër dhe numri numëron lart (momenti i suksesit).
+  const rritje = !qetesi && duhetNumeruar(nga, perqindja);
+  const progresi = useSharedValue(qetesi ? v : rritje ? nga / 100 : 0);
+  const [numri, setNumri] = useState(rritje ? nga : perqindja);
+  const ngritja = useSharedValue(1);
 
   useEffect(() => {
     progresi.set(qetesi ? v : withTiming(v, { duration: KOHA_E_UNAZES, easing: LEHTESIMI.hyrje }));
   }, [v, qetesi, progresi]);
 
+  useEffect(() => {
+    if (!rritje) return;
+    const fillimi = Date.now();
+    let kuadri = 0;
+    const hapi = () => {
+      const p = (Date.now() - fillimi) / KOHA_E_UNAZES;
+      setNumri(numriNeProgres(nga, perqindja, p));
+      if (p < 1) {
+        kuadri = requestAnimationFrame(hapi);
+      } else {
+        ngritja.set(withSequence(withTiming(1.06, { duration: 100, easing: LEHTESIMI.hyrje }), withTiming(1, { duration: KOHA.shpejt, easing: LEHTESIMI.levizje })));
+      }
+    };
+    kuadri = requestAnimationFrame(hapi);
+    return () => cancelAnimationFrame(kuadri);
+  }, [rritje, nga, perqindja, ngritja]);
+
   const harku = useAnimatedProps(() => ({ strokeDashoffset: PERIMETRI * (1 - progresi.get()) }));
+  const stiliINumrit = useAnimatedStyle(() => ({ transform: [{ scale: ngritja.get() }] }));
 
   return (
     <View
@@ -66,12 +91,14 @@ export function UnazaEGatishmerise({ perqindja, madhesia = 136 }: { perqindja: n
           transform="rotate(-90 50 50)"
         />
       </Svg>
-      <T pesha="shumeTrashe" madhesia={Math.round(52 * shkalla)} maxFontSizeMultiplier={1.15} style={[styles.numriIMadh, { lineHeight: Math.round(58 * shkalla) }]}>
-        {perqindja}
-        <T pesha="trashe" madhesia={Math.round(22 * shkalla)} maxFontSizeMultiplier={1.15}>
-          %
+      <Animated.View style={stiliINumrit}>
+        <T pesha="shumeTrashe" madhesia={Math.round(52 * shkalla)} maxFontSizeMultiplier={1.15} style={[styles.numriIMadh, { lineHeight: Math.round(58 * shkalla) }]}>
+          {rritje ? numri : perqindja}
+          <T pesha="trashe" madhesia={Math.round(22 * shkalla)} maxFontSizeMultiplier={1.15}>
+            %
+          </T>
         </T>
-      </T>
+      </Animated.View>
       <T zbehur pesha="gjysme" madhesia={13}>
         gati
       </T>

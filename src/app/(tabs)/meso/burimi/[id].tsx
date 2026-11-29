@@ -5,6 +5,7 @@ import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useRef, useState } from "react";
 import { Linking, Share, StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import { ButoniKryesor } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -21,6 +22,7 @@ import type { Burimi } from "@/data/meso/tipet";
 import { lexoProgresinMeso, ruajGjendjenEBurimit, rrugaCertifikatesSeRe, rrugaMeso } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
 import { dataShqip, idEVideos, type GjendjaEBurimit } from "@/lib/meso-logjika";
+import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
@@ -60,6 +62,7 @@ export default function BurimiIMesos() {
 
 function Detajet({ burimi }: { burimi: Burimi }) {
   const t = useTema();
+  const qetesi = useReducedMotion();
   const router = useRouter();
   const { puna } = useLocalSearchParams<{ puna?: string }>();
   const njofto = useNjoftim();
@@ -204,8 +207,10 @@ function Detajet({ burimi }: { burimi: Burimi }) {
             E shënon vetë, kur e ke bërë vërtet.
           </T>
           {/* Pas "E mbarova": hapi tjetër, jo rrugë qorre (UX #10). */}
-          {gjendja === "mbaruar" &&
-            (puna ? (
+          {gjendja === "mbaruar" && (
+            // Orientimi: hapat pas "E mbarova" hyjnë me zbehje (220 ms), jo papritur; Reduce Motion: menjëherë.
+            <Animated.View entering={qetesi ? undefined : FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje)} style={styles.paMbarimit}>
+            {puna ? (
               <>
                 <ButoniIVogel
                   teksti="Praktiko intervistën përsëri"
@@ -218,7 +223,9 @@ function Detajet({ burimi }: { burimi: Burimi }) {
               </>
             ) : (
               <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.back()} />
-            ))}
+            )}
+            </Animated.View>
+          )}
           {gjendja === "mbaruar" && burimi.certifikata !== "jo" && (
             <ButoniIVogel
               teksti="E more certifikatën? Shtoje"
@@ -234,6 +241,7 @@ function Detajet({ burimi }: { burimi: Burimi }) {
 }
 
 const styles = StyleSheet.create({
+  paMbarimit: { gap: 10 },
   flex: { flex: 1 },
   fotoja: { alignSelf: "center", borderRadius: 12, overflow: "hidden" },
   luajVendi: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },

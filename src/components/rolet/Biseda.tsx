@@ -3,10 +3,11 @@
 // Realtime (INSERT) + rileximi kur kthehet app-i ose interneti; klienti_id e pengon dyfishimin pas rrjetit të dobët.
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { ActivityIndicator, AppState, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
+import { AppState, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
+import { Pulsi, Vije } from "@/components/Skeleti";
 import { kaKontakt, mesazhiIKontaktit } from "@/lib/bisedat-kontakti";
 import {
   bashkoMesazhet,
@@ -244,11 +245,21 @@ export function Kompozitori({
 }
 
 export function NgarkimiIMesazheve() {
-  const t = useTema();
   return (
-    <View style={styles.ngarkimi} accessible accessibilityLabel="Po lexohen mesazhet">
-      <ActivityIndicator color={t.zbehur} />
-    </View>
+    // Skeleti në formën e bisedës (flluska majtas dhe djathtas), jo rrotë.
+    <Pulsi>
+      <View style={styles.ngarkimiSkelet} accessible accessibilityLabel="Po lexohen mesazhet">
+        <View style={styles.skeletMajtas}>
+          <Vije gjeresia="70%" lartesia={40} rrezja={14} />
+        </View>
+        <View style={styles.skeletDjathtas}>
+          <Vije gjeresia="55%" lartesia={32} rrezja={14} />
+        </View>
+        <View style={styles.skeletMajtas}>
+          <Vije gjeresia="62%" lartesia={52} rrezja={14} />
+        </View>
+      </View>
+    </Pulsi>
   );
 }
 
@@ -274,5 +285,7 @@ const styles = StyleSheet.create({
   dergo: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   paralajmerimi: { gap: 4, paddingHorizontal: 6 },
   lidhja: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 32 },
-  ngarkimi: { paddingVertical: 24, alignItems: "center" },
+  ngarkimiSkelet: { paddingVertical: 16, paddingHorizontal: 16, gap: 10 },
+  skeletMajtas: { alignItems: "flex-start" },
+  skeletDjathtas: { alignItems: "flex-end" },
 });
