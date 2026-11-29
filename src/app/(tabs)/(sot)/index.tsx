@@ -29,7 +29,7 @@ import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
 import StreakKarta from "@/components/StreakKarta";
-import { ditaLokale, llogaritStreakun, praktikoiSot } from "@/lib/streak";
+import { ditaLokale, javaJote } from "@/lib/streak";
 import { lexoDitet } from "@/lib/streak-ruajtja";
 
 const DITET = ["E diel", "E hënë", "E martë", "E mërkurë", "E enjte", "E premte", "E shtunë"];
@@ -60,7 +60,7 @@ export default function Sot() {
 
 // Kreu (bordi, ekrani 41): gjendja e vërtetë e përdoruesit te rruga CV → Përputhja → Intervista → Mëso → Gati,
 // hapi tjetër, dhe punët e fundit.
-// Streak-u i vërtetë (WP15): ditët me kartë praktike (telefoni) ose intervistë të mbyllur. Pa numra të shpikur.
+// "Java jote" (UX #4): 3 ditë praktikë në javë nga ditët me kartë praktike (telefoni) ose intervistë të mbyllur. Pa numra të shpikur.
 function SotIKerkuesit() {
   const { profili, sesioni } = useSesioni();
   const uid = sesioni?.user.id ?? null;
@@ -328,7 +328,7 @@ function SotIKerkuesit() {
       </KartaERruges>
 
       {ditetEPraktikes !== null && (
-        <StreakKarta ditet={llogaritStreakun(ditetEPraktikes, new Date())} sotBere={praktikoiSot(ditetEPraktikes, new Date())} />
+        <StreakKarta java={javaJote(ditetEPraktikes, new Date())} sot={new Date()} />
       )}
 
       {/* "Gatishmëria jote": vetëm kontrollet e vërteta (tabela gatishmeria). Pa asnjë kontroll, blloku s'shfaqet. */}

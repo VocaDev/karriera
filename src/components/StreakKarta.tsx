@@ -1,39 +1,36 @@
-import { View, StyleSheet } from "react-native";
-import { Karta, T, Ikona, IKONAT } from "@/components/ui";
+// "Java jote" (UX #4, 29.11): ritmi javor në vend të serisë ditore. Tri pika për 3 ditët e javës (portokalli kur
+// u bë: është progres), pa rivendosje kur humb një ditë. Të dhënat: të njëjtat ditë praktike si më parë (src/lib/streak.ts).
+import { StyleSheet, View } from "react-native";
+
+import { Karta, T } from "@/components/ui";
+import { OBJEKTIVI_JAVOR, tekstiIJaves, type JavaJote } from "@/lib/streak";
 import { useTema } from "@/lib/tema";
 
-export default function StreakKarta({ ditet, sotBere }: { ditet: number; sotBere: boolean }) {
+export default function StreakKarta({ java, sot }: { java: JavaJote; sot: Date }) {
   const t = useTema();
-
-  let title: string;
-  let note: string;
-
-  if (ditet === 0) {
-    title = "Nis serinë e ditëve sot";
-    note = "Seria rritet çdo ditë që praktikon: një set kartash ose një intervistë e mbyllur mjafton.";
-  } else if (sotBere) {
-    title = `${ditet} ditë rresht`;
-    note = "Sot e bëre. Shihemi nesër.";
-  } else {
-    title = `${ditet} ditë rresht`;
-    note = "Praktiko sot që seria të mos ndërpritet.";
-  }
-
-  const accessibilityLabel = `${title}. ${note}`;
-
+  const { titulli, shenimi } = tekstiIJaves(java, sot);
+  const bere = Math.min(java.bere, OBJEKTIVI_JAVOR);
   return (
     <Karta>
-      <View style={styles.row} accessible accessibilityLabel={accessibilityLabel}>
-        <View style={styles.iconContainer}>
-          <Ikona
-            emri={IKONAT.flaka}
-            madhesia={24}
-            ngjyra={ditet > 0 ? t.theksi : t.zbehur}
-          />
+      <View style={styles.rreshti} accessible accessibilityLabel={`${titulli}. ${shenimi}`}>
+        <View style={styles.pikat}>
+          {Array.from({ length: OBJEKTIVI_JAVOR }, (_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.pika,
+                i < bere ? { backgroundColor: t.theksi, borderColor: t.theksi } : { borderColor: t.vija, backgroundColor: t.karta2 },
+              ]}
+            />
+          ))}
         </View>
-        <View style={styles.textContainer}>
-          <T pesha="trashe" madhesia={17}>{title}</T>
-          <T zbehur madhesia={14}>{note}</T>
+        <View style={styles.teksti}>
+          <T pesha="trashe" madhesia={17}>
+            {titulli}
+          </T>
+          <T zbehur madhesia={14}>
+            {shenimi}
+          </T>
         </View>
       </View>
     </Karta>
@@ -41,7 +38,8 @@ export default function StreakKarta({ ditet, sotBere }: { ditet: number; sotBere
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  iconContainer: { marginRight: 12 },
-  textContainer: { flex: 1 },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 14 },
+  pikat: { flexDirection: "row", gap: 6 },
+  pika: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
+  teksti: { flex: 1, gap: 2 },
 });
