@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
+import Monograma from "@/components/Monograma";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
@@ -97,12 +98,18 @@ export default function KartaPunes({
         {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
 
-      <T pesha="trashe" madhesia={17} zbehur={mbyllur} style={styles.titulli}>
-        {puna.titulli}
-      </T>
-      <T zbehur madhesia={14}>
-        {puna.kompania}, {puna.qyteti}
-      </T>
+      {/* Monogrami i kompanisë (UX #8): spirancë vizuale neutrale, pa logo dhe pa ngjyrë për kompani. */}
+      <View style={styles.kompania}>
+        <Monograma kompania={puna.kompania} />
+        <View style={styles.flex}>
+          <T pesha="trashe" madhesia={17} zbehur={mbyllur} style={styles.titulli}>
+            {puna.titulli}
+          </T>
+          <T zbehur madhesia={14}>
+            {puna.kompania}, {puna.qyteti}
+          </T>
+        </View>
+      </View>
 
       <View style={styles.fundi}>
         <View style={styles.flex}>
@@ -186,6 +193,7 @@ export default function KartaPunes({
 }
 
 const styles = StyleSheet.create({
+  kompania: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
   burimiDheAfati: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
   afati: { flexDirection: "row", alignItems: "center", gap: 4 },
   karta: {
@@ -212,7 +220,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   koka: { flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" },
   eRe: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
-  titulli: { marginTop: 8, lineHeight: 21 },
+  titulli: { lineHeight: 21 },
   fundi: { flexDirection: "row", alignItems: "center", marginTop: 2 },
   burimi: { marginTop: 2 },
   // ⭐ në skajin e djathtë të kartës, në rreshtin e burimit: 44 pt prekje, i lidhur me kartën, jo pezull.
