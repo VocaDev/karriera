@@ -42,7 +42,7 @@ import { lexoListenEPunes, ruajListenEPunes } from "@/lib/punet-kesh";
 import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
-import { aftesiteNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
+import { aftesiteNeTekst, fushaTjeterNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
 import { celes, normalizoAftesine } from "@/data/aftesite";
 import { SHKRONJAT, useTema } from "@/lib/tema";
@@ -135,6 +135,7 @@ export default function Punet() {
     const k = {
       ...KONTEKSTI_I_PERPUTHJES,
       aftesite: (p: Puna) => aftesiteNeTekst(kontekstiIProfilit, `${p.titulli} ${p.pershkrimi} ${p.aftesite.join(" · ")}`, NORMALIZIMI),
+      fushaTjeter: (p: Puna) => fushaTjeterNeTekst(kontekstiIProfilit, `${p.titulli} ${p.pershkrimi}`, NORMALIZIMI),
     };
     for (const p of punet) m.set(p.id, perputhja(p, kontekstiIProfilit, k));
     return m;

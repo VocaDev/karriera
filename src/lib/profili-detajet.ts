@@ -11,12 +11,18 @@ import { vetemFushat, gabimetEProfilit, ngaRreshti, pastroProfilin, type Profili
 
 export * from "./profili-detajet-logjika";
 
-const KOLONAT =
+const KOLONAT_BAZE =
   "fushat, niveli, universiteti, fakulteti, viti, qyteti, remote, zhvendosje, llojet, aftesite, pikat_e_forta, gjuhet, prioritetet, paga_min, paga_max, linqet";
+const KOLONAT = `${KOLONAT_BAZE}, fusha_tjeter`;
+/** Kolona s'ekziston ende (migrimi 20261129140000 s'është aplikuar): lexohet dhe ruhet pa të. */
+const mungonKolona = (code: string | undefined) => code === "42703" || code === "PGRST204";
+export const MESAZHI_PA_FUSHE_TJETER =
+  "U ruajt, përveç fushës që e shkrove te “Tjetër”: e mbajmë në këtë telefon derisa të hapet në server.";
 
 /** Profili im; `null` kur s'është plotësuar ende (ose tabela s'është hapur ende në server). */
 export async function lexoProfiliDetajet(): Promise<ProfiliDetajet | null> {
-  const { data, error } = await supabase.from("profili_detajet").select(KOLONAT).maybeSingle();
+  let { data, error } = await supabase.from("profili_detajet").select(KOLONAT).maybeSingle();
+  if (error && mungonKolona(error.code)) ({ data, error } = await supabase.from("profili_detajet").select(KOLONAT_BAZE).maybeSingle());
   if (error) {
     // Migrimi s'është aplikuar ende: si pa profil (app-i punon njësoj, pa përputhje).
     if (error.code === "42P01" || error.code === "PGRST205") return null;
@@ -54,18 +60,25 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet, fushat?: readonly (k
   const { data: s } = await supabase.auth.getSession();
   const uid = s.session?.user.id;
   if (!uid) throw new Error(HYR_PERSERI.cfare);
+  // Me `fushat`: vetëm kolonat e prekura, që një ruajtje s'mbishkruan kurrë çka s'e ndryshove.
+  const rreshti: Partial<ProfiliDetajet> = fushat ? vetemFushat(pastruar, fushat) : pastruar;
+  const dergo = (r: Partial<ProfiliDetajet>, kolonat: string) =>
+    supabase.from("profili_detajet").upsert({ user_id: uid, ...r }, { onConflict: "user_id" }).select(kolonat).single();
   let pergjigja;
+  let paFusheTjeter = false;
   try {
-    pergjigja = await supabase
-      .from("profili_detajet")
-      // Me `fushat`: vetëm kolonat e prekura, që një ruajtje s'mbishkruan kurrë çka s'e ndryshove.
-      .upsert({ user_id: uid, ...(fushat ? vetemFushat(pastruar, fushat) : pastruar) }, { onConflict: "user_id" })
-      .select(KOLONAT)
-      .single();
+    pergjigja = await dergo(rreshti, KOLONAT);
+    if (pergjigja.error && mungonKolona(pergjigja.error.code)) {
+      // Serveri s'e ka ende kolonën fusha_tjeter: ruhet pjesa tjetër, teksti mbetet në draft (thirrësi e mban).
+      const { fusha_tjeter, ...pa } = rreshti;
+      paFusheTjeter = fusha_tjeter !== undefined && fusha_tjeter !== null;
+      pergjigja = await dergo(pa, KOLONAT_BAZE);
+    }
   } catch {
     throw new GabimRuajtjeje(MESAZHI_PA_RUAJTJE, "rrjeti");
   }
   const { data, error } = pergjigja;
+  if (!error && paFusheTjeter) throw new GabimRuajtjeje(MESAZHI_PA_FUSHE_TJETER, "pa_server");
   if (error) {
     // Migrimi s'është aplikuar ende: s'është faji i përdoruesit, drafti mbetet në telefon.
     if (error.code === "42P01" || error.code === "PGRST205") throw new GabimRuajtjeje(MESAZHI_PA_SERVER, "pa_server");
@@ -73,7 +86,7 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet, fushat?: readonly (k
     if (error.code === "23514" || error.code === "22023") throw new Error(mesazhiIGabimit(error));
     throw new GabimRuajtjeje(MESAZHI_PA_RUAJTJE, "rrjeti");
   }
-  return ngaRreshti(data as Record<string, unknown>);
+  return ngaRreshti(data as unknown as Record<string, unknown>);
 }
 
 // ---------- Drafti në telefon: asgjë e shkruar s'humbet kur ruajtja dështon ----------

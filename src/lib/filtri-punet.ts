@@ -122,6 +122,8 @@ export type KontekstiIPerputhjes<T> = {
   neQytet: (qytetiIPunes: string, qyteti: string) => boolean;
   /** Aftësitë e profilit që i përmend shpallja (profili-kontekst.ts, aftesiteNeTekst). Pa të: s'numërohen. */
   aftesite?: (p: T) => string[];
+  /** Fusha "Tjetër" e shkruar vetë, kur shpallja e përmend (profili-kontekst.ts, fushaTjeterNeTekst). */
+  fushaTjeter?: (p: T) => string | null;
 };
 
 const EMRAT_E_LLOJEVE: Record<LlojiIPunes, string> = {
@@ -141,7 +143,14 @@ export function perputhja<T extends PunaPerFilter>(p: T, d: ProfiliPerPunet | nu
   let pike = 0;
   const arsyet: string[] = [];
   const kategoria = k.kategoria(p);
-  if (d.fushat.includes(kategoria)) {
+  const tjeter = k.fushaTjeter?.(p) ?? null;
+  if (d.fushat.includes(kategoria) && kategoria !== "tjeter") {
+    pike += 50;
+    arsyet.push(k.emriIKategorise(kategoria));
+  } else if (tjeter) {
+    pike += 50;
+    arsyet.push(tjeter);
+  } else if (d.fushat.includes(kategoria)) {
     pike += 50;
     arsyet.push(k.emriIKategorise(kategoria));
   }
