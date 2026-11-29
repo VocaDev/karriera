@@ -136,6 +136,22 @@ export type MesoPerPunen = {
 /** Një artikull i meso_katalogu që përdoruesi e ka shënuar: aftësitë ruhen bashkë me progresin. */
 export type ShenjaEJashtme = { aftesite: readonly string[]; gjendja: GjendjaEBurimit };
 
+/**
+ * Shenjat e artikujve të katalogut që janë te kjo hartë progresi. Lidhja bëhet me id-në e artikullit, jo me hartën:
+ * kështu punon edhe me një kopje të saj ("a e kryen hapin kjo shenjë?": new Map(progresi).set(id, "mbaruar")).
+ */
+export function shenjatEJashtme(
+  progresi: ProgresiMeso,
+  aftesiteSipasId: ReadonlyMap<string, readonly string[]>,
+): ShenjaEJashtme[] {
+  const dalja: ShenjaEJashtme[] = [];
+  for (const [id, gjendja] of progresi) {
+    const aftesite = aftesiteSipasId.get(id);
+    if (aftesite) dalja.push({ aftesite, gjendja });
+  }
+  return dalja;
+}
+
 export function mesoPerPunenMe(
   mungon: readonly { aftesia: string }[],
   progresi: ProgresiMeso,

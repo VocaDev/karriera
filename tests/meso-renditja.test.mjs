@@ -14,6 +14,7 @@ import {
   PA_BURIMET_JOKOMERCIALE,
   peshatEMungesave,
   renditSipasMungesave,
+  shenjatEJashtme,
 } from "../src/lib/meso-logjika.ts";
 
 const TANI = new Date("2026-12-01T12:00:00Z");
@@ -139,4 +140,16 @@ test("Hapi Mëso: një artikull i katalogut i mbaruar e mbulon mungesën, edhe k
   assert.equal(mesoPerPunenMe(mungon, new Map(), katalogu, [{ aftesite: ["sql"], gjendja: "nisur" }]).kerkesat[0].gjendja, "nisur");
   // Një shenjë për një aftësi tjetër s'e mbyll.
   assert.equal(mesoPerPunenMe(mungon, new Map(), katalogu, [{ aftesite: ["excel"], gjendja: "mbaruar" }]).gati, false);
+});
+
+test("Shenjat e katalogut lidhen me id-në: punojnë edhe me një kopje të hartës së progresit", () => {
+  const sipasId = new Map([["yt.abc", ["sql"]], ["ms.x", ["git"]]]);
+  const para = new Map([["sqlbolt", "nisur"]]);
+  assert.deepEqual(shenjatEJashtme(para, sipasId), []);
+  const pas = new Map(para).set("yt.abc", "mbaruar");
+  assert.deepEqual(shenjatEJashtme(pas, sipasId), [{ aftesite: ["sql"], gjendja: "mbaruar" }]);
+  const katalogu = { aftesite: AFTESITE, burimet: BURIMET };
+  const mungon = [{ aftesia: "SQL" }];
+  assert.equal(mesoPerPunenMe(mungon, para, katalogu, shenjatEJashtme(para, sipasId)).gati, false);
+  assert.equal(mesoPerPunenMe(mungon, pas, katalogu, shenjatEJashtme(pas, sipasId)).gati, true);
 });

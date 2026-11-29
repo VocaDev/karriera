@@ -3,6 +3,7 @@
 // Kur tabela s'është ende në server, kthehet bosh: Mëso punon me burimet e zgjedhura, si më parë.
 import type { Burimi } from "@/data/meso/tipet";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { mbajMendAftesite } from "@/lib/meso";
 import { burimiNgaRreshti, PA_BURIMET_JOKOMERCIALE } from "@/lib/meso-logjika";
 import { supabase } from "@/lib/supabase";
 
@@ -10,8 +11,12 @@ const FUSHAT = "id, burimi, lloji, titulli, pershkrimi, lidhja, kohezgjatja, niv
 
 const paTabele = (e: { code?: string }) => e.code === "PGRST205" || e.code === "42P01";
 
-const neBurime = (data: unknown[] | null): Burimi[] =>
-  (data ?? []).map((r) => burimiNgaRreshti(r)).filter((b): b is Burimi => b !== null);
+function neBurime(data: unknown[] | null): Burimi[] {
+  const burimet = (data ?? []).map((r) => burimiNgaRreshti(r)).filter((b): b is Burimi => b !== null);
+  // Që "mesoPerPunen" t'i njohë edhe kur shenjohen për herë të parë.
+  for (const b of burimet) mbajMendAftesite(b.id, b.aftesite);
+  return burimet;
+}
 
 function pyetja() {
   const p = supabase.from("meso_katalogu").select(FUSHAT);

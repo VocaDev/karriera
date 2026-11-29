@@ -9,12 +9,12 @@ import type { AftesiaQeMungon } from "@/lib/gati";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import {
   mesoPerPunenMe,
+  shenjatEJashtme,
   type CertifikataERe,
   type GjendjaEBurimit,
   type MesoPerPunen,
   type ProgresiMeso,
   type PunaESynuar,
-  type ShenjaEJashtme,
 } from "@/lib/meso-logjika";
 import { supabase } from "@/lib/supabase";
 
@@ -33,12 +33,17 @@ export const rrugaMesoMe = (params: { aftesi?: string; puna?: string }) => ({ pa
  * `.gati` = çdo mungesë që ka burim ka të paktën një burim të mbaruar (rregulli i plotë: meso-logjika.ts).
  */
 export function mesoPerPunen(mungon: readonly Pick<AftesiaQeMungon, "aftesia">[], progresi: ProgresiMeso): MesoPerPunen {
-  return mesoPerPunenMe(mungon, progresi, KATALOGU, SHENJAT_E_KATALOGUT.get(progresi) ?? []);
+  return mesoPerPunenMe(mungon, progresi, KATALOGU, shenjatEJashtme(progresi, AFTESITE_E_ARTIKUJVE));
 }
 
-// Artikujt e katalogut që përdoruesi i ka shënuar, me aftësitë e ruajtura te rreshti i progresit. Lidhen me vetë
-// hartën që kthen `lexoProgresinMeso`, që thirrësit e `mesoPerPunen` (A jam gati?, Kreu) të mos ndryshojnë.
-const SHENJAT_E_KATALOGUT = new WeakMap<ProgresiMeso, ShenjaEJashtme[]>();
+// Aftësitë e artikujve të katalogut sipas id-së: nga rreshtat e progresit dhe nga leximi i katalogut
+// (meso-katalogu.ts). Janë të dhëna publike të artikullit; gjendja vjen gjithmonë nga harta e thirrësit, që
+// thirrësit e `mesoPerPunen` (A jam gati?, Kreu) të mos ndryshojnë.
+const AFTESITE_E_ARTIKUJVE = new Map<string, readonly string[]>();
+
+export function mbajMendAftesite(id: string, aftesite: readonly string[]): void {
+  if (aftesite.length > 0) AFTESITE_E_ARTIKUJVE.set(id, aftesite);
+}
 
 /** Tabelat s'janë ende në server (migrimi s'është aplikuar): ekrani e thotë qartë, shfletimi vazhdon. */
 export class GabimMesoIMbyllur extends Error {
@@ -65,15 +70,13 @@ export async function lexoProgresinMeso(): Promise<Map<string, GjendjaEBurimit>>
     : mePlot;
   if (error) throw gabimi(error);
   const harta = new Map<string, GjendjaEBurimit>();
-  const shenjat: ShenjaEJashtme[] = [];
   for (const r of (data ?? []) as { burimi_id: unknown; gjendja: unknown; aftesite?: unknown }[]) {
     if (typeof r.burimi_id !== "string" || (r.gjendja !== "nisur" && r.gjendja !== "mbaruar")) continue;
     harta.set(r.burimi_id, r.gjendja);
-    if (Array.isArray(r.aftesite) && r.aftesite.length > 0) {
-      shenjat.push({ aftesite: r.aftesite.filter((a): a is string => typeof a === "string"), gjendja: r.gjendja });
+    if (Array.isArray(r.aftesite)) {
+      mbajMendAftesite(r.burimi_id, r.aftesite.filter((a): a is string => typeof a === "string"));
     }
   }
-  SHENJAT_E_KATALOGUT.set(harta, shenjat);
   return harta;
 }
 
