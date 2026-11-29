@@ -1,0 +1,43 @@
+// Njoftimet në app (zilja): leximi, numri i të palexuarave dhe "shëno si të lexuar". Tabela `njoftimet` (RLS: vetëm
+// të miat) dhe RPC `shenjo_te_lexuara` i shton sesioni i serverit (dega claude/push-2911). Pa migrimin e aplikuar:
+// lista bosh, numri 0, asnjë gabim në ekran.
+import { supabase } from "@/lib/supabase";
+
+import { ngaRreshti, type Njoftimi } from "./njoftimet-logjika";
+
+export * from "./njoftimet-logjika";
+
+const FUSHAT = "id, lloji, titulli, teksti, lidhja, lexuar_me, krijuar_me";
+const SA = 60;
+
+/** Tabela ose funksioni s'janë ende në server (migrimi s'është aplikuar). */
+const paServer = (code: string | undefined) => code === "42P01" || code === "PGRST205" || code === "42883" || code === "PGRST202";
+
+/** Njoftimet e mia, më të rejat lart (deri në 60). */
+export async function listoNjoftimet(): Promise<Njoftimi[]> {
+  const { data, error } = await supabase.from("njoftimet").select(FUSHAT).order("krijuar_me", { ascending: false }).limit(SA);
+  if (error) {
+    if (paServer(error.code)) return [];
+    throw new Error("S'u lexuan njoftimet. Kontrollo internetin dhe provo sërish.");
+  }
+  return (data ?? []).flatMap((r) => {
+    const n = ngaRreshti(r as Record<string, unknown>);
+    return n ? [n] : [];
+  });
+}
+
+/** Sa njoftime s'i kam lexuar ende (për shenjën te zilja). */
+export async function numriIPalexuarave(): Promise<number> {
+  const { count, error } = await supabase.from("njoftimet").select("id", { count: "exact", head: true }).is("lexuar_me", null);
+  if (error) {
+    if (paServer(error.code)) return 0;
+    throw new Error("S'u lexua numri i njoftimeve.");
+  }
+  return count ?? 0;
+}
+
+/** Shënon si të lexuara: disa id, ose të gjitha kur `ids` mungon. */
+export async function shenjoTeLexuara(ids?: readonly string[]): Promise<void> {
+  const { error } = await supabase.rpc("shenjo_te_lexuara", ids ? { ids: [...ids] } : {});
+  if (error && !paServer(error.code)) throw new Error("S'u shënuan si të lexuara. Provo sërish.");
+}

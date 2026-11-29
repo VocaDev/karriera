@@ -17,7 +17,7 @@ import { rrugaNgaSegmentet, shenoEkranin, vendosPerdoruesin } from "@/lib/analit
 import { fikTeGjitha, useHapjaNgaNjoftimi } from "@/lib/kujtesat";
 import { useKthimi } from "@/lib/mysafiri";
 import { duhetHapurNjohja } from "@/lib/profili-detajet";
-import { regjistroPerPush } from "@/lib/push";
+import { regjistroNeHeshtje } from "@/lib/push";
 import { SesioniProvider, useSesioni } from "@/lib/sesioni";
 import { SHKRONJAT, useTema, type Tema } from "@/lib/tema";
 import { CV_PAS_DEMO_DAY_HAPUR, PUSH_NGA_SERVERI } from "@/lib/vecorite";
@@ -90,10 +90,11 @@ function Navigimi({ t }: { t: Tema }) {
   useEffect(() => {
     if (mysafir) fikTeGjitha();
   }, [mysafir]);
-  // Push nga serveri: i fikur deri në development build (docs/njoftimet.md).
+  // Push nga serveri: pas hyrjes, token-i rifreskohet në heshtje vetëm kur leja është dhënë tashmë (s'pyet kurrë këtu;
+  // leja kërkohet te Cilësimet → Njoftimet ose pas ftesës së parë). src/lib/push.ts.
   const uid = sesioni?.user.id ?? null;
   useEffect(() => {
-    if (PUSH_NGA_SERVERI && uid && kerkues) regjistroPerPush();
+    if (PUSH_NGA_SERVERI && uid && kerkues) void regjistroNeHeshtje(uid);
   }, [uid, kerkues]);
   // "Na trego për veten" (Njohja): një herë, për kërkuesin pa profil të detajuar që s'e ka mbyllur ende. Zëvendëson
   // shtyrjen me vonesë pas Fillimit; leximi që dështon ose tabela që mungon s'e hapin kurrë (s'bllokon, s'përsëritet).
@@ -198,6 +199,7 @@ function Navigimi({ t }: { t: Tema }) {
             {/* Ftesat dhe biseda anonime me kompanitë, dhe qendra e karrierës (vetëm kërkuesi; RLS e mbron në server). */}
             <Stack.Screen name="ftesat/index" options={{ title: "Ftesat dhe bisedat" }} />
             <Stack.Screen name="ftesat/[id]" options={{ title: "" }} />
+            <Stack.Screen name="njoftimet" options={{ title: "Njoftimet" }} />
             <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
             {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
             <Stack.Screen

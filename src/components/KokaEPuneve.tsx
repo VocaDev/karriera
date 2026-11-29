@@ -7,6 +7,7 @@ import Animated from "react-native-reanimated";
 
 import ButoniHyr from "@/components/ButoniHyr";
 import ButoniIBisedave from "@/components/ftesat/ButoniIBisedave";
+import ButoniINjoftimeve from "@/components/njoftimet/ButoniINjoftimeve";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { useKycja } from "@/lib/mysafiri";
@@ -24,6 +25,7 @@ export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFilt
   return (
     <View style={styles.rreshti}>
       <ButoniHyr />
+      <ButoniINjoftimeve />
       <ButoniIBisedave />
       {kurHapetFiltri && <ButoniIFiltrave numri={numriIFiltrave} kurPrek={kurHapetFiltri} />}
       <ButoniSillLinkun />
@@ -85,7 +87,7 @@ function ButoniSillLinkun() {
 }
 
 const styles = StyleSheet.create({
-  rreshti: { flexDirection: "row", alignItems: "center", gap: 2 },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 4 },
   butoni: { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   numri: { position: "absolute", top: 4, right: 2, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 });
