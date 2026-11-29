@@ -63,6 +63,20 @@ function lejohet(r: Rregullat, rruga: string): boolean {
 
 const pret = (ms: number) => new Promise((zgjidh) => setTimeout(zgjidh, ms));
 
+/** Pauza minimale për hostet që e kërkojnë (OSCE: 10 s), edhe pa Crawl-delay në robots.txt. */
+const PAUZA_PER_HOST: Record<string, number> = { "vacancies.osce.org": 10_000 };
+
+export type OpsionetEKerkeses = {
+  /** Header-a shtesë (p.sh. X-API-Key i Bundesagentur, që është publik). */
+  koka?: Record<string, string>;
+  /** Trup JSON = POST (konkursi.rks-gov.net). */
+  trupi?: unknown;
+  /** Afati i kërkesës (parazgjedhja 20 s; konkursi kthen ~2 MB për 100 rreshta). */
+  kohaMs?: number;
+  /** API publike e dokumentuar: pa robots.txt, me pauzë. */
+  api?: boolean;
+};
+
 export class GabimRobots extends Error {}
 
 export class Shfletuesi {
@@ -85,12 +99,31 @@ export class Shfletuesi {
     this.eFundit.set(hosti, Date.now());
   }
 
-  private async kerko(url: string, shtese: Record<string, string> = {}): Promise<Response> {
+  private async kerko(url: string, shtese: Record<string, string> = {}, trupi?: unknown, kohaMs = KOHA_MAKS_MS): Promise<Response> {
+    try {
+      return await this.kerkoNjeHere(url, shtese, trupi, kohaMs);
+    } catch (e) {
+      // Gabim rrjeti (lidhja u mbyll, DNS): një provë tjetër pas 3 s. Afati i kaluar s'provohet sërish.
+      if (!(e instanceof TypeError)) throw e;
+      this.log(`rrjeti: ${e.message}; provë e dytë pas 3 s`);
+      await pret(3000);
+      return await this.kerkoNjeHere(url, shtese, trupi, kohaMs);
+    }
+  }
+
+  private async kerkoNjeHere(url: string, shtese: Record<string, string>, trupi: unknown, kohaMs: number): Promise<Response> {
     this.kerkesat++;
     return await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xml;q=0.9,*/*;q=0.8", ...shtese },
+      method: trupi === undefined ? "GET" : "POST",
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: "text/html,application/xml;q=0.9,*/*;q=0.8",
+        ...(trupi === undefined ? {} : { "Content-Type": "application/json" }),
+        ...shtese,
+      },
+      body: trupi === undefined ? undefined : JSON.stringify(trupi),
       redirect: "follow",
-      signal: AbortSignal.timeout(KOHA_MAKS_MS),
+      signal: AbortSignal.timeout(kohaMs),
     });
   }
 
@@ -110,12 +143,19 @@ export class Shfletuesi {
     return r;
   }
 
-  private async hap(url: string, shtese: Record<string, string> = {}): Promise<Response> {
+  private async hap(url: string, shtese: Record<string, string> = {}, op: OpsionetEKerkeses = {}): Promise<Response> {
     const u = new URL(url);
+    const minimumi = Math.max(PAUZA_MIN_MS, PAUZA_PER_HOST[u.host] ?? 0);
+    if (op.api) {
+      // API publike e dokumentuar (Greenhouse, Lever, Jobicy, Himalayas, Bundesagentur…): e rregullojnë kushtet e API-së,
+      // jo robots.txt i faqes. Pauza mbetet.
+      await this.pritRradhen(u.host, minimumi);
+      return await this.kerko(url, shtese, op.trupi, op.kohaMs);
+    }
     const r = await this.rregullatPer(u.origin);
     if (!lejohet(r, u.pathname + u.search)) throw new GabimRobots(`robots.txt e ndalon: ${url}`);
-    await this.pritRradhen(u.host, r.vonesaMs);
-    return await this.kerko(url, shtese);
+    await this.pritRradhen(u.host, Math.max(r.vonesaMs, minimumi));
+    return await this.kerko(url, shtese, op.trupi, op.kohaMs);
   }
 
   /** Merr një faqe si tekst. Hedh gabim nëse robots.txt e ndalon ose nëse HTTP s'është 2xx. */
@@ -126,8 +166,8 @@ export class Shfletuesi {
   }
 
   /** Merr JSON-in që vetë faqja publike e lexon (p.sh. lista e APRK-së). Rregullat janë të njëjta si te merr(). */
-  async merrJSON(url: string): Promise<unknown> {
-    const pergjigja = await this.hap(url, { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" });
+  async merrJSON(url: string, op: OpsionetEKerkeses = {}): Promise<unknown> {
+    const pergjigja = await this.hap(url, { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", ...op.koka }, op);
     if (!pergjigja.ok) throw new Error(`HTTP ${pergjigja.status}: ${url}`);
     return await pergjigja.json();
   }

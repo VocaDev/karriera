@@ -4,7 +4,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { IKONAT, Ikona, T } from "@/components/ui";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export const HAPAT = ["CV", "Përputhja", "Intervista", "Mëso", "Gati"] as const;
 const I_FUNDIT = HAPAT.length - 1;
@@ -68,7 +68,7 @@ export function RrugaEMadhe({ tani, gati = false }: { tani: number; gati?: boole
             </View>
             <T
               pesha={bere || kjo ? "trashe" : "gjysme"}
-              madhesia={11.5}
+              madhesia={SHKALLA_TEKSTIT.caption}
               zbehur={!bere && !kjo}
               numberOfLines={1}
               // Pesë emra në gjerësinë e telefonit: me tekst të madh zvogëlohen pak, s'priten me "…" (QA, 130%).
@@ -119,15 +119,15 @@ export function RrugaEVogel({ tani, gati = false }: { tani: number; gati?: boole
           </View>
         ))}
       </View>
-      <T zbehur madhesia={12.5} style={styles.etiketa}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.etiketa}>
         {gati ? (
-          <T pesha="trashe" madhesia={12.5} ngjyra={t.okTekst}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.okTekst}>
             Gati
           </T>
         ) : (
           <>
             Tani:{" "}
-            <T pesha="trashe" madhesia={12.5}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption}>
               {HAPAT[i]}
             </T>{" "}
             · {hapatDeriTeGati(i)}

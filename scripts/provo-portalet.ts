@@ -30,6 +30,10 @@ for (const portali of portalet) {
   try {
     const r = await BURIMET[portali](shf, {
       teGjitha: TE_GJITHA_FUSHAT,
+      // Si te tabela burimet_ats (migrimi 20261129210000): vetëm tabelat e verifikuara.
+      ats: [{ platforma: "greenhouse", slug: "inspire11", kompania: "Inspire11" }],
+      reliefwebAppname: process.env.RELIEFWEB_APPNAME ?? null,
+      dita: sot(),
       eshteERe: () => true,
       maksDetaje,
       log,

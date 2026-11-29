@@ -1,18 +1,15 @@
 // Butonat e kokës së Punëve (AGENTS.md, "Native feel" #1: butonat e kokës shkojnë në kokë, jo në përmbajtje):
-// "Filtro" (me numrin e filtrave aktivë), "Hyr" për mysafirin dhe "+" për "Sill linkun tënd".
-// Mysafiri: "+" është i kyçur (dridhje + fleta "Krijo llogari"). "Vetëm të ruajturat" është te fleta e filtrave.
-import { useRouter } from "expo-router";
+// "Filtro" (me numrin e filtrave aktivë), "Hyr" për mysafirin, zilja dhe bisedat. "Sill linkun tënd" s'është më "+" pa
+// fjalë këtu (UX #15): është rreshti "Ke parë punë diku tjetër?" në fund të listës. "Vetëm të ruajturat" është te fleta.
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import ButoniHyr from "@/components/ButoniHyr";
 import ButoniIBisedave from "@/components/ftesat/ButoniIBisedave";
+import ButoniINjoftimeve from "@/components/njoftimet/ButoniINjoftimeve";
 import Prekshme from "@/components/Prekshme";
-import { IKONAT, Ikona, T } from "@/components/ui";
-import { useKycja } from "@/lib/mysafiri";
+import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
-import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 type Props = {
   /** Sa filtra janë ndezur te fleta "Filtro" (numri del te butoni). Pa `kurHapetFiltri`, butoni s'shfaqet. */
@@ -24,9 +21,9 @@ export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFilt
   return (
     <View style={styles.rreshti}>
       <ButoniHyr />
+      <ButoniINjoftimeve />
       <ButoniIBisedave />
       {kurHapetFiltri && <ButoniIFiltrave numri={numriIFiltrave} kurPrek={kurHapetFiltri} />}
-      <ButoniSillLinkun />
     </View>
   );
 }
@@ -48,7 +45,10 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
       }}
       style={styles.butoni}
     >
-      <Ikona emri={IKONA_FILTRI} madhesia={22} ngjyra={t.teksti} />
+      <Ikona emri={IKONA_FILTRI} madhesia={20} ngjyra={t.teksti} />
+      <T madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+        Filtro
+      </T>
       {numri > 0 && (
         <View style={[styles.numri, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={11} ngjyra={t.sfondi} maxFontSizeMultiplier={1.2}>
@@ -60,32 +60,8 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
   );
 }
 
-function ButoniSillLinkun() {
-  const router = useRouter();
-  const { mysafir } = useSesioni();
-  const { stili } = useKycja();
-  // Mysafiri s'e sheh "+" (UX #13): pa llogari s'mund të shtojë punë, dhe një ikonë pa fjalë s'i thotë asgjë.
-  if (mysafir) return null;
-  return (
-    <Animated.View style={stili}>
-      <Prekshme
-        accessibilityRole="button"
-        accessibilityLabel="Sill linkun tënd"
-        accessibilityHint="Shto një punë që e gjete diku tjetër"
-        hitSlop={8}
-        shkalla={0.9}
-        // Mysafiri: pas hyrjes hapet vetë fleta "Sill linkun tënd".
-        onPress={() => router.push("/pune/sill-linkun")}
-        style={styles.butoni}
-      >
-        <Ikona emri={IKONAT.plus} madhesia={22} />
-      </Prekshme>
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
-  rreshti: { flexDirection: "row", alignItems: "center", gap: 2 },
-  butoni: { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  numri: { position: "absolute", top: 4, right: 2, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 4 },
+  butoni: { minWidth: 48, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 1, paddingHorizontal: 2 },
+  numri: { position: "absolute", top: 0, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 });

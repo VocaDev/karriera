@@ -9,6 +9,7 @@ import { pastroZgjedhjet } from "@/lib/zgjedhjet";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
+import { harroKetePajisje } from "@/lib/push-dalja";
 import { pastroZgjedhjenEIntervistuesit } from "@/lib/pastrimi-intervistuesit";
 import { pastroDraftetEProfilit } from "@/lib/profili-detajet";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
@@ -17,6 +18,7 @@ import { pastroStreakun } from "@/lib/streak-ruajtja";
 import { pastroSnapshot } from "@/lib/snapshot";
 import { shenoDaljenVullnetare } from "@/lib/sesioni-skaduar";
 import { supabase } from "@/lib/supabase";
+import { pasRegjistrimit, type PasRegjistrimit } from "@/lib/regjistrimi";
 
 export type Lloji = "kerkues" | "punedhenes" | "qender";
 
@@ -75,7 +77,7 @@ export async function hyr(email: string, fjalekalimi: string): Promise<void> {
  * Krijon llogarinë. Emri, organizata dhe lloji i zgjedhur shkojnë si dëshirë te regjistrimi;
  * profilin e krijon serveri (trigger-i kur_krijohet_llogaria), që lejon vetëm "kerkues" ose "punedhenes".
  */
-export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
+export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<PasRegjistrimit> {
   const { data, error } = await supabase.auth.signUp({
     email: d.email.trim().toLowerCase(),
     password: d.fjalekalimi,
@@ -88,8 +90,9 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
     },
   });
   if (error) throw new Error(mesazhiIGabimit(error));
-  // Me "Confirm email" të fikur, Supabase kthen sesionin menjëherë.
-  if (!data.session) throw new Error("Llogaria u krijua, por duhet konfirmuar email-i para hyrjes.");
+  // Me "Confirm email" të fikur, Supabase kthen sesionin menjëherë: hyn drejt e te roli dhe njohja.
+  // Me konfirmim të ndezur s'ka sesion: ekrani tregon mesazhin e email-it (src/lib/regjistrimi.ts).
+  return pasRegjistrimit(data.session);
 }
 
 /**
@@ -175,6 +178,7 @@ export async function vendosFjalekaliminERi(fjalekalimi: string): Promise<void> 
 /** Dalja: fshin sesionin nga telefoni. */
 export async function dil(): Promise<void> {
   shenoDaljenVullnetare(); // dalja jonë s'është "sesion i mbaruar"
+  await harroKetePajisje(); // njoftimet e kësaj llogarie s'vijnë më në këtë telefon (sa sesioni është ende aktiv)
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(mesazhiIGabimit(error));
   await pastroTeDhenatELokale(); // asgjë e ruajtur për llogaritë s'mbetet në telefon pas daljes

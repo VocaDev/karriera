@@ -1,6 +1,14 @@
 // Nga HTML-ja e faqes te faktet e shpalljes, pa AI. Së pari schema.org JobPosting (JSON-LD), përndryshe teksti i
 // lexueshëm i faqes. Teksti është i përkohshëm: shkon te AI-ja dhe harrohet, s'ruhet kurrë (si te portalet, MODELI.md).
-import { dekodo, tekstMeRreshta, tekstNgaHtml } from "../portalet/burimet.ts";
+import {
+  dekodo,
+  faktetEAPRK,
+  faktetEKosovajob,
+  jobPostingNgaNext,
+  tekstMeRreshta,
+  tekstNgaHtml,
+  trupiNgaFaqja,
+} from "../portalet/burimet.ts";
 import { normalizoQytetin } from "../portalet/harta.ts";
 
 export type Nxjerrja = {
@@ -12,7 +20,8 @@ export type Nxjerrja = {
   teksti: string;
   /** Titulli i faqes (<title> / og:title), ndihmë për AI-në kur s'ka JobPosting. */
   titulliIFaqes: string | null;
-  burimi: "jsonld" | "faqja";
+  /** "portal" = parseri i KosovaJob / Telegrafi / APRK (pa AI); "jsonld" = schema.org; "faqja" = vetëm teksti. */
+  burimi: "portal" | "jsonld" | "faqja";
 };
 
 type Obj = Record<string, unknown>;
@@ -133,8 +142,46 @@ const shkurto = (s: string | null, maks: number): string | null => {
   return t ? t.slice(0, maks).trim() : null;
 };
 
-export function nxirrNgaHtml(html: string): Nxjerrja {
+/**
+ * Portalet që i njohim (KosovaJob, Telegrafi Jobs, APRK): të njëjtët parserë si importi ditor, pa AI. Kështu faktet
+ * dalin edhe kur AI-ja dështon. null = s'është faqe shpalljeje e njohur.
+ */
+function ngaPortali(html: string, hosti: string): Omit<Nxjerrja, "titulliIFaqes" | "burimi"> | null {
+  if (/(^|\.)kosovajob\.com$/.test(hosti)) {
+    const f = faktetEKosovajob(html);
+    if (!f.titulli || !(f.kompania || f.trupi)) return null;
+    return { titulli: shkurto(f.titulli, 120), kompania: shkurto(f.kompania, 80), qyteti: shkurto(f.qyteti, 60), teksti: f.trupi ?? f.teksti ?? "" };
+  }
+  if (hosti === "jobs.telegrafi.com") {
+    const jp = jobPostingNgaNext(html);
+    if (!jp?.title) return null;
+    const vendi = Array.isArray(jp.jobLocation) ? jp.jobLocation[0] : jp.jobLocation;
+    return {
+      titulli: shkurto(dekodo(jp.title), 120),
+      kompania: shkurto(jp.hiringOrganization?.name ? dekodo(jp.hiringOrganization.name) : null, 80),
+      qyteti: shkurto(vendi?.address?.addressLocality ?? null, 60),
+      teksti: trupiNgaFaqja("telegrafi", html) ?? "",
+    };
+  }
+  if (hosti === "aprk.rks-gov.net") {
+    const f = faktetEAPRK(html);
+    if (!f.titulli || !f.kompania) return null;
+    return { titulli: shkurto(f.titulli, 120), kompania: shkurto(f.kompania, 80), qyteti: shkurto(f.qyteti, 60), teksti: f.teksti };
+  }
+  return null;
+}
+
+/** `linku` = adresa e fundit e faqes (pas ridrejtimeve): vendos nëse përdoret parseri i një portali të njohur. */
+export function nxirrNgaHtml(html: string, linku?: string): Nxjerrja {
   const titulliIFaqes = shkurto(meta(html, "og:title") ?? tekst(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? ""), 200);
+  let hosti = "";
+  try {
+    hosti = linku ? new URL(linku).hostname.toLowerCase() : "";
+  } catch {
+    // link i pavlefshëm: vetëm rrugët e përgjithshme
+  }
+  const portali = hosti ? ngaPortali(html, hosti) : null;
+  if (portali) return { ...portali, titulliIFaqes, burimi: "portal" };
   const jp = gjejJobPosting(html);
   if (jp) {
     const teksti = tekstiIJobPosting(jp);

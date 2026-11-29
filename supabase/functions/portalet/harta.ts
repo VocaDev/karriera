@@ -1,8 +1,20 @@
 // Harta: nga një shpallje e portalit te një rresht i tabelës "punet". Vetëm rregulla, pa AI.
 // Pa API të Deno-s: e njëjta skedë punon edhe te prova lokale me Node (scripts/provo-portalet.ts).
-import { KATEGORITE, kategoriaEPunes } from "../_shared/kategorite.ts";
+import { KATEGORITE, type Kategoria, kategoriaEPunes } from "../_shared/kategorite.ts";
 
-export type Portali = "kosovajob" | "portalpune" | "ofertapune" | "telegrafi" | "aprk";
+export type Portali =
+  | "kosovajob"
+  | "portalpune"
+  | "ofertapune"
+  | "telegrafi"
+  | "aprk"
+  | "ats"
+  | "osce"
+  | "jobicy"
+  | "himalayas"
+  | "bundesagentur"
+  | "konkursi"
+  | "reliefweb";
 /** Rolet e HARTA-s (filtri i ngushtë). */
 export type RoliIHartes = "SWE" | "Asistent/PR";
 /** Vlerat e kolonës punet.roli. "Tjetër" = çdo fushë tjetër (WP7: "A jam gati?" dhe intervista punojnë për çdo punë). */
@@ -14,6 +26,13 @@ export const EMRI_I_PORTALIT: Record<Portali, string> = {
   ofertapune: "OfertaPune",
   telegrafi: "Telegrafi Jobs",
   aprk: "APRK",
+  ats: "Faqja e karrierës së kompanisë",
+  osce: "OSCE",
+  jobicy: "Jobicy",
+  himalayas: "Himalayas",
+  bundesagentur: "Bundesagentur für Arbeit",
+  konkursi: "Konkursi (Qeveria e Kosovës)",
+  reliefweb: "ReliefWeb",
 };
 
 /**
@@ -57,6 +76,14 @@ export type ShpalljaBruto = {
   teksti: string | null;
   /** Teksti i plotë i shpalljes, i përkohshëm: shkon te AI-ja dhe harrohet. */
   trupi: string | null;
+  /** true = faktet (kompania, qyteti) janë nga faqja e shpalljes ose nga një burim i plotë (APRK), jo nga slug-u i listës. */
+  meDetaje?: boolean;
+  /** Faqja e shpalljes te burimi (kur linku i aplikimit është tjetër) dhe teksti i kredisë ("Jobicy"). */
+  burimiUrl?: string | null;
+  atribuimi?: string | null;
+  remote?: boolean;
+  /** Shteti kur s'është Kosova ("Gjermani"). */
+  vendi?: string | null;
 };
 
 /** Rreshti që shkon te public.punet (fushat e migrimit 20261114120000_punet_portalet.sql). */
@@ -77,6 +104,14 @@ export type RreshtiPunes = {
   aktive: true;
   pare_me: string;
   kerkesat: Kerkesat | null; // null derisa AI-ja ta nxjerrë (index.ts)
+  /** Fusha nga _shared/kategorite.ts (kolona punet.kategoria, migrimi 20261129200000). */
+  kategoria: Kategoria;
+  /** Kur u lexua faqja e shpalljes; null = vetëm nga lista (kompania nga slug-u): plotësohet më vonë. */
+  detaje_me: string | null;
+  source_url: string | null;
+  attribution: string | null;
+  remote: boolean;
+  vendi: string | null;
 };
 
 /** Pa shkronja të mëdha, pa shenja (ë → e, ç → c), vetëm shkronja dhe numra. */
@@ -95,11 +130,13 @@ export function normalizo(s: string): string {
 // HARTA: në kurs vetëm SWE dhe Asistent/PR. Çdo gjë tjetër filtrohet (null).
 
 const SWE_PO =
-  /\b(developer|developers|zhvillues\w*|programer\w*|programues\w*|programmer\w*|software|softuer\w*|frontend|front end|backend|back end|full stack|fullstack|devops|android|ios|flutter|react|angular|vue|node|java|php|python|laravel|dotnet|c#|qa|quality assurance|tester|test automation|data engineer|machine learning|web dev\w*)\b/;
+  /\b(developer|developers|zhvillues\w*|programer\w*|programues\w*|programmer\w*|software|softuer\w*|frontend|front end|backend|back end|full stack|fullstack|devops|android|ios|flutter|react|angular|vue|node|java|php|python|laravel|dotnet|c#|qa|quality assurance|(?<!product )tester|test automation|data engineer|machine learning|web dev\w*|help ?desk|it support|technical support|sysadmin|system engineer\w*|network (engineer|administrator|admin)|it system\w*|it specialist|it officer|salesforce|sap|dynamics 365|cloud engineer)\b/;
+// "Zyrtar/e i/e TI-së" (i normalizuar: "zyrtar e i e ti se"), "Administrator i rrjetit / sistemeve".
+const SWE_IT_ZYRTAR = /\b(zyrtar\w*|specialist\w*|teknik\w*)( (i|e))* (ti|it|tik)\b|\badministrator\w* (i |e )?(rrjet\w*|sistem\w*)/;
 const SWE_PRAKTIKE = /\b(praktik\w*|intern|internship|trainee)\b/;
 const SWE_IT = /\b(it|programim\w*|ict|tik)\b/;
 const SWE_JO =
-  /\b(shitj\w*|shites\w*|sales|agjent\w*|call center|marketing|recruit\w*|rekrut\w*|business developer|business development|mesimdhen\w*|teacher|trainer|instruktor\w*|ligjerues\w*|profesor\w*)\b/;
+  /\b(paid|product tester\w*|shitj\w*|shites\w*|sales|agjent\w*|call center|marketing|recruit\w*|rekrut\w*|business developer|business development|mesimdhen\w*|teacher|trainer|instruktor\w*|ligjerues\w*|profesor\w*)\b/;
 
 const ASISTENT_PO =
   /\b(asistent\w*|assistant\w*|administrat\w*|zyre|zyres|zyren|office|recepsion\w*|reception\w*|front desk|sekretar(?!iat)\w*|secretary|protokoll\w*|arkiv\w*|pr|public relations|marredhenie me publik\w*|komunikim\w*|communication\w*|social media|rrjete sociale|rrjeteve sociale|media sociale|community manager|copywriter)\b/;
@@ -132,7 +169,7 @@ export function gjejRolin(titulli: string, kategoria: string | null = null): Rol
   if (JO_PUNE.test(t)) return null;
   const k = kategoria ? normalizo(kategoria) : "";
   if (!SWE_JO.test(t)) {
-    if (SWE_PO.test(t)) return "SWE";
+    if (SWE_PO.test(t) || SWE_IT_ZYRTAR.test(t)) return "SWE";
     if (SWE_PRAKTIKE.test(t) && SWE_IT.test(t)) return "SWE";
     if (/\b(engineer|inxhinier\w*)\b/.test(t) && /teknologji e informacionit|\bit\b|software/.test(k)) return "SWE";
   }
@@ -239,6 +276,7 @@ const QYTETET: [RegExp, string][] = [
   [/^dragash\w*$/, "Dragash"],
   [/^(remote|online|nga shtepia|work from home|home office)$/, "Remote"],
   [/^(kosov\w*|(e )?gjithe kosov\w*|te gjitha qytetet)$/, "Kosovë"],
+  [/^(disa (lokacione|qytete|vende)|lokacione (te )?ndryshme|qytete (te )?ndryshme|multiple (locations|cities)|various locations)$/, "Disa qytete"],
 ];
 
 export function normalizoQytetin(qyteti: string | null): string {
@@ -326,8 +364,14 @@ export function bashkoAftesite(roli: Roli, ekzistuese: string[], k: Kerkesat): s
 
 // ---------------------------------------------------------------- Shpallja → rresht
 
-function prej(s: string, min: number, max: number, rezerve: string): string {
-  const t = s.replace(/\s+/g, " ").trim().slice(0, max).trim();
+/** I pastër dhe ≤ max shenja (kufiri i kolonës). I gjati pritet te fjala e fundit e plotë, me "…". */
+export function prej(s: string, min: number, max: number, rezerve: string): string {
+  let t = s.replace(/\s+/g, " ").trim();
+  if (t.length > max) {
+    const prere = t.slice(0, max - 1);
+    const hapesira = prere.lastIndexOf(" ");
+    t = `${(hapesira >= max / 2 ? prere.slice(0, hapesira) : prere).replace(/[\s,;:(–-]+$/, "")}…`;
+  }
   return t.length >= min ? t : rezerve;
 }
 
@@ -350,7 +394,7 @@ export function neRresht(
   if (/\b(jashte vendit|abroad|on site libya)\b/.test(normalizo(`${s.qyteti ?? ""} ${s.titulli}`))) return null;
   const titulli = prej(s.titulli, 3, 120, "Pozitë pune");
   const kompania = prej(s.kompania ?? "", 2, 80, "Kompani e pa emërtuar");
-  const qyteti = normalizoQytetin(s.qyteti);
+  const qyteti = s.remote && !s.qyteti ? "Remote" : normalizoQytetin(s.qyteti);
   const aftesite = gjejAftesite(roli, s.titulli, s.teksti, s.trupi);
   return {
     id: `${s.portali}-${s.id_e_jashtme}`,
@@ -369,6 +413,12 @@ export function neRresht(
     aktive: true,
     pare_me: tani,
     kerkesat: null,
+    kategoria: kategoriaEPunes(titulli, roli),
+    detaje_me: s.meDetaje ? tani : null,
+    source_url: s.burimiUrl ?? null,
+    attribution: s.atribuimi ?? null,
+    remote: s.remote === true,
+    vendi: s.vendi ?? null,
   };
 }
 
@@ -381,10 +431,12 @@ const fjaletEFirmes = (k: string) =>
  * firmës ndajnë shumicën e fjalëve ("Innovation & Training Park Prizren" = "Innovation and Training Park").
  */
 export function eshteENjejta(a: { gjurma: string; qyteti: string }, b: { gjurma: string; qyteti: string }): boolean {
+  // Gjithmonë i njëjti qytet: dy dyqane të së njëjtës firmë në dy qytete janë dy punë.
+  if (a.qyteti !== b.qyteti) return false;
   if (a.gjurma === b.gjurma) return true;
   const [ta, ka] = a.gjurma.split("|");
   const [tb, kb] = b.gjurma.split("|");
-  if (ta !== tb || a.qyteti !== b.qyteti) return false;
+  if (ta !== tb) return false;
   const fa = fjaletEFirmes(ka ?? "");
   const fb = fjaletEFirmes(kb ?? "");
   const tePerbashketa = [...fa].filter((f) => fb.has(f)).length;
@@ -397,12 +449,12 @@ export function hiqDublikatat(rreshtat: RreshtiPunes[]): { unike: RreshtiPunes[]
   const unike: RreshtiPunes[] = [];
   const dublikata: { mbajtur: string; hequr: string }[] = [];
   for (const r of rreshtat) {
-    const ekziston = pare.get(r.gjurma) ?? unike.find((u) => u.id === r.id || u.linku === r.linku || eshteENjejta(u, r));
+    const ekziston = pare.get(`${r.gjurma}|${r.qyteti}`) ?? unike.find((u) => u.id === r.id || u.linku === r.linku || eshteENjejta(u, r));
     if (ekziston) {
       dublikata.push({ mbajtur: ekziston.id, hequr: r.id });
       continue;
     }
-    pare.set(r.gjurma, r);
+    pare.set(`${r.gjurma}|${r.qyteti}`, r);
     unike.push(r);
   }
   return { unike, dublikata };

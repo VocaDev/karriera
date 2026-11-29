@@ -20,7 +20,7 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, Ikona, Progresi, T } from "@/components/ui";
+import { Chip, IKONAT, Ikona, Progresi, T } from "@/components/ui";
 import { kushEkaRadhen, type Gjendja, type Mesazhi, type Paraqitja } from "@/lib/intervista/gjendja";
 import { PaneliIZerit } from "@/lib/intervista/PaneliIZerit";
 import {
@@ -154,6 +154,12 @@ export default function IntervistaEkrani() {
 
   // Numëruesi ndjek përgjigjet e vërteta (bug-u: "Pyetja 1 nga 3–4" pasi intervista kishte mbaruar).
   const mbaroi = gjendja.faza === "perfundon" || gjendja.faza === "raporti";
+  // Momenti i suksesit: një dridhje e lehtë kur intervista mbaron gjatë kësaj seance (jo kur hapet një e mbaruar).
+  const ishteMbaruar = useRef(mbaroi);
+  useEffect(() => {
+    if (mbaroi && !ishteMbaruar.current) prekja.sukses();
+    ishteMbaruar.current = mbaroi;
+  }, [mbaroi]);
   const pergjigjet = seanca?.biseda.filter((m) => m.kush === "ti").length ?? 0;
   const pyetjaNr = info ? Math.min(pergjigjet + 1, info.max) : 0;
   const nenTitulli = !info
@@ -370,6 +376,8 @@ function Statusi({
   paInternet: boolean;
 }) {
   const t = useTema();
+  const qetesi = useReducedMotion();
+  const mbaroi = gjendja.faza === "perfundon" || gjendja.faza === "raporti";
   const teksti =
     gjendja.faza === "pret_pergjigjen" && paInternet
       ? "Pa internet: lidhu për ta dërguar përgjigjen"
@@ -386,7 +394,14 @@ function Statusi({
               : "Radha jote: shkruaj përgjigjen";
   return (
     <View style={styles.statusi} accessibilityLiveRegion="polite" accessibilityLabel={teksti}>
-      <View style={[styles.pika, { backgroundColor: radha === "ti" ? t.theksi : radha === "arta" ? t.zbehur : t.vija }]} />
+      {mbaroi ? (
+        // Fundi: ✓ me fjalën "Intervista mbaroi" (ngjyra e suksesit, gjithmonë me ikonë dhe fjalë), hyn me zbehje.
+        <Animated.View entering={qetesi ? undefined : FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje)}>
+          <Ikona emri={IKONAT.check} madhesia={14} ngjyra={t.ok} />
+        </Animated.View>
+      ) : (
+        <View style={[styles.pika, { backgroundColor: radha === "ti" ? t.theksi : radha === "arta" ? t.zbehur : t.vija }]} />
+      )}
       <T pesha={radha === "ti" ? "trashe" : "gjysme"} madhesia={13.5} ngjyra={radha === "ti" ? t.teksti : t.zbehur}>
         {teksti}
       </T>

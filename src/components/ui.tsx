@@ -2,8 +2,9 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { SymbolView } from "expo-symbols";
-import { useContext, useEffect, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import {
+  RefreshControl,
   KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
@@ -21,7 +22,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
-import { SHKRONJAT, useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, SHKRONJAT, useTema } from "@/lib/tema";
 
 /**
  * Faqja: sfondi me gradientin portokalli lart (si në bord) dhe ScrollView.
@@ -33,13 +34,17 @@ export function Faqja({
   pa_scroll = false,
   me_fusha = false,
   fundi,
+  rifresko,
 }: {
   children: ReactNode;
   pa_scroll?: boolean;
   me_fusha?: boolean;
   fundi?: ReactNode;
+  /** Tërhiq për rifreskim: rrotullimi i sistemit qëndron sa zgjat leximi i vërtetë. */
+  rifresko?: () => Promise<unknown>;
 }) {
   const t = useTema();
+  const [rifreskim, setRifreskim] = useState(false);
   const kufijte = useSafeAreaInsets();
   const lartesiaKokes = useContext(HeaderHeightContext) ?? 0;
   // Android (edge-to-edge) s'e zvogëlon vetë dritaren kur del tastiera. Në iPhone mjafton ScrollView-ja
@@ -70,6 +75,21 @@ export function Faqja({
         keyboardShouldPersistTaps={me_fusha ? "handled" : undefined}
         automaticallyAdjustKeyboardInsets={me_fusha && !ngreFaqen}
         keyboardDismissMode={me_fusha ? "interactive" : undefined}
+        refreshControl={
+          rifresko ? (
+            <RefreshControl
+              refreshing={rifreskim}
+              onRefresh={async () => {
+                setRifreskim(true);
+                try {
+                  await rifresko();
+                } finally {
+                  setRifreskim(false);
+                }
+              }}
+            />
+          ) : undefined
+        }
       >
         {children}
       </ScrollView>
@@ -97,7 +117,7 @@ type Pesha = keyof typeof SHKRONJAT;
 /** Tekst me fontin e bordit; `zbehur` për tekstin dytësor. */
 export function T({
   pesha = "normal",
-  madhesia = 15,
+  madhesia = SHKALLA_TEKSTIT.body,
   zbehur = false,
   ngjyra,
   style,
@@ -118,7 +138,7 @@ export function T({
 /** Titulli i madh i ekranit (h-l në bord). */
 export function Titulli({ children }: { children: ReactNode }) {
   return (
-    <T pesha="trashe" madhesia={30} style={{ letterSpacing: -0.75 }}>
+    <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.display} style={{ letterSpacing: -0.75 }}>
       {children}
     </T>
   );
@@ -192,7 +212,7 @@ export function Chip({ teksti, aktiv = false, theks = false }: { teksti: string;
   const ngjyra = aktiv ? t.sfondi : theks ? t.theksi : t.teksti;
   return (
     <View style={[styles.chip, { backgroundColor: sfondi }]}>
-      <T pesha="gjysme" madhesia={12} ngjyra={ngjyra}>
+      <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={ngjyra}>
         {teksti}
       </T>
     </View>

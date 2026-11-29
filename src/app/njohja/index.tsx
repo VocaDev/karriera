@@ -48,7 +48,7 @@ type Hapi = (typeof HAPAT)[number];
 const TITUJT: Record<Hapi, { pyetja: string; pse: string }> = {
   profili: { pyetja: "Çfarë pune kërkon?", pse: "Fusha, vendi dhe lloji. Punët renditen sipas tyre." },
   cv: { pyetja: "Shto CV-në tënde", pse: "Me CV-në të themi sa i përshtatesh secilës punë." },
-  gati: { pyetja: "Sa je gati?", pse: "Zgjidh një punë nga fusha jote dhe shih numrin e parë." },
+  gati: { pyetja: "Sa je gati?", pse: "Le ta shohim. Zgjidh një punë dhe në 30 sekonda e di sa je gati." },
   njoftimet: { pyetja: "Të njoftojmë?", pse: "Vetëm për këto dy gjëra. I ndryshon kur të duash te Cilësimet." },
 };
 

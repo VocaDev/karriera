@@ -34,6 +34,8 @@ export type Linqet = { linkedin?: string; github?: string; portfolio?: string };
 
 export type ProfiliDetajet = {
   fushat: Kategoria[];
+  /** "Tjetër: shkruaje vetë" (p.sh. "Fotografi"), vetëm kur "tjeter" është te `fushat`. Kolona fusha_tjeter. */
+  fusha_tjeter: string | null;
   niveli: Niveli | null;
   universiteti: string | null;
   fakulteti: string | null;
@@ -53,6 +55,7 @@ export type ProfiliDetajet = {
 
 export const PROFILI_BOSH: ProfiliDetajet = {
   fushat: [],
+  fusha_tjeter: null,
   niveli: null,
   universiteti: null,
   fakulteti: null,
@@ -172,6 +175,7 @@ export const GJUHA_E_PARE: { gjuha: string; niveli: NiveliIGjuhes } = { gjuha: "
 
 export const KUFIJTE = {
   fushat: 3,
+  fushaTjeter: 60,
   aftesite: 15,
   aftesia: 40,
   pikat: 5,
@@ -200,6 +204,8 @@ export function pastroProfilin(d: ProfiliDetajet): ProfiliDetajet {
   return {
     ...d,
     fushat: [...new Set(d.fushat.filter(eshteKategori))].slice(0, KUFIJTE.fushat),
+    // Teksti i lirë vlen vetëm kur "Tjetër" është zgjedhur; përndryshe hidhet.
+    fusha_tjeter: d.fushat.includes("tjeter") ? (tekst(d.fusha_tjeter)?.slice(0, KUFIJTE.fushaTjeter) ?? null) : null,
     universiteti: tekst(d.universiteti),
     fakulteti: tekst(d.fakulteti),
     qyteti: tekst(d.qyteti),
@@ -219,6 +225,7 @@ export function pastroProfilin(d: ProfiliDetajet): ProfiliDetajet {
 export function gabimetEProfilit(d: ProfiliDetajet): Partial<Record<keyof ProfiliDetajet | "linkedin" | "github" | "portfolio", string>> {
   const g: Partial<Record<keyof ProfiliDetajet | "linkedin" | "github" | "portfolio", string>> = {};
   if (d.fushat.length > KUFIJTE.fushat) g.fushat = `Zgjidh deri në ${KUFIJTE.fushat} fusha.`;
+  if ((d.fusha_tjeter?.trim().length ?? 0) > KUFIJTE.fushaTjeter) g.fusha_tjeter = `Deri në ${KUFIJTE.fushaTjeter} shenja.`;
   if (d.viti !== null && (!Number.isInteger(d.viti) || d.viti < 1 || d.viti > 8)) g.viti = "Viti duhet të jetë nga 1 deri në 8.";
   if (d.aftesite.length > KUFIJTE.aftesite) g.aftesite = `Deri në ${KUFIJTE.aftesite} aftësi.`;
   else if (d.aftesite.some((a) => a.trim().length > KUFIJTE.aftesia)) g.aftesite = `Një aftësi ka deri në ${KUFIJTE.aftesia} shenja.`;
@@ -294,6 +301,7 @@ export function ngaRreshti(r: Record<string, unknown> | null): ProfiliDetajet {
     : [];
   return {
     fushat: lista(r.fushat).filter(eshteKategori),
+    fusha_tjeter: tekst(r.fusha_tjeter),
     niveli: NIVELET.some((n) => n.kodi === r.niveli) ? (r.niveli as Niveli) : null,
     universiteti: tekst(r.universiteti),
     fakulteti: tekst(r.fakulteti),

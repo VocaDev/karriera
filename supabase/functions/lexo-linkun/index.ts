@@ -2,7 +2,7 @@
 // teksti që e ngjit përdoruesi.
 //
 // Hyrja:  POST { "linku": "<https://...>", "roli"?: "SWE" | "Asistent/PR" } me JWT-në e përdoruesit.
-// Dalja:  { linku, titulli, kompania, qyteti, pershkrimi, kerkesat, aftesite, lexuar_nga: "jsonld" | "faqja" }
+// Dalja:  { linku, titulli, kompania, qyteti, pershkrimi, kerkesat, aftesite, lexuar_nga: "portal" | "jsonld" | "faqja", linku_fundit }
 //         titulli/kompania/qyteti: null kur faqja s'i thotë. pershkrimi = përmbledhja me fjalët tona (≤ 1000, nga
 //         kerkesat), "" kur AI-ja s'i nxori dot. kerkesat = forma e portalet (Kerkesat) ose null.
 // Gabim:  { "error": "<një fjali në shqip>", "kodi": "linku" | "s_lexohet" | "pa_shpallje" | "ai" | "kufiri" }
@@ -12,7 +12,8 @@
 //    (funksioni "lexo-linkun", migrimi 20261125100000). Çdo thirrje me link të vlefshëm numërohet para leximit.
 // 2. Linku rikontrollohet këtu (linku.ts, rregullat e app-it) + roja SSRF (DNS, vetëm IP publike, edhe pas ridrejtimeve).
 // 3. Një kërkesë te faqja (faqja.ts): 8 s, 1 MB, vetëm HTML, pa cookies, User-Agent i ndershëm.
-// 4. JobPosting (JSON-LD) nëse ka, përndryshe teksti i faqes (nxirr.ts); pastaj Haiku (ai.ts) me skemën e portalet.
+// 4. Parserët e portaleve (KosovaJob, Telegrafi, APRK), pastaj JobPosting (JSON-LD), përndryshe teksti i faqes (nxirr.ts);
+//    pastaj AI-ja (ai.ts) me skemën e portalet. Kur AI-ja dështon, faktet e strukturuara dhe kërkesat pa AI mbeten.
 // Teksti i faqes s'ruhet dhe s'regjistrohet në log; as linku i përdoruesit.
 import { GabimIAI } from "../_shared/cv-ai.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
@@ -21,6 +22,7 @@ import { lexoMeAI, type FaktetEAI } from "./ai.ts";
 import { merrFaqen, type FaqjaELexuar } from "./faqja.ts";
 import { kontrolloLinkun, zgjidhMeDeno } from "./linku.ts";
 import { MIN_TEKST, nxirrNgaHtml } from "./nxirr.ts";
+import { kerkesatPaAI } from "../portalet/kerkesat.ts";
 
 const KUFIRI_DITOR = 20;
 
@@ -97,7 +99,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: fjaliaEDeshtimit(faqja, linku), kodi: "s_lexohet" }, 422);
     }
 
-    const nx = nxirrNgaHtml(faqja.html);
+    const nx = nxirrNgaHtml(faqja.html, faqja.urlFundit);
     const murHyrjeje = eshteMurHyrjeje(faqja.urlFundit);
     if (nx.burimi === "faqja" && (murHyrjeje || nx.teksti.length < MIN_TEKST)) {
       const fjalia = eshteLinkedIn(linku)
@@ -120,7 +122,7 @@ Deno.serve(async (req: Request) => {
         const mesazhi = e instanceof GabimIAI ? e.message : "AI-ja s'e lexoi dot shpalljen.";
         return json({ error: mesazhi, kodi: "ai" }, e instanceof GabimIAI ? e.status : 502);
       }
-      console.error("[lexo-linkun] AI-ja dështoi; kthejmë vetëm JobPosting.");
+      console.error(`[lexo-linkun] AI-ja dështoi; kthejmë faktet e strukturuara (${nx.burimi}).`);
     }
 
     if (ai && !ai.eshteShpallje && nx.burimi === "faqja") {
@@ -132,7 +134,10 @@ Deno.serve(async (req: Request) => {
     const titulli = nx.titulli ?? ai?.titulli ?? null;
     const kompania = nx.kompania ?? ai?.kompania ?? null;
     const qyteti = nx.qyteti ?? ai?.qyteti ?? null;
-    const kerkesat = ai?.kerkesat ?? null;
+    // Pa kërkesa nga AI-ja (dështoi ose s'i gjeti): struktura e shpalljes, pa AI (portalet/kerkesat.ts).
+    const kerkesat =
+      ai?.kerkesat ??
+      (kompania && nx.teksti ? kerkesatPaAI({ titulli: titulli ?? "", kompania, qyteti: qyteti ?? "Kosovë" }, nx.teksti) : null);
 
     const roliNgaHyrja: Roli | null = hyrja.roli === "SWE" || hyrja.roli === "Asistent/PR" ? hyrja.roli : null;
     const roli = (titulli ? gjejRolin(titulli) : null) ?? roliNgaHyrja;
@@ -148,6 +153,8 @@ Deno.serve(async (req: Request) => {
       kerkesat,
       aftesite,
       lexuar_nga: nx.burimi,
+      // Pas ridrejtimeve (KosovaJob: /kompania/titulli → /jobs?id=N): app-i e njeh shpalljen e importuar sipas id-së.
+      linku_fundit: faqja.urlFundit,
     });
   } catch {
     // Pa linkun, pa tekstin e faqes.

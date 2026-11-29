@@ -52,12 +52,12 @@ Deno.test("KosovaJob: lista → id-të e para, kandidatët (pa trajnime), detaje
     "https://kosovajob.com/studio-shembull/zhvillues-react": "kosovajob-puna.html",
   });
   const r = await kosovajob(shf, opsionet({ maksDetaje: 1 }));
-  assert.equal(r.neListe, 4, "karta e dyfishtë (jobID 90001) numërohet një herë");
-  assert.deepEqual(r.teParaIds, ["kosovajob-90001", "kosovajob-90002", "kosovajob-90003", "kosovajob-90004"]);
-  assert.equal(r.kandidate, 3, "Trajnim 1 Ditorë s'është vend pune");
+  assert.equal(r.neListe, 6, "karta e dyfishtë (jobID 90001) numërohet një herë");
+  assert.deepEqual(r.teParaIds, ["kosovajob-90001", "kosovajob-90002", "kosovajob-90003", "kosovajob-90004", "kosovajob-90005", "kosovajob-90006"]);
+  assert.equal(r.kandidate, 5, "Trajnim 1 Ditorë s'është vend pune");
   // maksDetaje 1: e para me detaje, dy të tjerat vetëm nga lista (kompania nga slug-u).
-  assert.equal(r.shpalljet.length, 3);
-  assert.equal(r.paDetaje, 2);
+  assert.equal(r.shpalljet.length, 4, "/jobs?id=N pa kompani pret faqen");
+  assert.equal(r.paDetaje, 3);
   const [plote, ngaLista] = r.shpalljet;
   assert.equal(plote.kompania, "Studio Shembull SH.P.K.");
   assert.equal(plote.kategoria, "Teknologji Informative");
@@ -72,8 +72,8 @@ Deno.test("KosovaJob: lista → id-të e para, kandidatët (pa trajnime), detaje
 Deno.test("KosovaJob: shpallja e njohur s'rihapet; vetëm HARTA kur teGjitha = false", async () => {
   const shf = iRreme({ "https://kosovajob.com/": "kosovajob-lista.html" });
   const r = await kosovajob(shf, opsionet({ teGjitha: false, eshteERe: () => false }));
-  assert.equal(r.kandidate, 2, "React (SWE) + asistente (Asistent/PR); kamarieri jashtë HARTA-s");
-  assert.deepEqual(r.teNjohura.map((t) => t.id), ["kosovajob-90001", "kosovajob-90002"]);
+  assert.equal(r.kandidate, 3, "React + IT System Engineer (SWE), asistente (Asistent/PR); kamarieri dhe zyrtari i kredive jashtë HARTA-s");
+  assert.deepEqual(r.teNjohura.map((t) => t.id), ["kosovajob-90001", "kosovajob-90002", "kosovajob-90005"]);
   assert.equal(r.shpalljet.length, 0);
   assert.equal(shf.kerkuar.length, 1);
 });
@@ -180,7 +180,8 @@ Deno.test("Një burim i prishur s'i ndal të tjerët", async () => {
 });
 
 Deno.test("RADHA: vetëm burimet e lejuara (pa PortalPune, OfertaPune)", () => {
-  assert.deepEqual(RADHA, ["kosovajob", "telegrafi", "aprk"]);
+  assert.deepEqual(RADHA, ["kosovajob", "telegrafi", "aprk", "konkursi", "osce", "ats", "jobicy", "himalayas", "bundesagentur", "reliefweb"]);
+  for (const p of ["portalpune", "ofertapune"]) assert.ok(!RADHA.includes(p as never), p);
 });
 
 // ---------------------------------------------------------------- Harta: roli, fusha, dublikatat

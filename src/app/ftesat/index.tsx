@@ -1,17 +1,21 @@
 // C1 · Ftesat dhe bisedat e kërkuesit: "Kërkesat" (ftesa që presin përgjigje) dhe "Bisedat". Ti mbetesh anonim.
-import { Stack, useFocusEffect } from "expo-router";
+import { Stack, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import KartaENjoftimeve from "@/components/KartaENjoftimeve";
 import { MesazhiNeQender } from "@/components/Kandidatet";
 import RreshtiIFteses, { oraERreshtit } from "@/components/rolet/RreshtiIFteses";
 import VetemKerkuesi from "@/components/rolet/VetemKerkuesi";
+import Prekshme from "@/components/Prekshme";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { IKONAT, Ikona, T } from "@/components/ui";
+import Vizatimi from "@/components/Vizatimi";
 import { ftesatEMia, type FtesaIme } from "@/lib/ftesat";
 import { GabimPaAktivizim } from "@/lib/organizata";
 import { pershkrimiIFazes } from "@/lib/pipeline";
+import { prekja } from "@/lib/prekja";
 import { useRrjeti } from "@/lib/rrjeti";
 import { useTema } from "@/lib/tema";
 
@@ -26,6 +30,7 @@ export default function Ftesat() {
 
 function FtesatEMia() {
   const t = useTema();
+  const router = useRouter();
   const [ftesat, setFtesat] = useState<FtesaIme[] | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [rifreskim, setRifreskim] = useState(false);
@@ -66,6 +71,9 @@ function FtesatEMia() {
         </T>
       </View>
 
+      {/* Pas ftesës së parë, një herë: a të njoftojmë kur të shkruan një kompani (leja kërkohet vetëm me prekje). */}
+      {ftesat !== null && <KartaENjoftimeve ftesat={ftesat.length} />}
+
       {ftesat === null ? (
         gabimi ? (
           <MesazhiNeQender titulli="S'u lexuan ftesat" teksti={gabimi} butoni="Provo përsëri" onPress={ngarko} />
@@ -76,14 +84,29 @@ function FtesatEMia() {
           </View>
         )
       ) : ftesat.length === 0 ? (
-        <Karta style={styles.bosh}>
-          <T pesha="trashe" madhesia={16}>
-            Ende asnjë ftesë
+        // Gjendja bosh (UX #9): vizatimi, çka është ky vend, dhe një veprim. Dukshmëria ndizet te Profili.
+        <View style={styles.bosh}>
+          <Vizatimi lloji="ftesat" />
+          <T pesha="trashe" madhesia={16} style={styles.qendroj}>
+            Kur një kompani e verifikuar të fton, e sheh këtu. Ti mbetesh anonim.
           </T>
-          <T zbehur madhesia={14}>
-            Kur një kompani e verifikuar të fton, e sheh këtu. Ti mbetesh anonim. Që të të gjejnë, ndize &quot;Lejo punëdhënësit të më shohin anonimisht&quot; te Profili dhe kontrollo &quot;A jam gati?&quot; për punët që të interesojnë.
+          <T zbehur madhesia={14} style={styles.qendroj}>
+            Kompanitë të gjejnë vetëm kur e lejon te Profili: &quot;Lejo punëdhënësit të më shohin anonimisht&quot;.
           </T>
-        </Karta>
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityHint="Hap Profilin, ku e ndez dukshmërinë"
+            onPress={() => {
+              prekja.zgjedhje();
+              router.push("/profili" as Href);
+            }}
+            style={[styles.butoni, { backgroundColor: t.teksti }]}
+          >
+            <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
+              Lejo kompanitë të më gjejnë
+            </T>
+          </Prekshme>
+        </View>
       ) : (
         <>
           {kerkesat.length > 0 && (
@@ -131,6 +154,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   shiriti: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, padding: 12 },
   lista: { gap: 10 },
-  bosh: { gap: 6 },
+  bosh: { alignItems: "center", gap: 8, paddingTop: 24, paddingHorizontal: 8 },
+  qendroj: { textAlign: "center" },
+  butoni: { marginTop: 8, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
   grupi: { paddingHorizontal: 6, marginTop: 6 },
 });

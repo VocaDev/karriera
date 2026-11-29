@@ -7,7 +7,7 @@ import { opsionetETabeve } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
 import { prekja } from "@/lib/prekja";
 import { HYR_PERSERI, tekstiIPlote } from "@/lib/mesazhet";
-import { useNjoftimiIPuneveTeReja } from "@/lib/kujtesat";
+import { useNjoftimiIFtesaveTeReja, useNjoftimiIPuneveTeReja } from "@/lib/kujtesat";
 import { degjoPunetERe } from "@/lib/punet";
 import { useSesioni } from "@/lib/sesioni";
 import { useSesioniSkaduar } from "@/lib/sesioni-skaduar";
@@ -19,13 +19,15 @@ export default function TabLayout() {
   const t = useTema();
   const njofto = useNjoftim();
   const router = useRouter();
-  const { mysafir, profili } = useSesioni();
+  const { mysafir, profili, sesioni } = useSesioni();
+  const uid = !mysafir && profili?.lloji === "kerkues" ? (sesioni?.user.id ?? null) : null;
   const sesioniSkaduar = useSesioniSkaduar();
   const rruga = usePathname();
   const neListe = rruga === "/pune";
   const [teReja, setTeReja] = useState(0);
   // Ftesat/mesazhet e reja nga kompanitë: shenja te Profili (aty është "Ftesat dhe bisedat"). 0 = pa shenjë.
   const ftesatETeReja = useFtesatETeReja();
+  useNjoftimiIFtesaveTeReja(uid);
 
   // Hyrja te "Punët" e pastron shenjën: i ke parë.
   const [rrugaEFundit, setRrugaEFundit] = useState(rruga);

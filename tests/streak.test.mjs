@@ -51,3 +51,44 @@ test("shtoDiten: pa dyfishe, më e reja e para, s'e ndryshon hyrjen", () => {
 test("shtoDiten: mban vetëm `maks` ditët më të reja", () => {
   assert.deepEqual(shtoDiten(["2026-11-25", "2026-11-26"], "2026-11-27", 2), ["2026-11-27", "2026-11-26"]);
 });
+
+// ---------- Ritmi javor (UX #4) ----------
+import { eHenaEJaves, javaJote, tekstiIJaves } from "../src/lib/streak.ts";
+
+const E_ENJTE = new Date(2026, 10, 26, 12); // e enjte, 26 nëntor 2026 (java nis 23.11)
+
+test("eHenaEJaves: java nis të hënën, e diela i përket javës që mbaron", () => {
+  assert.equal(eHenaEJaves(new Date(2026, 10, 26)), "2026-11-23");
+  assert.equal(eHenaEJaves(new Date(2026, 10, 23)), "2026-11-23");
+  assert.equal(eHenaEJaves(new Date(2026, 10, 29)), "2026-11-23");
+  assert.equal(eHenaEJaves(new Date(2026, 10, 30)), "2026-11-30");
+});
+
+test("javaJote: ditët e kësaj jave, pa rivendosje kur humb një ditë", () => {
+  const j = javaJote(["2026-11-23", "2026-11-25", "2026-11-25", "2026-11-20"], E_ENJTE);
+  assert.equal(j.bere, 2);
+  assert.equal(j.mbyllur, false);
+  assert.equal(j.diteTeMbetura, 4);
+});
+
+test("javaJote: javë rresht numërohen; java e hapur s'e prish vargun", () => {
+  const javaKaluar = ["2026-11-16", "2026-11-18", "2026-11-20"];
+  const paraSaj = ["2026-11-09", "2026-11-10", "2026-11-11"];
+  assert.equal(javaJote([...javaKaluar, ...paraSaj], E_ENJTE).javeRresht, 2);
+  const kjo = ["2026-11-23", "2026-11-24", "2026-11-26"];
+  const plot = javaJote([...kjo, ...javaKaluar, ...paraSaj], E_ENJTE);
+  assert.equal(plot.mbyllur, true);
+  assert.equal(plot.javeRresht, 3);
+  assert.equal(javaJote(["2026-11-09", "2026-11-10", "2026-11-11"], E_ENJTE).javeRresht, 0); // një javë bosh mes tyre
+});
+
+test("tekstiIJaves: mbyllur, fillim i javës, 'edhe N' vetëm nga e enjtja", () => {
+  const sot = E_ENJTE;
+  assert.match(tekstiIJaves(javaJote(["2026-11-23", "2026-11-24", "2026-11-25"], sot), sot).shenimi, /E mbylle javën/);
+  assert.equal(tekstiIJaves(javaJote(["2026-11-23"], sot), sot).titulli, "Java jote · 1 nga 3 ditë");
+  assert.match(tekstiIJaves(javaJote(["2026-11-23"], sot), sot).shenimi, /^Edhe 2 ditë/);
+  const eHene = new Date(2026, 10, 23, 9);
+  assert.match(tekstiIJaves(javaJote([], eHene), eHene).shenimi, /^Fillo javën/);
+  const eMarte = new Date(2026, 10, 24, 9);
+  assert.doesNotMatch(tekstiIJaves(javaJote(["2026-11-23"], eMarte), eMarte).shenimi, /^Edhe/);
+});

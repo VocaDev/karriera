@@ -59,3 +59,21 @@ test("perputhja me aftësitë: +10 secila deri në 20, me arsyen 'Ke: …', maks
   assert.equal(r.pike, 95);
   assert.deepEqual(r.arsyet, ["IT · Programim", "Në Prishtinë", "Ke: JavaScript, React"]);
 });
+
+import { fushaTjeterNeTekst } from "../src/lib/profili-kontekst.ts";
+
+test("fusha tjetër: te konteksti, dhe shpallja që e përmend merr 50 me arsyen e saj", () => {
+  const k = kontekstiNgaProfili({ ...PROFILI_BOSH, fushat: ["tjeter"], fusha_tjeter: "Fotografi" }, N);
+  assert.equal(k.fushaTjeter, "Fotografi");
+  assert.equal(k.bosh, false);
+  assert.equal(kontekstiNgaProfili({ ...PROFILI_BOSH, fushat: ["arsim"], fusha_tjeter: "Fotografi" }, N).fushaTjeter, null);
+  const puna = { id: "f", titulli: "Asistent/e në studio fotografie", qyteti: "Pejë", burimi: "portal", private: false, pershkrimi: "Fotografi dasmash" };
+  assert.equal(fushaTjeterNeTekst(k, `${puna.titulli} ${puna.pershkrimi}`, N), "Fotografi");
+  const kp = {
+    kategoria: (p) => kategoriaEPunes(p.titulli),
+    emriIKategorise: (c) => EMRAT_E_KATEGORIVE[c],
+    neQytet: eshteAferMeje,
+    fushaTjeter: (p) => fushaTjeterNeTekst(k, `${p.titulli} ${p.pershkrimi}`, N),
+  };
+  assert.deepEqual(perputhja(puna, k, kp), { pike: 50, arsyet: ["Fotografi"] });
+});

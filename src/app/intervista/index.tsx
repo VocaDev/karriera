@@ -297,6 +297,7 @@ export default function ZgjidhIntervisten() {
       <T pesha="trashe" madhesia={17} style={styles.seksioni}>
         Si përgjigjesh
       </T>
+      <T zbehur madhesia={13.5}>Mund të flasësh ose të shkruash.</T>
       {mbeshtetetZeri ? (
         <>
           <SegmentedControl

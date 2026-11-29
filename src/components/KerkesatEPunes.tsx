@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Karta, T } from "@/components/ui";
 import { type Kerkesat, type Puna } from "@/lib/punet";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 type Vetite = {
   puna: Pick<Puna, "pershkrimi" | "aftesite" | "kerkesat">;
@@ -16,7 +16,7 @@ type Vetite = {
 function Seksioni({ titulli, children }: { titulli: string; children: ReactNode }) {
   return (
     <View style={styles.seksioni}>
-      <T pesha="trashe" madhesia={17} accessibilityRole="header">
+      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header">
         {titulli}
       </T>
       {children}
@@ -31,10 +31,10 @@ function Pikat({ pikat }: { pikat: string[] }) {
     <View style={styles.pikat}>
       {pikat.map((p, i) => (
         <View key={`${i}-${p}`} style={styles.pika} accessible accessibilityLabel={p}>
-          <T madhesia={15.5} ngjyra={t.zbehur} style={styles.shenja} importantForAccessibility="no" accessibilityElementsHidden>
+          <T madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.zbehur} style={styles.shenja} importantForAccessibility="no" accessibilityElementsHidden>
             •
           </T>
-          <T madhesia={15.5} style={styles.teksti}>
+          <T madhesia={SHKALLA_TEKSTIT.body} style={styles.teksti}>
             {p}
           </T>
         </View>
@@ -55,10 +55,10 @@ function Rreshtat({ rreshtat }: { rreshtat: { etiketa: string; vlera: string }[]
           accessible
           accessibilityLabel={`${r.etiketa}: ${r.vlera}`}
         >
-          <T zbehur madhesia={13}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
             {r.etiketa}
           </T>
-          <T pesha="mesme" madhesia={15.5}>
+          <T pesha="mesme" madhesia={SHKALLA_TEKSTIT.body}>
             {r.vlera}
           </T>
         </View>
@@ -75,7 +75,7 @@ function Aftesite({ aftesite }: { aftesite: string[] }) {
       <View style={styles.aftesite}>
         {aftesite.map((a) => (
           <View key={a} style={[styles.aftesia, { backgroundColor: t.karta, shadowColor: t.hija }]}>
-            <T pesha="gjysme" madhesia={13.5}>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption}>
               {a}
             </T>
           </View>
@@ -102,7 +102,7 @@ export default function KerkesatEPunes({ puna, emriIPortalit }: Vetite) {
       <>
         {puna.pershkrimi ? (
           <Karta>
-            <T madhesia={15.5} style={styles.pershkrimi}>
+            <T madhesia={SHKALLA_TEKSTIT.body} style={styles.pershkrimi}>
               {puna.pershkrimi}
             </T>
           </Karta>
@@ -119,7 +119,7 @@ export default function KerkesatEPunes({ puna, emriIPortalit }: Vetite) {
   return (
     <>
       <Seksioni titulli="Për punën">
-        <T madhesia={16} style={styles.pershkrimi}>
+        <T madhesia={SHKALLA_TEKSTIT.body} style={styles.pershkrimi}>
           {k.permbledhja}
         </T>
       </Seksioni>
@@ -154,13 +154,13 @@ export default function KerkesatEPunes({ puna, emriIPortalit }: Vetite) {
 
       {k.aplikimi && (
         <Seksioni titulli="Si aplikohet">
-          <T madhesia={15.5} style={styles.pershkrimi}>
+          <T madhesia={SHKALLA_TEKSTIT.body} style={styles.pershkrimi}>
             {k.aplikimi}
           </T>
         </Seksioni>
       )}
 
-      <T zbehur madhesia={12.5} style={styles.shenimi}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.shenimi}>
         {emriIPortalit
           ? `Përmbledhur nga AI nga shpallja te ${emriIPortalit}. Kontrollo detajet te shpallja origjinale.`
           : "Përmbledhur nga AI nga shpallja. Kontrollo detajet te shpallja origjinale."}

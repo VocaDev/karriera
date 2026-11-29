@@ -244,3 +244,72 @@ export async function shtoKerkesat(
   op.log(`AI: ${raporti.thirrje} thirrje (kufiri ${op.maksAI}), ${raporti.sukses} me sukses, ${raporti.deshtuan} dështuan, ${raporti.pa_trup} pa tekst, ${raporti.pa_koha} pa kohë`);
   return raporti;
 }
+
+// ---------------------------------------------------------------- Pa AI (para AI-së)
+
+const SEKSIONET: [keyof Pick<Kerkesat, "kerkesat" | "perparesi" | "detyrat" | "perfitimet">, RegExp][] = [
+  ["perparesi", /(perparesi|avantazh|nice to have|preferred|bonus|wunschenswert|von vorteil)/],
+  ["kerkesat", /(kerkes|kualifikim|kushte|requirement|qualification|profil|what we (are looking|expect)|kerkojme|anforderung|must have|skills)/],
+  ["detyrat", /(detyr|pergjegjesi|responsibilit|duties|what you will do|do te besh|aufgaben|tasks)/],
+  ["perfitimet", /(ofroj|benefit|perfitim|we offer|wir bieten|cfare ofrojme)/],
+];
+
+const GJUHET: [string, RegExp][] = [
+  ["Anglisht", /\b(anglisht\w*|english)\b/],
+  ["Gjermanisht", /\b(gjermanisht\w*|german|deutsch\w*)\b/],
+  ["Shqip", /\b(shqip|albanian)\b/],
+  ["Serbisht", /\b(serbisht\w*|serbian)\b/],
+  ["Italisht", /\b(italisht\w*|italian)\b/],
+  ["Frëngjisht", /\b(frengjisht\w*|french|francais)\b/],
+];
+
+const FJALE_MAKS_PIKE = 10; // një pikë e shpalljes ruhet vetëm kur është e shkurtër (≤ 10 fjalë: s'është kopjim)
+
+/**
+ * Kërkesat pa AI, nga struktura e shpalljes: pikat (- …) nën titujt "Kërkesat", "Detyrat", "Ofrojmë"…, gjuhët,
+ * përvoja në vite dhe arsimi. Ruhen vetëm pikat e shkurtra (≤ 10 fjalë) dhe kalojnë të njëjtin validim si AI-ja.
+ * null = shpallja s'ka strukturë të mjaftueshme (≥ 2 pika te kërkesat + detyrat): atëherë provohet AI-ja.
+ */
+export function kerkesatPaAI(
+  per: { titulli: string; kompania: string; qyteti: string; orari?: string | null },
+  trupi: string,
+): Kerkesat | null {
+  const pikat: Record<"kerkesat" | "perparesi" | "detyrat" | "perfitimet", string[]> = { kerkesat: [], perparesi: [], detyrat: [], perfitimet: [] };
+  let seksioni: keyof typeof pikat | null = null;
+  for (const rreshti of trupi.split("\n").map((r) => r.trim()).filter(Boolean)) {
+    const pike = rreshti.startsWith("- ");
+    if (!pike) {
+      const n = normalizo(rreshti);
+      if (rreshti.length <= 80) seksioni = SEKSIONET.find(([, r]) => r.test(n))?.[0] ?? (rreshti.endsWith(":") ? null : seksioni);
+      continue;
+    }
+    const teksti = rreshti.slice(2).replace(/[.;]+$/, "").trim();
+    if (!seksioni || teksti.split(/\s+/).length > FJALE_MAKS_PIKE) continue;
+    pikat[seksioni].push(teksti.replace(/^./, (c) => c.toUpperCase()));
+  }
+  if (pikat.kerkesat.length + pikat.detyrat.length < 2) return null;
+
+  const n = normalizo(trupi);
+  const vitet = n.match(/\b(\d{1,2}) ?\+? ?(vjet|vite|years?|jahre)\b/);
+  const arsimi = /\b(master|msc)\b/.test(n)
+    ? "Master"
+    : /\b(bachelor|bsc|diplom\w* universitare|fakultet\w*|universitet\w*)\b/.test(n)
+      ? "Diplomë universitare (Bachelor)"
+      : /\bshkoll\w* (e )?mesme\b|\bhigh school\b/.test(n)
+        ? "Shkollë e mesme"
+        : null;
+  const ai: z.infer<typeof SkemaAI> = {
+    permbledhja: `Pozitë te ${per.kompania}, ${per.qyteti}${per.orari ? ` (${per.orari})` : ""}. Kërkesat kryesore janë më poshtë.`,
+    detyrat: pikat.detyrat,
+    kerkesat: pikat.kerkesat,
+    perparesi: pikat.perparesi,
+    arsimi,
+    pervoja: vitet ? `${vitet[1]}+ vjet` : null,
+    gjuhet: GJUHET.filter(([, r]) => r.test(n)).map(([emri]) => emri),
+    orari: per.orari ?? null,
+    paga: null,
+    perfitimet: pikat.perfitimet,
+    aplikimi: null,
+  };
+  return pastroKerkesat(ai, trupi);
+}
