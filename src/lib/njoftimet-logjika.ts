@@ -2,7 +2,7 @@
 // Tabela `njoftimet` dhe RPC `shenjo_te_lexuara` vijnë nga sesioni i serverit (dega claude/push-2911).
 // Testet: tests/njoftimet.test.mjs.
 
-export type LlojiINjoftimit = "pune_te_reja" | "ftese" | "mesazh";
+export type LlojiINjoftimit = "pune_te_reja" | "ftese" | "mesazh" | "afati" | "permbledhje_javore";
 
 export type Njoftimi = {
   id: string;
@@ -15,13 +15,13 @@ export type Njoftimi = {
   krijuar_me: string; // ISO
 };
 
-const LLOJET: readonly LlojiINjoftimit[] = ["pune_te_reja", "ftese", "mesazh"];
+const LLOJET: readonly LlojiINjoftimit[] = ["pune_te_reja", "ftese", "mesazh", "afati", "permbledhje_javore"];
 
 /** Vetëm rrugë të brendshme të njohura: një njoftim s'mund ta çojë njeriun jashtë app-it ose në një ekran të panjohur. */
 export function lidhjaESigurt(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const s = v.trim();
-  if (s.length > 200 || !/^\/(pune|ftesat|gati|meso|njoftimet)(\/[A-Za-z0-9_-]+)*(\?[A-Za-z0-9_=&%.-]*)?$/.test(s)) return null;
+  if (s.length > 200 || !/^\/(pune|ftesat|gati|meso|njoftimet|permbledhja|organizata)(\/[A-Za-z0-9_-]+)*(\?[A-Za-z0-9_=&%.-]*)?$/.test(s)) return null;
   return s;
 }
 
@@ -33,8 +33,8 @@ export function ngaRreshti(r: Record<string, unknown>): Njoftimi | null {
   return {
     id: r.id,
     lloji: r.lloji as LlojiINjoftimit,
-    titulli: r.titulli.trim().slice(0, 120),
-    teksti: typeof r.teksti === "string" ? r.teksti.trim().slice(0, 300) : "",
+    titulli: r.titulli.trim().slice(0, 80),
+    teksti: typeof r.teksti === "string" ? r.teksti.trim().slice(0, 200) : "",
     lidhja: lidhjaESigurt(r.lidhja),
     lexuar: typeof r.lexuar_me === "string" && r.lexuar_me.length > 0,
     krijuar_me: r.krijuar_me,
@@ -73,10 +73,14 @@ export const IKONAT_E_NJOFTIMEVE: Record<LlojiINjoftimit, { ios: string; android
   pune_te_reja: { ios: "briefcase", android: "work_outline" },
   ftese: { ios: "envelope", android: "mail_outline" },
   mesazh: { ios: "bubble.left", android: "chat_bubble_outline" },
+  afati: { ios: "calendar.badge.clock", android: "event" },
+  permbledhje_javore: { ios: "chart.line.uptrend.xyaxis", android: "insights" },
 };
 
 export const EMRAT_E_LLOJEVE: Record<LlojiINjoftimit, string> = {
   pune_te_reja: "Punë të reja",
   ftese: "Ftesë",
   mesazh: "Mesazh",
+  afati: "Afat",
+  permbledhje_javore: "Përmbledhja e javës",
 };

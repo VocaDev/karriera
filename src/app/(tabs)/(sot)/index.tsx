@@ -32,6 +32,7 @@ import StreakKarta from "@/components/StreakKarta";
 import { ditaLokale, javaJote } from "@/lib/streak";
 import { lexoDitet } from "@/lib/streak-ruajtja";
 import { riplanifikoAfatet } from "@/lib/kujtesat";
+import { lexoCilesiminEPushit, mbeshtetetPush } from "@/lib/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { afatiIPunes } from "@/components/afati";
 import { UnazaEGatishmerise } from "@/components/GatiPjeset";
@@ -309,7 +310,16 @@ function SotIKerkuesit() {
   const celesiIAfateve = JSON.stringify(punetMeAfat);
   useEffect(() => {
     if (listaEPuneve === null || !teRuajturat?.ok) return;
-    void riplanifikoAfatet(JSON.parse(celesiIAfateve) as typeof punetMeAfat);
+    let aktiv = true;
+    // Kur push-i nga serveri është ndezur në këtë telefon, serveri i dërgon afatet (me të njëjtin kufi): lokalet
+    // anulohen, që të mos vijnë dy herë. Përndryshe (p.sh. Expo Go) i planifikon telefoni.
+    void (async () => {
+      const ngaServeri = !!uid && mbeshtetetPush() && (await lexoCilesiminEPushit(uid)) === "ndezur";
+      if (aktiv) await riplanifikoAfatet(ngaServeri ? [] : (JSON.parse(celesiIAfateve) as typeof punetMeAfat));
+    })();
+    return () => {
+      aktiv = false;
+    };
     // celesiIAfateve mbart gjithë listën: riplanifikohet vetëm kur ndryshon diçka e vërtetë.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [celesiIAfateve]);

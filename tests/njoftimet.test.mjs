@@ -50,3 +50,9 @@ test("kohaENjoftimit: tani, minuta, orë, dje, data", () => {
   assert.equal(kohaENjoftimit(new Date(2026, 10, 28, 20).toISOString(), tani), "dje");
   assert.equal(kohaENjoftimit(new Date(2026, 10, 20, 9).toISOString(), tani), "20 nën");
 });
+
+test("ngaRreshti: llojet afati dhe permbledhje_javore; lidhjet e serverit", () => {
+  assert.equal(ngaRreshti(r("6", 10, { lloji: "afati", lidhja: "/pune/7f3a" })).lidhja, "/pune/7f3a");
+  assert.equal(ngaRreshti(r("7", 10, { lloji: "permbledhje_javore", lidhja: "/permbledhja" })).lloji, "permbledhje_javore");
+  assert.equal(ngaRreshti(r("8", 10, { titulli: "x".repeat(100) })).titulli.length, 80);
+});

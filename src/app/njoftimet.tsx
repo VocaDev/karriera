@@ -160,7 +160,7 @@ export default function Njoftimet() {
                 S&apos;ke njoftime ende
               </T>
               <T zbehur madhesia={14}>
-                Këtu të njoftojmë kur dalin punë të reja për ty dhe kur një kompani të fton ose të shkruan.
+                Këtu të njoftojmë për punë të reja për ty, afatet e punëve që ruajte dhe kur një kompani të fton ose të shkruan.
               </T>
             </Karta>
           )

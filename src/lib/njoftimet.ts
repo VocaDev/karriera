@@ -1,5 +1,6 @@
 // Njoftimet në app (zilja): leximi, numri i të palexuarave dhe "shëno si të lexuar". Tabela `njoftimet` (RLS: vetëm
-// të miat) dhe RPC `shenjo_te_lexuara` i shton sesioni i serverit (dega claude/push-2911). Pa migrimin e aplikuar:
+// të miat), RPC `shenjo_te_lexuara(ids)` dhe `numri_i_njoftimeve()` vijnë nga dega e serverit claude/push-2911
+// (migrimi 20261129140000_njoftimet.sql). Pa migrimin e aplikuar:
 // lista bosh, numri 0, asnjë gabim në ekran.
 import { supabase } from "@/lib/supabase";
 
@@ -28,12 +29,12 @@ export async function listoNjoftimet(): Promise<Njoftimi[]> {
 
 /** Sa njoftime s'i kam lexuar ende (për shenjën te zilja). */
 export async function numriIPalexuarave(): Promise<number> {
-  const { count, error } = await supabase.from("njoftimet").select("id", { count: "exact", head: true }).is("lexuar_me", null);
+  const { data, error } = await supabase.rpc("numri_i_njoftimeve");
   if (error) {
     if (paServer(error.code)) return 0;
     throw new Error("S'u lexua numri i njoftimeve.");
   }
-  return count ?? 0;
+  return typeof data === "number" && Number.isFinite(data) && data > 0 ? Math.floor(data) : 0;
 }
 
 /** Shënon si të lexuara: disa id, ose të gjitha kur `ids` mungon. */
