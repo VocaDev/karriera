@@ -33,6 +33,11 @@ export const TEKSTET: Record<LlojiINjoftimit, { title: string; body: string }> =
 export const KUFIRI_JAVOR = 2;
 export const LLOJET_ME_KUFI: readonly LlojiINjoftimit[] = ["punet", "afati", "java"];
 export const DITET_E_KUFIRIT = 7;
+/**
+ * Përmbledhja ditore e punëve ("punet") ka rreshta çdo ditë; me push shkon vetëm 1 herë në 7 ditë, që të mos e hajë
+ * kufirin javor: kujtesa e afatit të një pune të ruajtur ("afati") ka përparësi. Zilja shkruhet çdo ditë nga baza.
+ */
+export const KUFIRI_I_PUNEVE = 1;
 
 /** Përdoruesit që s'e kanë arritur kufirin javor; `numrat` = push-et e tyre me kufi në 7 ditët e fundit. */
 export function zbatoKufirin(userIds: string[], numrat: Record<string, number>, kufiri = KUFIRI_JAVOR): string[] {
@@ -148,8 +153,8 @@ export type Varesite = {
   /** Token-at aktivë (njoftimet_aktive) të këtyre përdoruesve. */
   lexoTokenat: (userIds: string[]) => Promise<{ token: string; user_id: string }[]>;
   fshiTokenat: (tokenat: string[]) => Promise<void>;
-  /** Push-et me kufi (LLOJET_ME_KUFI) që nga `nga`, për përdorues (njoftimet_e_derguara). */
-  numeroPushet: (userIds: string[], nga: Date) => Promise<Record<string, number>>;
+  /** Push-et e këtyre llojeve që nga `nga`, për përdorues (njoftimet_e_derguara). */
+  numeroPushet: (userIds: string[], nga: Date, llojet: readonly LlojiINjoftimit[]) => Promise<Record<string, number>>;
   /** Shënon push-et e dërguara me kufi (një rresht për përdorues), që kufiri të numërohet herën tjetër. */
   regjistroPushet: (userIds: string[], lloji: LlojiINjoftimit) => Promise<void>;
   tani?: () => Date;
@@ -182,7 +187,10 @@ export async function trajto(req: Request, v: Varesite): Promise<Response> {
   try {
     if (meKufi) {
       const nga = new Date((v.tani?.() ?? new Date()).getTime() - DITET_E_KUFIRIT * 24 * 60 * 60 * 1000);
-      marresit = zbatoKufirin(k.user_ids, await v.numeroPushet(k.user_ids, nga));
+      marresit = zbatoKufirin(k.user_ids, await v.numeroPushet(k.user_ids, nga, LLOJET_ME_KUFI));
+      if (k.lloji === "punet" && marresit.length) {
+        marresit = zbatoKufirin(marresit, await v.numeroPushet(marresit, nga, ["punet"]), KUFIRI_I_PUNEVE);
+      }
       mbiKufi = k.user_ids.length - marresit.length;
     }
     rreshtat = marresit.length ? await v.lexoTokenat(marresit) : [];

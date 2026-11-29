@@ -2,7 +2,8 @@
 //
 // Hyrja:  POST { "lloji": "ftese" | "mesazh" | "punet" | "afati" | "java", "user_ids": ["<uuid>", ...], "ftesa_id"?: "<uuid>" }
 //         me header-in "x-njoftimet-sekreti: <NJOFTIMET_SEKRETI>". E thërrasin vetëm trigger-at dhe cron-i (pg_net).
-//         punet / afati / java kanë kufirin javor (dergimi.ts, KUFIRI_JAVOR); ftese / mesazh jo.
+//         punet / afati / java kanë kufirin javor (dergimi.ts, KUFIRI_JAVOR); ftese / mesazh jo. "punet" shkon me push
+//         vetëm 1 herë në 7 ditë (KUFIRI_I_PUNEVE).
 // Dalja:  { derguar, gabime, teHequr, grupe, mbiKufi }
 //
 // Sekretet (vetëm emrat): NJOFTIMET_SEKRETI (Edge Functions) = njoftimet_sekreti (Supabase Vault), e njëjta vlerë.
@@ -10,7 +11,7 @@
 // Deploy: supabase functions deploy dergo-njoftim --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
-import { copa, LLOJET_ME_KUFI, trajto } from "./dergimi.ts";
+import { copa, trajto } from "./dergimi.ts";
 
 // Çelësat e rinj vijnë si JSON {"default": "..."}; çelësi i vjetër (service_role) si tekst.
 function celesiSekret(): string {
@@ -47,14 +48,14 @@ Deno.serve((req) => {
       }
       return rreshtat;
     },
-    async numeroPushet(userIds, nga) {
+    async numeroPushet(userIds, nga, llojet) {
       const numrat: Record<string, number> = {};
       for (const pjesa of copa(userIds, 100)) {
         const { data, error } = await admin
           .from("njoftimet_e_derguara")
           .select("user_id")
           .in("user_id", pjesa)
-          .in("lloji", [...LLOJET_ME_KUFI])
+          .in("lloji", [...llojet])
           .gte("krijuar_me", nga.toISOString());
         if (error) throw error;
         for (const r of data ?? []) if (typeof r.user_id === "string") numrat[r.user_id] = (numrat[r.user_id] ?? 0) + 1;

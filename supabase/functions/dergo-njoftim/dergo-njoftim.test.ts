@@ -4,6 +4,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 
 import {
   DITET_E_KUFIRIT,
+  KUFIRI_I_PUNEVE,
   KUFIRI_JAVOR,
   lexoKerkesen,
   MADHESIA_E_GRUPIT,
@@ -31,11 +32,14 @@ function varesite(opts: {
   sekreti?: string | undefined;
   /** Push-et me kufi të 7 ditëve për përdorues. */
   numrat?: Record<string, number>;
+  /** Ose push-et e 7 ditëve një nga një: atëherë numërohen sipas llojeve të kërkuara, si në bazë. */
+  pushet?: { user_id: string; lloji: string }[];
 }) {
+  const pushet = opts.pushet ? [...opts.pushet] : null;
   const grupet: Grupi[] = [];
   const teFshira: string[][] = [];
   const teKerkuar: string[][] = [];
-  const numerime: { ids: string[]; nga: Date }[] = [];
+  const numerime: { ids: string[]; nga: Date; llojet: string[] }[] = [];
   const regjistrime: { ids: string[]; lloji: string }[] = [];
   const pergjigjet = [...(opts.pergjigjet ?? [])];
   const rreshtat = (opts.tokenat ?? []).map((t) => (typeof t === "string" ? { token: t, user_id: U1 } : t));
@@ -46,12 +50,16 @@ function varesite(opts: {
       teKerkuar.push(ids);
       return Promise.resolve(rreshtat.filter((r) => ids.includes(r.user_id)));
     },
-    numeroPushet: (ids, nga) => {
-      numerime.push({ ids, nga });
-      return Promise.resolve(opts.numrat ?? {});
+    numeroPushet: (ids, nga, llojet) => {
+      numerime.push({ ids, nga, llojet: [...llojet] });
+      if (!pushet) return Promise.resolve(opts.numrat ?? {});
+      const n: Record<string, number> = {};
+      for (const p of pushet) if (ids.includes(p.user_id) && (llojet as readonly string[]).includes(p.lloji)) n[p.user_id] = (n[p.user_id] ?? 0) + 1;
+      return Promise.resolve(n);
     },
     regjistroPushet: (ids, lloji) => {
       regjistrime.push({ ids, lloji });
+      pushet?.push(...ids.map((user_id) => ({ user_id, lloji })));
       return Promise.resolve();
     },
     fshiTokenat: (t) => {
@@ -227,4 +235,34 @@ Deno.test("kufiri: kur Expo s'e mori asnjë push, s'harxhohet asgjë nga kufiri;
   const r = await trajto(kerkesa({ lloji: "punet", user_ids: [U1] }), b.v);
   assertEquals(await r.json(), { derguar: 0, gabime: 0, teHequr: 0, grupe: 0, mbiKufi: 1 });
   assertEquals([b.teKerkuar.length, b.grupet.length], [0, 0]);
+});
+
+Deno.test("përmbledhja e punëve shkon me push vetëm 1 herë në 7 ditë, edhe kur kërkohet çdo ditë", async () => {
+  assertEquals(KUFIRI_I_PUNEVE, 1);
+  const a = varesite({ tokenat: [token(1)], pushet: [] });
+  const raportet = [];
+  for (let dita = 0; dita < 5; dita++) raportet.push(await (await trajto(kerkesa({ lloji: "punet", user_ids: [U1] }), a.v)).json());
+  assertEquals(raportet.map((r) => r.derguar), [1, 0, 0, 0, 0]);
+  assertEquals(raportet.map((r) => r.mbiKufi), [0, 1, 1, 1, 1]);
+  assertEquals(a.regjistrime.length, 1);
+});
+
+Deno.test("afati ka përparësi: pas përmbledhjes së punëve mbetet gjithmonë vend për kujtesën e afatit", async () => {
+  const a = varesite({ tokenat: [token(1)], pushet: [] });
+  for (let dita = 0; dita < 3; dita++) await trajto(kerkesa({ lloji: "punet", user_ids: [U1] }), a.v);
+  assertEquals((await (await trajto(kerkesa({ lloji: "afati", user_ids: [U1] }), a.v)).json()).derguar, 1);
+  assertEquals(a.regjistrime.map((r) => r.lloji), ["punet", "afati"]);
+  // Kufiri i përbashkët (2) vlen ende për të gjitha.
+  assertEquals((await (await trajto(kerkesa({ lloji: "afati", user_ids: [U1] }), a.v)).json()).mbiKufi, 1);
+});
+
+Deno.test("kufiri i punëve s'prek llojet e tjera; secili përdorues numërohet veç", async () => {
+  const pushet = [{ user_id: U1, lloji: "punet" }, { user_id: U2, lloji: "afati" }];
+  const a = varesite({ tokenat: [{ token: token(1), user_id: U1 }, { token: token(2), user_id: U2 }], pushet });
+  await trajto(kerkesa({ lloji: "punet", user_ids: [U1, U2] }), a.v);
+  assertEquals(a.teKerkuar, [[U2]], "U1 e mori përmbledhjen këtë javë; U2 jo");
+  assertEquals(a.numerime.map((n) => n.llojet), [["punet", "afati", "java"], ["punet"]]);
+  const b = varesite({ tokenat: [token(1)], pushet: [{ user_id: U1, lloji: "punet" }] });
+  assertEquals((await (await trajto(kerkesa({ lloji: "java", user_ids: [U1] }), b.v)).json()).derguar, 1);
+  assertEquals(b.numerime.length, 1);
 });
