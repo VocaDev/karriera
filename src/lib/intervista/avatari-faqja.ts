@@ -68,7 +68,7 @@ function teApp(m) { if (window.ReactNativeWebView) window.ReactNativeWebView.pos
 window.addEventListener("error", (e) => teApp({ lloji: "gabim", kodi: "faqja", mesazhi: String(e.message || "").slice(0, 200) }));
 window.addEventListener("unhandledrejection", (e) => teApp({ lloji: "gabim", kodi: "faqja", mesazhi: String((e.reason && e.reason.message) || e.reason || "").slice(0, 200) }));
 
-// ---------- Zëri: një AudioContext; iPhone-it i themi "playback" (altoparlanti, edhe në Silent) ----------
+// ---------- Zëri: një AudioContext; iPhone-it i themi "play-and-record" (altoparlanti, edhe në Silent) ----------
 let head = null, ctxRezerve = null;
 function ctx() {
   const c = head ? head.audioCtx : (ctxRezerve || (ctxRezerve = new (window.AudioContext || window.webkitAudioContext)()));
@@ -80,7 +80,9 @@ function ctx() {
   return c;
 }
 function sesioni() {
-  try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) { /* s'ka gjë */ }
+  // "play-and-record" si app-i (sesioni-audio.ts): "playback" këtu e ndërronte kategorinë e iOS-it mes regjistrimit dhe
+  // mikrofoni kapte vetëm 0,2–0,4 s heshtje (30.11). Edhe kjo luan në Silent dhe nga altoparlanti.
+  try { if (navigator.audioSession && navigator.audioSession.type !== "play-and-record") navigator.audioSession.type = "play-and-record"; } catch (e) { /* s'ka gjë */ }
 }
 function prekje() {
   return new Promise((r) => {

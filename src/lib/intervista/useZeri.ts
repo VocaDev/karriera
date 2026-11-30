@@ -27,6 +27,7 @@ import type { Gjendja } from "./gjendja";
 import type { FazaELejes } from "./LejaModal";
 import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
 import { diagnozoZerin } from "./diagnostika";
+import { MODI_I_INTERVISTES } from "./sesioni-audio";
 import { eshteHeshtje, MESAZHI_PA_ZE } from "./heshtja";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
@@ -569,10 +570,10 @@ export function useZeri(opts: {
     kaloTeShkruaj(null);
   }, [kaloTeShkruaj]);
 
-  // Sesioni i audios që në hapje (para pyetjes së parë): zëri i Artës (WebView) dhe zëri i telefonit (expo-speech)
-  // dëgjohen edhe me çelësin e heshtjes të ndezur në iPhone. Regjistruesi e ndërron vetë te "record" dhe e kthen.
+  // Sesioni i audios që në hapje: playAndRecord + altoparlanti + Silent, i njëjtë për gjithë intervistën me zë
+  // (sesioni-audio.ts). Zëri i Artës dhe i telefonit dëgjohen edhe në Silent, dhe mikrofoni s'pritet nga ndërrimet.
   useEffect(() => {
-    setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    setAudioModeAsync(MODI_I_INTERVISTES).catch(() => {});
   }, []);
 
   const lejaUKerkua = useRef(false);
