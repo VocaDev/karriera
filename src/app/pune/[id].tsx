@@ -401,6 +401,16 @@ export default function DetajetEPunes() {
             }
           />
         )}
+        {/* "Përgatit dokumentet" (bordi 11 → 52): çka kërkon shpallja kundrejt Dosjes sime. Vetëm kërkuesi. */}
+        {mundRuan && (
+          <Rreshti
+            ndares
+            ikona={IKONAT.dokumenti}
+            titulli="Përgatit dokumentet"
+            etiketa="Përgatit dokumentet për këtë punë"
+            onPress={() => router.push({ pathname: "/dosja/pakoja", params: { puna: puna.id } })}
+          />
+        )}
         {linku && (
           <Rreshti
             ndares

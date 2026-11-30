@@ -24,7 +24,7 @@ import { useNjoftim } from "@/components/Njoftimet";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
-import { Chip, Faqja, GatiMadhe, IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Chip, Faqja, GatiMadhe, IKONAT, Ikona, Karta, Lista, Rreshti, T } from "@/components/ui";
 import {
   cvEFundit,
   bazaERezultatit,
@@ -993,6 +993,16 @@ function Rezultati({
             </Animated.View>
           )}
         </Karta>
+
+        {/* "Përgatit dokumentet" (bordi 52): çka kërkon kjo punë kundrejt Dosjes sime. */}
+        <Lista>
+          <Rreshti
+            ikona={IKONAT.dokumenti}
+            titulli="Përgatit dokumentet"
+            nentitulli="Çka kërkon kjo punë dhe çka ke te Dosja ime"
+            onPress={() => router.push({ pathname: "/dosja/pakoja", params: { puna: puna.id } })}
+          />
+        </Lista>
 
         <Animated.View style={stiliIDridhjes}>
           <Butoni

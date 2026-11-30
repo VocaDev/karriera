@@ -203,6 +203,9 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="cilesimet" options={{ title: "Cilësimet" }} />
             {/* Pa internet (J7): rezultatet e fundit të ruajtura. Praktika është më lart (e hapur edhe për mysafirin). */}
             <Stack.Screen name="permbledhja" options={{ title: "" }} />
+            {/* Dosja ime dhe "Përgatit dokumentet" (bordi 51–52): dokumentet private të kërkuesit (RLS: vetëm pronari). */}
+            <Stack.Screen name="dosja/index" options={{ title: "" }} />
+            <Stack.Screen name="dosja/pakoja" options={{ title: "" }} />
             {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
             <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
             {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}

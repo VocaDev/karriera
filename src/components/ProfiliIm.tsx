@@ -245,6 +245,14 @@ export default function ProfiliIm() {
               nentitulli="Rezultatet dhe ndryshimi i gatishmërisë"
               onPress={() => router.push("/intervista/historiku")}
             />
+            {/* Dosja ime (bordi 51, Genti 30.11): dokumentet për aplikime, private. */}
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.dokumenti}
+              titulli="Dosja ime"
+              nentitulli="Diploma, certifikata, referenca: gati për aplikim"
+              onPress={() => router.push("/dosja")}
+            />
             <RreshtiLista
               kufi
               ikona={IKONAT.grafiku}
