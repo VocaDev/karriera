@@ -23,7 +23,7 @@ body { font-family:"PJS",system-ui,sans-serif; background:#DEDDDA; color:#141414
 header h1 { font-size:30px; letter-spacing:-.025em; font-weight:800; }
 header p { margin-top:8px; max-width:900px; font-size:15px; line-height:1.55; color:#45433F; }
 .cols { display:grid; grid-template-columns:repeat(3, 390px); column-gap:80px; }
-.head { align-self:stretch; padding-top:36px; }
+.head { align-self:stretch; padding-top:36px; display:flex; flex-direction:column; }
 .head h2 { font-size:22px; letter-spacing:-.025em; font-weight:800; }
 .head .idea { font-size:15px; font-weight:600; line-height:1.45; margin-top:6px; }
 .head ul { list-style:none; margin-top:12px; display:grid; gap:6px; }
@@ -142,7 +142,7 @@ header p { margin-top:8px; max-width:900px; font-size:15px; line-height:1.55; co
 .pct.none { font-size:12px; font-weight:600; color:var(--muted); }
 
 /* Grafiku i notave */
-.chart { display:grid; grid-template-columns:repeat(4, 1fr); align-items:end; gap:14px; height:128px; }
+.chart { margin-top:-4px; display:grid; grid-template-columns:repeat(4, 1fr); align-items:end; gap:14px; height:128px; }
 .col { display:grid; justify-items:center; gap:6px; align-content:end; height:100%; }
 .col b { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
 .col i { width:100%; height:calc(var(--v) * .86px); border-radius:8px; background:var(--surface2); }
@@ -168,6 +168,59 @@ footer { margin-top:44px; padding-top:20px; border-top:1px solid #BEBCB7; displa
 footer h3 { font-size:16px; margin-bottom:6px; color:#141414; font-weight:800; }
 footer ul { padding-left:18px; }
 
+
+/* ===== Nga bordi (design/karriera-ui.html, dir-d + shtresa "NATIVE 06.11") ===== */
+.light { --glass:color-mix(in oklab, #FFFFFF 64%, transparent); --sys-fill:rgba(118,118,128,.12); --bad:#D93A2B; --thumb:#FFFFFF;
+  --glass-edge:inset 0 .5px 0 rgba(255,255,255,.75), 0 0 0 .5px rgba(20,20,20,.1), 0 8px 22px -10px rgba(0,0,0,.28); }
+.dark { --glass:color-mix(in oklab, #1A1A1C 60%, transparent); --sys-fill:rgba(118,118,128,.24); --bad:#FF6B6B; --thumb:#636366;
+  --glass-edge:inset 0 .5px 0 rgba(255,255,255,.16), 0 0 0 .5px rgba(255,255,255,.08), 0 8px 22px -10px rgba(0,0,0,.7); }
+.content { padding:0 20px; }
+.large { font-size:34px; font-weight:700; letter-spacing:-.022em; line-height:1.15; padding:0; }
+.h-s { font-size:17px; font-weight:700; letter-spacing:-.025em; }
+.round { width:44px; height:44px; background:var(--glass); box-shadow:var(--glass-edge); }
+.btn { font-size:17px; }
+.list { border-radius:22px; }
+.li { padding:12px 16px; min-height:56px; }
+.li b { font-size:16px; }
+.li small { font-size:14px; }
+.li > .ico { width:22px; height:22px; }
+.segm { height:36px; padding:2px; border-radius:18px; background:var(--sys-fill); }
+.segm span { display:flex; align-items:center; justify-content:center; padding:0 6px; border-radius:16px; font:500 14px -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; }
+.segm span.on { background:var(--thumb); color:var(--text); font-weight:600; box-shadow:0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+.tabbar, .dark .tabbar { left:20px; right:20px; bottom:22px; height:62px; padding:4px; border:0; border-radius:31px; background:var(--glass); backdrop-filter:blur(16px) saturate(1.8); box-shadow:var(--glass-edge); }
+.tab { flex:1; width:auto; justify-content:center; gap:1px; border-radius:27px; font:600 10px -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; color:var(--text); }
+.tab .ico { width:25px; height:25px; }
+.tab.on { color:var(--accent); background:color-mix(in oklab, var(--text) 7%, transparent); }
+.bottom { padding-left:20px; padding-right:20px; }
+.opt { border-radius:22px; padding:14px 16px; gap:14px; }
+.opt b { font-size:15.5px; }
+.opt small { font-size:13.5px; }
+.radio { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); flex:none; }
+.opt.on .radio { border:7px solid var(--text); }
+.pct { margin-left:0; }
+.skill { display:inline-flex; align-items:center; gap:6px; font-size:14px; padding:6px 10px; border-radius:8px; }
+.skill.miss { background:color-mix(in oklab, var(--bad) 11%, transparent); color:var(--bad); font-weight:600; }
+.skill .ico { width:15px; height:15px; stroke-width:2.4; }
+.say { background:rgba(0,0,0,.55); color:#fff; border-radius:16px; backdrop-filter:blur(8px); font-weight:600; font-size:17px; line-height:1.45; }
+.facts { justify-content:flex-start; gap:16px; font-size:14px; font-weight:500; color:var(--muted); }
+.pill-live { display:flex; gap:10px; align-items:center; border-radius:14px; padding:11px 14px; font-size:14px; font-weight:600; background:color-mix(in oklab, var(--ok) 14%, transparent); color:var(--ok); }
+.pill-live i { width:8px; height:8px; border-radius:50%; background:var(--ok); flex:none; }
+.sheet { left:8px; right:8px; bottom:8px; border-radius:38px; padding:0 16px; box-shadow:0 18px 50px -12px rgba(0,0,0,.4); }
+.grab { width:36px; background:color-mix(in oklab, var(--text) 22%, transparent); margin-top:6px; }
+.sheet .round { width:36px; height:36px; background:var(--sys-fill); box-shadow:none; }
+.sheet + .bottom { left:8px; right:8px; bottom:8px; padding:12px 16px 26px; border-radius:0 0 38px 38px; background:var(--bg); }
+.board { margin-top:12px; padding:10px 12px; background:#EDECE9; border-radius:12px; font-size:13px; line-height:1.5; color:#33312E; }
+.board p + p { margin-top:5px; }
+.board b { font-weight:800; color:#141414; }
+
+/* ===== Hapësira e ekraneve para nisjes ===== */
+.tight .opt { padding-top:11px; padding-bottom:11px; }
+.tight .way div { padding-bottom:8px; }
+.tight .way small { line-height:1.3; }
+.tight .list .li { min-height:46px; padding-top:8px; padding-bottom:8px; }
+.snug .list .li { min-height:48px; padding-top:7px; padding-bottom:7px; }
+.snug .list .li small { font-size:13px; }
+
 body.vetem-hyrja .r-setup { display:none; }
 body.vetem-setup .r-hyrja { display:none; }
 body.vetem-setup header, body.vetem-setup footer, body.vetem-setup .extra { display:none; }
@@ -180,17 +233,44 @@ body.vetem-hyrja footer { display:none; }
 <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.3"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
-<symbol id="i-help" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5M12 16.6v.1"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13v5M9.5 15.5h5"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M20 9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2v2.5L17 18h-4"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
 <symbol id="i-sb" viewBox="0 0 70 13"><g fill="currentColor" stroke="none"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M31 3.5a10 10 0 0 1 13 0l-1.6 1.7a7.6 7.6 0 0 0-9.8 0zM33.6 6.4a6 6 0 0 1 7.8 0l-1.7 1.7a3.6 3.6 0 0 0-4.4 0zM37.5 12.5 35.4 10.4a3 3 0 0 1 4.2 0z"/><rect x="48" y="1" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="50" y="3" width="15" height="7" rx="1.5"/></g></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4-2.3M19 12.5a10 10 0 0 0-3-2M2 8.8a15 15 0 0 1 4.5-2.7M22 8.8A15 15 0 0 0 11 5M12 20h.01"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></symbol>
+<symbol id="i-camoff" viewBox="0 0 24 24"><path d="M3 3l18 18M7 8H4v11h13M10 5h5l2 3h3v9"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15l4-4 3 3 5-6"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
 </svg>
 
 <template id="zyra"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice">',
@@ -244,6 +324,12 @@ body.vetem-hyrja footer { display:none; }
       <li>Zë ose shkrim; kamera sipas dëshirës, brenda intervistës; videoja nuk ruhet.</li>
       <li>Lëvizja: vetëm prekja (0.97), orientimi dhe <b>një</b> çast i planifikuar për drejtim; me Reduce Motion bëhet zbehje ose rri e palëvizshme.</li>
     </ul></div>
+  <div style="grid-column:1 / -1"><h3>Bordi, në të tria</h3>
+    <ul>
+      <li><b>Njësoj:</b> ngjyrat dhe format e dir-d, Plus Jakarta Sans, ikonat e vetë bordit, gradienti lart, kartat 22 px, butoni kapsulë, tab bar-i prej qelqi, titulli i madh, segmentet e sistemit, "mbrapa" si rreth.</li>
+      <li><b>Më mirë:</b> teksti i zbehtë #66635E si te app-i (#75726D i bordit del 4.39:1, nën kufirin e lexueshmërisë); ikonat e listës neutrale (bordi 44 i ka portokalli, por portokallia është vetëm për progres).</li>
+      <li><b>Siç punon app-i sot, ndryshe nga bordi:</b> pa "Për rolin" (intervista niset vetëm për një punë); English, jo tri gjuhë; 3–4 ose 5–7 pyetje (bordi: 3 ose deri 10); zgjedhja hapet mbi tab-at, pa tab bar; pa numër mbi "Punët" kur s'ka numër real; te 44 pa "Kompetencat e tua", simulim, test gjuhe e të tjera që app-i s'i ka.</li>
+    </ul></div>
 </footer>
 </div>
 
@@ -256,8 +342,8 @@ const navTab = `<div class="nav">${I('bell')}${I('chat')}</div><h1 class="large"
 const navBack = t => `<div class="nav between"><span class="round">${I('back')}</span></div>${t ? `<h1 class="large">${t}</h1>` : ''}`;
 const tabbar = `<div class="tabbar">${[['home','Sot'],['brief','Punët'],['mic','Stërvitja'],['user','Profili']].map(([i,t],k)=>`<div class="tab ${k===2?'on':''}">${I(i)}${t}</div>`).join('')}</div><div class="home-ind"></div>`;
 const slot = t => `<div class="slot"><b>Vendi për "Vazhdo intervistën / Fillo të re"</b>${t}</div>`;
-const li = (icon, titulli, nen, val='') => `<div class="li"><span class="tile">${I(icon,'s')}</span><div class="grow"><b>${titulli}</b>${nen?`<small>${nen}</small>`:''}</div><span class="val">${val}${I('chev','s')}</span></div>`;
-const lista = () => `<div class="list">${li('history','Intervistat e tua','Notat dhe feedback-u')}${li('book','Mëso','Burime falas për aftësitë që mungojnë')}${li('help','Pyetje pa internet','Karta me kohëmatës')}${li('chat','Këshilla për intervistën','Gabimet e zakonshme')}</div>`;
+const li = (icon, titulli, nen, val='') => `<div class="li">${I(icon)}<div class="grow"><b>${titulli}</b>${nen?`<small>${nen}</small>`:''}</div><span class="val">${val}${I('chev','s')}</span></div>`;
+const lista = () => `<div class="list">${li('history','Intervistat e tua','Notat dhe feedback-u')}${li('book','Mëso','Burime falas për aftësitë që mungojnë')}${li('file','Pyetje pa internet','Karta me kohëmatës')}${li('chat','Këshilla për intervistën','Gabimet e zakonshme')}</div>`;
 const room = (h, extra='', r=26) => `<div class="room" style="height:${h}px;border-radius:${r}px"><div class="office">${ZYRA}</div><img class="arta" src="${ARTA}" alt="Arta, kuadër nga avatari i app-it">${extra}</div>`;
 const bar = (v, st='') => `<div class="bar" style="--v:${v};${st}"><i></i></div>`;
 const seg = (a, on=0) => `<div class="segm">${a.map((x,k)=>`<span class="${k===on?'on':''}">${x}</span>`).join('')}</div>`;
@@ -266,15 +352,15 @@ const route = () => `<div class="trk">${[['CV','done'],['Përputhja','done'],['I
 /* ---------- A · Dhoma ---------- */
 const A1 = () => `${sb}<div class="content" style="gap:11px">${navTab}
   ${room(366, `<span class="tag">Arta · intervistuesja</span><div class="say">“Sot të pyes për Junior React Native Developer.”</div>`)}
-  <div class="facts" style="padding:0 6px"><span>${I('help','s')}3–4 pyetje</span><span>${I('clock','s')}rreth 6 min</span><span>${I('mic','s')}zë ose shkrim</span></div>
+  <div class="facts" style="padding:0 6px"><span>${I('mic','s')}3–4 pyetje</span><span>${I('clock','s')}rreth 6 min</span><span>${I('globe','s')}English</span></div>
   <div class="row" style="padding:0 6px;gap:14px"><div class="grow"><div class="xs muted">Dardania Soft · 62% gati</div></div>${bar(62,'width:150px')}</div>
   <div class="btn">${I('mic','s')}Hyr te intervista</div>
   ${slot('e para butonit kur ka një të papërfunduar')}
   ${lista()}
 </div>${tabbar}`;
 
-const A2 = () => `${sb}<div class="content" style="gap:9px">${navBack('')}
-  ${room(226, `<div class="say">“Zgjidh si do të flasim. Pastaj fillojmë.”</div>`)}
+const A2 = () => `${sb}<div class="content snug" style="gap:9px">${navBack('')}
+  ${room(212, `<div class="say">“Zgjidh si do të flasim. Pastaj fillojmë.”</div>`)}
   <div class="pick">
     <div class="on"><span class="face"><img src="${ARTA}" alt=""></span><span><b>Arta</b><small>avatar 3D</small></span></div>
     <div><span class="ring"></span><span><b>Arbër</b><small>zë me unazë, pa fytyrë ende</small></span></div>
@@ -298,20 +384,20 @@ const B1 = () => `${sb}<div class="content" style="gap:11px">${navTab}
   </div>
   ${slot('nën kartën e punës, mbi aftësitë')}
   <div class="card" style="display:grid;gap:9px">
-    <div class="b" style="font-size:15px">Të mungojnë ende</div>
-    <div class="chips"><span class="chip">TypeScript</span><span class="chip">Testime</span><span class="chip">REST API</span></div>
+    <div class="b" style="font-size:15px">Çka të mungon</div>
+    <div class="chips">${['Testimi (Jest)','REST API'].map(x=>`<span class="skill miss">${I('x')}${x}</span>`).join('')}</div>
     <div class="xs muted">Nga "A jam gati?". Intervistuesi mund të të pyesë më thellë për to.</div>
   </div>
   ${lista()}
 </div>${tabbar}`;
 
-const opt = (t, s, v, on) => `<div class="opt ${on?'on':''}"><div class="grow"><b>${t}</b><small>${s}</small></div>${v===null?`<span class="pct none">pa kontroll</span>`:`<span class="pct">${v}%${bar(v)}</span>`}</div>`;
+const opt = (t, s, v, on) => `<div class="opt ${on?'on':''}"><div class="grow"><b>${t}</b><small>${s}</small></div>${v===null?`<span class="pct none">pa kontroll</span>`:`<span class="pct">${v}%${bar(v)}</span>`}<span class="radio"></span></div>`;
 const B2 = () => `${sb}<div class="content tight" style="gap:7px">${navBack('Intervista')}
-  <div class="label">Për cilën punë?</div>
+  <div class="h-s">Për cilën punë?</div>
   ${opt('Junior React Native Developer','Dardania Soft · e ruajtur',62,true)}
-  ${opt('Praktikant Backend (Node.js)','Ibri Tech · e ruajtur',71,false)}
-  ${opt('Asistent/e administrative','Shembull Sh.p.k.',null,false)}
-  <div class="label" style="margin-top:4px">Çka ndodh</div>
+  ${opt('Praktikant Backend (Node.js)','Ibri Tech · e ruajtur',null,false)}
+  <div class="small b" style="padding:2px 4px">Shiko të gjitha punët</div>
+  <div class="h-s" style="margin-top:4px">Çka ndodh</div>
   <div class="card way" style="padding:11px 16px">
     <div><b>3–4 pyetje, rreth 6 minuta</b><small>Për këtë punë. Mund të ketë pyetje vazhduese.</small></div>
     <div><b>Përgjigjesh me zë ose shkrim</b><small>Kamera sipas dëshirës. Videoja nuk ruhet.</small></div>
@@ -326,13 +412,13 @@ const C1 = () => `${sb}<div class="content" style="gap:11px">${navTab}
   <div class="card" style="display:grid;gap:12px">
     <div class="between" style="align-items:flex-start">
       <div><div class="xs muted b">Hera e fundit</div><div class="huge">78<small class="muted">/100</small></div></div>
-      <div class="xs b" style="color:var(--ok);text-align:right">+16 pikë<br><span class="muted" style="font-weight:600">nga e para</span></div>
-    </div>
+      </div>
+    <div class="pill-live"><i></i>Nga e para deri te e fundit: +16 pikë</div>
     <div class="chart" role="img" aria-label="Notat e katër intervistave: 62, 66, 70, 78">
-      <div class="col" style="--v:62"><b>62</b><i></i><small>18.11</small></div>
-      <div class="col" style="--v:66"><b>66</b><i></i><small>21.11</small></div>
-      <div class="col" style="--v:70"><b>70</b><i></i><small>25.11</small></div>
-      <div class="col last" style="--v:78"><b>78</b><i></i><small>29.11</small></div>
+      <div class="col" style="--v:62"><b>62</b><i></i><small>18.10</small></div>
+      <div class="col" style="--v:66"><b>66</b><i></i><small>21.10</small></div>
+      <div class="col" style="--v:70"><b>70</b><i></i><small>25.10</small></div>
+      <div class="col last" style="--v:78"><b>78</b><i></i><small>Sot</small></div>
     </div>
     <div class="xs muted">Vlerësim praktik i AI-së, jo parashikim punësimi.</div>
     <div class="btn">${I('mic','s')}Provo ta kalosh 78-ën</div>
@@ -348,29 +434,35 @@ const C1 = () => `${sb}<div class="content" style="gap:11px">${navTab}
 </div>${tabbar}`;
 
 const C2 = () => `${sb}<div class="content" style="opacity:.5">${navTab}<div class="card" style="height:300px"></div></div><div class="dim"></div>
-<div class="sheet"><div class="grab"></div>
-  <div class="between" style="margin-top:2px"><h2 style="font-size:24px;font-weight:800;letter-spacing:-.025em">Rregullo intervistën</h2><span class="round">${I('x','s')}</span></div>
+<div class="sheet snug"><div class="grab"></div>
+  <div class="between" style="margin-top:2px"><h2 style="font-size:21px;font-weight:700;letter-spacing:-.025em">Rregullo intervistën</h2><span class="round">${I('x','s')}</span></div>
   <div class="list"><div class="li"><div class="grow"><b>Junior React Native Developer</b><small>Dardania Soft · hera e fundit 78/100</small></div><span class="val">${I('chev','s')}</span></div></div>
-  <div class="label">Sa e gjatë?</div>${seg(['E shkurtër · 3–4','E plotë · 5–7'])}
-  <div class="label">Si përgjigjesh</div>${seg(['Fol','Shkruaj'])}
+  <div class="h-s">Sa e gjatë?</div>${seg(['E shkurtër · 3–4','E plotë · 5–7'])}
+  <div class="h-s">Si përgjigjesh</div>${seg(['Fol','Shkruaj'])}
   <div class="xs muted" style="padding:0 4px;margin-top:-4px">Mikrofoni hapet vetëm kur e prek; zëri kthehet në tekst dhe s'ruhet.</div>
-  <div class="label">Kush të interviston</div>${seg(['Arta','Arbër'])}
+  <div class="h-s">Kush të interviston</div>${seg(['Arta','Arbër'])}
   <div class="list"><div class="li"><b>Gjuha</b><span class="val">English</span></div></div>
   <div class="xs muted" style="padding:0 4px">Shqip dhe gjermanisht vijnë më vonë. Deri në 3 intervista të reja në ditë dhe 30 minuta zë.</div>
 </div><div class="bottom">${slot('mbi butonin e nisjes')}<div class="btn">${I('mic','s')}Nis · rreth 6 minuta</div></div><div class="home-ind"></div>`;
 
 const DREJTIMET = [
-  { t:'A · Dhoma', idea:'Intervistuesi është heroi: hyn te dikush që po të pret, jo te një formular.',
+  { t:'A · Dhoma',
+    bordi:'avatari me titra (14), rreshti i fakteve me ikona (13), segmentet dhe butoni (34).',
+    mire2:'Arta del nga dhoma te menyja dhe thotë për çfarë pune pyet, sepse 44 dhe 34 fillojnë me lista e formular, pa askënd që të pret.', idea:'Intervistuesi është heroi: hyn te dikush që po të pret, jo te një formular.',
     mire:'Ndryshimi më i madh në ndjesi. Karta vazhdon drejt dhomës së errët të intervistës.',
     keq:'Kërkon një Artë që duket më mirë. Arbër s\'ka model 3D, ndaj dy zgjedhjet s\'janë të barabarta. Lista zbret poshtë.',
     cast:'Çasti i vetëm: karta zmadhohet në dhomën e intervistës.', pare:'Herën e parë: e njëjta dhomë; butoni thotë "Fillo të parën", pa përqindje.',
     ekranet:[A1, A2] },
-  { t:'B · Rruga', idea:'Puna dhe sa gati je janë heroi: intervista është hapi i radhës në rrugën tënde.',
+  { t:'B · Rruga',
+    bordi:'62% me rrugën CV → Gati dhe "Çka të mungon" (12), kartat e punës me rreth zgjedhjeje (34).',
+    mire2:'rruga hap vetë Stërvitjen dhe "Çka ndodh" zë vendin e segmenteve (ngelin te një rresht), që të dish pse po e bën dhe çka merr në fund.', idea:'Puna dhe sa gati je janë heroi: intervista është hapi i radhës në rrugën tënde.',
     mire:'Lidhet me punën kryesore të app-it. Të tregon pse ta bësh dhe çka ndodh pas saj. Pa figurë të re.',
     keq:'Pa "A jam gati?" s\'ka përqindje. Një numër i ulët mund të dekurajojë. Intervistuesi mezi duket.',
     cast:'Çasti i vetëm: rruga mbushet deri te hapi i ri pas një interviste.', pare:'Pa kontroll: në vend të 62% del "Kontrollo sa je gati", pa numër. Pa punë: "Zgjidh një punë".',
     ekranet:[B1, B2] },
-  { t:'C · Kalo veten', idea:'Progresi është heroi: nota e fundit është sfida, një prekje e nis intervistën tjetër.',
+  { t:'C · Kalo veten',
+    bordi:'"Nga e para deri te e fundit: +16 pikë" dhe të njëjtat nota (31), segmentet (34), fleta e sistemit.',
+    mire2:'lista e notave bëhet grafik me butonin "Provo ta kalosh", sepse trendi shihet me një shikim dhe sfida ka veprim.', idea:'Progresi është heroi: nota e fundit është sfida, një prekje e nis intervistën tjetër.',
     mire:'Arsye për t\'u kthyer. Përsëritja është një prekje; zgjedhjet hapen vetëm kur duhen, si fletë e sistemit.',
     keq:'Herën e parë s\'ka çka të tregojë. Notat nga punë të ndryshme s\'krahasohen plotësisht. "Nisja me një prekje" kërkon pak punë te leximi i historikut.',
     cast:'Çasti i vetëm: shtylla e re rritet kur kthehesh nga intervista.', pare:'Herën e parë: pa grafik e pa numra; "Intervista e parë: 3–4 pyetje, rreth 6 minuta". Me një intervistë: vetëm nota.',
@@ -379,14 +471,13 @@ const DREJTIMET = [
 
 const grid = document.getElementById('grid');
 const add = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; grid.appendChild(d); return d; };
-for (const d of DREJTIMET) add('head', `<h2>${d.t}</h2><p class="idea">${d.idea}</p><ul><li><b>Mirë</b>${d.mire}</li><li><b>Keq</b>${d.keq}</li></ul>`);
+for (const d of DREJTIMET) add('head', `<h2>${d.t}</h2><p class="idea">${d.idea}</p><ul><li><b>Mirë</b>${d.mire}</li><li><b>Keq</b>${d.keq}</li></ul><div class="board"><p><b>Nga bordi:</b> ${d.bordi}</p><p><b>Më mirë:</b> ${d.mire2}</p></div>`);
 for (const [k, emri] of [[0,'1 · Stërvitja, hyrja (bordi 44)'],[1,'2 · Para nisjes (bordi 34)']]) {
   const rc = k === 0 ? 'r-hyrja' : 'r-setup';
   for (const [tema, te] of [['light','e çelët'],['dark','e errët']]) {
     add(`rowlabel ${rc}`, `${emri} · ${te}`);
     DREJTIMET.forEach((d, i) => {
-      const grad = (i === 0 && k === 1) || (i === 2 && k === 1) ? '' : 'grad';
-      add(rc, `<div class="phone ${tema} ${grad}" role="group" aria-label="${d.t}, ${emri}, ${te}">${d.ekranet[k]()}</div>`);
+      add(rc, `<div class="phone ${tema} grad" role="group" aria-label="${d.t}, ${emri}, ${te}">${d.ekranet[k]()}</div>`);
     });
   }
   if (k === 0) DREJTIMET.forEach(d => add('extra r-hyrja', `${d.pare}<br>${d.cast}`));
