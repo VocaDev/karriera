@@ -5,8 +5,19 @@
 // dhe dërgohet më vonë. Asgjë këtu s'hedh gabim te thirrësi. Asnjë tekst i lirë: vetëm emra nga lista e mbyllur,
 // rruga e ekranit pa id dhe etiketa të shkurtra pa hapësira (s'futet dot një fjali, një CV ose një përgjigje).
 
-/** Ngjarjet që i shton app-i. Duhet të jenë të njëjtat si te policy-ja `ngjarjet_shto_te_miat` (migrimi 20261128100000). */
-export const NGJARJET_E_APP = ["app_hapur", "ekrani", "cv_ngarkuar", "puna_ruajtur", "puna_shtuar"] as const;
+/** Ngjarjet që i shton app-i. Duhet të jenë të njëjtat si te policy-ja `ngjarjet_shto_te_miat` (migrimet 20261128100000, 20261130140000). */
+export const NGJARJET_E_APP = [
+  "app_hapur",
+  "ekrani",
+  "cv_ngarkuar",
+  "puna_ruajtur",
+  "puna_shtuar",
+  // Diagnostika e zërit (migrimi 20261130140000): pa përmbajtje, vetëm kodi i shkakut dhe platforma.
+  "zeri_tts_deshtoi",
+  "zeri_regjistrimi_bosh",
+  "zeri_ngarkimi_deshtoi",
+  "zeri_pa_ze",
+] as const;
 export type EmriINgjarjes = (typeof NGJARJET_E_APP)[number];
 
 /** Çelësat e vetëm të lejuar te `te_dhena`. */
