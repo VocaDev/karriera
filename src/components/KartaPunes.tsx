@@ -85,7 +85,8 @@ export default function KartaPunes({
     }
   }
 
-  const lloji = mbyllur ? null : neProces ? "proces" : eRe ? "re" : null;
+  // "E re" është tag i vogël pranë fushës (Flutura/Genti, 30.11); shiriti diagonal mbetet vetëm për "NË PROCES".
+  const lloji = mbyllur ? null : neProces ? "proces" : null;
   return (
     <Prekshme
       {...pressableProps}
@@ -95,6 +96,7 @@ export default function KartaPunes({
       {lloji && <Shiriti lloji={lloji} />}
       <View style={styles.koka}>
         <Chip teksti={fusha} />
+        {eRe && !neProces && <Chip teksti="E re" theks />}
         {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
 
@@ -106,7 +108,7 @@ export default function KartaPunes({
       >
         {puna.titulli}
       </T>
-      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={1}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={2}>
         {puna.kompania}, {puna.qyteti}
       </T>
 

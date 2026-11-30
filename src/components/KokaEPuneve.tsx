@@ -28,7 +28,8 @@ export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFilt
   );
 }
 
-const IKONA_FILTRI = { ios: "line.3.horizontal.decrease.circle", android: "filter_list" } as const;
+// E njëjta peshë si zilja dhe bisedat (Flutura, 30.11: filtri s'duhet të bjerë më shumë në sy se kërkimi dhe punët).
+const IKONA_FILTRI = { ios: "line.3.horizontal.decrease", android: "filter_list" } as const;
 
 /** "Filtro": hap fletën e filtrave; numri i filtrave aktivë del në një rreth të vogël mbi ikonë. */
 function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => void }) {
@@ -60,6 +61,7 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
 
 const styles = StyleSheet.create({
   rreshti: { flexDirection: "row", alignItems: "center", gap: 4 },
-  butoni: { minWidth: 48, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 1, paddingHorizontal: 2 },
+  // Si zilja (ButoniINjoftimeve): pa sfond, pa rreze; xhamin e vizaton sistemi për të gjithë kapsulën.
+  butoni: { minWidth: 52, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 1, paddingHorizontal: 2 },
   numri: { position: "absolute", top: 0, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
 });

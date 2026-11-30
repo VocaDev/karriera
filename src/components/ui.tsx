@@ -205,7 +205,8 @@ export const IKONAT = {
 export function Chip({ teksti, aktiv = false, theks = false }: { teksti: string; aktiv?: boolean; theks?: boolean }) {
   const t = useTema();
   const sfondi = aktiv ? t.teksti : theks ? t.theksiButë : t.karta2;
-  const ngjyra = aktiv ? t.sfondi : theks ? t.theksi : t.teksti;
+  // Teksti portokalli mbi sfondin e butë: theksiTekst (≥ 4.5:1), jo theksi (2.9:1).
+  const ngjyra = aktiv ? t.sfondi : theks ? t.theksiTekst : t.teksti;
   return (
     <View style={[styles.chip, { backgroundColor: sfondi }]}>
       <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.tag} ngjyra={ngjyra}>
