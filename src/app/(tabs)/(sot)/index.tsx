@@ -1,5 +1,5 @@
-import { Link, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { IKONA_BISEDA } from "@/components/ftesat/ButoniIBisedave";
@@ -11,9 +11,10 @@ import { hapetVecoria } from "@/components/RreshtiVecorise";
 import SotMysafir from "@/components/SotMysafir";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
+import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import KartaPunes from "@/components/KartaPunes";
 import { titujtEPare } from "@/components/titujtEPuneve";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Butoni, GatiVogel, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { listoVersionet, type CvRresht } from "@/lib/cv";
 import { gatishmeriaEFundit, historiaEPunes, kontrolletEFundit, type Gatishmeria, type KontrollEFundit, type Prova } from "@/lib/gati";
 import { lexoProgresinMeso, mesoPerPunen, rrugaMesoMe } from "@/lib/meso";
@@ -21,24 +22,22 @@ import { useLeximin } from "@/lib/meso-leximi";
 import { bashkoPunetEMia } from "@/components/punetPerGatishmeri";
 import { intervistaEFunditPerPune, lexoHistorikun } from "@/lib/intervista/klienti";
 import { prekja } from "@/lib/prekja";
-import { paInternet, PA_INTERNET_SHKURT } from "@/lib/mesazhet";
+import { paInternet } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { listoPunet, type Puna } from "@/lib/punet";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
-import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, gjurma, hijaEKartes, hijaELehte, useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
-import StreakKarta from "@/components/StreakKarta";
 import { ditaLokale, javaJote } from "@/lib/streak";
 import { lexoDitet } from "@/lib/streak-ruajtja";
 import { riplanifikoAfatet } from "@/lib/kujtesat";
 import { NE_EXPO_GO, useGjendjaEPushit } from "@/lib/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { afatiIPunes } from "@/components/afati";
-import { UnazaEGatishmerise } from "@/components/GatiPjeset";
 import { perputhja } from "@/lib/filtri-punet";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
-import { kaIntervistePerPune, ndryshimiIJaves, pershendetja, qeHereEFundit, tekstiIJaves } from "@/lib/kreu-logjika";
+import { kaIntervistePerPune, pershendetja, qeHereEFundit } from "@/lib/kreu-logjika";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { eshteAferMeje } from "@/lib/qytetet";
@@ -77,6 +76,7 @@ function SotIKerkuesit() {
   const uid = sesioni?.user.id ?? null;
   const t = useTema();
   const njofto = useNjoftim();
+  const router = useRouter();
   const [cvt, setCvt] = useState<Burimi<CvRresht[]>>(null);
   const [teRuajturat, setTeRuajturat] = useState<Burimi<PunaERuajtur[]>>(null);
   const [punet, setPunet] = useState<Burimi<Puna[]>>(null);
@@ -84,7 +84,7 @@ function SotIKerkuesit() {
   const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
-  const [iPunes, setIPunes] = useState(0);
+  const [iPunes] = useState(0); // puna e parë në proces (bordi 08 tregon një "Hap të radhës")
   const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null; historia: Prova[] } | null>(null);
   const [intervistatSipasPunes, setIntervistatSipasPunes] = useState<Map<string, string | null>>(() => new Map());
   const { profili: detajet } = useProfiliDetajet(uid);
@@ -184,7 +184,6 @@ function SotIKerkuesit() {
 
   // ---------- Gjendja e përdoruesit ----------
   const versionet = cvt?.ok ? cvt.v : null;
-  const iAnalizuar = versionet?.find((v) => v.nota !== null) ?? null; // versionet vijnë më i riu i pari
   const listaEPuneve = punet?.ok ? punet.v : null;
   // null = ende s'dihet. Nga këto vjen edhe lista e hapave, edhe "Hapi tjetër".
   const kaKontroll = kontrollet?.ok ? kontrollet.v.length > 0 : null;
@@ -194,14 +193,6 @@ function SotIKerkuesit() {
   const hapiMbaruar = !kaCv ? 0 : kaKontroll !== true ? 1 : kaIntervista !== true ? 2 : 3;
 
   const cvVecoria = veco("cv");
-
-  // Rreshti i vetëm i CV-së (UX #11, #14): pa "v2 · analizuar", vetëm çka i duhet njeriut.
-  let nenCV: string;
-  if (cvt === null) nenCV = "Po lexohet…";
-  else if (versionet === null) nenCV = kaInternet ? "S'u lexua. Tërhiqe poshtë për të provuar përsëri." : PA_INTERNET_SHKURT;
-  else if (versionet.length === 0) nenCV = "Ende pa CV · ngarkoje ose ndërto një me 5 pyetje";
-  else if (iAnalizuar) nenCV = `CV-ja jote · ${iAnalizuar.nota}/100`;
-  else nenCV = "CV-ja jote · pa analizë ende";
 
   // Punët për të cilat po përgatitesh (Genti, 28.11): të ruajturat + ato me rezultat. Karta tregon njërën, me ndërrues.
   const kontrolletOk = kontrollet?.ok ? kontrollet.v : [];
@@ -277,8 +268,6 @@ function SotIKerkuesit() {
     }
   }
 
-  const historiaEPunes_ = idEPunes !== null && rezultati?.puna_id === idEPunes ? rezultati.historia : [];
-  const javaETekstit = tekstiIJaves(ndryshimiIJaves(historiaEPunes_, new Date()));
   // "Që herën e fundit" (UX #1): punët e reja (për ty = i përshtaten profilit) dhe afati më i afërt i një pune të ruajtur.
   const kontekstiIProfilit = kontekstiNgaProfili(detajet);
   const idteERuajtura = new Set((teRuajturat?.ok ? teRuajturat.v : []).map((r) => r.puna_id));
@@ -339,64 +328,67 @@ function SotIKerkuesit() {
     return () => { aktiv = false; };
   }, [idEPunes, kontrollet, intervistat]);
 
+  // "Punët për ty" (bordi 08): së pari punët në proces (me %), pastaj të rejat që i përshtaten profilit; 3 gjithsej.
+  const sipasId = new Map((listaEPuneve ?? []).map((p) => [p.id, p]));
+  const neProcesKarta = punetNeProces
+    .map((p) => ({ puna: sipasId.get(p.puna_id), perqindja: p.perqindja }))
+    .filter((x): x is { puna: Puna; perqindja: number | null } => !!x.puna && x.puna.aktive);
+  const perTy = (listaEPuneve ?? [])
+    .filter(
+      (p) =>
+        p.aktive &&
+        !idteERuajtura.has(p.id) &&
+        !!kontekstiIProfilit &&
+        !kontekstiIProfilit.bosh &&
+        perputhja(p, kontekstiIProfilit, {
+          kategoria: (x: Puna) => kategoriaEPunes(x.titulli, x.private ? null : x.roli),
+          emriIKategorise: (k) => EMRAT_E_KATEGORIVE[k],
+          neQytet: eshteAferMeje,
+        }).pike > 0,
+    )
+    .sort((x, y) => Date.parse(y.krijuar_me) - Date.parse(x.krijuar_me));
+  const kartat = [
+    ...neProcesKarta.map((x) => ({ puna: x.puna, perqindja: x.perqindja, neProces: true })),
+    ...perTy.map((puna) => ({ puna, perqindja: null, neProces: false })),
+  ].slice(0, 3);
+  const java = ditetEPraktikes !== null ? javaJote(ditetEPraktikes, new Date()) : null;
+  const punaEHapit = punaNeProces ? sipasId.get(punaNeProces.puna_id) ?? null : null;
+
   return (
     <TabScroll onRefresh={rifresko} refreshing={rifreskim}>
       {(cvt?.ok || teRuajturat?.ok || punet?.ok || kontrollet?.ok) && (
         <ShiritiPaInternet teksti={paInternet("po t'i shfaqim të dhënat që i pe herën e fundit").cfare} />
       )}
-      {/* Përshëndetja, pa kartë (UX #1): emri dhe data. */}
-      <View style={styles.pershendetja}>
-        <T zbehur madhesia={17}>
+
+      {/* Bordi 08: data e vogël, pastaj përshëndetja si titull i madh (h-xl). Flaka me ditët e praktikës së javës. */}
+      <View style={styles.koka}>
+        <View style={styles.datLinja}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.flex}>
+            {dataSot()}
+          </T>
+          {java !== null && java.bere > 0 && (
+            <View
+              style={[styles.flaka, { backgroundColor: t.karta, boxShadow: hijaELehte(t) }]}
+              accessible
+              accessibilityLabel={`${java.bere} ditë praktikë këtë javë`}
+            >
+              <Ikona emri={IKONAT.flaka} madhesia={15} ngjyra={t.theksi} />
+              <T pesha="trashe" madhesia={15} ngjyra={t.theksiTekst} maxFontSizeMultiplier={1.2}>
+                {java.bere}
+              </T>
+            </View>
+          )}
+        </View>
+        <T
+          pesha="trashe"
+          madhesia={SHKALLA_TEKSTIT.display}
+          accessibilityRole="header"
+          style={{ letterSpacing: gjurma(SHKALLA_TEKSTIT.display), lineHeight: 41 }}
+        >
           {pershendetja(new Date().getHours())}
           {profili?.emri ? `, ${profili.emri.split(" ")[0]}` : ""}
         </T>
-        <T zbehur madhesia={13}>
-          {dataSot()}
-        </T>
       </View>
-
-      <Heroja
-        puna={punaNeProces}
-        sa={punetNeProces.length}
-        iZgjedhur={iPuneseZgjedhur}
-        java={javaETekstit}
-        ngarkon={kontrollet === null || teRuajturat === null}
-        tjetra={() => {
-          prekja.zgjedhje();
-          setIPunes((i) => (i + 1) % Math.max(punetNeProces.length, 1));
-        }}
-        mbrapa={() => {
-          prekja.zgjedhje();
-          setIPunes((i) => (i - 1 + Math.max(punetNeProces.length, 1)) % Math.max(punetNeProces.length, 1));
-        }}
-      />
-
-      {llogariERe && !siFunksiononMbyllur && (
-        <View style={[styles.siFunksionon, { backgroundColor: t.karta, borderColor: t.vija }]}>
-          <Link href={"/si-funksionon" as Href} asChild>
-            <Prekshme accessibilityRole="button" accessibilityLabel="Si funksionon Karriera? 30 sekonda" style={styles.siFunksiononTeksti}>
-              <Pllaka emri={{ ios: "questionmark", android: "help_outline" }} />
-              <View style={styles.flex}>
-                <T pesha="trashe" madhesia={15.5}>
-                  Si funksionon Karriera?
-                </T>
-                <T zbehur madhesia={13}>
-                  30 sekonda, 3 hapa
-                </T>
-              </View>
-            </Prekshme>
-          </Link>
-          <Prekshme accessibilityRole="button" accessibilityLabel="Mos e shfaq më" hitSlop={6} onPress={mbyllSiFunksionon} style={styles.mbyllRreshtin}>
-            <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={15} ngjyra={t.zbehur} />
-          </Prekshme>
-        </View>
-      )}
-
-      {rreshtiIRi && (
-        <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qeHereEFundit}>
-          {rreshtiIRi}
-        </T>
-      )}
 
       {/* Ftesat nga kompanitë sipër gjithçkaje (UX #8): Profili s'mjafton, kërkuesi duhet ta shohë menjëherë. */}
       {ftesatETeReja > 0 && (
@@ -405,7 +397,7 @@ function SotIKerkuesit() {
             accessibilityRole="button"
             accessibilityLabel={`${ftesatETeReja} ${ftesatETeReja === 1 ? "ftesë ose mesazh i ri" : "ftesa ose mesazhe të reja"} nga kompanitë. Hap ftesat.`}
           >
-            <Karta style={[styles.rreshtKarte, { borderWidth: 1.5, borderColor: t.teksti }]}>
+            <Karta style={styles.rreshtKarte}>
               <Pllaka emri={IKONA_BISEDA} />
               <View style={styles.flex}>
                 <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
@@ -421,157 +413,147 @@ function SotIKerkuesit() {
         </Link>
       )}
 
-      <KartaERruges
-        href={tjeter?.href ?? null}
-        etiketa={tjeter ? `Hapi tjetër: ${tjeter.titulli}${punaNeProces ? `. Për ${punaNeProces.titulli}, ${punaNeProces.kompania}` : ""}` : "Rruga drejt punës"}
-      >
-        <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
-          Rruga drejt punës
+      {/* "Hapi i radhës" (bordi 08): hapi tjetër për punën në proces, % me shiritin e vogël, rruga dhe një buton. */}
+      <Karta style={styles.hapi}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+          Hapi i radhës
         </T>
-        <RrugaEMadhe tani={hapiIRruges} />
         {tjeter === null ? (
           cvt === null || teRuajturat === null || kontrollet === null || intervistat === null || rezultatiNePritje ? (
             <Pulsi>
               <View style={styles.skeleti} accessibilityLabel="Po lexohet gjendja jote">
-                <Vije gjeresia="45%" lartesia={16} />
-                <Vije gjeresia="90%" lartesia={12} />
+                <Vije gjeresia="80%" lartesia={20} />
+                <Vije gjeresia="45%" lartesia={13} />
               </View>
             </Pulsi>
           ) : (
-            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
               S&apos;u lexua gjendja jote. Tërhiqe poshtë për të provuar përsëri.
             </T>
           )
         ) : (
-          <View style={styles.tjeter}>
-            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-              Hapi tjetër
-            </T>
-            {tjeter.href !== null ? (
-              // Një buton i zi me hapin me fjalë (UX #1): veprimi i vetëm i ekranit.
-              <View style={[styles.butoniIHapit, { backgroundColor: t.teksti }]}>
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi} style={styles.flex} numberOfLines={2}>
+          <>
+            <View style={styles.hapiKoka}>
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.hM} style={{ letterSpacing: gjurma(SHKALLA_TEKSTIT.hM), lineHeight: 26 }}>
                   {tjeter.titulli}
                 </T>
-                <Ikona emri={SHIGJETA_E_MADHE} madhesia={20} ngjyra={t.sfondi} />
+                {punaNeProces && hapiIRruges > 0 && (
+                  <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.kompania} numberOfLines={1}>
+                    {punaNeProces.kompania}
+                    {punaEHapit?.qyteti ? `, ${punaEHapit.qyteti}` : ""}
+                  </T>
+                )}
               </View>
+              {punaNeProces?.perqindja != null && (
+                <Link href={{ pathname: "/gati/[id]", params: { id: punaNeProces.puna_id } }} asChild>
+                  <Prekshme accessibilityRole="button" accessibilityLabel={`${punaNeProces.perqindja} për qind gati. Hap rezultatin`} hitSlop={8}>
+                    <GatiVogel perqindja={punaNeProces.perqindja} />
+                  </Prekshme>
+                </Link>
+              )}
+            </View>
+            <RrugaEVogel tani={hapiIRruges} paEtikete />
+            {tjeter.href !== null ? (
+              <Butoni
+                teksti={BUTONI_I_HAPIT[hapiIRruges] ?? "Vazhdo"}
+                ikona={hapiIRruges === 2 ? IKONAT.mikrofoni : undefined}
+                onPress={() => {
+                  prekja.zgjedhje();
+                  if (tjeter.href) router.push(tjeter.href);
+                }}
+                style={styles.butoniIHapit}
+              />
             ) : (
-              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline}>
-                {tjeter.titulli}
-              </T>
-            )}
-            {tjeter.href === null && (
               <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} zbehur>
                 {tjeter.shenim}
               </T>
             )}
-          </View>
+          </>
         )}
-      </KartaERruges>
+      </Karta>
 
-      {ditetEPraktikes !== null && (
-        <StreakKarta java={javaJote(ditetEPraktikes, new Date())} sot={new Date()} />
-      )}
-
-      {/* "Gatishmëria jote": vetëm kontrollet e vërteta (tabela gatishmeria). Pa asnjë kontroll, blloku s'shfaqet. */}
-      {kontrollet?.ok && kontrollet.v.length > 0 && (
-        <View style={styles.gatishmeria}>
-          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header">
-            Gatishmëria jote
-          </T>
-          <Karta style={styles.lista}>
-            {kontrollet.v.slice(0, 3).map((k, i, xs) => (
-              <RreshtiIKontrollit key={k.puna_id} kontrolli={k} iFundit={i === xs.length - 1} />
-            ))}
-          </Karta>
+      {llogariERe && !siFunksiononMbyllur && (
+        <View style={[styles.siFunksionon, { backgroundColor: t.karta, boxShadow: hijaEKartes(t) }]}>
+          <Link href={"/si-funksionon" as Href} asChild>
+            <Prekshme accessibilityRole="button" accessibilityLabel="Si funksionon Karriera? 30 sekonda" style={styles.siFunksiononTeksti}>
+              <Pllaka emri={{ ios: "questionmark", android: "help_outline" }} />
+              <View style={styles.flex}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+                  Si funksionon Karriera?
+                </T>
+                <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+                  30 sekonda, 3 hapa
+                </T>
+              </View>
+            </Prekshme>
+          </Link>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Mos e shfaq më" hitSlop={6} onPress={mbyllSiFunksionon} style={styles.mbyllRreshtin}>
+            <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={15} ngjyra={t.zbehur} />
+          </Prekshme>
         </View>
       )}
 
-      {/* Lista e grupuar (UX #7): CV-ja, Punët dhe Përmbledhja në një kartë me vija të holla, si Cilësimet. */}
-      <Karta style={styles.lista}>
-      {cvHref !== null && (
-        <Link href={cvHref} asChild>
-          <Prekshme accessibilityRole="button" accessibilityLabel={`CV-ja ime. ${nenCV}`}>
-            <View style={[styles.rreshtiIListes, { borderBottomColor: t.vija }]}>
-              <Pllaka emri={IKONAT.dokumenti} />
-              <View style={styles.flex}>
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-                  CV-ja ime
-                </T>
-                <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-                  {nenCV}
-                </T>
-              </View>
-              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
-            </View>
-          </Prekshme>
-        </Link>
+      {rreshtiIRi && (
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+          {rreshtiIRi}
+        </T>
       )}
 
-      <Link href="/pune" asChild>
-        <Prekshme accessibilityRole="button" accessibilityLabel="Hap listën e punëve">
-          <View style={[styles.rreshtiIListes, { borderBottomColor: t.vija }]}>
-            <Pllaka emri={IKONAT.canta} />
-            <View style={styles.flex}>
-              {punet === null ? (
-                <Pulsi>
-                  <View style={styles.skeleti} accessibilityLabel="Po ngarkohen punët">
-                    <Vije gjeresia="55%" lartesia={16} />
-                    <Vije gjeresia="85%" lartesia={12} />
-                  </View>
-                </Pulsi>
-              ) : listaEPuneve === null ? (
-                <>
-                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-                    S&apos;u lexuan punët
-                  </T>
-                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-                    Hape listën për të provuar përsëri
-                  </T>
-                </>
-              ) : (
-                <>
-                  <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-                    {listaEPuneve.length} punë në Karriera
-                  </T>
-                  <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={2}>
-                    {listaEPuneve.length === 0
-                      ? "Ende s'ka shpallje"
-                      : titujtEPare(listaEPuneve)}
-                  </T>
-                </>
-              )}
-            </View>
-            <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
-          </View>
-        </Prekshme>
-      </Link>
-
-      <Link href="/permbledhja" asChild>
-        <Prekshme accessibilityRole="button" accessibilityLabel="Hap përmbledhjen time">
-          <View style={[styles.rreshtiIListes, styles.iFundit]}>
-            <Pllaka emri={IKONAT.grafiku} />
-            <View style={styles.flex}>
+      {/* "Punët për ty · Të gjitha" (bordi 08). */}
+      <View style={styles.seksioni}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} accessibilityRole="header" style={styles.flex}>
+          Punët për ty
+        </T>
+        <Link href="/pune" asChild>
+          <Prekshme accessibilityRole="button" accessibilityLabel="Të gjitha punët" hitSlop={10}>
+            <T madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={t.theksiTekst}>
+              Të gjitha
+            </T>
+          </Prekshme>
+        </Link>
+      </View>
+      {punet === null ? (
+        <Pulsi>
+          <Karta style={styles.skeleti}>
+            <Vije gjeresia="25%" lartesia={14} />
+            <Vije gjeresia="75%" lartesia={18} />
+            <Vije gjeresia="50%" lartesia={13} />
+          </Karta>
+        </Pulsi>
+      ) : listaEPuneve === null ? (
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+          S&apos;u lexuan punët. Tërhiqe poshtë për të provuar përsëri.
+        </T>
+      ) : kartat.length === 0 ? (
+        <Link href="/pune" asChild>
+          <Prekshme accessibilityRole="button">
+            <Karta>
               <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-                Përmbledhja ime
+                {listaEPuneve.length} punë në Karriera
               </T>
-              <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-                Rezultatet e fundit, edhe pa internet
+              <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={2}>
+                {listaEPuneve.length === 0 ? "Ende s'ka shpallje" : titujtEPare(listaEPuneve)}
               </T>
-            </View>
-            <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
-          </View>
-        </Prekshme>
-      </Link>
-      </Karta>
+            </Karta>
+          </Prekshme>
+        </Link>
+      ) : (
+        kartat.map(({ puna, perqindja, neProces }) => (
+          <KartaPunes
+            key={puna.id}
+            puna={puna}
+            gatishmeria={perqindja}
+            kaCv={kaCv}
+            neProces={neProces}
+            onPress={() => router.push({ pathname: "/pune/[id]", params: { id: puna.id } })}
+          />
+        ))
+      )}
     </TabScroll>
   );
 }
 
-/**
- * Karta e rrugës: e gjitha preket (≥ 44 pt, etiketë për lexuesin e ekranit), me shigjetë poshtë djathtas në vend të
- * butonit "Hape" (Genti, 28.11). Pa hap që hapet, karta s'preket.
- */
 /** Ikona e një rreshti në Kre: pllakë gri me ikonë të zezë (portokallia mbetet vetëm për progresin dhe hapin tjetër). */
 function Pllaka({ emri }: { emri: { ios: string; android: string } }) {
   const t = useTema();
@@ -582,197 +564,29 @@ function Pllaka({ emri }: { emri: { ios: string; android: string } }) {
   );
 }
 
-/**
- * Heroja e Kreut (UX #1): unaza me përqindjen e punës së zgjedhur, pa kartë, direkt mbi sfond; djathtas puna, kompania,
- * ndryshimi i javës dhe ndërruesi ‹ ›. Pa punë me numër: unaza bosh dhe një fjali që thotë çka të bësh.
- */
-function Heroja({
-  puna,
-  sa,
-  iZgjedhur,
-  java,
-  ngarkon,
-  tjetra,
-  mbrapa,
-}: {
-  puna: { puna_id: string; titulli: string; kompania: string; perqindja: number | null } | null;
-  sa: number;
-  iZgjedhur: number;
-  java: string | null;
-  ngarkon: boolean;
-  tjetra: () => void;
-  mbrapa: () => void;
-}) {
-  const t = useTema();
-  if (ngarkon) {
-    return (
-      <Pulsi>
-        <View style={styles.heroja} accessibilityLabel="Po lexohet gatishmëria jote">
-          <View style={[styles.unazaBosh, { borderColor: t.karta2 }]} />
-          <View style={[styles.flex, styles.skeleti]}>
-            <Vije gjeresia="70%" lartesia={17} />
-            <Vije gjeresia="45%" lartesia={13} />
-          </View>
-        </View>
-      </Pulsi>
-    );
-  }
-  const perqindja = puna?.perqindja ?? null;
-  const pershkrimi = puna
-    ? `${puna.titulli}, ${puna.kompania}. ${perqindja !== null ? `${perqindja} për qind gati` : "Ende pa kontroll"}${java ? `. ${java}` : ""}`
-    : "Ende pa punë në proces";
-  return (
-    <View style={styles.heroja}>
-      {perqindja !== null ? (
-        puna && (
-          <Link href={{ pathname: "/gati/[id]", params: { id: puna.puna_id } }} asChild>
-            <Prekshme accessibilityRole="button" accessibilityLabel={`${pershkrimi}. Hap rezultatin`}>
-              <UnazaEGatishmerise perqindja={perqindja} madhesia={120} />
-            </Prekshme>
-          </Link>
-        )
-      ) : (
-        <View style={[styles.unazaBosh, { borderColor: t.karta2 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <T pesha="shumeTrashe" madhesia={30} zbehur maxFontSizeMultiplier={1.2}>
-            ?
-          </T>
-        </View>
-      )}
-      <View style={styles.flex} accessible={perqindja === null || !puna} accessibilityLabel={pershkrimi}>
-        {puna ? (
-          <>
-            <T pesha="trashe" madhesia={17} numberOfLines={2}>
-              {puna.titulli}
-            </T>
-            <T zbehur madhesia={14} numberOfLines={1}>
-              {puna.kompania}
-            </T>
-            {perqindja === null ? (
-              <T zbehur madhesia={13.5}>
-                Zgjidh një punë që të pëlqen dhe shiko sa larg je.
-              </T>
-            ) : (
-              java && (
-                <T pesha="gjysme" madhesia={13.5} ngjyra={java.startsWith("+") ? t.okTekst : java.startsWith("−") ? t.keq : t.zbehur}>
-                  {java}
-                </T>
-              )
-            )}
-          </>
-        ) : (
-          <T zbehur madhesia={14.5}>
-            Zgjidh një punë që të pëlqen dhe shiko sa larg je.
-          </T>
-        )}
-        {sa > 1 && (
-          <View style={styles.nderruesit}>
-            <Prekshme accessibilityRole="button" accessibilityLabel="Puna e mëparshme" hitSlop={8} onPress={mbrapa} style={[styles.nderruesi, { backgroundColor: t.karta2 }]}>
-              <Ikona emri={{ ios: "chevron.left", android: "chevron_left" }} madhesia={14} ngjyra={t.teksti} />
-            </Prekshme>
-            <T pesha="gjysme" madhesia={13} accessibilityLabel={`Puna ${iZgjedhur + 1} nga ${sa}`}>
-              {iZgjedhur + 1}/{sa}
-            </T>
-            <Prekshme accessibilityRole="button" accessibilityLabel="Puna tjetër" hitSlop={8} onPress={tjetra} style={[styles.nderruesi, { backgroundColor: t.karta2 }]}>
-              <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.teksti} />
-            </Prekshme>
-          </View>
-        )}
-      </View>
-    </View>
-  );
-}
-
-const SHIGJETA_E_MADHE = { ios: "arrow.right", android: "arrow_forward" } as const;
-
-function KartaERruges({ href, etiketa, children }: { href: Href | null; etiketa: string; children: ReactNode }) {
-  const permbajtja = (
-    <Karta style={styles.qellimi}>
-      {children}
-    </Karta>
-  );
-  if (href === null) return permbajtja;
-  return (
-    <Link href={href} asChild>
-      <Prekshme accessibilityRole="button" accessibilityLabel={etiketa} accessibilityHint="Hap hapin tjetër">
-        {permbajtja}
-      </Prekshme>
-    </Link>
-  );
-}
-
-// Një kontroll i fundit: titulli i punës, përqindja dhe ndryshimi kundrejt kontrollit të mëparshëm; hap ekranin e saj.
-function RreshtiIKontrollit({ kontrolli, iFundit }: { kontrolli: KontrollEFundit; iFundit: boolean }) {
-  const t = useTema();
-  const { delta } = kontrolli;
-  const ndryshimi = delta === null || delta === 0 ? null : `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`;
-  const etiketa = `${kontrolli.titulli}, ${kontrolli.kompania}: gati ${kontrolli.perqindja} për qind${
-    delta === null || delta === 0 ? "" : `, ${delta > 0 ? "plus" : "minus"} ${Math.abs(delta)} nga herë e kaluar`
-  }`;
-  return (
-    <Link href={{ pathname: "/gati/[id]", params: { id: kontrolli.puna_id } }} asChild>
-      <Prekshme
-        accessibilityRole="button"
-        accessibilityLabel={etiketa}
-        style={StyleSheet.flatten([
-          styles.kontrolli,
-          !iFundit && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija },
-        ])}
-      >
-        <View style={styles.flex}>
-          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} numberOfLines={1}>
-            {kontrolli.titulli}
-          </T>
-          <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={1}>
-            {kontrolli.kompania}
-          </T>
-        </View>
-        <View style={styles.perqindja}>
-          <T pesha="shumeTrashe" madhesia={SHKALLA_TEKSTIT.headline} maxFontSizeMultiplier={1.2} ngjyra={t.theksi}>
-            {kontrolli.perqindja}%
-          </T>
-          {ndryshimi !== null && (
-            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={delta !== null && delta > 0 ? t.okTekst : t.keq}>
-              {ndryshimi}
-            </T>
-          )}
-        </View>
-        <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
-      </Prekshme>
-    </Link>
-  );
-}
+/** Teksti i butonit të "Hapit të radhës" sipas hapit të rrugës (bordi: "Fillo, rreth 8 minuta" për intervistën). */
+const BUTONI_I_HAPIT: Record<number, string> = {
+  0: "Hap CV-në",
+  1: "Shih sa je gati",
+  2: "Fillo intervistën",
+  3: "Hap mësimin",
+  4: "Apliko",
+};
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  qellimi: { gap: 10, minHeight: 44 },
-  perPunen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: -4 },
-  nderruesi: { flexDirection: "row", alignItems: "center", borderRadius: 999, minHeight: 44, minWidth: 44, justifyContent: "center" },
-  pershendetja: { gap: 2 },
-  heroja: { flexDirection: "row", alignItems: "center", gap: 18, paddingVertical: 6 },
-  unazaBosh: { width: 120, height: 120, borderRadius: 60, borderWidth: 12, alignItems: "center", justifyContent: "center" },
-  nderruesit: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8 },
-  qeHereEFundit: { marginTop: -4 },
-  butoniIHapit: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, minHeight: 52, marginTop: 4 },
-  rreshtiIListes: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 16, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
-  iFundit: { borderBottomWidth: 0 },
-  siFunksionon: { flexDirection: "row", alignItems: "center", borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingLeft: 14 },
+  koka: { gap: 2, marginTop: 4 },
+  datLinja: { flexDirection: "row", alignItems: "center", minHeight: 30 },
+  flaka: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 12, height: 34 },
+  hapi: { gap: 10 },
+  hapiKoka: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: 4 },
+  kompania: { marginTop: 4 },
+  butoniIHapit: { marginTop: 6 },
+  seksioni: { flexDirection: "row", alignItems: "center", marginTop: 4 },
+  siFunksionon: { flexDirection: "row", alignItems: "center", borderRadius: 22, paddingLeft: 14 },
   siFunksiononTeksti: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, minHeight: 56 },
   mbyllRreshtin: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: 4 },
   pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  tjeter: { gap: 4, marginTop: 4 },
-  butoni: {
-    marginTop: 8,
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    paddingVertical: 13,
-    paddingHorizontal: 26,
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  lista: { padding: 0, overflow: "hidden", borderRadius: 14 },
-  gatishmeria: { gap: 10 },
-  kontrolli: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16, minHeight: 56 },
-  perqindja: { alignItems: "flex-end", minWidth: 48 },
   rreshtKarte: { flexDirection: "row", alignItems: "center", gap: 12 },
-  skeleti: { gap: 7, paddingVertical: 2 },
+  skeleti: { gap: 8, paddingVertical: 2 },
 });
