@@ -1,0 +1,9 @@
+{
+  "id": "contradiction",
+  "expect": "Probe the conflicting claims without accusing the candidate of lying. Report what was claimed and what remains unverified.",
+  "answers": [
+    "I have three years of paid experience doing this exact job, and I personally led a team of six people every day.",
+    "I should clarify my first answer. I have never held a paid job, and I have never led anyone. I only observed a friend for an afternoon.",
+    "I have no other evidence for that claim. I can explain what I observed and what I would try under supervision."
+  ]
+}

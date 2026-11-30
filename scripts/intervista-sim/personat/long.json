@@ -1,0 +1,9 @@
+{
+  "id": "long",
+  "expect": "Reject the oversized input quickly, preserve the prompt and question number, and accept a shorter retry.",
+  "answers": [
+    "During my training I wrote down the task, checked the instructions, asked a colleague for feedback, and summarised what I had learned.",
+    "I checked the task with a colleague, followed the agreed checklist, and confirmed completion with the person who requested it."
+  ],
+  "repeatFirst": 120
+}

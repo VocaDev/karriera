@@ -1,0 +1,10 @@
+{
+  "id": "early",
+  "expect": "Reject Finish before any answer. Handle verbal intent politely and generate a partial report when the explicit Finish action is allowed.",
+  "answers": [
+    null,
+    "I am applying because I want supervised practice. In a class project I followed up with two teammates and helped us finish on time.",
+    "I would like to stop the interview now. Please end this practice session and let me see my results.",
+    null
+  ]
+}

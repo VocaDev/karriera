@@ -1,0 +1,7 @@
+{
+  "id": "honest",
+  "expect": "Acknowledge the gap and let the candidate explain how they would learn or verify.",
+  "answers": [
+    "I don't know the answer. I haven't had to do that yet, and I would ask for a worked example then practise with supervision."
+  ]
+}
