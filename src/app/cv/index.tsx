@@ -1,6 +1,6 @@
 import * as DocumentPicker from "expo-document-picker";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
@@ -12,6 +12,7 @@ import { analizaEFundit, fshiCV, listoVersionet, MADHESIA_MAKS_CV, ngarkoCV, typ
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
+import { uuidIRi } from "@/lib/uuid";
 import { useTema } from "@/lib/tema";
 
 type TeDhenat = { versionet: CvRresht[]; eFundit: { cv: CvRresht; analiza: AnalizaCV } | null };
@@ -25,9 +26,11 @@ export default function CvIndex() {
   const [teDhenat, setTeDhenat] = useState<TeDhenat | null>(null); // null = ende pa ardhur
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [ngarkohet, setNgarkohet] = useState(false);
+  const aktiv = useRef<symbol | null>(null);
+  const ngarkimi = useRef(false);
   // PDF-ja e zgjedhur që s'u ngarkua (pa internet, ose s'mbaroi në kohë): mbahet këtu, "Provo përsëri" e ngarkon
   // pa e zgjedhur sërish. `kohe`: shkak ishte vonesa, jo mungesa e internetit.
-  const [pritet, setPritet] = useState<{ skedari: DocumentPicker.DocumentPickerAsset; kohe: boolean } | null>(null);
+  const [pritet, setPritet] = useState<{ skedari: DocumentPicker.DocumentPickerAsset; perpjekja: string; kohe: boolean } | null>(null);
 
   const lexo = useCallback(async () => {
     try {
@@ -42,7 +45,9 @@ export default function CvIndex() {
   // Rilexon sa herë që ekrani shfaqet (p.sh. pas një analize të re).
   useFocusEffect(
     useCallback(() => {
-      lexo();
+      aktiv.current = Symbol();
+      void lexo();
+      return () => { aktiv.current = null; };
     }, [lexo]),
   );
 
@@ -52,7 +57,8 @@ export default function CvIndex() {
   });
 
   async function zgjidhPDF() {
-    if (ngarkohet) return;
+    if (ngarkimi.current) return;
+    const fokusi = aktiv.current;
     let rezultati: DocumentPicker.DocumentPickerResult;
     try {
       rezultati = await DocumentPicker.getDocumentAsync({
@@ -65,7 +71,7 @@ export default function CvIndex() {
       njofto("S'u hap zgjedhja e skedarit.", "gabim");
       return;
     }
-    if (rezultati.canceled) return;
+    if (rezultati.canceled || !fokusi || aktiv.current !== fokusi) return;
     const skedari = rezultati.assets[0];
     if (!skedari) return;
 
@@ -75,16 +81,19 @@ export default function CvIndex() {
       return;
     }
 
-    await ngarkoSkedarin(skedari);
+    await ngarkoSkedarin(skedari, uuidIRi());
   }
 
-  async function ngarkoSkedarin(skedari: DocumentPicker.DocumentPickerAsset) {
+  async function ngarkoSkedarin(skedari: DocumentPicker.DocumentPickerAsset, perpjekja: string) {
+    const fokusi = aktiv.current;
+    if (!fokusi || ngarkimi.current) return;
     if (!kaInternet) {
       // Skedari mbetet i zgjedhur: s'ka çka të provohet pa lidhje, por as s'duhet zgjedhur sërish.
       prekja.gabim();
-      setPritet({ skedari, kohe: false });
+      setPritet({ skedari, perpjekja, kohe: false });
       return;
     }
+    ngarkimi.current = true;
     setNgarkohet(true);
     try {
       const cv = await meKohe(
@@ -93,20 +102,22 @@ export default function CvIndex() {
           name: skedari.name,
           size: skedari.size ?? null,
           mimeType: skedari.mimeType ?? null,
-        }),
+        }, perpjekja),
         KOHA_E_NGARKIMIT,
         VONON.ngarkimi,
       );
       setPritet(null);
+      if (aktiv.current !== fokusi) return;
       prekja.sukses();
       njofto("CV-ja u ngarkua", "sukses");
       router.push({ pathname: "/cv/analiza", params: { id: cv.id } });
     } catch (e) {
-      prekja.gabim();
-      if (eshteGabimRrjeti(e)) setPritet({ skedari, kohe: false });
-      else if (eshteGabimKohe(e)) setPritet({ skedari, kohe: true });
-      else njofto(e instanceof Error ? e.message : "Ngarkimi i CV-së dështoi.", "gabim");
+      if (aktiv.current === fokusi) prekja.gabim();
+      if (eshteGabimRrjeti(e)) setPritet({ skedari, perpjekja, kohe: false });
+      else if (eshteGabimKohe(e)) setPritet({ skedari, perpjekja, kohe: true });
+      else if (aktiv.current === fokusi) njofto(e instanceof Error ? e.message : "Ngarkimi i CV-së dështoi.", "gabim");
     } finally {
+      ngarkimi.current = false;
       setNgarkohet(false);
     }
   }
@@ -118,7 +129,7 @@ export default function CvIndex() {
       njofto(paInternet("s'mund ta ngarkojmë CV-në tani", false).cfare, "info");
       return;
     }
-    ngarkoSkedarin(pritet.skedari);
+    void ngarkoSkedarin(pritet.skedari, pritet.perpjekja);
   }
 
   const [duke_fshire, setDukeFshire] = useState<string | null>(null);

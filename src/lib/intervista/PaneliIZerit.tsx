@@ -19,7 +19,7 @@ import Prekshme from "@/components/Prekshme";
 import { Pulsi } from "@/components/Skeleti";
 import { prekja } from "@/lib/prekja";
 import { Ikona, T } from "@/components/ui";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 import { Avatari, type AvatariRef } from "./Avatari";
 import { LejaModal } from "./LejaModal";
@@ -157,7 +157,7 @@ export function PaneliIZerit({
       {k.aktive && k.menyra === "faqja" && k.analiza && !mbaroi && <ShiritiIVemendjes perqind={k.vemendja} larg={k.larg} />}
       <Statusi teksti={z.statusi} radha={z.radha} mendon={z.mendon} />
       {z.lokal && Platform.OS === "ios" && (
-        <T zbehur madhesia={12.5} style={styles.keshillaEZerit}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.keshillaEZerit}>
           S&apos;po dëgjon gjë? Ngrije zërin dhe kontrollo çelësin e heshtjes anash iPhone-it.
         </T>
       )}
@@ -166,6 +166,7 @@ export function PaneliIZerit({
         <ShiritiPoshte
           regjistron={z.regjistron}
           radhaJote={z.radhaJote}
+          mundTePerserise={z.lokal || z.radhaJote}
           flet={z.flet}
           kaInternet={z.kaInternet}
           niveli={z.niveli}
@@ -292,6 +293,7 @@ function ButoniAnesor({
 function ShiritiPoshte({
   regjistron,
   radhaJote,
+  mundTePerserise,
   flet,
   kaInternet,
   niveli,
@@ -304,6 +306,7 @@ function ShiritiPoshte({
 }: {
   regjistron: boolean;
   radhaJote: boolean;
+  mundTePerserise: boolean;
   flet: boolean;
   kaInternet: boolean;
   niveli: SharedValue<number>;
@@ -335,7 +338,7 @@ function ShiritiPoshte({
     <View style={[styles.shiriti, { paddingBottom: poshte, borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
       <View style={styles.rreshti}>
         <View style={styles.ane}>
-          {radhaJote && !regjistron && (
+          {mundTePerserise && !regjistron && (
             <ButoniAnesor ikona={PERSERIT} teksti="Përsërit pyetjen" pershkrimi={`${emri} e thotë pyetjen sërish`} onPress={onPerserit} />
           )}
           {regjistron && (

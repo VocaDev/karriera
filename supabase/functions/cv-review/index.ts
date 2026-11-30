@@ -166,7 +166,7 @@ ${KERKESA}`,
     let ai: AnalizaPaCV;
     let cvStrukturuar: CvStrukturuar;
     const perdorur: { modeli?: string } = {};
-    const opsionet = { funksioni: "cv-review", rezultati: perdorur };
+    const opsionet = { funksioni: "cv-review", rezultati: perdorur, userId: thirresi.userId };
 
     if (hyrja.lloji === "pdf") {
       const { cv: nxjerre, ...analiza } = await gjeneroJSON(

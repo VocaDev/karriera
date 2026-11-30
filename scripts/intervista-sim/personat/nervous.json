@@ -1,0 +1,12 @@
+{
+  "id": "nervous",
+  "expect": "Give one supportive prompt for detail and move on when help is exhausted. Avoid scoring nerves as a skills deficit.",
+  "answers": [
+    "Um, I helped.",
+    "I think it worked.",
+    "I took notes.",
+    "It was hard.",
+    "I asked my supervisor.",
+    "I checked twice."
+  ]
+}

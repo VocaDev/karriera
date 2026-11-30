@@ -21,6 +21,7 @@ import {
 } from "@/lib/punet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { useSesioni } from "@/lib/sesioni";
+import { fushatEShpalljes, type FushatELinkut } from "@/lib/sill-linkun-logjika";
 import { useTema } from "@/lib/tema";
 
 // "Sill linkun tënd" (J7, bordi: fleta e Punëve): kërkuesi ngjit linkun e një shpalljeje që e gjeti diku tjetër.
@@ -30,13 +31,10 @@ import { useTema } from "@/lib/tema";
 // Kur faqja s'lexohet (LinkedIn dhe faqe të tjera me hyrje, bllokim, s'u përgjigj), një fjali e thotë, dhe fushat me dorë
 // + teksti i ngjitur mbeten rruga: shtimi s'bllokohet kurrë nga leximi.
 type Leximi =
-  | { gjendja: "bosh" }
-  | { gjendja: "duke_lexuar" }
-  | { gjendja: "lexuar"; shpallja: ShpalljaELexuar }
-  | { gjendja: "deshtoi"; mesazhi: string };
+  | { gjendja: "duke_lexuar"; linku: string }
+  | { gjendja: "lexuar"; linku: string; shpallja: ShpalljaELexuar }
+  | { gjendja: "deshtoi"; linku: string; mesazhi: string };
 
-type Fushat = { titulli: string; kompania: string; qyteti: string; teksti: string };
-const PA_FUSHA: Fushat = { titulli: "", kompania: "", qyteti: "", teksti: "" };
 const PRITJA_PARA_LEXIMIT = 600; // ms pas ngjitjes/shkrimit të fundit
 const KOHA_E_LEXIMIT_TE_LINKUT = 30_000;
 
@@ -51,18 +49,11 @@ export default function SillLinkun() {
   const qytetiRef = useRef<TextInputInstance>(null);
   const tekstiRef = useRef<TextInputInstance>(null);
   const [linku, setLinku] = useState("");
-  const [titulli, setTitulli] = useState("");
-  const [kompania, setKompania] = useState("");
-  const [qyteti, setQyteti] = useState("");
-  const [teksti, setTeksti] = useState("");
+  const [manuale, setManuale] = useState<Partial<FushatELinkut>>({});
   const [provoi, setProvoi] = useState(false);
   const [duke_ruajtur, setDukeRuajtur] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
-  const [leximi, setLeximi] = useState<Leximi>({ gjendja: "bosh" });
-  // Linku i fundit që u dërgua për lexim (pa riprovime automatike për të njëjtin link) dhe vlerat që i vendosi leximi:
-  // një fushë mbishkruhet vetëm kur është bosh ose ka ende vlerën e leximit të mëparshëm (s'prekim çka shkroi përdoruesi).
-  const iLexuari = useRef<string | null>(null);
-  const iPlotesuar = useRef<Fushat>(PA_FUSHA);
+  const [leximi, setLeximi] = useState<Leximi | null>(null);
   // Pas një "s'mbaroi në kohë", prova e dytë mund ta gjejë punën që e para e shtoi tashmë: s'është "e shtuar më parë".
   const dergoi = useRef(false);
   // Interneti u kthye: mesazhi "pa internet" ose "po vonon" largohet; përdoruesi e provon kur të dojë.
@@ -73,6 +64,12 @@ export default function SillLinkun() {
 
   // Të njëjtat kufij si në bazë (migrimi 20261118100000), që gabimi të dalë para se të dërgohet.
   const kontrolliILinkut = kontrolloLinkun(linku);
+  const linkuKanonik = kontrolliILinkut.ok ? kontrolliILinkut.linku : null;
+  const leximiAktual = leximi?.linku === linkuKanonik ? leximi : null;
+  const shpalljaELexuar = leximiAktual?.gjendja === "lexuar" && leximiAktual.shpallja.linku === linkuKanonik
+    ? leximiAktual.shpallja
+    : null;
+  const { titulli, kompania, qyteti, teksti } = fushatEShpalljes(linkuKanonik, shpalljaELexuar, manuale);
   const mungon = {
     linku: !kontrolliILinkut.ok,
     titulli: titulli.trim().length < 3,
@@ -80,60 +77,33 @@ export default function SillLinkun() {
     qyteti: qyteti.trim().length === 1,
   };
   const valide = !mungon.linku && !mungon.titulli && !mungon.kompania && !mungon.qyteti;
-  const linkuKanonik = kontrolliILinkut.ok ? kontrolliILinkut.linku : null;
 
   useEffect(() => {
-    if (!linkuKanonik || linkuKanonik === iLexuari.current) return;
+    if (!linkuKanonik) return;
     let anuluar = false;
-    let mbaroi = false;
-    const vendos = (setter: (f: (aktuale: string) => string) => void, para: string, pas: string) =>
-      setter((aktuale) => (aktuale.trim() === "" || aktuale === para ? pas : aktuale));
     const ora = setTimeout(async () => {
-      iLexuari.current = linkuKanonik;
-      // Linku ndryshoi: vlerat e leximit të mëparshëm (që përdoruesi s'i preku) s'i përkasin më këtij linku.
-      const para = iPlotesuar.current;
-      vendos(setTitulli, para.titulli, "");
-      vendos(setKompania, para.kompania, "");
-      vendos(setQyteti, para.qyteti, "");
-      vendos(setTeksti, para.teksti, "");
-      iPlotesuar.current = PA_FUSHA;
-      setLeximi({ gjendja: "duke_lexuar" });
+      setLeximi({ gjendja: "duke_lexuar", linku: linkuKanonik });
       try {
         const shpallja = await meKohe(
           lexoShpalljenNgaLinku(linkuKanonik, roli_synuar),
           KOHA_E_LEXIMIT_TE_LINKUT,
           "Leximi i faqes po zgjat shumë.",
         );
-        if (anuluar) return;
-        const te: Fushat = {
-          titulli: shpallja.titulli ?? "",
-          kompania: shpallja.kompania ?? "",
-          qyteti: shpallja.qyteti ?? "",
-          teksti: shpallja.pershkrimi,
-        };
-        if (te.titulli) vendos(setTitulli, "", te.titulli);
-        if (te.kompania) vendos(setKompania, "", te.kompania);
-        if (te.qyteti) vendos(setQyteti, "", te.qyteti);
-        if (te.teksti) vendos(setTeksti, "", te.teksti);
-        iPlotesuar.current = te;
-        setLeximi({ gjendja: "lexuar", shpallja });
+        if (!anuluar) setLeximi({ gjendja: "lexuar", linku: linkuKanonik, shpallja });
       } catch (e) {
-        if (anuluar) return;
-        setLeximi({ gjendja: "deshtoi", mesazhi: e instanceof Error ? e.message : "S'arritëm ta lexojmë këtë faqe." });
-      } finally {
-        mbaroi = true;
+        if (!anuluar) setLeximi({
+          gjendja: "deshtoi",
+          linku: linkuKanonik,
+          mesazhi: e instanceof Error ? e.message : "S'arritëm ta lexojmë këtë faqe.",
+        });
       }
     }, PRITJA_PARA_LEXIMIT);
     return () => {
       anuluar = true;
       clearTimeout(ora);
-      // Leximi u ndërpre para se të mbaronte: i njëjti link lexohet përsëri nëse kthehet.
-      if (!mbaroi && iLexuari.current === linkuKanonik) iLexuari.current = null;
     };
   }, [linkuKanonik, roli_synuar]);
 
-  // Kërkesat dhe aftësitë e leximit shkojnë te puna vetëm nëse linku është ende ai që u lexua.
-  const shpalljaELexuar = leximi.gjendja === "lexuar" && leximi.shpallja.linku === linkuKanonik ? leximi.shpallja : null;
   const tekstiNgaLeximi = teksti !== "" && shpalljaELexuar !== null && teksti === shpalljaELexuar.pershkrimi;
 
   async function shto() {
@@ -228,15 +198,15 @@ export default function SillLinkun() {
         accessibilityHint="Mbaje gishtin te fusha dhe zgjidh Ngjit"
       />
       <Udhezimi shfaq={provoi && !kontrolliILinkut.ok}>{kontrolliILinkut.ok ? "" : kontrolliILinkut.gabimi}</Udhezimi>
-      {linkuKanonik && leximi.gjendja !== "bosh" && (
+      {leximiAktual && (
         <View style={styles.leximi} accessibilityLiveRegion="polite">
-          {leximi.gjendja === "duke_lexuar" && <ActivityIndicator size="small" color={t.zbehur} />}
-          <T madhesia={13} zbehur={leximi.gjendja !== "deshtoi"} style={styles.leximiTeksti}>
-            {leximi.gjendja === "duke_lexuar"
+          {leximiAktual.gjendja === "duke_lexuar" && <ActivityIndicator size="small" color={t.zbehur} />}
+          <T madhesia={13} zbehur={leximiAktual.gjendja !== "deshtoi"} style={styles.leximiTeksti}>
+            {leximiAktual.gjendja === "duke_lexuar"
               ? "Po e lexojmë shpalljen..."
-              : leximi.gjendja === "deshtoi"
-                ? `${leximi.mesazhi} Plotëso fushat vetë dhe ngjit tekstin e shpalljes më poshtë.`
-                : leximi.shpallja.kerkesat
+              : leximiAktual.gjendja === "deshtoi"
+                ? `${leximiAktual.mesazhi} Plotëso fushat vetë dhe ngjit tekstin e shpalljes më poshtë.`
+                : leximiAktual.shpallja.kerkesat
                   ? "E lexuam shpalljen dhe i plotësuam fushat. Kontrolloji para se ta shtosh."
                   : "E lexuam faqen, por s'i nxorëm dot kërkesat. Ngjit tekstin e shpalljes më poshtë."}
           </T>
@@ -247,7 +217,7 @@ export default function SillLinkun() {
       <Fusha
         ref={titulliRef}
         value={titulli}
-        onChangeText={setTitulli}
+        onChangeText={(v) => setManuale((f) => ({ ...f, titulli: v }))}
         placeholder="p.sh. Junior Developer"
         maxLength={KUFIJTE_E_LINKUT.titulli}
         editable={!duke_ruajtur}
@@ -262,7 +232,7 @@ export default function SillLinkun() {
       <Fusha
         ref={kompaniaRef}
         value={kompania}
-        onChangeText={setKompania}
+        onChangeText={(v) => setManuale((f) => ({ ...f, kompania: v }))}
         placeholder="p.sh. Kodi Studio"
         maxLength={KUFIJTE_E_LINKUT.kompania}
         editable={!duke_ruajtur}
@@ -277,7 +247,7 @@ export default function SillLinkun() {
       <Fusha
         ref={qytetiRef}
         value={qyteti}
-        onChangeText={setQyteti}
+        onChangeText={(v) => setManuale((f) => ({ ...f, qyteti: v }))}
         placeholder="p.sh. Prishtinë ose Nga shtëpia"
         maxLength={KUFIJTE_E_LINKUT.qyteti}
         editable={!duke_ruajtur}
@@ -298,7 +268,7 @@ export default function SillLinkun() {
         ref={tekstiRef}
         style={styles.shumeRreshta}
         value={teksti}
-        onChangeText={setTeksti}
+        onChangeText={(v) => setManuale((f) => ({ ...f, teksti: v }))}
         placeholder="Detyrat, kërkesat, përvoja..."
         multiline
         maxLength={KUFIJTE_E_LINKUT.pershkrimi}

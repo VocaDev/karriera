@@ -9,16 +9,15 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
-import Monograma from "@/components/Monograma";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
-import { Chip, IKONAT, Ikona, T } from "@/components/ui";
+import { Chip, IKONAT, Ikona, NumriIGatishmerise, Shiriti, T } from "@/components/ui";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import type { Puna } from "@/lib/punet";
-import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { RREZJA, SHKALLA_TEKSTIT, hijaEKartes, useTema } from "@/lib/tema";
 
 // Karta e punës në stilin D (bordi, ekrani 09): shirit "E RE", roli, titulli, kompania, burimi i vërtetë + afati,
 // dhe rruga me emra ("Tani: Intervista · 2 hapa deri te gati"). Pa CV, puna është te hapi CV; me CV, te Përputhja;
@@ -35,6 +34,8 @@ type Props = {
   ylliIKycur?: boolean;
   /** Pse të sugjerohet (përputhja me "Na trego për veten"): fusha, vendi, lloji. Bosh = s'shfaqet. */
   arsyet?: string[];
+  /** Puna është në proces (e ruajtur ose me rezultat): shiriti diagonal "NË PROCES" si në bord. */
+  neProces?: boolean;
 } & Omit<PressableProps, "style">;
 
 const TRE_DITE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -47,6 +48,7 @@ export default function KartaPunes({
   kurNdryshonRuajtja,
   ylliIKycur = false,
   arsyet,
+  neProces = false,
   ...pressableProps
 }: Props) {
   const t = useTema();
@@ -83,57 +85,55 @@ export default function KartaPunes({
     }
   }
 
+  const lloji = mbyllur ? null : neProces ? "proces" : eRe ? "re" : null;
   return (
-    <Prekshme {...pressableProps} style={[styles.karta, { backgroundColor: t.karta, shadowColor: t.hija }]}>
-      {/* Karta kompakte (UX #6): fusha + "E re" · titulli · kompania · burimi, afati dhe ruajtja. Pa shirit të rrotulluar 9 pt. */}
+    <Prekshme
+      {...pressableProps}
+      style={[styles.karta, { backgroundColor: t.karta, boxShadow: hijaEKartes(t) }]}
+    >
+      {/* Karta e bordit (09): shiriti diagonal, tag-u i fushës, titulli, kompania, burimi + afati, rruga dhe %. */}
+      {lloji && <Shiriti lloji={lloji} />}
       <View style={styles.koka}>
         <Chip teksti={fusha} />
-        {eRe && (
-          <View style={[styles.eRe, { backgroundColor: t.theksiButë }]}>
-            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksiTekst}>
-              E re
-            </T>
-          </View>
-        )}
         {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
 
-      {/* Monogrami i kompanisë (UX #8): spirancë vizuale neutrale, pa logo dhe pa ngjyrë për kompani. */}
-      <View style={styles.kompania}>
-        <Monograma kompania={puna.kompania} />
-        <View style={styles.flex}>
-          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} zbehur={mbyllur} style={styles.titulli}>
-            {puna.titulli}
-          </T>
-          <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
-            {puna.kompania}, {puna.qyteti}
-          </T>
-        </View>
-      </View>
+      <T
+        pesha="trashe"
+        madhesia={SHKALLA_TEKSTIT.kartes}
+        zbehur={mbyllur}
+        style={[styles.titulli, lloji !== null && styles.hapesiraPerShiritin]}
+      >
+        {puna.titulli}
+      </T>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={1}>
+        {puna.kompania}, {puna.qyteti}
+      </T>
 
       <View style={styles.fundi}>
-        <View style={styles.flex}>
-          <View
-            style={styles.burimiDheAfati}
-            accessible
-            accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}
-          >
-            <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.burimi}>
-              {burimiIPunes(puna)}
-              {afati ? "  ·" : ""}
-            </T>
-            {afati && (
-              <View style={styles.afati}>
-                {/* Gjendja me ikonë dhe fjalë, jo vetëm me ngjyrë: kaloi = keq, ≤ 3 ditë = kujdes. */}
-                {(afati.kaloi || afati.afer) && (
-                  <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
-                )}
-                <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
-                  {afati.teksti}
-                </T>
-              </View>
-            )}
-          </View>
+        <View
+          style={[styles.flex, styles.burimiDheAfati]}
+          accessible
+          accessibilityLabel={`${burimiIPunes(puna)}${afati ? `. ${afati.pershkrimi}` : ""}`}
+        >
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+            {burimiIPunes(puna)}
+          </T>
+          {afati && (
+            <View style={styles.afati}>
+              {/* Gjendja me ikonë dhe fjalë, jo vetëm me ngjyrë: kaloi = keq, ≤ 3 ditë = kujdes. */}
+              {(afati.kaloi || afati.afer) && (
+                <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
+              )}
+              <T
+                pesha={afati.kaloi || afati.afer ? "gjysme" : "normal"}
+                madhesia={SHKALLA_TEKSTIT.caption}
+                ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.zbehur}
+              >
+                {afati.teksti}
+              </T>
+            </View>
+          )}
         </View>
         {kurNdryshonRuajtja && (
           <Prekshme
@@ -144,18 +144,35 @@ export default function KartaPunes({
             accessibilityState={{ selected: ruajtur }}
             accessibilityLabel={ruajtur ? "E ruajtur" : "Ruaje"}
             accessibilityHint={ylliIKycur ? "Kërkon llogari" : ruajtur ? "Prek për ta hequr nga të ruajturat" : undefined}
-
             onPress={(event) => {
               event.stopPropagation();
               ndryshoRuajtjen();
             }}
           >
             <Animated.View style={[stiliIYllit, dridhja.stili]}>
-              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={22} ngjyra={ruajtur ? t.theksi : t.zbehur} />
+              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={20} ngjyra={ruajtur ? t.theksi : t.zbehur} />
             </Animated.View>
           </Prekshme>
         )}
       </View>
+
+      {mbyllur ? (
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.mbyllur}>
+          S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
+        </T>
+      ) : (
+        // Bordi 09: çdo kartë ka rrugën e vet ("Tani: … · n hapa deri te gati"); % vetëm kur ka një rezultat të vërtetë.
+        <View style={styles.rruga}>
+          <View style={styles.flex}>
+            <RrugaEVogel tani={hapi} />
+          </View>
+          {gatishmeria !== null && (
+            <View accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
+              <NumriIGatishmerise perqindja={gatishmeria} madhesia={SHKALLA_TEKSTIT.gatiVogel} />
+            </View>
+          )}
+        </View>
+      )}
 
       {!mbyllur && arsyet && arsyet.length > 0 && (
         <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.pse} accessibilityLabel={`Pse të sugjerohet: ${arsyet.join(", ")}`}>
@@ -165,68 +182,22 @@ export default function KartaPunes({
           {arsyet.join(" · ")}
         </T>
       )}
-
-      {mbyllur ? (
-        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.mbyllur}>
-          S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
-        </T>
-      ) : gatishmeria === null ? null : (
-        // Rruga dhe % vetëm kur ka një rezultat "A jam gati?" për këtë punë: s'përsëritet e njëjta rrugë te 30 karta.
-        <View style={styles.rruga}>
-          <View style={styles.flex}>
-            <RrugaEVogel tani={hapi} />
-          </View>
-          {(
-            <View style={styles.perqindja} accessible accessibilityLabel={`${gatishmeria} për qind gati`}>
-              <T pesha="shumeTrashe" madhesia={SHKALLA_TEKSTIT.headline} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
-                {gatishmeria}%
-              </T>
-              <T zbehur madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.2}>
-                gati
-              </T>
-            </View>
-          )}
-        </View>
-      )}
     </Prekshme>
   );
 }
 
 const styles = StyleSheet.create({
-  kompania: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
-  burimiDheAfati: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
-  afati: { flexDirection: "row", alignItems: "center", gap: 4 },
-  karta: {
-    borderRadius: 22,
-    paddingTop: 14,
-    paddingBottom: 10,
-    paddingHorizontal: 18,
-    overflow: "hidden",
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 2,
-  },
-  shiriti: {
-    position: "absolute",
-    top: 12,
-    right: -30,
-    width: 110,
-    paddingVertical: 3,
-    transform: [{ rotate: "35deg" }],
-    alignItems: "center",
-  },
-  shiritiTekst: { letterSpacing: 0.8 },
-  flex: { flex: 1 },
-  koka: { flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" },
-  eRe: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
+  karta: { borderRadius: RREZJA.karta, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 18, overflow: "hidden", gap: 3 },
+  koka: { flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 5 },
   titulli: { lineHeight: 21 },
-  fundi: { flexDirection: "row", alignItems: "center", marginTop: 2 },
-  burimi: { marginTop: 2 },
-  // ⭐ në skajin e djathtë të kartës, në rreshtin e burimit: 44 pt prekje, i lidhur me kartën, jo pezull.
-  ylli: { width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center" },
+  hapesiraPerShiritin: { paddingRight: 34 },
+  fundi: { flexDirection: "row", alignItems: "center", marginTop: 1 },
+  burimiDheAfati: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 2 },
+  afati: { flexDirection: "row", alignItems: "center", gap: 4 },
+  flex: { flex: 1 },
+  // Ruajtja në skajin e djathtë të rreshtit të burimit: 44 pt prekje, e lidhur me kartën, jo pezull.
+  ylli: { width: 44, height: 36, marginRight: -12, alignItems: "center", justifyContent: "center" },
   rruga: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
-  perqindja: { alignItems: "flex-end", paddingBottom: 1 },
   mbyllur: { marginTop: 8 },
-  pse: { marginTop: 4 },
+  pse: { marginTop: 6 },
 });

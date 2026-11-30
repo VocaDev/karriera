@@ -84,7 +84,7 @@ export default function BurimiIMesos() {
         <T zbehur madhesia={14}>
           Ky burim s&apos;është më te lista. Mund të jetë hequr sepse linku s&apos;punonte.
         </T>
-        <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.replace(rrugaMeso("/meso"))} />
+        <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.replace(rrugaMeso("/stervitja/meso"))} />
       </TabScroll>
     );
   }

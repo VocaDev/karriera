@@ -24,6 +24,7 @@ import { rrugaPraktikes } from "@/lib/praktika";
 import { listoTeRuajturatMePune } from "@/lib/ruajtura";
 import { prekja } from "@/lib/prekja";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { rrugaMeso } from "@/lib/meso";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE } from "@/lib/vecorite";
@@ -149,9 +150,17 @@ export default function Stervitja() {
 
       {/* 2 · Gjithçka tjetër si një listë e grupuar (UX #7): navigim, jo karta të veçanta. */}
       <Karta style={styles.lista}>
+        {/* Mëso jeton brenda Stërvitjes (bordi 44, 4 tab-at e bordit; Genti, 30.11). */}
+        <Rreshti
+          ikona={IKONA_MESO}
+          titulli="Mëso"
+          teksti="Burime falas për aftësitë që të mungojnë"
+          onPress={() => router.push(rrugaMeso("/stervitja/meso"))}
+        />
         {!mysafir && (
           <>
             <Rreshti
+              kufi
               ikona={IKONA_HISTORIKU}
               titulli="Intervistat e tua"
               teksti={
@@ -177,7 +186,7 @@ export default function Stervitja() {
           titulli="Pyetje pa internet"
           teksti="Karta me pyetje dhe kohëmatës, edhe në aeroplan"
           onPress={() => router.push(rrugaPraktikes("/praktika"))}
-          kufi={!mysafir}
+          kufi
         />
         <Rreshti
           ikona={IKONA_KESHILLAT}
@@ -249,6 +258,8 @@ function Rreshti({
     </Prekshme>
   );
 }
+
+const IKONA_MESO = { ios: "book.fill", android: "menu_book" } as const;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

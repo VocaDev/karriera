@@ -106,7 +106,7 @@ type Leximet = {
 
 function TeGjithaButoni() {
   const router = useRouter();
-  return <ButoniIVogel teksti="Shiko gjithë Mëso-n" onPress={() => router.push(rrugaMeso("/meso"))} />;
+  return <ButoniIVogel teksti="Shiko gjithë Mëso-n" onPress={() => router.push(rrugaMeso("/stervitja/meso"))} />;
 }
 
 // ---------- /meso?aftesi=… ----------
@@ -440,13 +440,13 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
               ikona={IKONAT.grafiku}
               titulli="Progresi im"
               nen={progresi.teDhenat === null ? "Çka ke nisur dhe mbaruar" : `${nisur} të nisura · ${mbaruar} të mbaruara`}
-              onPress={() => router.push(rrugaMeso("/meso/progresi"))}
+              onPress={() => router.push(rrugaMeso("/stervitja/meso/progresi"))}
             />
             <RreshtiIGrupit
               ikona={IKONAT_E_MESOS.certifikata}
               titulli="Certifikatat e mia"
               nen="Shto çka ke fituar, si dëshmi te profili yt"
-              onPress={() => router.push(rrugaMeso("/meso/certifikatat"))}
+              onPress={() => router.push(rrugaMeso("/stervitja/meso/certifikatat"))}
             />
           </ListaEGrupuar>
         </>
@@ -460,7 +460,7 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
             ikona={f.ikona}
             titulli={f.emri}
             nen={`${NUMRAT.get(f.id)} të zgjedhura me dorë`}
-            onPress={() => router.push(rrugaMeso(`/meso/fusha/${f.id}`))}
+            onPress={() => router.push(rrugaMeso(`/stervitja/meso/fusha/${f.id}`))}
           />
         ))}
       </ListaEGrupuar>

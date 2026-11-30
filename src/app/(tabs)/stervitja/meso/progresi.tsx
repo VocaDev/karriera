@@ -61,7 +61,7 @@ export default function ProgresiIMesos() {
           <T zbehur madhesia={13.5}>
             Hap një burim dhe shënoje &quot;E nisa&quot; ose &quot;E mbarova&quot;. Del këtu.
           </T>
-          <ButoniIVogel teksti="Gjej një burim" onPress={() => router.push(rrugaMeso("/meso"))} />
+          <ButoniIVogel teksti="Gjej një burim" onPress={() => router.push(rrugaMeso("/stervitja/meso"))} />
         </Karta>
       ) : (
         <>

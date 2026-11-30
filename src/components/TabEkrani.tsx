@@ -5,7 +5,7 @@ import type { NativeStackNavigationOptions } from "expo-router";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet } from "react-native";
 
-import { SHKRONJAT, useTema, type Tema } from "@/lib/tema";
+import { GRADIENTI, HAPESIRA, SHKRONJAT, useTema, type Tema } from "@/lib/tema";
 
 /** Opsionet e Stack-ut të një tab-i: titull i madh, pa hije, ngjyrat e temës, fonti i bordit. */
 export function opsionetETabit(t: Tema): NativeStackNavigationOptions {
@@ -69,6 +69,6 @@ export function TabScroll({ children, onRefresh, refreshing = false }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 320 },
-  permbajtja: { padding: 18, gap: 12, paddingBottom: 120 },
+  gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: GRADIENTI },
+  permbajtja: { paddingHorizontal: HAPESIRA.ekrani, paddingTop: 6, gap: HAPESIRA.blloku, paddingBottom: 120 },
 });

@@ -4,9 +4,14 @@
 // asgjë; ai mban vetëm fjalën e konfirmimit, që një thirrje e rastësishme të mos fshijë llogari.
 
 export const KONFIRMIMI = "FSHIJE";
-/** Bucket-et private ku çdo përdorues ka dosjen e vet "<user_id>/…": CV-të dhe fotoja e profilit. */
-export const BUCKETS = ["cv", "fotot"] as const;
+/** Bucket-et private ku çdo përdorues ka dosjen e vet "<user_id>/…": CV-të, fotoja e profilit dhe Dosja ime. */
+export const BUCKETS = ["cv", "fotot", "dokumentet"] as const;
 export type Bucket = (typeof BUCKETS)[number];
+const MESAZHI_I_BUCKETIT: Record<Bucket, string> = {
+  cv: "Llogaria s'u fshi: skedarët e CV-së s'u fshinë. Provo përsëri.",
+  fotot: "Llogaria s'u fshi: fotoja e profilit s'u fshi. Provo përsëri.",
+  dokumentet: "Llogaria s'u fshi: dokumentet e Dosjes s'u fshinë. Provo përsëri.",
+};
 const FAQJA = 100;
 const MAKS_FAQE = 100; // 10 000 skedarë për llogari: më shumë se kaq do të thotë se diçka s'po fshihet
 const MAKS_THELLESIA = 5;
@@ -97,12 +102,7 @@ export async function trajto(req: Request, v: Varesite): Promise<Response> {
       await fshiDosjen(v, bucket, perdoruesi.id);
     } catch (e) {
       v.shenoGabimin?.(`storage:${bucket}`, e);
-      return gabim(
-        bucket === "cv"
-          ? "Llogaria s'u fshi: skedarët e CV-së s'u fshinë. Provo përsëri."
-          : "Llogaria s'u fshi: fotoja e profilit s'u fshi. Provo përsëri.",
-        500,
-      );
+      return gabim(MESAZHI_I_BUCKETIT[bucket], 500);
     }
   }
   try {

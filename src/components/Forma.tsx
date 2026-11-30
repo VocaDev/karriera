@@ -70,7 +70,7 @@ export function ButoniKryesor({
       {duke_punuar ? (
         <ActivityIndicator color={t.sfondi} />
       ) : (
-        <T pesha="trashe" madhesia={16} ngjyra={t.sfondi}>
+        <T pesha="trashe" madhesia={17} ngjyra={t.sfondi}>
           {teksti}
         </T>
       )}
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   etiketa: { marginTop: 10 },
-  butoni: { marginTop: 22, borderRadius: 999, padding: 16, minHeight: 52, alignItems: "center", justifyContent: "center" },
+  butoni: { marginTop: 22, borderRadius: 999, paddingHorizontal: 20, minHeight: 54, alignItems: "center", justifyContent: "center" },
   joAktiv: { opacity: 0.45 },
 });

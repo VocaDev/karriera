@@ -1,14 +1,16 @@
 // Matësi i përdorimit të AI-së (28.11, vendimi i Gentit: "gjithçka falas, pastaj shohim ku paguajmë").
 // Çdo thirrje te një ofrues AI-je (tekst, STT, TTS) shkruan NJË rresht te public.perdorimi_ai: kur, cili funksion, cili
 // ofrues e model, si doli (ok / 429 / gabim), sa zgjati dhe tokenat ose sekondat e audios kur dihen.
-// Asnjë tekst, asnjë përdorues, asnjë çelës: vetëm numra dhe etiketa. Leximi: supabase/sql/perdorimi.sql (SQL Editor).
+// Asnjë tekst dhe asnjë çelës: vetëm numra, etiketa, kostoja e vlerësuar dhe (që nga 30.11) id-ja e përdoruesit, që
+// buxheti të shihet për përdorues. Leximi: supabase/sql/perdorimi.sql (SQL Editor).
 //
 // Shkrimi bëhet me çelësin sekret përmes REST-it (tabela s'ka asnjë policy për app-in). Matësi s'hedh kurrë gabim:
 // një rresht që s'u shkrua s'duhet ta prishë kurrë CV-në ose intervistën.
 
 export type OfruesiAI = "groq" | "gemini" | "anthropic";
 export type ModiAI = "falas" | "pagese";
-export type RezultatiThirrjes = "ok" | "429" | "gabim";
+/** "buxheti": thirrja me pagesë s'u bë sepse kufiri ditor/mujor u arrit (buxheti.ts); shkoi falas. */
+export type RezultatiThirrjes = "ok" | "429" | "gabim" | "buxheti";
 
 export type MatjaAI = {
   /** Etiketa e thirrjes: "cv-review", "intervista-kthesa", "intervista-zeri:stt", ... */
@@ -24,6 +26,10 @@ export type MatjaAI = {
   sekonda_audio: number | null;
   /** true kur kjo thirrje ishte riparimi i një JSON-i të pavlefshëm. */
   riparim: boolean;
+  /** Kostoja e vlerësuar në USD (vetëm Claude; buxheti.ts, kostoUSD). */
+  kosto_usd?: number | null;
+  /** Përdoruesi që e shkaktoi thirrjen (për "kush harxhon më shumë"); null për thirrjet e sistemit (portalet). */
+  user_id?: string | null;
 };
 
 export type Matesi = (m: MatjaAI) => Promise<void>;
@@ -49,8 +55,15 @@ export function rreshtIMatjes(m: MatjaAI): Record<string, string | number | bool
         ? Math.round(m.sekonda_audio * 10) / 10
         : null,
     riparim: m.riparim,
+    kosto_usd:
+      typeof m.kosto_usd === "number" && Number.isFinite(m.kosto_usd) && m.kosto_usd >= 0
+        ? Math.round(m.kosto_usd * 1_000_000) / 1_000_000
+        : null,
+    user_id: typeof m.user_id === "string" && UUID.test(m.user_id) ? m.user_id : null,
   };
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Si e klasifikon matësi një status HTTP (ose mungesën e tij, p.sh. afati). */
 export function rezultatiNga(statusi: number | null, ok: boolean): RezultatiThirrjes {

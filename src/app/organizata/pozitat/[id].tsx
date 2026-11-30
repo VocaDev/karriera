@@ -2,7 +2,7 @@
 // kandidatët anonimë të renditur (renditKandidatet) me filtrat, "Fto" dhe faza e ftesës për secilin.
 // Pa verifikim: pozita ndryshohet dhe mbyllet, por kandidatët s'shfaqen (serveri: KRV01).
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { MesazhiNeQender, ShenimiIPrivatesise, SkeletiIKandidateve, TEKSTI_PA_KANDIDATE } from "@/components/Kandidatet";
@@ -19,7 +19,8 @@ import { GabimVerifikimi, mbyllPoziten } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import { listoPunetEMia, type Puna } from "@/lib/punet";
 import { renditKandidatet, type FiltratEKandidateve } from "@/lib/renditja";
-import { useTema } from "@/lib/tema";
+import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const FILTRAT: { emri: string; filtrat: FiltratEKandidateve }[] = [
   { emri: "Të gjithë", filtrat: {} },
@@ -29,13 +30,20 @@ const FILTRAT: { emri: string; filtrat: FiltratEKandidateve }[] = [
 ];
 
 export default function Pozita() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <DetajetEPozites key={id} id={id} />;
+}
+
+function DetajetEPozites({ id }: { id: string }) {
   const t = useTema();
   const njofto = useNjoftim();
-  const { id } = useLocalSearchParams<{ id: string }>();
   const org = useOrganizata();
   const [puna, setPuna] = useState<Puna | null | undefined>(undefined);
   const [numrat, setNumrat] = useState<NumratEPozites | null>(null);
   const [kandidatet, setKandidatet] = useState<KandidatIPozites[] | null>(null);
+  const [gabimiIPozites, setGabimiIPozites] = useState<string | null>(null);
+  const [gabimiINumrave, setGabimiINumrave] = useState<string | null>(null);
+  const leximi = useRef(0);
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [neVerifikim, setNeVerifikim] = useState(false);
   const [iFiltrit, setIFiltrit] = useState(0);
@@ -44,22 +52,47 @@ export default function Pozita() {
   const [fletaOrg, setFletaOrg] = useState(false);
 
   const ngarko = useCallback(async () => {
-    const [p, n, k] = await Promise.allSettled([listoPunetEMia(), merrNumratEPozitave(), merrKandidatetEPozites(id)]);
-    if (p.status === "fulfilled") setPuna(p.value.find((x) => x.id === id) ?? null);
-    if (n.status === "fulfilled") setNumrat(n.value.get(id) ?? null);
-    if (k.status === "fulfilled") {
-      setKandidatet(k.value);
-      setNeVerifikim(false);
-      setGabimi(null);
-    } else if (k.reason instanceof GabimVerifikimi) {
-      setNeVerifikim(true);
-    } else {
-      setGabimi(k.reason instanceof Error ? k.reason.message : "S'u lexuan kandidatët");
-    }
+    const radha = ++leximi.current;
+    const aktual = () => leximi.current === radha;
+    await Promise.all([
+      meKohe(listoPunetEMia(), KOHA_E_LEXIMIT).then(
+        (punet) => {
+          if (!aktual()) return;
+          setPuna(punet.find((p) => p.id === id) ?? null);
+          setGabimiIPozites(null);
+        },
+        (e: unknown) => {
+          if (aktual()) setGabimiIPozites(e instanceof Error ? e.message : "Provo përsëri për të parë pozitën.");
+        },
+      ),
+      meKohe(merrNumratEPozitave(), KOHA_E_LEXIMIT).then(
+        (n) => {
+          if (!aktual()) return;
+          setNumrat(n.get(id) ?? null);
+          setGabimiINumrave(null);
+        },
+        () => { if (aktual()) setGabimiINumrave("Provo përsëri për të rifreskuar numrat e pozitës."); },
+      ),
+      meKohe(merrKandidatetEPozites(id), KOHA_E_LEXIMIT).then(
+        (k) => {
+          if (!aktual()) return;
+          setKandidatet(k);
+          setNeVerifikim(false);
+          setGabimi(null);
+        },
+        (e: unknown) => {
+          if (!aktual()) return;
+          setKandidatet(null);
+          setNeVerifikim(e instanceof GabimVerifikimi);
+          setGabimi(e instanceof Error ? e.message : "S'u lexuan kandidatët.");
+        },
+      ),
+    ]);
   }, [id]);
   useFocusEffect(
     useCallback(() => {
-      ngarko();
+      void ngarko();
+      return () => { leximi.current++; };
     }, [ngarko]),
   );
 
@@ -69,7 +102,7 @@ export default function Pozita() {
     if (!puna) return;
     const mbyll = puna.aktive;
     Alert.alert(
-      mbyll ? "Ta mbyllni pozitën?" : "Ta rihapni pozitën?",
+      mbyll ? "Ta mbyllësh pozitën?" : "Ta rihapësh pozitën?",
       mbyll
         ? "Kandidatët e rinj s'e shohin më dhe s'mund të ftosh të tjerë. Ftesat e hapura vazhdojnë."
         : "Pozita del sërish te kandidatët dhe mund të ftosh.",
@@ -96,7 +129,7 @@ export default function Pozita() {
 
   return (
     <>
-      <Stack.Screen options={{ title: puna?.titulli ?? "" }} />
+      <Stack.Screen options={{ title: puna?.titulli ?? "Pozita" }} />
       <TabScroll
         refreshing={rifreskim}
         onRefresh={async () => {
@@ -109,8 +142,8 @@ export default function Pozita() {
           <T zbehur madhesia={13.5}>
             {puna ? (puna.aktive ? "Pozitë e hapur" : "Pozitë e mbyllur") : "Pozita"}
           </T>
-          <T pesha="trashe" madhesia={24} style={styles.titulli}>
-            {puna?.titulli ?? " "}
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.title} style={styles.titulli}>
+            {puna?.titulli ?? (gabimiIPozites ? "Pozita" : puna === null ? "Pozita" : "Po lexohet pozita…")}
           </T>
           {puna && (
             <T zbehur madhesia={13.5}>
@@ -119,8 +152,19 @@ export default function Pozita() {
           )}
         </View>
 
-        {puna === null && <MesazhiNeQender titulli="Pozita s'u gjet" teksti="Ndoshta u fshi, ose s'është e jotja." />}
+        {gabimiIPozites && (
+          <MesazhiNeQender
+            titulli={puna ? "Po sheh të dhënat e fundit të pozitës" : "S'u lexua pozita"}
+            teksti={gabimiIPozites}
+            butoni="Provo përsëri"
+            onPress={ngarko}
+          />
+        )}
+        {puna === null && !gabimiIPozites && <MesazhiNeQender titulli="Pozita s'u gjet" teksti="Ndoshta u fshi, ose s'është e jotja." />}
 
+        {gabimiINumrave && !neVerifikim && (
+          <MesazhiNeQender titulli="S'u lexuan numrat" teksti={gabimiINumrave} butoni="Provo përsëri" onPress={ngarko} />
+        )}
         {numrat && (
           <Karta style={styles.numrat}>
             <View style={styles.rrjeta}>
@@ -214,7 +258,12 @@ export default function Pozita() {
             ) : (
               <View style={styles.lista}>
                 {lista.map((k, i) => (
-                  <KartaEKandidatit key={k.kodi} kandidati={k} renditja={i + 1} onFto={() => (puna?.aktive ? setFto(k) : mbyllOseRihap())} />
+                  <KartaEKandidatit key={k.kodi} kandidati={k} renditja={i + 1} onFto={() => {
+                    if (!puna) {
+                      njofto("Rilexo pozitën para se të dërgosh ftesën.", "gabim");
+                    } else if (puna.aktive) setFto(k);
+                    else mbyllOseRihap();
+                  }} />
                 ))}
               </View>
             )}
@@ -263,6 +312,6 @@ const styles = StyleSheet.create({
   veprimet: { flexDirection: "row", gap: 8 },
   veprimi: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 16, minHeight: 48 },
   chipet: { gap: 8, paddingVertical: 2 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: 36, justifyContent: "center" },
+  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, justifyContent: "center" },
   lista: { gap: 10 },
 });

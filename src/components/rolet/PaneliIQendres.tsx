@@ -5,7 +5,7 @@ import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet, View } from "react-native";
 
 import { MesazhiNeQender } from "@/components/Kandidatet";
@@ -33,10 +33,14 @@ import {
   htmlIPanelit,
   NEN_K,
   numriOseNenK,
+  paneliPerKohorten,
   type Fusha as FushaE,
   type Paneli,
 } from "@/lib/raporti-qendres";
-import { useTema } from "@/lib/tema";
+import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { MIN_PREKJA, useTema } from "@/lib/tema";
+
+const celesiIKohortes = (fusha: FushaE | null, viti: number | null) => JSON.stringify([fusha, viti]);
 
 type Prefill = { aftesia: string | null; kategoria: FushaE | null };
 
@@ -44,36 +48,76 @@ export default function PaneliIQendres() {
   const t = useTema();
   const njofto = useNjoftim();
   const { organizata } = useOrganizata();
-  const [fusha, setFusha] = useState<FushaE | null>(null);
-  const [viti, setViti] = useState<number | null>(null);
-  const [paneli, setPaneli] = useState<Paneli | null>(null);
+  const [zgjedhja, setZgjedhja] = useState<{ fusha: FushaE | null; viti: number | null }>({ fusha: null, viti: null });
+  const { fusha, viti } = zgjedhja;
+  const [pergjigjja, setPergjigjja] = useState<{ kohorta: string; paneli: Paneli } | null>(null);
+  const [grupet, setGrupet] = useState<Paneli["grupet"] | null>(null);
   const [rekomandimet, setRekomandimet] = useState<Rekomandimi[]>([]);
-  const [gabimi, setGabimi] = useState<string | null>(null);
+  const [gabimi, setGabimi] = useState<{ kohorta: string; mesazhi: string } | null>(null);
+  const [gabimiIRekomandimeve, setGabimiIRekomandimeve] = useState(false);
   const [rifreskim, setRifreskim] = useState(false);
   const [rekomando, setRekomando] = useState<Prefill | null>(null);
   const [dukeEksportuar, setDukeEksportuar] = useState<"pdf" | "csv" | null>(null);
 
+  const celesi = celesiIKohortes(fusha, viti);
+  const celesiAktual = useRef(celesi);
+  const radhaEPanelit = useRef(0);
+  const radhaERekomandimeve = useRef(0);
+  const eksporti = useRef(false);
+  const paneli = paneliPerKohorten(pergjigjja, celesi);
+
+  function zgjidhKohorten(fushaRe: FushaE | null, vitiRi: number | null) {
+    const iRi = celesiIKohortes(fushaRe, vitiRi);
+    if (iRi === celesiAktual.current) return;
+    celesiAktual.current = iRi;
+    radhaEPanelit.current++;
+    setPergjigjja(null);
+    setGabimi(null);
+    setZgjedhja({ fusha: fushaRe, viti: vitiRi });
+  }
+
   const ngarko = useCallback(async () => {
+    const radha = ++radhaEPanelit.current;
+    const aktual = () => radhaEPanelit.current === radha && celesiAktual.current === celesi;
     try {
-      const [p, r] = await Promise.all([merrPanelin(fusha, viti), rekomandimetEQendres()]);
-      setPaneli(p);
-      setRekomandimet(r);
+      const p = await meKohe(merrPanelin(zgjedhja.fusha, zgjedhja.viti), KOHA_E_LEXIMIT);
+      if (!aktual()) return;
+      setPergjigjja({ kohorta: celesi, paneli: p });
+      setGrupet(p.grupet);
       setGabimi(null);
     } catch (e) {
-      setGabimi(e instanceof Error ? e.message : "S'u lexua paneli");
+      if (aktual()) setGabimi({ kohorta: celesi, mesazhi: e instanceof Error ? e.message : "S'u lexua paneli." });
     }
-  }, [fusha, viti]);
-  useFocusEffect(
-    useCallback(() => {
-      ngarko();
-    }, [ngarko]),
-  );
+  }, [celesi, zgjedhja]);
+
+  const ngarkoRekomandimet = useCallback(async () => {
+    const radha = ++radhaERekomandimeve.current;
+    try {
+      const r = await meKohe(rekomandimetEQendres(), KOHA_E_LEXIMIT);
+      if (radha !== radhaERekomandimeve.current) return;
+      setRekomandimet(r);
+      setGabimiIRekomandimeve(false);
+    } catch {
+      if (radha === radhaERekomandimeve.current) setGabimiIRekomandimeve(true);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    void ngarko();
+    return () => { radhaEPanelit.current++; };
+  }, [ngarko]));
+
+  useFocusEffect(useCallback(() => {
+    void ngarkoRekomandimet();
+    return () => { radhaERekomandimeve.current++; };
+  }, [ngarkoRekomandimet]));
 
   const kohorta = [fusha ? EMRAT_E_FUSHAVE[fusha] : "Të gjithë studentët", viti ? EMRAT_E_VITEVE[viti] : null].filter(Boolean).join(" · ");
   const meta = { qendra: organizata?.emri ?? "Qendra e karrierës", kohorta, data: new Date().toLocaleDateString("sq-AL") };
 
   async function eksporto(lloji: "pdf" | "csv") {
-    if (!paneli) return;
+    if (!paneli || celesiAktual.current !== celesi || eksporti.current) return;
+    eksporti.current = true;
     setDukeEksportuar(lloji);
     try {
       if (lloji === "pdf") {
@@ -89,6 +133,7 @@ export default function PaneliIQendres() {
       prekja.gabim();
       njofto("Raporti s'u krijua. Provo përsëri.", "gabim");
     } finally {
+      eksporti.current = false;
       setDukeEksportuar(null);
     }
   }
@@ -105,7 +150,7 @@ export default function PaneliIQendres() {
         refreshing={rifreskim}
         onRefresh={async () => {
           setRifreskim(true);
-          await ngarko();
+          await Promise.all([ngarko(), ngarkoRekomandimet()]);
           setRifreskim(false);
         }}
       >
@@ -115,29 +160,26 @@ export default function PaneliIQendres() {
           </T>
         )}
 
-        {paneli && (
+        {grupet && (
           <View style={styles.filtrat}>
             <Chipet
               zgjedhur={fusha}
-              opsionet={[{ v: null, emri: "Të gjitha fushat" }, ...paneli.grupet.fushat.map((g) => ({ v: g.fusha, emri: `${EMRAT_E_FUSHAVE[g.fusha]} ${g.n}` }))]}
-              onZgjedh={(v) => {
-                setFusha(v);
-                setViti(null);
-              }}
+              opsionet={[{ v: null, emri: "Të gjitha fushat" }, ...grupet.fushat.map((g) => ({ v: g.fusha, emri: `${EMRAT_E_FUSHAVE[g.fusha]} ${g.n}` }))]}
+              onZgjedh={(v) => zgjidhKohorten(v, null)}
             />
-            {paneli.grupet.vitet.length > 0 && (
+            {grupet.vitet.length > 0 && (
               <Chipet
                 zgjedhur={viti}
-                opsionet={[{ v: null, emri: "Çdo vit" }, ...paneli.grupet.vitet.map((g) => ({ v: g.viti, emri: `${EMRAT_E_VITEVE[g.viti] ?? g.viti} ${g.n}` }))]}
-                onZgjedh={setViti}
+                opsionet={[{ v: null, emri: "Çdo vit" }, ...grupet.vitet.map((g) => ({ v: g.viti, emri: `${EMRAT_E_VITEVE[g.viti] ?? g.viti} ${g.n}` }))]}
+                onZgjedh={(v) => zgjidhKohorten(fusha, v)}
               />
             )}
           </View>
         )}
 
         {paneli === null ? (
-          gabimi ? (
-            <MesazhiNeQender titulli="S'u lexua paneli" teksti={gabimi} butoni="Provo përsëri" onPress={ngarko} />
+          gabimi?.kohorta === celesi ? (
+            <MesazhiNeQender titulli="S'u lexua paneli" teksti={gabimi.mesazhi} butoni="Provo përsëri" onPress={ngarko} />
           ) : (
             <>
               <KartaSkelet />
@@ -184,6 +226,9 @@ export default function PaneliIQendres() {
           </Karta>
         )}
 
+        {gabimiIRekomandimeve && (
+          <MesazhiNeQender titulli="S'u lexuan rekomandimet" teksti="Provo përsëri për të parë rekomandimet e dërguara." butoni="Provo përsëri" onPress={ngarkoRekomandimet} />
+        )}
         {rekomandimet.length > 0 && (
           <>
             <T pesha="gjysme" madhesia={13} zbehur style={styles.grupi} accessibilityRole="header">
@@ -214,8 +259,12 @@ export default function PaneliIQendres() {
                           text: "Fshi",
                           style: "destructive",
                           onPress: async () => {
-                            await fshiRekomandimin(r.id).catch(() => {});
-                            ngarko();
+                            try {
+                              await fshiRekomandimin(r.id);
+                              void ngarkoRekomandimet();
+                            } catch {
+                              njofto("Rekomandimi s’u fshi. Provo përsëri.", "gabim");
+                            }
                           },
                         },
                       ])
@@ -241,7 +290,7 @@ export default function PaneliIQendres() {
             setRekomando(null);
             prekja.sukses();
             njofto("Rekomandimi u dërgua", "sukses");
-            ngarko();
+            void ngarkoRekomandimet();
           }}
         />
       )}
@@ -548,7 +597,7 @@ const styles = StyleSheet.create({
   karta: { gap: 10 },
   filtrat: { gap: 8 },
   chipet: { gap: 8, paddingVertical: 2 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: 36, justifyContent: "center" },
+  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, justifyContent: "center" },
   rreshti: { flexDirection: "row", alignItems: "center", gap: 12 },
   shirit: { flexDirection: "row", alignItems: "center", gap: 10 },
   etiketaEShiritit: { width: 58 },

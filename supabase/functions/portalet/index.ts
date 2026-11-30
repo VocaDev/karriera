@@ -398,8 +398,9 @@ Deno.serve(async (req) => {
   const provo = trupi.provo === true;
   const teGjitha = trupi.fushat === "harta" ? false : trupi.fushat === "te_gjitha" ? true : TE_GJITHA_FUSHAT;
   const maksDetaje = typeof trupi.maks_detaje === "number" ? Math.max(0, Math.min(60, Math.floor(trupi.maks_detaje))) : MAKS_DETAJE;
-  // "Gjithçka falas": në modin me pagesë importi s'thërret AI (rreshtat hyjnë pa "kerkesat").
-  const kufiriAI = modiAI() === "falas" ? MAKS_AI : 0;
+  // AI_MODE=haiku (parazgjedhja) dhe falas: deri në MAKS_AI shpallje për portal lexohen me AI (Haiku me buxhet, ose
+  // falas). AI_MODE=pagese: importi s'thërret AI (rreshtat hyjnë pa "kerkesat"), si më parë.
+  const kufiriAI = modiAI() === "pagese" ? 0 : MAKS_AI;
   const maksAI = typeof trupi.maks_ai === "number" ? Math.max(0, Math.min(kufiriAI, Math.floor(trupi.maks_ai))) : kufiriAI;
   const nisja = Date.now();
   const afatiIAI = nisja + KOHA_AI_MS;

@@ -16,7 +16,7 @@ import Svg, { Circle } from "react-native-svg";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { RrugaEMadhe } from "@/components/RrugaEGatishmerise";
-import { Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Butoni as ButoniIBordit, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import type { CvEFundit, Prova } from "@/lib/gati";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { duhetNumeruar, numriNeProgres } from "@/lib/numerimi";
@@ -426,26 +426,16 @@ export function Butoni({
   ikona?: { ios: string; android: string };
   hint?: string;
 }) {
-  const t = useTema();
-  const ngjyra = dytesor ? t.teksti : t.sfondi;
+  // Butoni i bordit: kryesori i zi/i bardhë, dytësori "ghost" (pa sfond, pa kufi), si `.btn` dhe `.btn.ghost` në dir-d.
   return (
-    <Prekshme
-      accessibilityRole="button"
-      accessibilityLabel={teksti}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled: jashtePune }}
+    <ButoniIBordit
+      teksti={teksti}
       onPress={onPress}
-      style={[
-        styles.butoni,
-        dytesor ? { borderWidth: 1.5, borderColor: t.vija, backgroundColor: t.karta } : { backgroundColor: t.teksti },
-        jashtePune && styles.zbehur,
-      ]}
-    >
-      {ikona && <Ikona emri={ikona} madhesia={16} ngjyra={ngjyra} />}
-      <T pesha="trashe" madhesia={16} ngjyra={ngjyra}>
-        {teksti}
-      </T>
-    </Prekshme>
+      lloji={dytesor ? "ghost" : "kryesor"}
+      jashtePune={jashtePune}
+      ikona={ikona}
+      hint={hint}
+    />
   );
 }
 

@@ -16,6 +16,7 @@
 //    pastaj AI-ja (ai.ts) me skemën e portalet. Kur AI-ja dështon, faktet e strukturuara dhe kërkesat pa AI mbeten.
 // Teksti i faqes s'ruhet dhe s'regjistrohet në log; as linku i përdoruesit.
 import { GabimIAI } from "../_shared/cv-ai.ts";
+import { celesiIKeshit as celesiINgaLinku, lexoNgaKeshi, ruajNeKesh } from "../_shared/kesh-ai.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 import { bashkoAftesite, gjejAftesite, gjejRolin, pershkrimiNgaKerkesat, type Roli } from "../portalet/harta.ts";
 import { lexoMeAI, type FaktetEAI } from "./ai.ts";
@@ -24,7 +25,7 @@ import { kontrolloLinkun, zgjidhMeDeno } from "./linku.ts";
 import { MIN_TEKST, nxirrNgaHtml } from "./nxirr.ts";
 import { kerkesatPaAI } from "../portalet/kerkesat.ts";
 
-const KUFIRI_DITOR = 20;
+const KUFIRI_DITOR = 10; // 30.11: 20 → 10 (buxheti; leximet nga kesh-i s'numërohen)
 
 const eshteLinkedIn = (url: string) => /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
 const eshteMurHyrjeje = (url: string | undefined) =>
@@ -82,6 +83,13 @@ Deno.serve(async (req: Request) => {
   const kontrolli = kontrolloLinkun(hyrja.linku);
   if (!kontrolli.ok) return json({ error: kontrolli.gabimi, kodi: "linku" }, 400);
   const linku = kontrolli.linku;
+  const roliNgaHyrja: Roli | null = hyrja.roli === "SWE" || hyrja.roli === "Asistent/PR" ? hyrja.roli : null;
+
+  // Kesh-i (30.11, buxheti): i njëjti link (dhe rol) brenda 7 ditëve → rezultati i ruajtur, pa e hapur faqen, pa AI
+  // dhe pa e harxhuar kufirin ditor (_shared/kesh-ai.ts).
+  const celesiIKeshit = await celesiINgaLinku("lexo-linkun", linku, roliNgaHyrja);
+  const nekesh = await lexoNgaKeshi(thirresi.admin, celesiIKeshit);
+  if (nekesh) return json({ ...nekesh, nga_keshi: true });
 
   // Numërohet para leximit: edhe një faqe që s'lexohet e harxhon kufirin (funksioni s'bëhet proxy pa fund).
   const { error: gabimiRegjistrimit } = await thirresi.admin
@@ -115,6 +123,7 @@ Deno.serve(async (req: Request) => {
       ai = await lexoMeAI(
         { linku, titulliIFaqes: nx.titulliIFaqes, titulli: nx.titulli, kompania: nx.kompania },
         nx.teksti,
+        thirresi.userId,
       );
     } catch (e) {
       // Pa JobPosting s'kemi asgjë të sigurt për të kthyer; me JobPosting kthejmë të paktën titullin, kompaninë, qytetin.
@@ -139,12 +148,11 @@ Deno.serve(async (req: Request) => {
       ai?.kerkesat ??
       (kompania && nx.teksti ? kerkesatPaAI({ titulli: titulli ?? "", kompania, qyteti: qyteti ?? "Kosovë" }, nx.teksti) : null);
 
-    const roliNgaHyrja: Roli | null = hyrja.roli === "SWE" || hyrja.roli === "Asistent/PR" ? hyrja.roli : null;
     const roli = (titulli ? gjejRolin(titulli) : null) ?? roliNgaHyrja;
     const ngaTeksti = roli ? gjejAftesite(roli, titulli, nx.teksti) : [];
     const aftesite = roli && kerkesat ? bashkoAftesite(roli, ngaTeksti, kerkesat) : ngaTeksti;
 
-    return json({
+    const pergjigjja = {
       linku,
       titulli,
       kompania,
@@ -155,7 +163,9 @@ Deno.serve(async (req: Request) => {
       lexuar_nga: nx.burimi,
       // Pas ridrejtimeve (KosovaJob: /kompania/titulli → /jobs?id=N): app-i e njeh shpalljen e importuar sipas id-së.
       linku_fundit: faqja.urlFundit,
-    });
+    };
+    await ruajNeKesh(thirresi.admin, celesiIKeshit, "lexo-linkun", pergjigjja);
+    return json(pergjigjja);
   } catch {
     // Pa linkun, pa tekstin e faqes.
     console.error("[lexo-linkun] Gabim i papritur.");

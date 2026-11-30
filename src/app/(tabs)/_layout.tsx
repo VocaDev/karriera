@@ -13,7 +13,7 @@ import { useSesioni } from "@/lib/sesioni";
 import { useSesioniSkaduar } from "@/lib/sesioni-skaduar";
 import { useTema } from "@/lib/tema";
 
-// Tab-at e Kërkuesit të punës: Kreu · Punët · Intervista · Mëso · Profili. I sheh edhe mysafiri (pa llogari).
+// Tab-at e Kërkuesit të punës (bordi): Sot · Punët · Stërvitja · Profili; Mëso është brenda Stërvitjes. I sheh edhe mysafiri (pa llogari).
 // Kur një punëdhënës poston, kërkuesi merr njoftimin dhe shenjën me numrin e vërtetë te "Punët".
 export default function TabLayout() {
   const t = useTema();
@@ -60,11 +60,14 @@ export default function TabLayout() {
   useNjoftimiIPuneveTeReja({ aktiv: !mysafir, roli: profili?.roli_synuar ?? null, neListe });
 
   return (
-    <NativeTabs {...opsionetETabeve(t)}>
+    // iOS 26 (si Photos): shiriti i tab-ave zvogëlohet kur rrëshqet poshtë dhe kthehet kur ngjitesh (minimizeBehavior,
+    // Expo SDK 58; s'ka efekt para iOS 26 dhe në Android). Prekja e tab-it aktiv e çon listën lart vetë (scroll to top,
+    // parazgjedhja e NativeTabs): kërkon që ScrollView/FlatList të jetë fëmija i parë i ekranit, si te TabScroll.
+    <NativeTabs {...opsionetETabeve(t)} minimizeBehavior="onScrollDown">
       {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Kreu mbetet në URL-në "/". */}
-      {/* Pesë tab-a, maksimumi i sistemit: Kreu · Punët · Intervista · Mëso · Profili. "Intervista" (jo "Stërvitja") që të mos ngatërrohet me Mëso (UX #7); URL-ja mbetet /stervitja. */}
+      {/* Katër tab-at e bordit (Genti, 30.11): Sot · Punët · Stërvitja · Profili. Mëso është brenda Stërvitjes (/stervitja/meso). */}
       <NativeTabs.Trigger name="(sot)">
-        <NativeTabs.Trigger.Label>Kreu</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Sot</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
         {/* Ftesat e reja edhe te Kreu (UX #8): aty del karta e ftesës sipër. */}
         <NativeTabs.Trigger.Badge hidden={ftesatETeReja === 0}>
@@ -80,12 +83,8 @@ export default function TabLayout() {
         </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="stervitja">
-        <NativeTabs.Trigger.Label>Intervista</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Stërvitja</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "mic", selected: "mic.fill" }} md="mic" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="meso">
-        <NativeTabs.Trigger.Label>Mëso</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: "book", selected: "book.fill" }} md="menu_book" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profili">
         <NativeTabs.Trigger.Label>Profili</NativeTabs.Trigger.Label>

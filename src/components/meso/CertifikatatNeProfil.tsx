@@ -27,7 +27,7 @@ export default function CertifikatatNeProfil() {
     <Prekshme
       onPress={() => {
         prekja.zgjedhje();
-        router.push(rrugaMeso("/meso/certifikatat"));
+        router.push(rrugaMeso("/stervitja/meso/certifikatat"));
       }}
       accessibilityRole="button"
       accessibilityLabel={sa > 0 ? `Certifikatat e mia, ${sa}` : "Certifikatat e mia"}

@@ -9,9 +9,9 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import { HAPAT, hapatDeriTeGati } from "@/components/RrugaEGatishmerise";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
-import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Butoni, Chip, Faqja, IKONAT, Ikona, Lista, PillGjendjeje, Rreshti, T } from "@/components/ui";
 import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
@@ -22,13 +22,12 @@ import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
 import { etiketaEAfatit } from "@/components/afati";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
-import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
+import { listoTeRuajturat, ndryshoYllin, useYjet } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
-import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, gjurma, useTema } from "@/lib/tema";
 
 // Ikonat e veprimeve (vetëm në këtë ekran): SF Symbols në iPhone, Material Symbols në Android.
 const IKONA_NDAJE = { ios: "square.and.arrow.up", android: "share" };
-const IKONA_SHFLETUESI = { ios: "safari", android: "open_in_browser" };
 
 const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
 
@@ -36,7 +35,7 @@ const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
 export default function DetajetEPunes() {
   const t = useTema();
   const njofto = useNjoftim();
-  const { profili, mysafir } = useSesioni();
+  const { profili, mysafir, sesioni } = useSesioni();
   // RLS-i (ruajtura_shto) lejon ⭐ vetëm për kërkuesin; punëdhënësi s'e sheh butonin.
   const mundRuan = profili?.lloji === "kerkues";
   // Mysafiri i sheh "A jam gati?" dhe ⭐, por të kyçur: prekja hap fletën "Krijo llogari që të …".
@@ -47,8 +46,10 @@ export default function DetajetEPunes() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [puna, setPuna] = useState<Puna | null | undefined>(undefined); // undefined = duke ngarkuar
   const [gabimi, setGabimi] = useState<string | null>(null);
-  const [eRuajtur, setERuajtur] = useState(false);
-  const [dukeRuajtur, setDukeRuajtur] = useState(false);
+  const uid = mundRuan ? sesioni?.user.id ?? null : null;
+  const { ids: yjet, nePritje } = useYjet(uid);
+  const eRuajtur = yjet.has(id);
+  const dukeRuajtur = nePritje.has(id);
 
   const [ngaKesh, setNgaKesh] = useState(false); // puna u hap nga lista e ruajtur në telefon (pa internet)
   const [dukeFshire, setDukeFshire] = useState(false);
@@ -60,13 +61,12 @@ export default function DetajetEPunes() {
     Promise.all([
       meKohe(gjePunen(id, mysafir), KOHA_E_LEXIMIT),
       // ⭐ është shtesë: pa internet mbetet siç ishte (e panjohur), puna shfaqet gjithsesi
-      mundRuan ? meKohe(listoTeRuajturat(), KOHA_E_LEXIMIT).catch(() => null) : Promise.resolve(new Set<string>()),
+      uid ? meKohe(listoTeRuajturat(uid), KOHA_E_LEXIMIT).catch(() => null) : null,
     ])
-      .then(([p, yjet]) => {
+      .then(([p]) => {
         setGabimi(null);
         setNgaKesh(false);
         setPuna(p);
-        if (yjet) setERuajtur(yjet.has(id));
       })
       .catch(async (e: unknown) => {
         // Pa internet ose pa përgjigje në kohë: puna nga lista e ruajtur e kësaj llogarie, nëse e kemi.
@@ -81,7 +81,7 @@ export default function DetajetEPunes() {
         }
         setGabimi(e instanceof Error ? e.message : "Gabim i panjohur");
       });
-  }, [id, mundRuan, mysafir]);
+  }, [id, uid, mysafir]);
 
   useEffect(() => {
     lexo();
@@ -192,40 +192,26 @@ export default function DetajetEPunes() {
   const butoniKryesor = emriIPortalit ? `Apliko te ${emriIPortalit}` : "Hape shpalljen";
 
   // ⭐ ndryshon menjëherë; nëse serveri refuzon, kthehet si ishte dhe del njoftimi (si te lista).
-  async function ndryshoRuajtjen() {
-    if (dukeRuajtur) return;
-    const ruaje = !eRuajtur;
-    setDukeRuajtur(true);
-    setERuajtur(ruaje);
+  async function ndryshoRuajtjen(ruaje: boolean) {
+    if (!uid) return;
     // Shenja "kërcen" një herë kur ruhet (si te karta); me Reduce Motion vetëm ndryshimi i ikonës.
     if (ruaje && !qetesiERuajtjes) {
       shenja.set(withSequence(withTiming(1.25, { duration: 110, easing: LEHTESIMI.hyrje }), withTiming(1, { duration: KOHA.mesme, easing: LEHTESIMI.levizje })));
     }
     try {
+      if (!(await ndryshoYllin(uid, id, ruaje))) return;
       if (ruaje) {
-        await ruajPunen(id);
         prekja.sukses();
       } else {
-        await hiqeNgaTeRuajturat(id);
         prekja.zgjedhje();
-        // Zhbërje në vend të konfirmimit (UX "Also"): 5 s për ta kthyer.
         njofto("U hoq nga të ruajturat", "info", {
           teksti: "Zhbëje",
-          onPress: () => {
-            setERuajtur(true);
-            ruajPunen(id).catch((e: unknown) => {
-              setERuajtur(false);
-              njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
-            });
-          },
+          onPress: () => void ndryshoRuajtjen(true),
         });
       }
     } catch (e) {
-      setERuajtur(!ruaje);
       prekja.gabim();
       njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
-    } finally {
-      setDukeRuajtur(false);
     }
   }
 
@@ -284,10 +270,80 @@ export default function DetajetEPunes() {
     }
   }
 
+  const hapi = gatiPerqindja !== null ? 2 : kaCv ? 1 : 0;
+  const ngjyraEAfatit = afati?.kaloi ? t.keq : afati?.afer ? t.kujdes : t.teksti;
+
+  // Bordi 11: Ndaje dhe Ruaje si ikona në kokë (kapsula e xhamit); butoni kryesor dhe aplikimi të ngulur poshtë.
+  const kokaDjathtas = () => (
+    <View style={styles.koka}>
+      <Prekshme accessibilityRole="button" accessibilityLabel="Ndaje punën" hitSlop={6} onPress={() => ndaje(puna)} style={styles.butoniKokes}>
+        <Ikona emri={IKONA_NDAJE} madhesia={21} ngjyra={t.teksti} />
+      </Prekshme>
+      {mysafir ? (
+        <Animated.View style={ylli.stili}>
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel="Ruaje punën"
+            accessibilityHint="Kërkon llogari"
+            hitSlop={6}
+            onPress={() => ylli.kyc("ruaj", null, { lloji: "ruaj", punaId: puna.id })}
+            style={styles.butoniKokes}
+          >
+            <Ikona emri={IKONA_RUAJ} madhesia={21} ngjyra={t.teksti} />
+          </Prekshme>
+        </Animated.View>
+      ) : (
+        // Nga kopja e ruajtur s'dihet a e ke ruajtur: butoni fshihet derisa puna të lexohet nga burimi.
+        mundRuan &&
+        !ngaKesh && (
+          <Prekshme
+            accessibilityRole="button"
+            accessibilityLabel={eRuajtur ? "E ruajtur. Hiqe nga të ruajturat" : "Ruaje punën"}
+            accessibilityState={{ selected: eRuajtur, busy: dukeRuajtur }}
+            hitSlop={6}
+            onPress={() => void ndryshoRuajtjen(!eRuajtur)}
+            style={styles.butoniKokes}
+          >
+            <Animated.View style={stiliIShenjes}>
+              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={21} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+            </Animated.View>
+          </Prekshme>
+        )
+      )}
+    </View>
+  );
+
+  const fundi = (
+    <>
+      {mysafir && (
+        <Animated.View style={gati.stili}>
+          <Butoni
+            teksti="A jam gati për këtë?"
+            ikona={IKONAT.kycja}
+            hint="Kërkon llogari: AI-ja e krahason CV-në tënde me këtë shpallje"
+            // Pas hyrjes hapet vetë "A jam gati?" për këtë punë.
+            onPress={() => gati.kyc("gati", `/gati/${puna.id}`)}
+          />
+        </Animated.View>
+      )}
+      {mundRuan && (
+        <Butoni
+          teksti={gatiPerqindja !== null ? `Shiko gatishmërinë · ${gatiPerqindja}%` : "A jam gati për këtë?"}
+          hint={gatiPerqindja !== null ? "Hapet rezultati i fundit, pa e kontrolluar përsëri" : "AI-ja e krahason CV-në tënde me këtë shpallje"}
+          onPress={() => router.push({ pathname: "/gati/[id]", params: { id: puna.id } })}
+        />
+      )}
+      {/* Shpallja origjinale: dytësore (bordi 11), sepse hapi i parë është "A jam gati?". E mbyllur: s'thërret të aplikosh. */}
+      {linku && !afati?.kaloi && (
+        <Butoni lloji="ghost" teksti={butoniKryesor} hint="Hapet shpallja origjinale në shfletuesin brenda app-it" onPress={() => hapeNeShfletues(linku)} />
+      )}
+    </>
+  );
+
   return (
-    <Faqja>
+    <Faqja fundi={fundi}>
       {/* Pa titull në kokë: titulli i madh poshtë e thotë (s'përsëritet kompania, UX #12). */}
-      <Stack.Screen options={{ title: "" }} />
+      <Stack.Screen options={{ title: "", headerRight: kokaDjathtas }} />
       <ShiritiPaInternet teksti={paInternet("po ta shfaqim punën që e pe herën e fundit").cfare} />
       {ngaKesh && (
         <View style={[styles.kopja, { backgroundColor: t.karta2, borderColor: t.vija }]}>
@@ -302,216 +358,106 @@ export default function DetajetEPunes() {
         </View>
       )}
 
-      <View style={styles.rresht}>
-        <Chip teksti={roli} />
-        {orari && <Chip teksti={orari} />}
-        {afati && (
-          <View
-            accessible
-            accessibilityLabel={afati.pershkrimi}
-            style={[
-              styles.etiketa,
-              styles.etiketaMeIkone,
-              { backgroundColor: afati.kaloi ? t.keqButë : afati.afer ? t.kujdesButë : t.karta2 },
-            ]}
-          >
-            {(afati.kaloi || afati.afer) && (
-              <Ikona emri={afati.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afati.kaloi ? t.keq : t.kujdes} />
-            )}
-            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={afati.kaloi ? t.keq : afati.afer ? t.kujdes : t.teksti}>
-              {afati.teksti}
-            </T>
-          </View>
-        )}
-        {/* Punë e shtuar me "Sill linkun tënd": RLS-i ia tregon vetëm pronarit. */}
-        {puna.private ? (
-          <Chip teksti="Vetëm ti e sheh" />
-        ) : (
-          puna.burimi === "perdoruesi" && <Chip teksti="Shtuar nga një përdorues" />
-        )}
-        {emriIPortalit && <Chip teksti={emriIPortalit} />}
-      </View>
-      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.title} style={styles.titulli} accessibilityRole="header">
-        {puna.titulli}
-      </T>
-      <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
-        {puna.kompania} · {puna.qyteti}
-      </T>
-
-      {/* Veprimet (AGENTS.md, Native feel #7): çdo veprim i menysë me shtypje të gjatë është edhe buton këtu. */}
-      <View style={styles.veprimet}>
-        {/* "A jam gati?" (WP3): AI-ja e krahason CV-në e fundit me këtë shpallje. Rruga është vetëm për kërkuesin. */}
-        {mysafir && (
-          <Animated.View style={gati.stili}>
-            <Prekshme
-              accessibilityRole="button"
-              accessibilityLabel="A jam gati për këtë?"
-              accessibilityHint="Kërkon llogari: AI-ja e krahason CV-në tënde me këtë shpallje"
-              // Pas hyrjes hapet vetë "A jam gati?" për këtë punë.
-              onPress={() => gati.kyc("gati", `/gati/${puna.id}`)}
-              style={[styles.butoni, { backgroundColor: t.teksti }]}
-            >
-              <Ikona emri={IKONAT.kycja} madhesia={15} ngjyra={t.sfondi} />
-              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
-                A jam gati për këtë?
-              </T>
-            </Prekshme>
-          </Animated.View>
-        )}
-        {mundRuan && (
-          <Prekshme
-            accessibilityRole="button"
-            accessibilityLabel={
-              gatiPerqindja !== null ? `Shiko gatishmërinë: ${gatiPerqindja} për qind` : "A jam gati për këtë?"
-            }
-            accessibilityHint={
-              gatiPerqindja !== null
-                ? "Hapet rezultati i fundit, pa e kontrolluar përsëri"
-                : "AI-ja e krahason CV-në tënde me këtë shpallje"
-            }
-            onPress={() => router.push({ pathname: "/gati/[id]", params: { id: puna.id } })}
-            style={[styles.butoni, { backgroundColor: t.teksti }]}
-          >
-            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.sfondi}>
-              {gatiPerqindja !== null ? `Shiko gatishmërinë · ${gatiPerqindja}%` : "A jam gati për këtë?"}
-            </T>
-          </Prekshme>
-        )}
-
-        {/* Shpallja origjinale: dytësore (bordi 11), sepse hapi i parë është "A jam gati?". E mbyllur: s'thërret të aplikosh. */}
-        {linku && (
-          <Prekshme
-            accessibilityRole="link"
-            accessibilityLabel={afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
-            accessibilityHint="Hapet shpallja origjinale në shfletuesin brenda app-it"
-            onPress={() => hapeNeShfletues(linku)}
-            style={[styles.butoni, styles.butoniDytesor, { borderColor: t.vija, backgroundColor: t.karta }]}
-          >
-            <Ikona emri={IKONA_SHFLETUESI} madhesia={18} ngjyra={t.teksti} />
-            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-              {afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
-            </T>
-          </Prekshme>
-        )}
-        {afati?.kaloi && (
-          <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.shenimiIMbylljes}>
-            {afati.pershkrimi}. S&apos;pranon më aplikime, por mund ta përdorësh për të praktikuar intervistën.
-          </T>
-        )}
-
-        <View style={styles.dyshja}>
-          {/* Mysafiri: pas hyrjes puna ruhet vetë dhe ai kthehet këtu. */}
-          {mysafir && (
-            <Animated.View style={[styles.flex, ylli.stili]}>
-              <Prekshme
-                accessibilityRole="button"
-                accessibilityLabel="Ruaje punën"
-                accessibilityHint="Kërkon llogari"
-                onPress={() => ylli.kyc("ruaj", null, { lloji: "ruaj", punaId: puna.id })}
-                // Brenda Animated.View-së (që merr gjerësinë në rresht) butoni s'rritet më vetë: flex 0.
-                style={[styles.veprimi, styles.paRritje, { backgroundColor: t.karta, shadowColor: t.hija }]}
-              >
-                <Ikona emri={IKONA_RUAJ} madhesia={16} ngjyra={t.teksti} />
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-                  Ruaje
-                </T>
-              </Prekshme>
-            </Animated.View>
+      {/* Bordi 11: tag-u, titulli 28/700, pill-i "Tani: …", lista me ikona, përshkrimi dhe aftësitë. */}
+      <View style={styles.krye}>
+        <View style={styles.rresht}>
+          <Chip teksti={roli} />
+          {/* Punë e shtuar me "Sill linkun tënd": RLS-i ia tregon vetëm pronarit. */}
+          {puna.private ? (
+            <Chip teksti="Vetëm ti e sheh" />
+          ) : (
+            puna.burimi === "perdoruesi" && <Chip teksti="Shtuar nga një përdorues" />
           )}
-          {/* Nga kopja e ruajtur s'dihet a e ke ruajtur me ⭐: butoni fshihet derisa puna të lexohet nga burimi. */}
-          {mundRuan && !ngaKesh && (
-            <Prekshme
-              accessibilityRole="button"
-              accessibilityLabel={eRuajtur ? "E ruajtur. Hiqe nga të ruajturat" : "Ruaje punën"}
-              accessibilityState={{ selected: eRuajtur, busy: dukeRuajtur }}
-              onPress={ndryshoRuajtjen}
-              style={[styles.veprimi, { backgroundColor: eRuajtur ? t.theksiButë : t.karta, shadowColor: t.hija }]}
-            >
-              <Animated.View style={stiliIShenjes}>
-                <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={18} ngjyra={eRuajtur ? t.theksi : t.teksti} />
-              </Animated.View>
-              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={eRuajtur ? t.theksiTekst : t.teksti}>
-                {eRuajtur ? "E ruajtur" : "Ruaje"}
-              </T>
-            </Prekshme>
-          )}
-          <Prekshme
-            accessibilityRole="button"
-            accessibilityLabel="Ndaje punën"
-            onPress={() => ndaje(puna)}
-            style={[styles.veprimi, { backgroundColor: t.karta, shadowColor: t.hija }]}
-          >
-            <Ikona emri={IKONA_NDAJE} madhesia={16} />
-            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-              Ndaje
-            </T>
-          </Prekshme>
         </View>
-
-        {/* Punë private (e shtove me link): teksti i shpalljes për "A jam gati?", dhe fshirja. Pa internet fshihen. */}
-        {puna.private && !ngaKesh && (
-          <>
-            <View style={styles.dyshja}>
-              <Prekshme
-                accessibilityRole="button"
-                accessibilityHint="Ngjit tekstin e shpalljes që “A jam gati?” ta dijë çka kërkon puna"
-                onPress={() => router.push({ pathname: "/pune/teksti", params: { id: puna.id } })}
-                style={[styles.veprimi, { backgroundColor: t.karta, shadowColor: t.hija }]}
-              >
-                <Ikona emri={IKONA_TEKSTI} madhesia={16} />
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-                  {puna.pershkrimi.trim() ? "Ndrysho tekstin" : "Shto tekstin"}
-                </T>
-              </Prekshme>
-              <Prekshme
-                accessibilityRole="button"
-                accessibilityLabel="Fshije punën"
-                accessibilityState={{ busy: dukeFshire }}
-                onPress={pyetPerFshirje}
-                disabled={dukeFshire}
-                style={[styles.veprimi, { backgroundColor: t.karta, shadowColor: t.hija }]}
-              >
-                <Ikona emri={IKONAT.kosha} madhesia={16} ngjyra={t.keq} />
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.keq}>
-                  Fshije
-                </T>
-              </Prekshme>
-            </View>
-            {!puna.pershkrimi.trim() && (
-              <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-                Pa tekstin e shpalljes, “A jam gati?” s&apos;di çka kërkon kjo punë. Shtoje me “Shto tekstin”.
-              </T>
-            )}
-          </>
-        )}
+        <T
+          pesha="trashe"
+          madhesia={SHKALLA_TEKSTIT.title}
+          style={{ letterSpacing: gjurma(SHKALLA_TEKSTIT.title), lineHeight: 33 }}
+          accessibilityRole="header"
+        >
+          {puna.titulli}
+        </T>
       </View>
+
+      {/* Ku je me këtë punë: vetëm për kërkuesin (punëdhënësi s'ka CV). */}
+      {mundRuan && !afati?.kaloi && (
+        <PillGjendjeje teksti={`Tani: ${HAPAT[hapi]}`} djathtas={hapatDeriTeGati(hapi)} />
+      )}
+
+      <Lista>
+        <Rreshti
+          ikona={IKONAT.canta}
+          titulli={`${puna.kompania}, ${puna.qyteti}`}
+          nentitulli={orari ?? (emriIPortalit ? `Nga ${emriIPortalit}` : undefined)}
+        />
+        {afati && (
+          <Rreshti
+            ndares
+            ikona={afati.kaloi ? IKONAT.mbyll : IKONA_AFATI}
+            titulli={
+              <T madhesia={SHKALLA_TEKSTIT.body} ngjyra={ngjyraEAfatit} accessibilityLabel={afati.pershkrimi}>
+                Afati: {afati.teksti}
+              </T>
+            }
+          />
+        )}
+        {/* "Përgatit dokumentet" (bordi 11 → 52): çka kërkon shpallja kundrejt Dosjes sime. Vetëm kërkuesi. */}
+        {mundRuan && (
+          <Rreshti
+            ndares
+            ikona={IKONAT.dokumenti}
+            titulli="Përgatit dokumentet"
+            etiketa="Përgatit dokumentet për këtë punë"
+            onPress={() => router.push({ pathname: "/dosja/pakoja", params: { puna: puna.id } })}
+          />
+        )}
+        {linku && (
+          <Rreshti
+            ndares
+            ikona={IKONAT.linku}
+            titulli={afati?.kaloi ? "Shiko shpalljen e mbyllur" : emriIPortalit ? `Hape në ${emriIPortalit}` : "Hape shpalljen"}
+            etiketa={afati?.kaloi ? "Shiko shpalljen e mbyllur" : butoniKryesor}
+            onPress={() => hapeNeShfletues(linku)}
+          />
+        )}
+      </Lista>
+      {afati?.kaloi && (
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+          {afati.pershkrimi}. S&apos;pranon më aplikime, por mund ta përdorësh për të praktikuar intervistën.
+        </T>
+      )}
+
+      {/* Punë private (e shtove me link): teksti i shpalljes për "A jam gati?", dhe fshirja. Pa internet fshihen. */}
+      {puna.private && !ngaKesh && (
+        <>
+          <View style={styles.dyshja}>
+            <Butoni
+              lloji="soft"
+              teksti={puna.pershkrimi.trim() ? "Ndrysho tekstin" : "Shto tekstin"}
+              ikona={IKONA_TEKSTI}
+              hint="Ngjit tekstin e shpalljes që “A jam gati?” ta dijë çka kërkon puna"
+              onPress={() => router.push({ pathname: "/pune/teksti", params: { id: puna.id } })}
+              style={styles.flex}
+            />
+            <Butoni lloji="soft" teksti="Fshije" ikona={IKONAT.kosha} duke_punuar={dukeFshire} onPress={pyetPerFshirje} style={styles.flex} />
+          </View>
+          {!puna.pershkrimi.trim() && (
+            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+              Pa tekstin e shpalljes, “A jam gati?” s&apos;di çka kërkon kjo punë. Shtoje me “Shto tekstin”.
+            </T>
+          )}
+        </>
+      )}
 
       <KerkesatEPunes puna={puna} emriIPortalit={emriIPortalit} />
-
-      {/* Ku je në rrugë: vetëm për kërkuesin (punëdhënësi s'ka CV). */}
-      {mundRuan && (
-        <Karta style={styles.rrugaKarta}>
-          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-            Tani: {gatiPerqindja !== null ? "Intervista" : kaCv ? "Përputhja" : "CV"}
-          </T>
-          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-            {gatiPerqindja !== null
-              ? `Je ${gatiPerqindja}% gati. Praktiko intervistën për ta rritur numrin.`
-              : kaCv
-                ? 'Prek "A jam gati për këtë?" për të parë sa je gati për këtë punë'
-                : "Ngarko CV-në për të parë sa je gati për këtë punë"}
-          </T>
-          <RrugaEVogel tani={gatiPerqindja !== null ? 2 : kaCv ? 1 : 0} />
-        </Karta>
-      )}
     </Faqja>
   );
 }
 
+const IKONA_AFATI = { ios: "clock", android: "schedule" } as const;
+
 const styles = StyleSheet.create({
-  etiketaMeIkone: { flexDirection: "row", alignItems: "center", gap: 4 },
   flex: { flex: 1 },
-  paRritje: { flex: 0 },
   kopja: {
     flexDirection: "row",
     alignItems: "center",
@@ -520,7 +466,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 12,
   },
   kopjaTeksti: { flex: 1 },
   kopjaButoni: { minHeight: 44, justifyContent: "center" },
@@ -528,38 +473,10 @@ const styles = StyleSheet.create({
   qendroj: { textAlign: "center" },
   skeleti: { gap: 12 },
   kartaSkelet: { borderRadius: 22, padding: 16, gap: 10, marginTop: 4 },
+  krye: { gap: 10 },
   rresht: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  etiketa: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3, alignSelf: "flex-start" },
-  titulli: { letterSpacing: -0.5, lineHeight: 31 },
-  veprimet: { gap: 10, marginTop: 8 },
   dyshja: { flexDirection: "row", gap: 10 },
-  veprimi: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 48,
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  butoni: {
-    flexDirection: "row",
-    gap: 8,
-    borderRadius: 999,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    minHeight: 54,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  butoniDytesor: { borderWidth: 1.5 },
-  shenimiIMbylljes: { textAlign: "center", marginTop: -2 },
-  rrugaKarta: { marginTop: 18 },
+  koka: { flexDirection: "row", alignItems: "center" },
+  butoniKokes: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   butoniVogel: { marginTop: 8, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
 });

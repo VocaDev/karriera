@@ -87,7 +87,8 @@ export function RrugaEMadhe({ tani, gati = false }: { tani: number; gati?: boole
 }
 
 /** Rruga e vogël (kartat e punëve): pikat dhe rreshti "Tani: Intervista · 2 hapa deri te gati". */
-export function RrugaEVogel({ tani, gati = false }: { tani: number; gati?: boolean }) {
+/** `paEtikete`: vetëm pikat (bordi 08, karta "Hapi i radhës"), pa rreshtin "Tani: …". */
+export function RrugaEVogel({ tani, gati = false, paEtikete = false }: { tani: number; gati?: boolean; paEtikete?: boolean }) {
   const t = useTema();
   const i = gati ? I_FUNDIT + 1 : kufizo(tani);
   const ngjyraEBere = gati ? t.ok : t.theksi;
@@ -119,6 +120,7 @@ export function RrugaEVogel({ tani, gati = false }: { tani: number; gati?: boole
           </View>
         ))}
       </View>
+      {!paEtikete && (
       <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.etiketa}>
         {gati ? (
           <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.okTekst}>
@@ -134,6 +136,7 @@ export function RrugaEVogel({ tani, gati = false }: { tani: number; gati?: boole
           </>
         )}
       </T>
+      )}
     </View>
   );
 }

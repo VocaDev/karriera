@@ -2,7 +2,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
-import { GabimLLM, gjeneroFalas, matClaude, modiAI, type PjesaEHyrjes } from "./llm.ts";
+import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI } from "./llm.ts";
 
 import {
   normalizoSugjerimet,
@@ -222,7 +222,7 @@ function perktheGabimin(e: unknown): GabimIAI {
 // ---------- Gjenerimi i përgjigjeve JSON ----------
 
 /** Opsionet e matjes: etiketa e funksionit dhe (dalje) modeli që u përgjigj, për kolonat `modeli` në DB. */
-export type OpsionetEAI = { funksioni?: string; rezultati?: { modeli?: string } };
+export type OpsionetEAI = { funksioni?: string; rezultati?: { modeli?: string }; userId?: string | null };
 
 /** Pjesët e prompt-it të Claude-it (tekst + PDF base64) në formën e përshtatësit falas. */
 export function neHyrjeFalas(prompt: string | Anthropic.Messages.ContentBlockParam[]): string | PjesaEHyrjes[] {
@@ -248,16 +248,40 @@ export async function gjeneroJSON<T extends z.ZodType>(
   opsionet: OpsionetEAI = {},
 ): Promise<z.infer<T>> {
   const funksioni = opsionet.funksioni ?? "cv-ai";
-  if (modiAI() === "falas") {
+  const userId = opsionet.userId ?? null;
+  const falas = async (): Promise<z.infer<T>> => {
     try {
-      const p = await gjeneroFalas({ funksioni, schema, system, hyrja: neHyrjeFalas(prompt), perpjekja, maxTokens });
+      const p = await gjeneroFalas({ funksioni, schema, system, hyrja: neHyrjeFalas(prompt), perpjekja, maxTokens, userId });
       if (opsionet.rezultati) opsionet.rezultati.modeli = etiketaEModelit(p.ofruesi, p.modeli);
       return p.te_dhenat;
     } catch (e) {
       if (e instanceof GabimLLM) throw new GabimIAI(e.message, e.status);
       throw new GabimIAI("Diçka shkoi keq me AI-në. Provo përsëri.", 500);
     }
+  };
+  // AI_MODE (llm.ts): haiku me buxhet dhe rezervë falas · falas · pagese (Haiku pa rezervë).
+  const rruga = await rrugaEAI({ funksioni, userId });
+  if (!rruga.claude) return await falas();
+  try {
+    return await gjeneroMeClaude(schema, system, prompt, perpjekja, maxTokens, opsionet, funksioni, userId);
+  } catch (e) {
+    if (!rruga.rezerveFalas) throw e;
+    console.error(`[cv-ai] Haiku dështoi te ${funksioni}; po provohet zinxhiri falas.`);
+    return await falas();
   }
+}
+
+/** Rruga me Claude Haiku: structured output, matja me koston. */
+async function gjeneroMeClaude<T extends z.ZodType>(
+  schema: T,
+  system: string,
+  prompt: string | Anthropic.Messages.ContentBlockParam[],
+  perpjekja: Perpjekja,
+  maxTokens: number,
+  opsionet: OpsionetEAI,
+  funksioni: string,
+  userId: string | null,
+): Promise<z.infer<T>> {
   if (opsionet.rezultati) opsionet.rezultati.modeli = MODELI;
 
   const klienti = merrKlientin();
@@ -283,10 +307,11 @@ export async function gjeneroJSON<T extends z.ZodType>(
       nisja,
       ok: false,
       statusi: e instanceof Anthropic.APIError ? (e.status ?? null) : null,
+      userId,
     });
     throw perktheGabimin(e);
   }
-  await matClaude({ funksioni, modeli: MODELI, nisja, ok: true, statusi: 200, usage: response.usage });
+  await matClaude({ funksioni, modeli: MODELI, nisja, ok: true, statusi: 200, usage: response.usage, userId });
 
   if (response.stop_reason === "max_tokens") {
     throw new GabimIAI("Përgjigjja e AI-së ishte tepër e gjatë. Provo përsëri.", 502);

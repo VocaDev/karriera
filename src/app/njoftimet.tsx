@@ -1,14 +1,14 @@
 // Njoftimet (zilja lart djathtas, Genti 29.11): punë të reja, ftesa dhe mesazhe, të grupuara Sot / Më herët. Prekja e
 // një rreshti e shënon të lexuar dhe hap ku të çon. Vetëm kërkuesi (roja te _layout.tsx).
 import { Stack, useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Ikona, Karta, T } from "@/components/ui";
-import { rifreskoNjoftimetEPalexuara, zeroNjoftimetEPalexuara } from "@/components/njoftimet/useNjoftimetEPalexuara";
+import { rifreskoNjoftimetEPalexuara, useNjoftimetEPalexuara, zeroNjoftimetEPalexuara } from "@/components/njoftimet/useNjoftimetEPalexuara";
 import {
   EMRAT_E_LLOJEVE,
   grupoSipasDites,
@@ -20,7 +20,7 @@ import {
 } from "@/lib/njoftimet";
 import { prekja } from "@/lib/prekja";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
-import { useTema } from "@/lib/tema";
+import { MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function Njoftimet() {
   const t = useTema();
@@ -29,15 +29,22 @@ export default function Njoftimet() {
   const [lista, setLista] = useState<Njoftimi[] | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [rifreskim, setRifreskim] = useState(false);
+  const [vetemPaLexuar, setVetemPaLexuar] = useState(false);
+  const tePalexuara = useNjoftimetEPalexuara();
+  const leximi = useRef(0);
+  const poShenon = useRef(false);
 
   const lexo = useCallback(async () => {
+    const radha = ++leximi.current;
     try {
-      setLista(await meKohe(listoNjoftimet(), KOHA_E_LEXIMIT));
+      const njoftimet = await meKohe(listoNjoftimet(vetemPaLexuar), KOHA_E_LEXIMIT);
+      if (radha !== leximi.current) return;
+      setLista(njoftimet);
       setGabimi(null);
     } catch (e) {
-      setGabimi(e instanceof Error ? e.message : "S'u lexuan njoftimet. Provo sërish.");
+      if (radha === leximi.current) setGabimi(e instanceof Error ? e.message : "S'u lexuan njoftimet. Provo sërish.");
     }
-  }, []);
+  }, [vetemPaLexuar]);
 
   useFocusEffect(
     useCallback(() => {
@@ -45,20 +52,24 @@ export default function Njoftimet() {
     }, [lexo]),
   );
 
-  const kaTePalexuara = !!lista?.some((n) => !n.lexuar);
+  const kaTePalexuara = tePalexuara > 0 || !!lista?.some((n) => !n.lexuar);
 
   async function shenjoTeGjitha() {
-    if (!lista) return;
+    if (poShenon.current) return;
+    poShenon.current = true;
     const para = lista;
+    const radha = ++leximi.current;
     prekja.zgjedhje();
-    setLista(lista.map((n) => ({ ...n, lexuar: true })));
+    setLista((l) => l?.map((n) => ({ ...n, lexuar: true })) ?? l);
     zeroNjoftimetEPalexuara();
     try {
-      await shenjoTeLexuara();
+      await meKohe(shenjoTeLexuara(), KOHA_E_LEXIMIT);
     } catch (e) {
-      setLista(para);
-      rifreskoNjoftimetEPalexuara();
+      if (radha === leximi.current) setLista(para);
       njofto(e instanceof Error ? e.message : "S'u shënuan si të lexuara.", "gabim");
+    } finally {
+      poShenon.current = false;
+      rifreskoNjoftimetEPalexuara();
     }
   }
 
@@ -75,7 +86,8 @@ export default function Njoftimet() {
   }
 
   const tani = new Date();
-  const seksionet = lista ? grupoSipasDites(lista, tani).map((g) => ({ title: g.titulli, data: g.njoftimet })) : [];
+  const dukshme = vetemPaLexuar ? lista?.filter((n) => !n.lexuar) : lista;
+  const seksionet = dukshme ? grupoSipasDites(dukshme, tani).map((g) => ({ title: g.titulli, data: g.njoftimet })) : [];
 
   return (
     <>
@@ -105,6 +117,23 @@ export default function Njoftimet() {
         sections={seksionet}
         keyExtractor={(n) => n.id}
         stickySectionHeadersEnabled={false}
+        ListHeaderComponent={
+          <Prekshme
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: vetemPaLexuar }}
+            onPress={() => {
+              leximi.current++;
+              setLista(null);
+              setGabimi(null);
+              setVetemPaLexuar((v) => !v);
+            }}
+            style={{ minHeight: MIN_PREKJA, justifyContent: "center" }}
+          >
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
+              {vetemPaLexuar ? "Shfaq të gjitha njoftimet" : "Shfaq vetëm të palexuarat"}
+            </T>
+          </Prekshme>
+        }
         refreshControl={
           <RefreshControl
             refreshing={rifreskim}
@@ -157,7 +186,7 @@ export default function Njoftimet() {
             <Karta style={styles.bosh}>
               <Ikona emri={{ ios: "bell", android: "notifications_none" }} madhesia={26} ngjyra={t.teksti} />
               <T pesha="trashe" madhesia={16}>
-                S&apos;ke njoftime ende
+                {vetemPaLexuar ? "S’ke njoftime të palexuara" : "S’ke njoftime ende"}
               </T>
               <T zbehur madhesia={14}>
                 Këtu të njoftojmë për punë të reja për ty, afatet e punëve që ruajte dhe kur një kompani të fton ose të shkruan.

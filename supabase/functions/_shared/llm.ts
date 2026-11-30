@@ -1,10 +1,11 @@
-// Përshtatësi i vetëm i AI-së me tekst (28.11, vendimi i Gentit: "gjithçka falas gjatë zhvillimit").
+// Përshtatësi i vetëm i AI-së me tekst (28.11; që nga 30.11 Haiku si parazgjedhje, shih modiAI më poshtë).
 //
 // NJË vend për ta ndërruar: sekreti AI_MODE.
-//   falas   (parazgjedhja) → Groq `openai/gpt-oss-120b` → Gemini `gemini-3.8-flash` → Gemini `gemini-3.5-flash-lite`
-//   pagese                 → rruga e vjetër me Claude (cv-ai.ts / intervista-ai.ts), e pandryshuar
-// Çdo gjenerim teksti/JSON-i i funksioneve kalon nga cv-ai.ts:gjeneroJSON ose intervista-ai.ts:pyet, dhe ato thërrasin
-// këtu kur modi është "falas". Modelet ndryshohen pa kod me GROQ_MODELI_TEKST, GEMINI_MODELI_TEKST dhe
+//   haiku   (parazgjedhja) → Claude Haiku 5.5 me buxhet (buxheti.ts); kur buxheti mbaron ose Anthropic dështon → falas
+//   falas                  → Groq `openai/gpt-oss-120b` → Gemini `gemini-3.8-flash` → Gemini `gemini-3.5-flash-lite`
+//   pagese                 → Claude Haiku 5.5 pa buxhet e pa rezervë
+// Çdo gjenerim teksti/JSON-i i funksioneve kalon nga cv-ai.ts:gjeneroJSON ose intervista-ai.ts:pyet; ato pyesin
+// rrugaEAI() dhe thërrasin zinxhirin falas këtu kur duhet. Modelet ndryshohen pa kod me GROQ_MODELI_TEKST, GEMINI_MODELI_TEKST dhe
 // GEMINI_MODELI_TEKST_REZERVE ("0" e heq rezervën).
 //
 // Kufijtë falas (kontrolluar 28.11.2026):
@@ -21,14 +22,60 @@
 // Privatësia: asnjë prompt, CV, përgjigje apo çelës në log. Matësi (matesi-ai.ts) ruan vetëm numra dhe etiketa.
 import { z } from "npm:zod@4.6.7";
 
-import { mat, type Matesi, matesiIParazgjedhur, type ModiAI, rezultatiNga } from "./matesi-ai.ts";
+import { kostoUSD, lejohetClaude, MODELI_HAIKU, shtoShpenzimin } from "./buxheti.ts";
+import { mat, type Matesi, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai.ts";
 
 // ---------- Modi dhe zinxhiri ----------
 
-/** AI_MODE=pagese (ose "paid") e kthen te Claude; çdo vlerë tjetër, edhe mungesa, është "falas". */
-export function modiAI(): ModiAI {
+/**
+ * NJË sekret për gjithë AI-në e serverit (30.11, Genti: "Haiku për gjithçka, provë me përdorues të vërtetë"):
+ *   haiku   (parazgjedhja) Claude Haiku 5.5 për çdo thirrje (intervista, CV, gati, lexo-linkun, portalet), me buxhet
+ *           ditor/mujor (buxheti.ts); kur buxheti mbaron ose Anthropic dështon → zinxhiri falas, pa gabim për përdoruesin
+ *   falas   vetëm Groq → Gemini
+ *   pagese  Claude Haiku 5.5 pa buxhet dhe pa rezervë falas (gabimi i Anthropic-ut i shkon app-it)
+ * Sonnet nuk përdoret më askund.
+ */
+export type ModiIAI = "haiku" | "falas" | "pagese";
+
+export function modiAI(): ModiIAI {
   const v = (Deno.env.get("AI_MODE") ?? "").trim().toLowerCase();
-  return v === "pagese" || v === "paid" ? "pagese" : "falas";
+  if (v === "falas" || v === "free") return "falas";
+  if (v === "pagese" || v === "paid") return "pagese";
+  return "haiku";
+}
+
+/** Modeli i vetëm me pagesë. */
+export const MODELI_CLAUDE = MODELI_HAIKU;
+
+export type RrugaEAI = { claude: boolean; rezerveFalas: boolean };
+
+/**
+ * Ku shkon kjo thirrje: Claude (me ose pa rezervë falas) apo zinxhiri falas. Në modin haiku kontrollon buxhetin; kur
+ * kufiri arrihet, shkruan një rresht "buxheti" te matësi dhe e dërgon thirrjen falas.
+ */
+export async function rrugaEAI(opts: { funksioni: string; userId?: string | null; matesi?: Matesi }): Promise<RrugaEAI> {
+  const modi = modiAI();
+  if (modi === "falas") return { claude: false, rezerveFalas: true };
+  if (modi === "pagese") return { claude: true, rezerveFalas: false };
+  const g = await lejohetClaude();
+  if (g.lejohet) return { claude: true, rezerveFalas: true };
+  console.info(`[buxheti] Kufiri ${g.arsyeja} u arrit: ${opts.funksioni} shkon te zinxhiri falas.`);
+  await mat(opts.matesi ?? matesiIParazgjedhur, {
+    funksioni: opts.funksioni,
+    ofruesi: "anthropic",
+    modeli: MODELI_CLAUDE,
+    modi: "pagese",
+    rezultati: "buxheti",
+    statusi_http: null,
+    vonesa_ms: 0,
+    tokena_hyrje: null,
+    tokena_dalje: null,
+    sekonda_audio: null,
+    riparim: false,
+    kosto_usd: 0,
+    user_id: opts.userId ?? null,
+  });
+  return { claude: false, rezerveFalas: true };
 }
 
 export const MODELI_GROQ = "openai/gpt-oss-120b";
@@ -79,6 +126,8 @@ export type KerkesaLLM<T extends z.ZodType> = {
   fetchFn?: typeof fetch;
   matesi?: Matesi;
   zinxhiri?: HapiIZinxhirit[];
+  /** Përdoruesi i thirrjes, për matësin. */
+  userId?: string | null;
 };
 
 export type PergjigjjaLLM<T> = { te_dhenat: T; ofruesi: "groq" | "gemini"; modeli: string; riparuar: boolean };
@@ -369,6 +418,8 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
         tokena_dalje: r.ok ? r.tokenaDalje : null,
         sekonda_audio: null,
         riparim,
+        kosto_usd: 0,
+        user_id: k.userId ?? null,
       });
     }
     return r;
@@ -419,7 +470,7 @@ export function gabimiPerfundimtar(deshtimet: Deshtimi[], meDokument: boolean): 
   return "ofruesi";
 }
 
-/** Për modin "pagese": mat një thirrje te Claude pa e ndryshuar atë. */
+/** Mat një thirrje te Claude: tokenat, kostoja e vlerësuar (buxheti.ts) dhe përdoruesi. */
 export async function matClaude(opts: {
   funksioni: string;
   modeli: string;
@@ -428,7 +479,10 @@ export async function matClaude(opts: {
   statusi: number | null;
   usage?: { input_tokens?: number | null; output_tokens?: number | null } | null;
   matesi?: Matesi;
+  userId?: string | null;
 }): Promise<void> {
+  const kosto = kostoUSD(opts.modeli, opts.usage?.input_tokens, opts.usage?.output_tokens);
+  shtoShpenzimin(kosto);
   await mat(opts.matesi ?? matesiIParazgjedhur, {
     funksioni: opts.funksioni,
     ofruesi: "anthropic",
@@ -441,5 +495,7 @@ export async function matClaude(opts: {
     tokena_dalje: opts.usage?.output_tokens ?? null,
     sekonda_audio: null,
     riparim: false,
+    kosto_usd: kosto,
+    user_id: opts.userId ?? null,
   });
 }

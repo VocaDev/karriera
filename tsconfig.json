@@ -19,6 +19,8 @@
     "supabase/functions",
     "scripts/test-cv-ai.ts",
     "scripts/provo-portalet.ts",
-    "scripts/provo-kerkesat.ts"
+    "scripts/provo-kerkesat.ts",
+    "scripts/intervista-sim",
+    "tests/intervista-sim.test.ts"
   ]
 }

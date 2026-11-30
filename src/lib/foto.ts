@@ -3,9 +3,10 @@
 // (10 min). Punëdhënësi dhe qendra s'kanë qasje (RLS vetëm për pronarin), pra s'e shohin para zbulimit.
 // Kufiri: pa expo-image-manipulator s'e zvogëlojmë vetë në 512 px; prerja e sistemit + cilësia 0.7 e mbajnë nën 2 MB.
 import * as ImagePicker from "expo-image-picker";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
-import { CILESIA_JPEG, gabimiIFotos, KOHA_E_LINKUT, mesazhiILejes, rrugaEFotos } from "@/lib/foto-logjika";
+import { CILESIA_JPEG, gabimiIFotos, KOHA_E_LINKUT, linkuIFotosVlenDeri, mesazhiILejes, rrugaEFotos } from "@/lib/foto-logjika";
 import { supabase } from "@/lib/supabase";
 
 const BUCKET = "fotot";
@@ -34,7 +35,9 @@ export async function zgjidhFoton(): Promise<Zgjedhja> {
 }
 
 // ---------- Kujtesa: një link për të gjithë ekranet, që fotoja e re del menjëherë kudo ----------
-let kopja: { uid: string; url: string | null } | null = null;
+type FotoERuajtur = { uid: string; url: string | null; kaFoto: boolean; skadon: number; gabim: boolean };
+let kopja: FotoERuajtur | null = null;
+const leximet = new Map<string, Promise<void>>();
 const degjuesit = new Set<() => void>();
 const njofto = () => degjuesit.forEach((d) => d());
 
@@ -46,6 +49,24 @@ async function linkuINenshkruar(uid: string): Promise<string | null> {
     throw new Error("Fotoja s'u lexua. Kontrollo internetin.");
   }
   return data?.signedUrl ?? null;
+}
+
+async function rilexoFoton(uid: string): Promise<void> {
+  const pritet = leximet.get(uid);
+  if (pritet) return pritet;
+  const fillimi = Date.now();
+  const para = kopja;
+  const leximi = linkuINenshkruar(uid).then((url) => {
+    if (kopja !== para) return;
+    kopja = { uid, url, kaFoto: !!url, skadon: url ? linkuIFotosVlenDeri(fillimi) : fillimi + 60_000, gabim: false };
+    njofto();
+  }).catch(() => {
+    if (kopja !== para) return;
+    kopja = { uid, url: null, kaFoto: para?.uid === uid && para.kaFoto, skadon: 0, gabim: true };
+    njofto();
+  }).finally(() => leximet.delete(uid));
+  leximet.set(uid, leximi);
+  return leximi;
 }
 
 /** Ngarkon foton e zgjedhur (zëvendëson të vjetrën). */
@@ -60,40 +81,36 @@ export async function ngarkoFoton(uid: string, uri: string): Promise<void> {
     .from(BUCKET)
     .upload(rrugaEFotos(uid), bajtet, { contentType: "image/jpeg", upsert: true, cacheControl: "60" });
   if (error) throw new Error("Fotoja s'u ruajt. Kontrollo internetin dhe provo sërish.");
-  kopja = { uid, url: await linkuINenshkruar(uid).catch(() => null) };
+  const fillimi = Date.now();
+  const paPamje = { uid, url: null, kaFoto: true, skadon: 0, gabim: true };
+  kopja = paPamje;
+  njofto();
+  const url = await linkuINenshkruar(uid).catch(() => null);
+  if (kopja !== paPamje) return;
+  if (!url) throw new Error("Fotoja u ruajt. Prek më poshtë për ta ngarkuar pamjen.");
+  kopja = { uid, url, kaFoto: true, skadon: linkuIFotosVlenDeri(fillimi), gabim: false };
   njofto();
 }
 
 export async function hiqFoton(uid: string): Promise<void> {
   const { error } = await supabase.storage.from(BUCKET).remove([rrugaEFotos(uid)]);
   if (error) throw new Error("Fotoja s'u hoq. Kontrollo internetin dhe provo sërish.");
-  kopja = { uid, url: null };
+  kopja = { uid, url: null, kaFoto: false, skadon: Date.now() + 60_000, gabim: false };
   njofto();
 }
 
-/** Linku i fotos sime (null = pa foto). `gati` = u provua leximi; `gabim` = s'u lexua (inicialet mbeten). */
-export function useFotoEProfilit(uid: string | null): { url: string | null; gati: boolean; gabim: boolean; rilexo: () => void } {
+/** Linku i fotos sime (null = pa pamje). Rilexohet në fokus kur lidhja është afër skadimit. */
+export function useFotoEProfilit(uid: string | null) {
   const [, rifresko] = useState(0);
-  const [gabimPer, setGabimPer] = useState<string | null>(null);
-  const rilexo = useCallback(() => {
-    if (!uid) return;
-    linkuINenshkruar(uid)
-      .then((url) => {
-        kopja = { uid, url };
-        njofto();
-      })
-      .catch(() => setGabimPer(uid));
-  }, [uid]);
+  const rilexo = useCallback(() => { if (uid) void rilexoFoton(uid); }, [uid]);
   useEffect(() => {
     const d = () => rifresko((n) => n + 1);
     degjuesit.add(d);
-    return () => {
-      degjuesit.delete(d);
-    };
+    return () => { degjuesit.delete(d); };
   }, []);
-  useEffect(() => {
-    if (uid && kopja?.uid !== uid) rilexo();
-  }, [uid, rilexo]);
-  const eKesaj = !!uid && kopja?.uid === uid;
-  return { url: eKesaj ? (kopja?.url ?? null) : null, gati: !uid || eKesaj || gabimPer === uid, gabim: !eKesaj && gabimPer === uid, rilexo };
+  useFocusEffect(useCallback(() => {
+    if (uid && (kopja?.uid !== uid || kopja.skadon <= Date.now())) rilexo();
+  }, [uid, rilexo]));
+  const fotoja = !!uid && kopja?.uid === uid ? kopja : null;
+  return { url: fotoja?.url ?? null, kaFoto: fotoja?.kaFoto ?? false, gabim: fotoja?.gabim ?? false, rilexo };
 }

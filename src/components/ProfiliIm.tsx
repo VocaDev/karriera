@@ -26,7 +26,7 @@ import { paInternet } from "@/lib/mesazhet";
 import { nentitulliCV } from "@/lib/profili-cv";
 import { HAPAT_E_NJOHJES, hapiKaPergjigje, PROFILI_BOSH, useProfiliDetajet } from "@/lib/profili-detajet";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
-import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
+import { listoTeRuajturatMePune, useYjet, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
@@ -114,23 +114,27 @@ export default function ProfiliIm() {
   // "Na trego për veten": sa hapa janë plotësuar (vetëm kërkuesi; RLS: vetëm i yti).
   const { profili: detajet } = useProfiliDetajet(kerkues ? (sesioni?.user.id ?? null) : null);
   const hapatEPlotesuar = HAPAT_E_NJOHJES.filter((h) => hapiKaPergjigje(h, detajet ?? PROFILI_BOSH)).length;
-  const [teRuajturat, setTeRuajturat] = useState<PunaERuajtur[] | null>(null);
+  const [teRuajturatELexuara, setTeRuajturat] = useState<{ uid: string; versioni: number; lista: PunaERuajtur[] } | null>(null);
+  const { ids: yjet, ndryshimi } = useYjet(kerkues ? uid ?? null : null);
+  const teRuajturat = teRuajturatELexuara?.uid === uid
+    ? teRuajturatELexuara?.lista.filter((p) => yjet.has(p.puna_id)) ?? null
+    : null;
   const [gabimi, setGabimi] = useState<string | null>(null);
   // Lexon të ruajturat; kthen funksionin që e injoron përgjigjen nëse ekrani u largua.
   const lexo = useCallback(() => {
-    if (!kerkues) return undefined;
+    if (!kerkues || !uid) return undefined;
     let aktiv = true;
-    meKohe(listoTeRuajturatMePune(), KOHA_E_LEXIMIT)
+    meKohe(listoTeRuajturatMePune(uid), KOHA_E_LEXIMIT)
       .then((lista) => {
         if (!aktiv) return;
-        setTeRuajturat(lista);
+        setTeRuajturat((m) => m?.uid === uid && m.versioni > ndryshimi ? m : { uid, versioni: ndryshimi, lista });
         setGabimi(null);
       })
       .catch((e: unknown) => aktiv && setGabimi(e instanceof Error ? e.message : "Gabim i panjohur"));
     return () => {
       aktiv = false;
     };
-  }, [kerkues]);
+  }, [kerkues, uid, ndryshimi]);
 
   useFocusEffect(lexo);
   // Interneti u kthye: të ruajturat rilexohen vetë (lista e fundit mbetet në ekran nëse leximi dështon).
@@ -240,6 +244,14 @@ export default function ProfiliIm() {
               titulli="Intervistat e tua"
               nentitulli="Rezultatet dhe ndryshimi i gatishmërisë"
               onPress={() => router.push("/intervista/historiku")}
+            />
+            {/* Dosja ime (bordi 51, Genti 30.11): dokumentet për aplikime, private. */}
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.dokumenti}
+              titulli="Dosja ime"
+              nentitulli="Diploma, certifikata, referenca: gati për aplikim"
+              onPress={() => router.push("/dosja")}
             />
             <RreshtiLista
               kufi

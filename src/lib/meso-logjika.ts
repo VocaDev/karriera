@@ -104,9 +104,29 @@ export function seksionetEFushes(fusha: KategoriaMeso, katalogu: Katalogu): Seks
 export const numriIBurimeveTeFushes = (fusha: KategoriaMeso, katalogu: Katalogu): number =>
   seksionetEFushes(fusha, katalogu).reduce((n, s) => n + s.burimet.length, 0);
 
-/** Id-ja e videos për foton (img.youtube.com, pa çelës). null për lista dhe për faqet tjera. */
+type LidhjaYouTube = { video: string | null; lista: string | null };
+
+function lexoLidhjenYouTube(url: string): LidhjaYouTube | null {
+  try {
+    const p = new URL(url);
+    if (p.protocol !== "https:" || p.port || p.username || p.password) return null;
+    const eShkurter = p.hostname === "youtu.be";
+    if (!eShkurter && !["youtube.com", "www.youtube.com", "m.youtube.com"].includes(p.hostname)) return null;
+    const shtegu = p.pathname.replace(/\/+$/, "");
+    const id = eShkurter ? shtegu.slice(1) : shtegu === "/watch" ? p.searchParams.get("v") : /^\/(?:shorts|embed|live)\/([^/]+)$/.exec(shtegu)?.[1];
+    const lista = !eShkurter && shtegu === "/playlist" ? p.searchParams.get("list") : null;
+    return {
+      video: id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null,
+      lista: lista && /^[A-Za-z0-9_-]+$/.test(lista) ? lista : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Id-ja e videos për foton (img.youtube.com). */
 export function idEVideos(url: string): string | null {
-  return /^https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})$/.exec(url)?.[1] ?? null;
+  return lexoLidhjenYouTube(url)?.video ?? null;
 }
 
 // ---------- Progresi dhe hapi "Mëso" i rrugës ----------
@@ -315,10 +335,9 @@ export function burimiNgaRreshti(v: unknown, tani: Date = new Date(), paJokomerc
 
 /** I njëjti material me link pak ndryshe (gjuha te adresa, parametrat e gjurmimit, "www") ka të njëjtin çelës. */
 export function celesiILidhjes(url: string): string {
-  const video = /youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})/.exec(url)?.[1];
-  if (video) return `yt:${video}`;
-  const lista = /youtube\.com\/playlist\?(?:[^#]*&)?list=([A-Za-z0-9_-]+)/.exec(url)?.[1];
-  if (lista) return `ytl:${lista}`;
+  const youtube = lexoLidhjenYouTube(url);
+  if (youtube?.video) return "yt:" + youtube.video;
+  if (youtube?.lista) return "ytl:" + youtube.lista;
   return url
     .replace(/^https?:\/\/(www\.)?/i, "")
     .replace(/[?#].*$/, "")
@@ -344,14 +363,14 @@ export function bashkoBurimet(teZgjedhura: readonly Burimi[], teSjella: readonly
 /** Etiketa e burimit që del te çdo artikull: platforma ku hapet. */
 export function etiketaEPrejardhjes(b: Pick<Burimi, "url" | "nga" | "prejardhja">): string {
   if (b.prejardhja) return EMRAT_E_PREJARDHJES[b.prejardhja];
-  if (/^https:\/\/(www\.)?youtube\.com\//.test(b.url)) return "YouTube";
+  if (eshteNeYouTube(b.url)) return "YouTube";
   if (b.url.startsWith("https://learn.microsoft.com/")) return "Microsoft Learn";
   if (b.url.startsWith("https://www.freecodecamp.org/")) return "freeCodeCamp";
   if (b.url.startsWith("https://www.open.edu/")) return "OpenLearn";
   return b.nga;
 }
 
-export const eshteNeYouTube = (url: string): boolean => /^https:\/\/(www\.)?youtube\.com\//.test(url);
+export const eshteNeYouTube = (url: string): boolean => lexoLidhjenYouTube(url) !== null;
 
 // ---------- Renditja sipas mungesave të përdoruesit ----------
 
@@ -446,4 +465,9 @@ export function pastroCertifikaten(
 
   if (!data || Object.keys(gabimet).length > 0) return { ok: false, gabimet };
   return { ok: true, vlera: { emri, leshuesi, data_leshimit: data, url } };
+}
+
+/** Riprovimi vlen si sukses vetëm kur serveri e ka të njëjtën certifikatë. */
+export function certifikataENjejte(a: CertifikataERe, b: CertifikataERe): boolean {
+  return a.emri === b.emri && a.leshuesi === b.leshuesi && a.data_leshimit === b.data_leshimit && a.url === b.url;
 }

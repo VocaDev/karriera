@@ -14,6 +14,9 @@ export default function SotLayout() {
     <Stack screenOptions={opsionet}>
       <Stack.Screen name="index" options={{
           title: "Kreu",
+          // Bordi 08: pa titull "Kreu"; titulli i ekranit është përshëndetja e madhe brenda përmbajtjes.
+          headerTitle: "",
+          headerLargeTitleEnabled: false,
           // Lart djathtas: "Hyr" për mysafirin, flluska e bisedave (ftesat, me numrin e të rejave) për kërkuesin.
           // Zilja e para, pastaj bisedat (Genti, 29.11), me hapësirë mes tyre; secili ≥ 44 pt.
           headerRight: () => (

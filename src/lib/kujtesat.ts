@@ -379,7 +379,14 @@ async function anuloAfatet() {
 }
 
 /** Planifikon kujtesat e afateve nga e para (anulon të vjetrat). Pa leje ose e fikur: s'bën asgjë. */
-export async function riplanifikoAfatet(punet: readonly PunaMeAfat[]): Promise<void> {
+let radhaEAfateve: Promise<void> = Promise.resolve();
+
+export function riplanifikoAfatet(punet: readonly PunaMeAfat[]): Promise<void> {
+  radhaEAfateve = radhaEAfateve.catch(() => {}).then(() => planifikoAfatet(punet));
+  return radhaEAfateve;
+}
+
+async function planifikoAfatet(punet: readonly PunaMeAfat[]): Promise<void> {
   if (!MBESHTETEN_NJOFTIMET) return;
   await lexo();
   if (!cilesimet.afatet || !(await lejaEshteDhene())) return;

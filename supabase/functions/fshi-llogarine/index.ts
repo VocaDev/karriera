@@ -44,8 +44,8 @@ function varesite(): Varesite {
     },
     async listo(bucket, dosja, kufiri) {
       const { data, error } = await admin.storage.from(bucket).list(dosja, { limit: kufiri });
-      // Bucket-i "fotot" vjen me migrimin e profilit: ku s'ekziston ende, s'ka çka të fshihet (jo gabim).
-      if (error && bucket === "fotot" && /not.?found/i.test(error.message ?? "")) return [];
+      // "fotot" dhe "dokumentet" vijnë me migrimet e veta: ku s'ekzistojnë ende, s'ka çka të fshihet (jo gabim).
+      if (error && (bucket === "fotot" || bucket === "dokumentet") && /not.?found/i.test(error.message ?? "")) return [];
       if (error) throw error;
       // Storage i kthen nëndosjet pa id.
       return (data ?? []).map((z) => ({ emri: z.name, dosje: z.id === null }));

@@ -14,3 +14,8 @@ export function veprimiMbrapa(hapi: number, pergjigjet: readonly string[], dukeK
   if (hapi > 0) return "hapi_meparshem";
   return pergjigjet.some((p) => p.trim() !== "") ? "pyet" : "dil";
 }
+
+/** Një shtypje vlen vetëm për hapin ku është bërë. */
+export function hapiPasues(aktual: number, nga: number, gjithsej: number): number {
+  return aktual === nga ? Math.min(aktual + 1, gjithsej - 1) : aktual;
+}

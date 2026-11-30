@@ -11,7 +11,7 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Faqja, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { krijoCV, ruajCV } from "@/lib/cv";
 import { useDridhja } from "@/lib/levizja";
-import { veprimiMbrapa } from "@/lib/ndertuesi";
+import { hapiPasues, veprimiMbrapa } from "@/lib/ndertuesi";
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
@@ -44,6 +44,7 @@ export default function NdertojeCV() {
 
   // Dalja e braktis ekranin: një krijim që mbaron më vonë s'duhet të ruajë e as të hapë gjë.
   const iHapur = useRef(true);
+  const krijimi = useRef(false);
   useEffect(() => {
     iHapur.current = true;
     return () => {
@@ -90,6 +91,7 @@ export default function NdertojeCV() {
   }
 
   async function vazhdo() {
+    if (krijimi.current || !iHapur.current) return;
     if (eZbrazet) {
       setProvoi(true);
       prekja.gabim();
@@ -99,7 +101,7 @@ export default function NdertojeCV() {
     setProvoi(false);
 
     if (hapi < PYETJET.length - 1) {
-      setHapi((h) => h + 1);
+      setHapi((h) => hapiPasues(h, hapi, PYETJET.length));
       return;
     }
 
@@ -111,6 +113,7 @@ export default function NdertojeCV() {
       return;
     }
 
+    krijimi.current = true;
     setDukeKrijuar(true);
     setDeshtimi(null);
     try {
@@ -130,6 +133,7 @@ export default function NdertojeCV() {
       else if (eshteGabimKohe(e)) setDeshtimi("kohe");
       else njofto(e instanceof Error ? e.message : "Krijimi i CV-së dështoi.", "gabim");
     } finally {
+      krijimi.current = false;
       setDukeKrijuar(false);
     }
   }

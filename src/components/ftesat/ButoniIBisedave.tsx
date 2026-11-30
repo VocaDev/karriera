@@ -7,7 +7,7 @@ import Prekshme from "@/components/Prekshme";
 import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
-import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { useTema } from "@/lib/tema";
 
 import { useFtesatETeReja } from "./useFtesatETeReja";
 
@@ -31,11 +31,8 @@ export default function ButoniIBisedave() {
       }}
       style={styles.butoni}
     >
-      <Ikona emri={IKONA_BISEDA} madhesia={20} ngjyra={t.teksti} />
-      {/* Etiketë me fjalë nën ikonë (UX "Also"): ikona vetëm s'mjafton për të gjithë. */}
-      <T madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.1} numberOfLines={1}>
-        Bisedat
-      </T>
+      <Ikona emri={IKONA_BISEDA} madhesia={22} ngjyra={t.teksti} />
+      {/* Vetëm ikona, si në bord (kapsula e xhamit); fjala mbetet te accessibilityLabel. */}
       {n > 0 && (
         <View style={[styles.shenja, { backgroundColor: t.keq }]}>
           <T pesha="trashe" madhesia={11} ngjyra="#FFFFFF" maxFontSizeMultiplier={1.2}>

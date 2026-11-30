@@ -96,23 +96,34 @@ function Navigimi({ t }: { t: Tema }) {
   useEffect(() => {
     if (PUSH_NGA_SERVERI && uid && kerkues) void regjistroNeHeshtje(uid);
   }, [uid, kerkues]);
-  // "Na trego për veten" (Njohja): një herë, për kërkuesin pa profil të detajuar që s'e ka mbyllur ende. Zëvendëson
-  // shtyrjen me vonesë pas Fillimit; leximi që dështon ose tabela që mungon s'e hapin kurrë (s'bllokon, s'përsëritet).
+  // Njohja pret kthimin nga hyrja e mysafirit, që mbyllja e hyrjes të mos heqë modalin e sapohapur.
+  // Më pas hapet për kërkuesin derisa ta mbyllë ose ta përfundojë në këtë telefon.
+  const segmentet = useSegments();
+  const neNjohje = segmentet[0] === "njohja";
   const njohjaUKontrollua = useRef<string | null>(null);
   useEffect(() => {
-    if (!kerkues || !uid || !hapja_mbaroi || njohjaUKontrollua.current === uid) return;
-    njohjaUKontrollua.current = uid;
+    if (!uid) {
+      njohjaUKontrollua.current = null;
+      return;
+    }
+    if (!kerkues || !hapja_mbaroi || kthimi || njohjaUKontrollua.current === uid) return;
+    if (neNjohje) {
+      njohjaUKontrollua.current = uid;
+      return;
+    }
     let aktiv = true;
     duhetHapurNjohja(uid).then((po) => {
-      if (aktiv && po) router.push("/njohja" as Href);
+      if (!aktiv) return;
+      njohjaUKontrollua.current = uid;
+      if (po) router.push("/njohja" as Href);
     });
     return () => {
       aktiv = false;
     };
-  }, [kerkues, uid, hapja_mbaroi]);
+  }, [kerkues, uid, hapja_mbaroi, neNjohje, kthimi]);
   // Analitika (WP19): vetëm me llogari; mysafiri s'regjistrohet. Ekrani = rruga pa id (/pune/:id).
   const uidAnalitike = mysafir ? null : uid;
-  const ekrani = rrugaNgaSegmentet(useSegments());
+  const ekrani = rrugaNgaSegmentet(segmentet);
   useEffect(() => {
     vendosPerdoruesin(uidAnalitike);
   }, [uidAnalitike]);
@@ -129,7 +140,8 @@ function Navigimi({ t }: { t: Tema }) {
             headerShadowVisible: false,
             headerTintColor: t.teksti,
             headerTitleStyle: { fontFamily: SHKRONJAT.trashe },
-            headerBackTitle: "Mbrapa",
+            // Mbrapa si rreth me shigjetë (bordi `.back .ico`), pa fjalën: iOS 26 e vizaton si buton xhami.
+            headerBackButtonDisplayMode: "minimal",
             contentStyle: { backgroundColor: t.sfondi },
           }}
         >
@@ -191,6 +203,9 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="cilesimet" options={{ title: "Cilësimet" }} />
             {/* Pa internet (J7): rezultatet e fundit të ruajtura. Praktika është më lart (e hapur edhe për mysafirin). */}
             <Stack.Screen name="permbledhja" options={{ title: "" }} />
+            {/* Dosja ime dhe "Përgatit dokumentet" (bordi 51–52): dokumentet private të kërkuesit (RLS: vetëm pronari). */}
+            <Stack.Screen name="dosja/index" options={{ title: "" }} />
+            <Stack.Screen name="dosja/pakoja" options={{ title: "" }} />
             {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
             <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
             {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}

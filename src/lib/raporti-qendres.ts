@@ -191,3 +191,7 @@ table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border-bottom:1px s
 th{font-weight:600}
 </style></head><body>${pjeset.join("\n")}</body></html>`;
 }
+
+export function paneliPerKohorten<T>(pergjigjja: { kohorta: string; paneli: T } | null, kohorta: string): T | null {
+  return pergjigjja?.kohorta === kohorta ? pergjigjja.paneli : null;
+}
