@@ -1,5 +1,5 @@
 // Pjesët e formularëve në stilin D (hyrja, regjistrimi, "Shto një punë"): fusha, udhëzimi, butoni kryesor.
-import type { Ref } from "react";
+import { useEffect, useRef, type Ref } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
@@ -13,12 +13,53 @@ import Prekshme from "@/components/Prekshme";
 import { T } from "@/components/ui";
 import { SHKRONJAT, useTema } from "@/lib/tema";
 
+// Fusha e parë e gabuar merr fokusin (Flutura, 30.11: "dridhja s'mjafton, s'e gjeja fushën"). Kur një dërgim i shënon
+// disa fusha të kuqe njëherësh, secila raportohet këtu; pas një çasti matet pozicioni dhe fokusohet ajo më lart.
+// iOS dhe Android e sjellin vetë fushën e fokusuar në pamje (ScrollView + tastiera), pa ndryshuar ekranet.
+let teRaportuara: TextInputInstance[] = [];
+let ora: ReturnType<typeof setTimeout> | null = null;
+
+function raportoGabimin(fusha: TextInputInstance) {
+  teRaportuara.push(fusha);
+  if (ora) return;
+  ora = setTimeout(() => {
+    const lista = teRaportuara;
+    teRaportuara = [];
+    ora = null;
+    void Promise.all(
+      lista.map(
+        (f) =>
+          new Promise<{ f: TextInputInstance; y: number }>((zgjidh) => {
+            try {
+              f.measureInWindow((_x, y) => zgjidh({ f, y }));
+            } catch {
+              zgjidh({ f, y: Number.POSITIVE_INFINITY });
+            }
+          }),
+      ),
+    ).then((matjet) => {
+      const ePara = matjet.sort((m, n) => m.y - n.y)[0];
+      ePara?.f.focus();
+    });
+  }, 60);
+}
+
 // Fushë teksti: e bardhë, pa kornizë, me qoshe të rrumbullakëta; kornizë e kuqe vetëm kur mungon diçka.
 export function Fusha({ ref, gabim = false, style, ...props }: TextInputProps & { ref?: Ref<TextInputInstance>; gabim?: boolean }) {
   const t = useTema();
+  const brenda = useRef<TextInputInstance | null>(null);
+  const ishte = useRef(gabim);
+  useEffect(() => {
+    if (gabim && !ishte.current && brenda.current) raportoGabimin(brenda.current);
+    ishte.current = gabim;
+  }, [gabim]);
   return (
     <TextInput
-      ref={ref}
+      ref={(n) => {
+        brenda.current = n;
+        if (typeof ref === "function") ref(n);
+        else if (ref) (ref as { current: TextInputInstance | null }).current = n;
+      }}
       placeholderTextColor={t.zbehur}
       {...props}
       style={[
