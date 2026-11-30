@@ -4,7 +4,7 @@
 //   /meso?puna=<id>            të gjitha mungesat e një pune dhe sa prej tyre janë mbuluar
 // Burimet e zgjedhura me dorë janë në app (shfletimi punon edhe pa internet); me llogari u shtohen artikujt e
 // meso_katalogu (Microsoft Learn, YouTube, freeCodeCamp, OpenLearn), të renditur sipas asaj që të mungon.
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -18,7 +18,7 @@ import { ListaEGrupuar, RreshtiIGrupit } from "@/components/meso/ListaEGrupuar";
 import { useKatalogun, useKontekstinERenditjes } from "@/components/meso/useKatalogun";
 import RreshtiBurimit, { IKONAT_E_MESOS } from "@/components/meso/RreshtiBurimit";
 import Vizatimi from "@/components/Vizatimi";
-import { IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
+import { Butoni, IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { KONTROLLUAR_ME } from "@/data/meso/burimet";
 import { KATALOGU } from "@/data/meso/katalogu";
 import { FUSHAT } from "@/data/meso/kategorite";
@@ -77,6 +77,8 @@ export default function Meso() {
       {aftesi ? (
         <PerNjeAftesi
           aftesi={aftesi}
+          puna={puna || undefined}
+          mungon={punet.teDhenat?.find((x) => x.puna_id === puna)?.mungon}
           titulliIPunes={punet.teDhenat?.find((x) => x.puna_id === puna)?.titulli}
           progresi={progresi.teDhenat ?? PA_PROGRES}
           uid={uid}
@@ -113,12 +115,17 @@ function TeGjithaButoni() {
 
 function PerNjeAftesi({
   aftesi,
+  puna,
+  mungon,
   titulliIPunes,
   progresi,
   uid,
   mysafir,
 }: {
   aftesi: string;
+  puna?: string;
+  /** Mungesat e punës (nga "A jam gati?"): nga to del "Hapi n nga N" dhe hapi tjetër (bordi 16). */
+  mungon?: readonly { aftesia: string }[];
   titulliIPunes?: string;
   progresi: ProgresiMeso;
   uid: string;
@@ -127,9 +134,21 @@ function PerNjeAftesi({
   const idte = aftesiteNgaTeksti(aftesi, KATALOGU.aftesite);
   const { katalogu, leximi } = useKatalogun(idte, uid, !mysafir);
   const burimet = burimetPerAftesite(idte, katalogu.burimet);
+  const router = useRouter();
+  // Bordi 16: "Mëso: <aftësia> · 1 nga 3 hapa" — vendi i kësaj mungese mes mungesave të punës.
+  const i = mungon ? mungon.findIndex((m) => m.aftesia.trim().toLowerCase() === aftesi.toLowerCase()) : -1;
+  const tjetra = mungon && i >= 0 ? mungon[i + 1]?.aftesia : undefined;
   return (
     <>
       <Titulli>Mëso: {aftesi}</Titulli>
+      {mungon && i >= 0 && (
+        <View style={styles.hapat} accessible accessibilityLabel={`Hapi ${i + 1} nga ${mungon.length}`}>
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel}>
+            {i + 1} nga {mungon.length} hapa
+          </T>
+          <Progresi vlera={(i + 1) / mungon.length} />
+        </View>
+      )}
       {titulliIPunes && (
         <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
           Për: {titulliIPunes}
@@ -152,6 +171,36 @@ function PerNjeAftesi({
           {leximi.gabimi !== null && <PaBurimeShtese gabimi={leximi.gabimi} provo={leximi.rifresko} />}
           <ListaEBurimeve key={aftesi} burimet={burimet} progresi={progresi} />
         </>
+      )}
+      {/* Bordi 16: detyra e vogël dhe mbyllja e ciklit mëso → praktiko. */}
+      <Karta style={styles.detyra}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline}>
+          Detyrë e vogël
+        </T>
+        <T madhesia={SHKALLA_TEKSTIT.body}>
+          Pasi ta mbarosh një burim, provoje {aftesi} në një shembull të vogël tëndin dhe shkruaj në 2–3 fjali çka bëre.
+          Kjo të ndihmon ta tregosh me fjalët e tua në intervistë.
+        </T>
+      </Karta>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+        Kur ta mbarosh, intervista e radhës pyet edhe për këtë, dhe përputhja rillogaritet kur kontrollon sërish.
+      </T>
+      {!mysafir && (
+        <Butoni
+          teksti="I mbarova, praktiko përsëri"
+          ikona={IKONAT.mikrofoni}
+          onPress={() => {
+            prekja.zgjedhje();
+            router.push((puna ? { pathname: "/intervista", params: { puna } } : "/intervista") as Href);
+          }}
+        />
+      )}
+      {tjetra && (
+        <Butoni
+          teksti={`Hapi tjetër: ${tjetra}`}
+          lloji="ghost"
+          onPress={() => router.push(rrugaMesoMe({ aftesi: tjetra, puna }))}
+        />
       )}
       <TeGjithaButoni />
     </>
@@ -473,6 +522,8 @@ function Kreu({ mysafir, punet, progresi }: { mysafir: boolean } & Leximet) {
 }
 
 const styles = StyleSheet.create({
+  hapat: { gap: 6 },
+  detyra: { gap: 6 },
   flex: { flex: 1, gap: 2 },
   bosh: { gap: 10 },
   boshMeVizatim: { alignItems: "center", gap: 10, paddingVertical: 16, paddingHorizontal: 8 },
