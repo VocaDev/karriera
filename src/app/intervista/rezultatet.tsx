@@ -6,7 +6,7 @@ import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, Faqja, IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
+import { Chip, Faqja, GatiVogel, IKONAT, Ikona, Karta, NumriIGatishmerise, Progresi, T, Titulli } from "@/components/ui";
 import {
   GabimIIntervistes,
   krijoRaportin,
@@ -19,7 +19,6 @@ import { AvatariIntervistuesit, Butoni, KartaEGabimit } from "@/lib/intervista/u
 import { lexoStatistiken, vleresoKameren, type VleresimiIKameres } from "@/lib/intervista/kamera";
 import { KOHA } from "@/lib/levizja";
 import { rrugaMesoMe } from "@/lib/meso";
-import { NdryshimiChip, UnazaEGatishmerise } from "@/components/GatiPjeset";
 import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
 import { fjaliaENdryshimit } from "@/lib/gati-momentet";
 import { prekja } from "@/lib/prekja";
@@ -261,24 +260,34 @@ export default function RezultatetEkrani() {
       {/* 1 · Gatishmëria për punën: lajmi kryesor */}
       {g.pas !== null ? (
         <Karta style={styles.karta}>
-          <T pesha="trashe" madhesia={14} zbehur>
-            Gatishmëria për këtë punë
-          </T>
-          {/* Unaza numëron nga numri i vjetër te i riu kur intervista sapo e rriti (UX #2); "+N" del i fundit. */}
-          <View style={styles.unaza}>
-            <View style={styles.ndihmaEUnazes}>
-              <ShpjegimiINumrit lloji="gatishmeria" />
+          {/* Bordi 15: "Gatishmëria" · 62% › 70% · "+8 nga kjo intervistë" · shiriti i vogël djathtas. Pa unazë. */}
+          <View style={styles.gatiRresht}>
+            <View style={styles.flex}>
+              <View style={styles.rresht}>
+                <T zbehur madhesia={14}>Gatishmëria</T>
+                <ShpjegimiINumrit lloji="gatishmeria" />
+              </View>
+              <View
+                style={styles.ngaTe}
+                accessible
+                accessibilityLabel={g.para !== null ? `Nga ${g.para} në ${g.pas} për qind` : `${g.pas} për qind`}
+              >
+                {g.para !== null && (
+                  <>
+                    <NumriIGatishmerise perqindja={g.para} madhesia={22} ngjyra={t.zbehur} />
+                    <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
+                  </>
+                )}
+                <NumriIGatishmerise perqindja={g.pas} madhesia={28} />
+              </View>
+              {ndryshimi !== null && ndryshimi > 0 && (
+                <T pesha="trashe" madhesia={14} ngjyra={t.okTekst}>
+                  +{ndryshimi} nga kjo intervistë
+                </T>
+              )}
             </View>
-            <UnazaEGatishmerise perqindja={g.pas} nga={iRi && g.para !== null ? g.para : undefined} madhesia={120} meHaptik={rritjeTani} />
-            {ndryshimi !== null && ndryshimi > 0 && (
-              <NdryshimiChip delta={ndryshimi} pasNumerimit={rritjeTani} teksti={`+${ndryshimi} nga kjo intervistë`} />
-            )}
+            <GatiVogel perqindja={g.pas} />
           </View>
-          {g.para !== null && (
-            <T zbehur madhesia={13.5} style={styles.qendroj}>
-              Ishte {g.para}% para kësaj interviste.
-            </T>
-          )}
           {fjalia && (
             <T pesha="gjysme" madhesia={15} style={styles.qendroj}>
               {fjalia}
@@ -417,22 +426,19 @@ export default function RezultatetEkrani() {
         </>
       )}
 
+      {/* Bordi 15: "Mëso çka të mungon" (kryesori kur ka mungesa) · "Praktiko përsëri". */}
       <View style={styles.butonat}>
+        {g.mungon.length > 0 && (
+          <Butoni teksti="Mëso çka të mungon" onPress={() => router.push(rrugaMesoMe({ puna: raporti.puna.id }))} />
+        )}
         <Butoni
-          teksti="Provo përsëri"
+          teksti="Praktiko përsëri"
+          lloji={g.mungon.length > 0 ? "dytesor" : "kryesor"}
           pershkrimi="Intervistë e re për të njëjtën punë"
           onPress={() =>
             router.replace({ pathname: "/intervista", params: { puna: raporti.puna.id, gjuha: raporti.gjuha } })
           }
         />
-        {/* Cikli praktiko → mëso → praktiko (UX #10): nga rezultatet drejt te burimet për çka mungon. */}
-        {g.mungon.length > 0 && (
-          <Butoni
-            teksti="Mëso çka të mungon"
-            lloji="dytesor"
-            onPress={() => router.push(rrugaMesoMe({ puna: raporti.puna.id }))}
-          />
-        )}
         <Butoni
           teksti="Kthehu te puna"
           lloji="dytesor"
@@ -609,6 +615,8 @@ function formatoDaten(iso: string): string {
 }
 
 const styles = StyleSheet.create({
+  gatiRresht: { flexDirection: "row", alignItems: "center", gap: 12 },
+  ngaTe: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   lista: { gap: 6, marginBottom: 6 },
   listaRresht: {
     flexDirection: "row",
