@@ -20,6 +20,7 @@ import { useSharedValue, type SharedValue } from "react-native-reanimated";
 
 import { diagnozoZerin } from "./diagnostika";
 import { rmsEPcm } from "./heshtja";
+import { MODI_I_INTERVISTES, MODI_PAS_INTERVISTES } from "./sesioni-audio";
 import { majaEMatur, vendimiPasNdalimit } from "./regjistrimi-logjika";
 
 export const MAKS_SEKONDA_ZERI = 90;
@@ -51,8 +52,9 @@ export function fshiRegjistrimin(uri: string) {
   }
 }
 
+/** Vetëm kur del nga paneli i zërit: gjatë intervistës sesioni mbetet playAndRecord (sesioni-audio.ts). */
 async function kthePlayback() {
-  await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  await setAudioModeAsync(MODI_PAS_INTERVISTES).catch(() => {});
 }
 
 /** `maja`: RMS-ja më e lartë (0–1) gjatë regjistrimit, për paralajmërimin e heshtjes; null = s'u mat. */
@@ -102,13 +104,13 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
   }, []);
 
   const nis = useCallback(async () => {
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    // Para çdo regjistrimi: playAndRecord (idempotent; s'ndërrohet më pas ndalimit, që hyrja të mos pritet).
+    await setAudioModeAsync(MODI_I_INTERVISTES);
     await stream.start();
     try {
       await stream.startFileRecordingAsync({ format: "wav", directory: "cache" });
     } catch (e) {
       stream.stop();
-      await kthePlayback();
       throw e;
     }
     fillimi.current = Date.now();
@@ -143,8 +145,8 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       diagnozoZerin("zeri_regjistrimi_bosh", "ruajtja");
       throw new Error("Regjistrimi s'u ruajt në telefon. Provo sërish, ose kalo te Shkruaj.");
     } finally {
+      // Skedari lexohet pasi stopFileRecordingAsync e mbylli dhe e shkarkoi (finish() në iOS); sesioni s'ndërrohet.
       stream.stop();
-      await kthePlayback();
     }
     if (!r?.uri) diagnozoZerin("zeri_regjistrimi_bosh", "pa_uri");
     if (!r?.uri) throw new Error("Regjistrimi s'u ruajt në telefon. Provo sërish, ose kalo te Shkruaj.");
@@ -174,7 +176,6 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       .catch(() => {})
       .finally(() => {
         stream.stop();
-        kthePlayback();
       });
   }, [ndalOren, niveli, stream]);
 
