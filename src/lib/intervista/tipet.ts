@@ -174,24 +174,42 @@ const eshteVleresim = (v: unknown): v is VleresimiIPergjigjes =>
   eshteTekst(v.cka_te_permiresosh) &&
   eshteTekst(v.shembull_me_i_mire);
 
+function eshtePresion(v: unknown): boolean {
+  return v === undefined || v === null || (
+    eshteObjekt(v) &&
+    eshteTekst(v.permbledhja) &&
+    eshteTekst(v.keshilla) &&
+    listeMe(v.momentet, (m) =>
+      eshteObjekt(m) && eshteNumer(m.nr) && (m.qasja === "sfide" || m.qasja === "provokim") &&
+      eshteTekst(m.pyetja) && eshteTekst(m.si_u_pergjigj)
+    )
+  );
+}
+
 export function eshteRaport(v: unknown): v is Raporti {
   if (!eshteObjekt(v)) return false;
   const g = v.gatishmeria;
   const p = v.puna;
   return (
-    eshteNumer(v.nota) &&
+    eshteNumer(v.versioni) &&
+    eshteTekst(v.modeli) &&
+    eshteNumer(v.nota) && v.nota >= 0 && v.nota <= 100 &&
+    eshtePresion(v.presioni) &&
     eshteTekst(v.permbledhja) &&
     listeMe(v.tri_hapat_e_radhes, eshteTekst) &&
-    listeMe(v.pergjigjet, (x) => eshteObjekt(x) && eshteNumer(x.nr) && eshteTekst(x.pyetja) && eshteVleresim(x)) &&
+    listeMe(v.pergjigjet, (x) => eshteObjekt(x) && eshteNumer(x.nr) && eshteLloj(x.lloji) && eshteTekst(x.pyetja) && eshteVleresim(x)) &&
     eshteObjekt(g) &&
+    (g.id === null || eshteTekst(g.id)) &&
     (g.para === null || eshteNumer(g.para)) &&
     (g.pas === null || eshteNumer(g.pas)) &&
     listeMe(g.ke, (x) => eshteObjekt(x) && eshteTekst(x.aftesia) && eshteTekst(x.deshmia)) &&
     listeMe(g.mungon, (x) => eshteObjekt(x) && eshteTekst(x.aftesia) && eshteTekst(x.pse) && eshteTekst(x.si)) &&
     eshteTekst(g.arsyeja) &&
     eshteObjekt(p) &&
+    eshteTekst(p.id) && /^[^/\s?#]+$/.test(p.id) &&
     eshteTekst(p.titulli) &&
     eshteTekst(p.kompania) &&
-    eshteGjuhe(v.gjuha)
+    eshteGjuhe(v.gjuha) &&
+    (v.intervistuesi === undefined || eshteIntervistues(v.intervistuesi))
   );
 }

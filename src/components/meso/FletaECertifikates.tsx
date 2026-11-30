@@ -1,7 +1,7 @@
 // "Shto certifikatën": fletë e sistemit (AGENTS.md, "Native feel" #2) me X të rrumbullakët.
 // Gabimet dalin pas provës së parë, nën fushën përkatëse; butoni dridhet.
 import { useRef, useState } from "react";
-import { Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,7 +9,7 @@ import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
-import { shtoCertifikaten } from "@/lib/meso";
+import { ndryshoCertifikaten, shtoCertifikaten } from "@/lib/meso";
 import { KUFIJTE_E_CERTIFIKATES, pastroCertifikaten, type CertifikataHyrje } from "@/lib/meso-logjika";
 import { prekja } from "@/lib/prekja";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
@@ -50,7 +50,7 @@ function Formulari({ fillimi, mbyll, kurShtohet }: Omit<Props, "hapur">) {
   const gabimet = !provuar || kontrolli.ok ? {} : kontrolli.gabimet;
   const ndrysho = (fusha: keyof CertifikataHyrje) => (vlera: string) => setH((p) => ({ ...p, [fusha]: vlera }));
 
-  async function shto() {
+  async function shto(perditeso = false) {
     if (zene.current) return;
     setProvuar(true);
     if (!kontrolli.ok) {
@@ -62,7 +62,18 @@ function Formulari({ fillimi, mbyll, kurShtohet }: Omit<Props, "hapur">) {
     setDukeRuajtur(true);
     setGabimiIRuajtjes(null);
     try {
-      await meKohe(shtoCertifikaten(id, kontrolli.vlera), KOHA_E_LEXIMIT, VONON.pergjithshme);
+      if (perditeso) {
+        await meKohe(ndryshoCertifikaten(id, kontrolli.vlera), KOHA_E_LEXIMIT, VONON.pergjithshme);
+      } else {
+        const rezultati = await meKohe(shtoCertifikaten(id, kontrolli.vlera), KOHA_E_LEXIMIT, VONON.pergjithshme);
+        if (rezultati === "perplasje") {
+          Alert.alert("Ta përditësosh certifikatën?", "Prova e mëparshme e ruajti certifikatën. Ruaj mbi të me ndryshimet që sapo bëre.", [
+            { text: "Anulo", style: "cancel" },
+            { text: "Përditëso", onPress: () => void shto(true) },
+          ]);
+          return;
+        }
+      }
       prekja.sukses();
       kurShtohet();
     } catch (e) {
@@ -146,7 +157,7 @@ function Formulari({ fillimi, mbyll, kurShtohet }: Omit<Props, "hapur">) {
         </T>
       )}
       <Animated.View style={stili}>
-        <ButoniKryesor teksti="Shto" onPress={shto} duke_punuar={duke_ruajtur} joValid={!kontrolli.ok} />
+        <ButoniKryesor teksti="Shto" onPress={() => void shto()} duke_punuar={duke_ruajtur} joValid={!kontrolli.ok} />
       </Animated.View>
       <T zbehur madhesia={12.5} style={styles.shenimi}>
         E sheh vetëm ti. App-i s&apos;e verifikon certifikatën.

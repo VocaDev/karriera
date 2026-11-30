@@ -14,7 +14,7 @@ import { useTema } from "@/lib/tema";
 export default function RedaktuesiIFotos({ uid, emri }: { uid: string | null; emri: string | null }) {
   const t = useTema();
   const njofto = useNjoftim();
-  const { url, gabim, rilexo } = useFotoEProfilit(uid);
+  const { kaFoto, gabim, rilexo } = useFotoEProfilit(uid);
   const [duke, setDuke] = useState<"ngarkon" | "heq" | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
 
@@ -90,17 +90,17 @@ export default function RedaktuesiIFotos({ uid, emri }: { uid: string | null; em
         <View style={styles.butonat}>
           <Prekshme
             accessibilityRole="button"
-            accessibilityLabel={url ? "Ndrysho foton" : "Shto një foto"}
+            accessibilityLabel={kaFoto ? "Ndrysho foton" : "Shto një foto"}
             accessibilityState={{ disabled: !!duke }}
             disabled={!!duke}
             onPress={() => void ndrysho()}
             style={[styles.butoni, { backgroundColor: t.karta2 }]}
           >
             <T pesha="trashe" madhesia={14}>
-              {url ? "Ndrysho foton" : "Shto një foto"}
+              {kaFoto ? "Ndrysho foton" : "Shto një foto"}
             </T>
           </Prekshme>
-          {url && (
+          {kaFoto && (
             <Prekshme
               accessibilityRole="button"
               accessibilityLabel="Hiq foton"
@@ -118,13 +118,14 @@ export default function RedaktuesiIFotos({ uid, emri }: { uid: string | null; em
           <T madhesia={13} ngjyra={t.keq}>
             {gabimi}
           </T>
-        ) : gabim ? (
-          <Prekshme accessibilityRole="button" onPress={rilexo} hitSlop={8}>
+        ) : null}
+        {gabim ? (
+          <Prekshme accessibilityRole="button" onPress={() => { setGabimi(null); rilexo(); }} hitSlop={8}>
             <T zbehur madhesia={13}>
               Fotoja s&apos;u lexua. Prek për të provuar përsëri.
             </T>
           </Prekshme>
-        ) : (
+        ) : gabimi ? null : (
           <T zbehur madhesia={13}>
             Opsionale. Vetëm ti e sheh; punëdhënësi jo, derisa ta zbulosh vetë identitetin.
           </T>

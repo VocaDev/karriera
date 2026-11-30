@@ -2,7 +2,7 @@
 // punëdhënësi s'sheh asgjë prej këtyre derisa ta zbulosh vetë identitetin (rregulli i anonimitetit).
 // Fotoja: seksioni i parë (src/components/RedaktuesiIFotos.tsx), te bucket-i privat "fotot".
 import { Stack, useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,6 +98,7 @@ export default function NdryshoProfilin() {
   const emriIDukshem = emri ?? profiliIBazes?.emri ?? "";
   const [provoi, setProvoi] = useState(false);
   const [duke_ruajtur, setDukeRuajtur] = useState(false);
+  const ruajtja = useRef(false);
 
   const gabimet: Partial<Record<string, string>> = { ...gabimetEProfilit(d) };
   const emriIPastruar = emriIDukshem.trim();
@@ -114,7 +115,7 @@ export default function NdryshoProfilin() {
   async function ruaj() {
     // Pa profilin e vërtetë s'ruhet asgjë: një formular bosh do ta mbishkruante (butoni është i fikur, kjo është roja e dytë).
     const fushat = fushatPerRuajtje(ngarkuar, { ...parazgjedhja, ...ndryshimet });
-    if (!uid || duke_ruajtur || fushat === null) return;
+    if (!uid || ruajtja.current || fushat === null) return;
     if (kaGabim) {
       setProvoi(true);
       prekja.gabim();
@@ -122,12 +123,16 @@ export default function NdryshoProfilin() {
       njofto(Object.values(gabimet)[0] ?? "Kontrollo të dhënat.", "gabim");
       return;
     }
+    ruajtja.current = true;
     setDukeRuajtur(true);
+    let emriURuajt = false;
     setGabimIRuajtjes(null);
     try {
       if (emri !== null && emriIPastruar !== (profiliIBazes?.emri ?? "")) {
         const i_ri = await ndryshoEmrin(emriIPastruar);
         if (profiliIBazes) rifreskoProfilin({ ...profiliIBazes, emri: i_ri });
+        setEmri(null);
+        emriURuajt = true;
       }
       const ruajtur = fushat.length > 0 ? await ruajProfiliDetajet(d, fushat) : baza;
       vendosProfilinNeKujtese(uid, ruajtur);
@@ -137,15 +142,20 @@ export default function NdryshoProfilin() {
       if (router.canGoBack()) router.back();
     } catch (e) {
       prekja.gabim();
-      if (e instanceof GabimRuajtjeje) {
-        // Asgjë s'humbet: fushat mbeten si i shkrove dhe drafti mbetet në telefon.
-        void ruajDraftin(uid, { ...parazgjedhja, ...ndryshimet });
-        setGabimIRuajtjes(e.message);
+      const mesazhi = e instanceof Error ? e.message : "S'u ruajt. Kontrollo internetin dhe provo përsëri.";
+      const profiliIRuajtur = e instanceof GabimRuajtjeje ? e.profiliIRuajtur : undefined;
+      if (profiliIRuajtur) {
+        vendosProfilinNeKujtese(uid, profiliIRuajtur);
+        const mbetur = { fusha_tjeter: d.fusha_tjeter };
+        setNdryshimet(mbetur);
+        await ruajDraftin(uid, mbetur);
       } else {
-        njofto(e instanceof Error ? e.message : "S'u ruajt. Kontrollo internetin dhe provo sërish.", "gabim");
+        await ruajDraftin(uid, { ...parazgjedhja, ...ndryshimet });
       }
+      setGabimIRuajtjes(emriURuajt && !profiliIRuajtur ? "Emri u ruajt. " + mesazhi : mesazhi);
     } finally {
       // Butoni kthehet gjithmonë: gjendja e tij varet vetëm nga vlefshmëria, jo nga gabimi i fundit.
+      ruajtja.current = false;
       setDukeRuajtur(false);
     }
   }

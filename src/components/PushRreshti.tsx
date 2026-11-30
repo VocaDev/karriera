@@ -8,7 +8,6 @@ import Prekshme from "@/components/Prekshme";
 import { T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
 import { fikPush, mbeshtetetPush, NE_EXPO_GO, ndizPush, useGjendjaEPushit } from "@/lib/push";
-import { celesiINdezur } from "@/lib/push-logjika";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -22,7 +21,7 @@ export default function PushRreshti() {
   const g = useGjendjaEPushit(uid);
   const [duke_ndryshuar, setDukeNdryshuar] = useState(false);
   const mbeshtetet = mbeshtetetPush();
-  const ndezur = celesiINdezur(g.cilesimi, g.leja);
+  const ndezur = g.konfirmuar;
   // E ndezi, por leja u hoq te cilësimet e telefonit (ose u refuzua): e themi, që të mos presë diçka që s'vjen.
   const refuzuar = g.leja === "refuzuar" && g.cilesimi !== "fikur";
   const vija = { borderTopColor: t.vija, borderTopWidth: StyleSheet.hairlineWidth };
@@ -80,6 +79,13 @@ export default function PushRreshti() {
           accessibilityLabelledBy="push-kompanite"
         />
       </View>
+      {g.cilesimi === "ne_pritje" && !refuzuar && mbeshtetet && (
+        <View style={[styles.rreshti, vija]}>
+          <T zbehur madhesia={13} style={styles.teksti} accessibilityLiveRegion="polite">
+            Regjistrimi është në pritje. Ndizi përsëri për ta provuar.
+          </T>
+        </View>
+      )}
       {refuzuar && mbeshtetet && (
         <View style={[styles.rreshti, vija]}>
           <T zbehur madhesia={13} style={styles.teksti} accessibilityLiveRegion="polite">

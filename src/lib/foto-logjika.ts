@@ -42,3 +42,7 @@ export function mesazhiILejes(mundTePyesesh: boolean): string {
     ? "Pa leje për fotot s'mund të zgjedhësh një foto. Provo përsëri kur të duash."
     : "Leja për fotot është e fikur. Hape te Cilësimet e telefonit, te Karriera → Fotot.";
 }
+
+export function linkuIFotosVlenDeri(start: number): number {
+  return start + (KOHA_E_LINKUT - 30) * 1000;
+}

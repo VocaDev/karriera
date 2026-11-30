@@ -15,8 +15,10 @@ const SA = 60;
 const paServer = (code: string | undefined) => code === "42P01" || code === "PGRST205" || code === "42883" || code === "PGRST202";
 
 /** Njoftimet e mia, më të rejat lart (deri në 60). */
-export async function listoNjoftimet(): Promise<Njoftimi[]> {
-  const { data, error } = await supabase.from("njoftimet").select(FUSHAT).order("krijuar_me", { ascending: false }).limit(SA);
+export async function listoNjoftimet(vetemPaLexuar = false): Promise<Njoftimi[]> {
+  const kerkesa = supabase.from("njoftimet").select(FUSHAT);
+  if (vetemPaLexuar) kerkesa.is("lexuar_me", null);
+  const { data, error } = await kerkesa.order("krijuar_me", { ascending: false }).limit(SA);
   if (error) {
     if (paServer(error.code)) return [];
     throw new Error("S'u lexuan njoftimet. Kontrollo internetin dhe provo sërish.");

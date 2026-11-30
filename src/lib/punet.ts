@@ -305,7 +305,9 @@ export function kontrolloLinkun(teksti: string): LinkuIKontrolluar {
   const hp = /^([^:]+)(?::(\d{1,5}))?$/.exec(autoriteti);
   if (!hp) return { ok: false, gabimi: "Adresa e faqes s'është e saktë." };
   const domeni = hp[1].toLowerCase().replace(/\.$/, "");
-  const porti = hp[2] && hp[2] !== "443" ? `:${hp[2]}` : "";
+  const numriIPortit = hp[2] ? Number(hp[2]) : 443;
+  if (numriIPortit < 1 || numriIPortit > 65535) return { ok: false, gabimi: "Porti i adresës s'është i vlefshëm." };
+  const porti = numriIPortit !== 443 ? ":" + numriIPortit : "";
   if (/^\d+(\.\d+){3}$/.test(domeni) || domeni.startsWith("[")) {
     return { ok: false, gabimi: "Përdor linkun me emrin e faqes, jo me adresë IP." };
   }

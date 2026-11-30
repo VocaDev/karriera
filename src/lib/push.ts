@@ -45,6 +45,14 @@ export const NE_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironmen
 const celesiICilesimit = (uid: string) => `karriera.push.cilesimi.${uid}`;
 const celesiIPyetjes = (uid: string) => `karriera.push.pyetur.${uid}`;
 const celesiITokenit = CELESI_I_TOKENIT;
+const konfirmuar = new Set<string>();
+const degjuesit = new Set<() => void>();
+
+function vendosKonfirmimin(uid: string, po: boolean) {
+  if (po) konfirmuar.add(uid);
+  else konfirmuar.delete(uid);
+  degjuesit.forEach((d) => d());
+}
 
 /** Funksioni s'ekziston ende në server (migrimi s'është aplikuar): dështon në heshtje, ekrani e thotë shkurt. */
 function mungonNeServer(e: { code?: string } | null): boolean {
@@ -112,7 +120,24 @@ async function ndryshoNjoftimet(aktive: boolean): Promise<Regjistrimi> {
 /** Pas hyrjes: regjistron në heshtje vetëm kur leja është dhënë tashmë dhe s'i ka fikur. S'pyet kurrë. */
 export async function regjistroNeHeshtje(uid: string): Promise<void> {
   const [c, leja] = await Promise.all([lexoCilesiminEPushit(uid), lejaEPushit()]);
-  if (duhetRegjistruarNeHeshtje(c, leja, mbeshtetetPush())) await regjistroTokenin();
+  if (!duhetRegjistruarNeHeshtje(c, leja, mbeshtetetPush())) {
+    vendosKonfirmimin(uid, false);
+    return;
+  }
+  if (c === "ne_pritje") {
+    await aktivizoPush(uid);
+    return;
+  }
+  if ((await regjistroTokenin()) !== "ok" || c !== "ndezur") return;
+  try {
+    const token = await AsyncStorage.getItem(celesiITokenit);
+    if (!token) return;
+    const { data, error } = await supabase.from("pajisjet")
+      .select("njoftimet_aktive").eq("user_id", uid).eq("token", token).maybeSingle();
+    vendosKonfirmimin(uid, !error && data?.njoftimet_aktive === true);
+  } catch {
+    vendosKonfirmimin(uid, false);
+  }
 }
 
 /** "pa_server": leja u dha dhe zgjedhja u ruajt në telefon, por serveri s'është gati ende (dërgohet në hyrjen tjetër). */
@@ -124,11 +149,19 @@ export async function ndizPush(uid: string): Promise<RezultatiIPushit> {
   const leja = await kerkoLejen();
   if (leja === "refuzuar") return "refuzuar";
   if (leja !== "dhene") return "gabim";
+  return aktivizoPush(uid);
+}
+
+async function aktivizoPush(uid: string): Promise<RezultatiIPushit> {
+  vendosKonfirmimin(uid, false);
+  await ruajCilesimin(uid, "ne_pritje");
+  const regjistrimi = await regjistroTokenin();
+  if (regjistrimi !== "ok") return regjistrimi;
+  const ndezja = await ndryshoNjoftimet(true);
+  if (ndezja !== "ok") return ndezja;
   await ruajCilesimin(uid, "ndezur");
-  // Leja u dha dhe zgjedhja u ruajt; nëse serveri s'është gati, token-i dërgohet në hyrjen tjetër.
-  const r = await regjistroTokenin();
-  if (r === "ok") await ndryshoNjoftimet(true);
-  return r === "pa_server" ? "pa_server" : "ndezur";
+  vendosKonfirmimin(uid, true);
+  return "ndezur";
 }
 
 /**
@@ -136,6 +169,7 @@ export async function ndizPush(uid: string): Promise<RezultatiIPushit> {
  * (leja e sistemit mbetet). "pa_server" kur funksionet s'janë ende në server (zgjedhja mbetet në telefon).
  */
 export async function fikPush(uid: string): Promise<Regjistrimi> {
+  vendosKonfirmimin(uid, false);
   await ruajCilesimin(uid, "fikur");
   const r = await ndryshoNjoftimet(false);
   const token = await AsyncStorage.getItem(celesiITokenit).catch(() => null);
@@ -149,6 +183,7 @@ export async function fikPush(uid: string): Promise<Regjistrimi> {
 /** Gjendja për çelësin te Cilësimet. `gati` = u lexua. */
 export function useGjendjaEPushit(uid: string | null): {
   gati: boolean;
+  konfirmuar: boolean;
   cilesimi: CilesimiIPushit;
   leja: LejaEPushit;
   rilexo: () => void;
@@ -159,8 +194,10 @@ export function useGjendjaEPushit(uid: string | null): {
     void Promise.all([lexoCilesiminEPushit(uid), lejaEPushit()]).then(([cilesimi, leja]) => setG({ uid, cilesimi, leja }));
   }, [uid]);
   useEffect(() => {
+    degjuesit.add(rilexo);
     rilexo();
+    return () => { degjuesit.delete(rilexo); };
   }, [rilexo]);
   const eKesaj = g !== null && g.uid === uid;
-  return { gati: eKesaj, cilesimi: eKesaj ? g.cilesimi : null, leja: eKesaj ? g.leja : "pa_pyetur", rilexo };
+  return { gati: eKesaj, konfirmuar: !!uid && eKesaj && g.leja === "dhene" && konfirmuar.has(uid), cilesimi: eKesaj ? g.cilesimi : null, leja: eKesaj ? g.leja : "pa_pyetur", rilexo };
 }

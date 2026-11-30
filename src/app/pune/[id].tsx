@@ -22,7 +22,7 @@ import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
 import { etiketaEAfatit } from "@/components/afati";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
-import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
+import { listoTeRuajturat, ndryshoYllin, useYjet } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
@@ -36,7 +36,7 @@ const IKONA_TEKSTI = { ios: "doc.text", android: "description" };
 export default function DetajetEPunes() {
   const t = useTema();
   const njofto = useNjoftim();
-  const { profili, mysafir } = useSesioni();
+  const { profili, mysafir, sesioni } = useSesioni();
   // RLS-i (ruajtura_shto) lejon ⭐ vetëm për kërkuesin; punëdhënësi s'e sheh butonin.
   const mundRuan = profili?.lloji === "kerkues";
   // Mysafiri i sheh "A jam gati?" dhe ⭐, por të kyçur: prekja hap fletën "Krijo llogari që të …".
@@ -47,8 +47,10 @@ export default function DetajetEPunes() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [puna, setPuna] = useState<Puna | null | undefined>(undefined); // undefined = duke ngarkuar
   const [gabimi, setGabimi] = useState<string | null>(null);
-  const [eRuajtur, setERuajtur] = useState(false);
-  const [dukeRuajtur, setDukeRuajtur] = useState(false);
+  const uid = mundRuan ? sesioni?.user.id ?? null : null;
+  const { ids: yjet, nePritje } = useYjet(uid);
+  const eRuajtur = yjet.has(id);
+  const dukeRuajtur = nePritje.has(id);
 
   const [ngaKesh, setNgaKesh] = useState(false); // puna u hap nga lista e ruajtur në telefon (pa internet)
   const [dukeFshire, setDukeFshire] = useState(false);
@@ -60,13 +62,12 @@ export default function DetajetEPunes() {
     Promise.all([
       meKohe(gjePunen(id, mysafir), KOHA_E_LEXIMIT),
       // ⭐ është shtesë: pa internet mbetet siç ishte (e panjohur), puna shfaqet gjithsesi
-      mundRuan ? meKohe(listoTeRuajturat(), KOHA_E_LEXIMIT).catch(() => null) : Promise.resolve(new Set<string>()),
+      uid ? meKohe(listoTeRuajturat(uid), KOHA_E_LEXIMIT).catch(() => null) : null,
     ])
-      .then(([p, yjet]) => {
+      .then(([p]) => {
         setGabimi(null);
         setNgaKesh(false);
         setPuna(p);
-        if (yjet) setERuajtur(yjet.has(id));
       })
       .catch(async (e: unknown) => {
         // Pa internet ose pa përgjigje në kohë: puna nga lista e ruajtur e kësaj llogarie, nëse e kemi.
@@ -81,7 +82,7 @@ export default function DetajetEPunes() {
         }
         setGabimi(e instanceof Error ? e.message : "Gabim i panjohur");
       });
-  }, [id, mundRuan, mysafir]);
+  }, [id, uid, mysafir]);
 
   useEffect(() => {
     lexo();
@@ -192,40 +193,26 @@ export default function DetajetEPunes() {
   const butoniKryesor = emriIPortalit ? `Apliko te ${emriIPortalit}` : "Hape shpalljen";
 
   // ⭐ ndryshon menjëherë; nëse serveri refuzon, kthehet si ishte dhe del njoftimi (si te lista).
-  async function ndryshoRuajtjen() {
-    if (dukeRuajtur) return;
-    const ruaje = !eRuajtur;
-    setDukeRuajtur(true);
-    setERuajtur(ruaje);
+  async function ndryshoRuajtjen(ruaje: boolean) {
+    if (!uid) return;
     // Shenja "kërcen" një herë kur ruhet (si te karta); me Reduce Motion vetëm ndryshimi i ikonës.
     if (ruaje && !qetesiERuajtjes) {
       shenja.set(withSequence(withTiming(1.25, { duration: 110, easing: LEHTESIMI.hyrje }), withTiming(1, { duration: KOHA.mesme, easing: LEHTESIMI.levizje })));
     }
     try {
+      if (!(await ndryshoYllin(uid, id, ruaje))) return;
       if (ruaje) {
-        await ruajPunen(id);
         prekja.sukses();
       } else {
-        await hiqeNgaTeRuajturat(id);
         prekja.zgjedhje();
-        // Zhbërje në vend të konfirmimit (UX "Also"): 5 s për ta kthyer.
         njofto("U hoq nga të ruajturat", "info", {
           teksti: "Zhbëje",
-          onPress: () => {
-            setERuajtur(true);
-            ruajPunen(id).catch((e: unknown) => {
-              setERuajtur(false);
-              njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
-            });
-          },
+          onPress: () => void ndryshoRuajtjen(true),
         });
       }
     } catch (e) {
-      setERuajtur(!ruaje);
       prekja.gabim();
       njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
-    } finally {
-      setDukeRuajtur(false);
     }
   }
 
@@ -424,7 +411,7 @@ export default function DetajetEPunes() {
               accessibilityRole="button"
               accessibilityLabel={eRuajtur ? "E ruajtur. Hiqe nga të ruajturat" : "Ruaje punën"}
               accessibilityState={{ selected: eRuajtur, busy: dukeRuajtur }}
-              onPress={ndryshoRuajtjen}
+              onPress={() => void ndryshoRuajtjen(!eRuajtur)}
               style={[styles.veprimi, { backgroundColor: eRuajtur ? t.theksiButë : t.karta, shadowColor: t.hija }]}
             >
               <Animated.View style={stiliIShenjes}>

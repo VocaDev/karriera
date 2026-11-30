@@ -40,14 +40,14 @@ export const VECORITE: Vecoria[] = [
   {
     celesi: "intervista",
     titulli: "Intervista me AI",
-    pershkrimi: "AI-ja të pyet për punën që zgjedh; me tekst tani, me zë së shpejti",
+    pershkrimi: "Praktiko intervistën për punën që zgjedh, me zë ose me tekst",
     href: "/intervista",
     gjendja: { lloji: "gati" },
   },
   {
     celesi: "rezultatet",
     titulli: "Rezultatet",
-    pershkrimi: "Shiko notën dhe feedback-un e intervistës së fundit",
+    pershkrimi: "Shiko notën dhe vlerësimin e intervistës së fundit",
     href: "/intervista/rezultatet",
     gjendja: { lloji: "gati" },
   },

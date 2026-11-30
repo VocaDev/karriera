@@ -65,3 +65,8 @@ export function qeHereEFundit(p: {
   }
   return pjeset.length ? `Që herën e fundit: ${pjeset.join(" · ")}` : null;
 }
+
+/** Një CV e re ndryshon rezultatin aktual, por intervista e përfunduar i takon po asaj pune. */
+export function kaIntervistePerPune(intervista: string | null, burimi?: "cv" | "intervista"): boolean {
+  return !!intervista || burimi === "intervista";
+}

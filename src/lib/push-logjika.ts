@@ -1,7 +1,7 @@
 // Logjika e pastër e njoftimeve push (pa importe, që testet e node-it ta lexojnë). Testet: tests/push-logjika.test.mjs.
 
 /** Çka zgjodhi përdoruesi te Cilësimet → Njoftimet. null = s'ka zgjedhur ende (s'e kemi pyetur). */
-export type CilesimiIPushit = "ndezur" | "fikur" | null;
+export type CilesimiIPushit = "ndezur" | "ne_pritje" | "fikur" | null;
 
 /** Gjendja e lejes së sistemit, pa e pyetur: "pa_pyetur" = sistemi mund ta shfaqë ende dritaren. */
 export type LejaEPushit = "dhene" | "pa_pyetur" | "refuzuar";
@@ -39,5 +39,5 @@ export function celesiINdezur(c: CilesimiIPushit, leja: LejaEPushit): boolean {
 }
 
 export function lexoCilesimin(v: string | null): CilesimiIPushit {
-  return v === "ndezur" || v === "fikur" ? v : null;
+  return v === "ndezur" || v === "ne_pritje" || v === "fikur" ? v : null;
 }

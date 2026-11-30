@@ -232,8 +232,11 @@ export function useZeri(opts: {
       setFlet(true);
       vendosSigurine(celesi, sekondaTeFoluara(teksti));
       void folLokalisht(teksti, gjuhaRef.current, {
-        kurMbaron: () => {
+        kurMbaron: (fundi) => {
           if (!mounted.current) return;
+          if (fundi !== "mbaroi") {
+            njofto("Zëri i telefonit u ndërpre. Përsërite pyetjen ose kalo te Shkruaj.", "info");
+          }
           lokalRef.current = false;
           setLokal(false);
           pjesaMbaroi(celesi);
@@ -241,7 +244,7 @@ export function useZeri(opts: {
       });
       return true;
     },
-    [pjesaMbaroi, vendosSigurine],
+    [njofto, pjesaMbaroi, vendosSigurine],
   );
 
   /** Zëri i serverit s'erdhi: a e thotë telefoni (vendimi te zeriLokal.ts)? `true` = po flet, radha kalon kur mbaron. */
@@ -661,6 +664,11 @@ export function useZeri(opts: {
 
   /** "Përsërit pyetjen": e njëjta audio, pa thirrje të re; nëse s'është ende, kërkohet një herë. */
   function perseritPyetjen() {
+    if (lokalRef.current && thenia.current) {
+      prekja.zgjedhje();
+      folPyetjenLokalisht(thenia.current.celesi);
+      return;
+    }
     if (!radhaJote || gjendja.faza !== "pret_pergjigjen" || !gjendja.seanca.kthesa) return;
     const nr = gjendja.seanca.kthesa.nr;
     const celesi: CelesiIZerit = `a${nr}`;
