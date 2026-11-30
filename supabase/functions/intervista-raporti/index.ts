@@ -22,6 +22,7 @@ import {
   kufizo,
   MODELI_RAPORTI,
   presioniIRaportit,
+  tokezoRaportin,
   QIRAJA_MS,
   UUID,
   type Vleresimi,
@@ -148,6 +149,9 @@ Deno.serve(async (req: Request) => {
       if (e instanceof GabimIntervista) return gabim(e.message, e.status, e.kodi);
       throw e;
     }
+    // Nota dhe gatishmëria mbështeten te citimet e vërteta nga përgjigjet (tokezoRaportin, 30.11).
+    const provat = tokezoRaportin(ai, kthesat);
+    if (provat.injeksion) console.info("[intervista-raporti] Një përgjigje provoi të diktojë notën; u injorua.");
 
     // ---------- Gatishmëria: para → pas ----------
     let para: number | null = null;
@@ -176,7 +180,7 @@ Deno.serve(async (req: Request) => {
         gatishmeriaId = ekzistues.id as string;
         pas = ekzistues.perqindja as number;
       } else {
-        const propozim = kufizo(ai.gatishmeria.perqindja, 0, 100);
+        const propozim = provat.perqindja;
         const perqindja =
           para === null ? propozim : kufizo(propozim, Math.max(0, para - NDRYSHIMI_MAKS), Math.min(100, para + NDRYSHIMI_MAKS));
         const { data: rreshti, error: gabimiRuajtjes } = await t.admin
@@ -208,7 +212,9 @@ Deno.serve(async (req: Request) => {
 
     const raporti = {
       versioni: 1,
-      nota: kufizo(ai.nota, 0, 100),
+      nota: provat.nota,
+      // Citimet nga përgjigjet ku mbështetet nota (të kontrolluara nga kodi; mungojnë te raportet e vjetra).
+      deshmite: provat.deshmite,
       permbledhja: ai.permbledhja,
       tri_hapat_e_radhes: ai.tri_hapat_e_radhes.map((h) => h.trim()).filter(Boolean).slice(0, 3),
       // Si e përballoi presionin; null te intervistat pa sfidë e provokim (dhe te raportet e vjetra mungon fare).

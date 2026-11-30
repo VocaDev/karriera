@@ -28,6 +28,9 @@ import {
   vazhdimetRadhazi,
   vendosKthesen,
   vendosMenyren,
+  duketShqip,
+  KUFIRI_I_SIGURISE,
+  RIDREJTIMI_I_GJUHES,
   vleresoPergjigjen,
 } from "./intervista-ai.ts";
 import type { Thirresi } from "./thirresi.ts";
@@ -159,6 +162,36 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       });
     }
 
+    // ---------- Gjuha tjetër (30.11): një ridrejtim i sjellshëm, VETËM një herë për intervistë ----------
+    // P.sh. përgjigje shqip në një intervistë anglisht. E njëjta pyetje kthehet me një fjali të butë dhe përgjigjja s'ruhet;
+    // herën tjetër përgjigjja pranohet si çdo përgjigje (modeli e kupton thelbin dhe vazhdon në gjuhën e intervistës).
+    {
+      const k0 = (intervista.konteksti ?? {}) as Konteksti;
+      const gj = intervista.gjuha as Gjuha;
+      if (gj !== "sq" && k0.gjuha_ridrejtuar !== true && duketShqip(pergjigja)) {
+        const { error: gabimiFlamurit } = await t.admin
+          .from("intervistat")
+          .update({ konteksti: { ...k0, gjuha_ridrejtuar: true } })
+          .eq("id", intervistaId)
+          .eq("user_id", t.userId);
+        // Pa flamurin e ruajtur s'ridrejtohet (përndryshe kandidati mund të mbetej në rreth): përgjigjja pranohet.
+        if (!gabimiFlamurit) {
+          return ok({
+            fund: false,
+            kthesa: kthesaPerApp(
+              { nr: aktuale.nr, lloji: aktuale.lloji, reagimi: RIDREJTIMI_I_GJUHES[gj], pyetja: aktuale.pyetja },
+              "buzeqeshje",
+            ),
+            nr_pyetjeve: nrPyetjeve,
+            min,
+            max,
+            perseritje: true,
+            kodi: "gjuha",
+          });
+        }
+      }
+    }
+
     // ---------- Zë kthesën (vetëm një kërkesë fiton) ----------
     const tani = new Date();
     const afati = new Date(tani.getTime() - QIRAJA_MS).toISOString();
@@ -240,6 +273,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       nrPyetjeve,
       nrAktual: aktuale.nr,
       pyetjetEMeparshme: kthesat.map((k) => k.pyetja),
+      maksPyetje: max + KUFIRI_I_SIGURISE,
     });
 
     let kthesaERe: Pick<KthesaDB, "nr" | "lloji" | "reagimi" | "pyetja"> | null = null;
