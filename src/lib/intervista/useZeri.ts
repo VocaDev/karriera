@@ -243,6 +243,8 @@ export function useZeri(opts: {
       setDuhetPrekje(false);
       setFlet(true);
       vendosSigurine(celesi, sekondaTeFoluara(teksti));
+      // Zëri i telefonit luan në sesionin e app-it: "playback" e çon te altoparlanti (sesioni-audio.ts).
+      void avatari.current?.sesioni("playback");
       void folLokalisht(teksti, gjuhaRef.current, {
         kurMbaron: (fundi) => {
           if (!mounted.current) return;
@@ -257,7 +259,7 @@ export function useZeri(opts: {
       });
       return true;
     },
-    [njofto, pjesaMbaroi, vendosSigurine],
+    [avatari, njofto, pjesaMbaroi, vendosSigurine],
   );
 
   /** Zëri i serverit s'erdhi: a e thotë telefoni (vendimi te zeriLokal.ts)? `true` = po flet, radha kalon kur mbaron. */
@@ -663,6 +665,9 @@ export function useZeri(opts: {
     }
     if (!(await sigurohuPerLejen())) return;
     try {
+      // iPhone: faqja kalon te "play-and-record" PARA se të hapet mikrofoni, që WebKit të mos e heqë hyrjen gjatë
+      // përgjigjes (sesioni-audio.ts). Pret konfirmimin e faqes, jo më shumë se PRITJA_E_FAQES_MS.
+      await avatari.current?.sesioni("play-and-record");
       await regjistruesi.nis();
       prekja.zgjedhje();
       avatari.current?.degjon(true);

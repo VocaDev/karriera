@@ -5,6 +5,7 @@ import {
   KOKA_WAV,
   kohezgjatja,
   majaEMatur,
+  rezultatiNgaKokaWav,
   sekondatNgaMadhesia,
   vendimiPasNdalimit,
 } from "../src/lib/intervista/regjistrimi-logjika.ts";
@@ -57,4 +58,50 @@ test("majaEMatur: matja që mungon është e panjohur, kurrë heshtje", () => {
   assert.equal(majaEMatur(0.2, 10), 0.2);
   assert.equal(eshteHeshtje(majaEMatur(0, 0)), false);
   assert.equal(eshteHeshtje(majaEMatur(0.001, 30)), true); // heshtje e matur vërtet
+});
+
+// WAV si e shkruan AVAudioRecorder në iPhone: RIFF · fmt · FLLR (mbushje ~4 KB) · data. `audio` = bajtet e zërit.
+function wavIIos(audio, { mbushje = 4044, dataNeKoke = audio } = {}) {
+  const koka = 12 + 24 + 8 + mbushje + 8;
+  const b = new Uint8Array(koka + audio);
+  const v = new DataView(b.buffer);
+  const shkruaj = (i, t) => [...t].forEach((c, k) => (b[i + k] = c.charCodeAt(0)));
+  shkruaj(0, "RIFF");
+  v.setUint32(4, b.length - 8, true);
+  shkruaj(8, "WAVE");
+  shkruaj(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, 16_000, true);
+  v.setUint32(28, 32_000, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  shkruaj(36, "FLLR");
+  v.setUint32(40, mbushje, true);
+  shkruaj(44 + mbushje, "data");
+  v.setUint32(48 + mbushje, dataNeKoke, true);
+  return b;
+}
+
+test("rezultatiNgaKokaWav: WAV i iOS-it me FLLR → sekondat e vërteta, jo madhësia e skedarit", () => {
+  const b = wavIIos(96_000); // 3 s
+  const r = rezultatiNgaKokaWav(b.subarray(0, 8192), b.length);
+  assert.deepEqual(r, { size: KOKA_WAV + 96_000, sampleRate: 16_000, channels: 1, encoding: "int16" });
+  assert.equal(sekondatNgaMadhesia(r), 3);
+  assert.equal(vendimiPasNdalimit(3, r).lloji, "dergo");
+});
+
+test("rezultatiNgaKokaWav: skedari pa asnjë bajt zëri (vetëm koka + FLLR) është 'bosh', jo 4 KB 'zë'", () => {
+  const b = wavIIos(0);
+  const r = rezultatiNgaKokaWav(b, b.length);
+  assert.equal(r.size, KOKA_WAV);
+  assert.equal(vendimiPasNdalimit(4, r).lloji, "bosh");
+});
+
+test("rezultatiNgaKokaWav: koka pa madhësi (regjistrim i ndërprerë) → bajtet deri në fund; jo-WAV → null", () => {
+  const b = wavIIos(32_000, { dataNeKoke: 0 });
+  assert.equal(sekondatNgaMadhesia(rezultatiNgaKokaWav(b.subarray(0, 8192), b.length)), 1);
+  assert.equal(rezultatiNgaKokaWav(new Uint8Array([1, 2, 3]), 3), null);
+  assert.equal(rezultatiNgaKokaWav(new TextEncoder().encode("RIFF....AVI LIST"), 16), null);
 });

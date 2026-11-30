@@ -5,7 +5,8 @@
 // në Android dhe iOS (docs v58).
 // Kërkojmë 16 kHz mono int16 (iOS e konverton vetë); nëse pajisja jep tjetër shkallë, serveri e rimostron.
 //
-// iOS: AudioStream e vendos sesionin në "record"; pas ndalimit e kthejmë te "playback", ndryshe avatari s'dëgjohet.
+// Ky skedar është për Android. iPhone-i përdor useRegjistruesi.ios.ts (AVAudioRecorder): AudioStream atje ndalej sa
+// herë faqja e avatarit ndërronte sesionin e audios (sesioni-audio.ts).
 // Skedari WAV fshihet pasi dërgohet (ose kur anulohet): audio s'mbetet në telefon.
 import {
   getRecordingPermissionsAsync,
