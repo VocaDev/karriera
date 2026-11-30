@@ -28,7 +28,7 @@ import type { FazaELejes } from "./LejaModal";
 import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
 import { diagnozoZerin } from "./diagnostika";
 import { MODI_I_INTERVISTES } from "./sesioni-audio";
-import { eshteHeshtje, mesazhiINderprerjes, mesazhiPaZe, uNderpre } from "./heshtja";
+import { eshteHeshtje, mesazhiINderprerjes, mesazhiPaZe, paZeRadhaziPas, uNderpre } from "./heshtja";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
 import type { FjaliaMeZe } from "./mesazhet";
@@ -601,12 +601,14 @@ export function useZeri(opts: {
     }
     avatari.current?.degjon(false);
     if (!r) {
+      paZeRadhazi.current = paZeRadhaziPas(paZeRadhazi.current, "shume_shkurt");
       njofto("Shumë shkurt. Prek mikrofonin, fol, pastaj prek përsëri.", "info");
       return;
     }
     // Mikrofoni u ndal në mes (skedari ka shumë më pak zë se sa zgjati regjistrimi): s'dërgohet, thuhet çka të kontrollohet.
     if (r.sekondaSkedari !== null && uNderpre(r.sekondaOra, r.sekondaSkedari)) {
       diagnozoZerin("zeri_regjistrimi_bosh", "nderprere");
+      paZeRadhazi.current = paZeRadhaziPas(paZeRadhazi.current, "nderprere");
       fshiRegjistrimin(r.uri);
       prekja.gabim();
       njofto(mesazhiINderprerjes(r.sekondaSkedari), "gabim");
@@ -628,10 +630,10 @@ export function useZeri(opts: {
       if (rez.lloji === "s_degjova") {
         diagnozoZerin("zeri_pa_ze", "serveri");
         prekja.gabim();
-        paZeRadhazi.current++;
+        paZeRadhazi.current = paZeRadhaziPas(paZeRadhazi.current, "pa_ze");
         njofto(mesazhiPaZe(paZeRadhazi.current), paZeRadhazi.current >= 2 ? "gabim" : "info");
       } else if (rez.lloji === "u_degjua") {
-        paZeRadhazi.current = 0;
+        paZeRadhazi.current = paZeRadhaziPas(paZeRadhazi.current, "u_degjua");
       } else if (rez.lloji === "gabim_zeri") {
         const k = rez.gabimi.kodi;
         diagnozoZerin("zeri_ngarkimi_deshtoi", k ?? "pa_kod");
