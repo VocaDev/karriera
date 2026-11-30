@@ -565,7 +565,16 @@ export function useZeri(opts: {
   // ---------- Përgjigjja me zë ----------
   const dergoTani = useCallback(async () => {
     if (!regjistruesi.regjistron) return;
-    const r = await regjistruesi.ndalo().catch(() => null);
+    let r: Awaited<ReturnType<typeof regjistruesi.ndalo>>;
+    try {
+      r = await regjistruesi.ndalo();
+    } catch (e) {
+      // Regjistrimi dështoi (s'u ruajt, ose mikrofoni s'dha zë): mesazhi i vërtetë, jo "Shumë shkurt".
+      avatari.current?.degjon(false);
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "Regjistrimi s'u ruajt. Provo sërish.", "gabim");
+      return;
+    }
     avatari.current?.degjon(false);
     if (!r) {
       njofto("Shumë shkurt. Prek mikrofonin, fol, pastaj prek përsëri.", "info");
