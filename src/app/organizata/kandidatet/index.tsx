@@ -1,4 +1,4 @@
-// Kandidatët (bordi, ekrani 62): renditja e kandidatëve anonimë për pozitat e mia.
+// Kandidatët (bordi, ekrani 62): renditja e kandidatëve anonimë për pozitat e mia, si listë e grupuar (`.list.lb`).
 // "Të gjitha": çdo kandidaturë (kandidat × pozitë) me titullin e pozitës. Ose një pozitë e vetme.
 // Serveri i jep secilës pozitë etiketë tjetër, që i njëjti person të mos lidhet mes pozitave: s'i bashkojmë dot, me qëllim.
 // (Kërkimi i talenteve pa shpallje, sipas rolit, s'ekziston: gatishmëria llogaritet gjithmonë për një punë konkrete.)
@@ -8,7 +8,6 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import {
   gjendjaEGabimit,
-  KartaEKandidatit,
   MesazhiNeQender,
   PA_INTERNET_KANDIDATET,
   ShenimiIPrivatesise,
@@ -16,13 +15,14 @@ import {
   TEKSTI_PA_KANDIDATE,
   useKandidatet,
 } from "@/components/Kandidatet";
-import Prekshme from "@/components/Prekshme";
+import { pershkrimiIKandidatit } from "@/components/KreuIPunedhenesit";
+import { Renditja } from "@/components/rolet/Bordi";
 import { PortaEVerifikimit } from "@/components/rolet/Verifikimi";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { Chip } from "@/components/ui";
+import { ChipFiltri, Lista, Rreshti, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
-import { useTema } from "@/lib/tema";
+import { HAPESIRA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const TE_GJITHA = "__te_gjitha__";
 
@@ -90,15 +90,13 @@ function RenditjaEKandidateve() {
             const aktiv = p.id === filtri;
             const sa = p.id === TE_GJITHA ? (kandidatet?.length ?? null) : (numrat?.get(p.id)?.gati ?? null);
             return (
-              <Prekshme
+              <ChipFiltri
                 key={p.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: aktiv }}
+                teksti={p.titulli}
+                aktiv={aktiv}
+                numri={sa ?? undefined}
                 onPress={() => zgjidh(p.id)}
-                style={styles.filtri}
-              >
-                <Chip teksti={sa !== null ? `${p.titulli} ${sa}` : p.titulli} aktiv={aktiv} />
-              </Prekshme>
+              />
             );
           })}
         </ScrollView>
@@ -117,16 +115,40 @@ function RenditjaEKandidateve() {
         ) : rreshtat.length === 0 ? (
           <MesazhiNeQender titulli="Ende asnjë kandidat i dukshëm" teksti={TEKSTI_PA_KANDIDATE} />
         ) : (
-          <View style={styles.lista}>
-            {rreshtat.map(({ kandidati, nentitulli }, i) => (
-              <KartaEKandidatit
-                key={`${kandidati.kodi}-${kandidati.puna_id}`}
-                kandidati={kandidati}
-                renditja={i + 1}
-                nentitulli={nentitulli}
-              />
-            ))}
-          </View>
+          // Bordi 62 (`.list.lb`): renditja, etiketa, "pse"-ja e shkurtër dhe përqindja djathtas.
+          <Lista>
+            {rreshtat.map(({ kandidati, nentitulli }, i) => {
+              const pershkrimi = [nentitulli, pershkrimiIKandidatit(kandidati).replace(/^\d+% · /, "")].filter(Boolean).join(" · ");
+              return (
+                <Rreshti
+                  key={`${kandidati.kodi}-${kandidati.puna_id}`}
+                  ndares={i > 0}
+                  etiketa={`${i + 1}. ${kandidati.etiketa}, ${kandidati.perqindja} për qind. ${pershkrimi}. Hap raportin anonim`}
+                  onPress={() =>
+                    router.push({ pathname: "/kandidati/[kodi]", params: { kodi: kandidati.kodi, puna: kandidati.puna_id } })
+                  }
+                  titulli={
+                    <View style={styles.rreshti}>
+                      <Renditja nr={i + 1} />
+                      <View style={styles.flex}>
+                        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+                          {kandidati.etiketa.replace("Kandidati ", "")}
+                        </T>
+                        <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={1}>
+                          {pershkrimi}
+                        </T>
+                      </View>
+                    </View>
+                  }
+                  djathtas={
+                    <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} style={styles.numri}>
+                      {kandidati.perqindja}
+                    </T>
+                  }
+                />
+              );
+            })}
+          </Lista>
         ))}
 
       <ShenimiIPrivatesise />
@@ -136,9 +158,9 @@ function RenditjaEKandidateve() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  faqja: { padding: 18, gap: 12, paddingBottom: 120 },
-  filtratJashte: { marginHorizontal: -18 },
-  filtrat: { paddingHorizontal: 18, gap: 8 },
-  filtri: { minHeight: 44, justifyContent: "center" },
-  lista: { gap: 10 },
+  faqja: { padding: HAPESIRA.ekrani, gap: 12, paddingBottom: 120 },
+  filtratJashte: { marginHorizontal: -HAPESIRA.ekrani },
+  filtrat: { paddingHorizontal: HAPESIRA.ekrani, gap: 8, paddingVertical: 4 },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 12 },
+  numri: { fontVariant: ["tabular-nums"] },
 });
