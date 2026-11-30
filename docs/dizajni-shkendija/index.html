@@ -93,6 +93,7 @@ tr.keep td { color:#66635E; }
 .pf { gap:9px !important; }
 .pf .li { min-height:52px; padding-top:7px; padding-bottom:7px; }
 .pf > .card { padding:12px 16px; gap:8px !important; }
+.pf .meter { background:color-mix(in oklab, var(--text) 9%, transparent); }
 .pf .large { margin-top:-12px !important; }
 .li .val strong { color:var(--text); font-weight:800; font-variant-numeric:tabular-nums; }
 .tile { width:32px; height:32px; border-radius:9px; background:var(--surface2); display:grid; place-items:center; flex:none; }
@@ -214,7 +215,7 @@ body[class*="vetem-"] .sec { margin-top:0; border-top:0; padding-top:0; }
 <div class="page">
 <header>
   <h1>Ku duhet pak shkëndijë, si te Stërvitja</h1>
-  <p>Vetëm auditim dhe maketa: as app-i, as bordi s'janë prekur, dhe asgjë s'ndërtohet pa zgjedhjen tënde. "Para" është <b>rivizatuar nga kodi</b> i <code>origin/main</code> (a7097f5), jo screenshot nga telefoni. Punët, përqindjet, notat dhe datat janë <b>shembuj</b>; për çdo lloj numri te "Pas" shënohet nga vjen sot. Parimi (edhe ai i "Material 3 Expressive", pa asnjë pjesë Android-i): theks vetëm te gjëja që e ndihmon të veprojë.</p>
+  <p>Vetëm auditim dhe maketa: as app-i, as bordi s'janë prekur, dhe asgjë s'ndërtohet pa zgjedhjen tënde. "Para" është <b>rivizatuar nga kodi</b> i <code>origin/main</code> (a7097f5), jo screenshot nga telefoni. Punët, përqindjet, notat dhe datat janë <b>shembuj</b>; për çdo lloj numri te "Pas" shënohet nga vjen sot. Nga skill-i "Material 3 Expressive" (i lexuar vetëm si tekst) u morën parimet: theksi më i fortë vetëm te gjëja që të ndihmon të veprosh, kontejner vetëm kur tregon strukturë, lëvizje vetëm me kuptim. Asnjë përbërës a pamje Android-i. <b>S'janë provuar:</b> teksti 130 %, VoiceOver dhe telefoni.</p>
 </header>
 
 <section class="sec s-tabela">
@@ -235,7 +236,7 @@ body[class*="vetem-"] .sec { margin-top:0; border-top:0; padding-top:0; }
     <p><b>Nga bordi</b>Etiketa, titulli, lista me ikona dhe butonat poshtë (11); numri i madh, rruga dhe "Çka ke / Çka të mungon" (12); "Praktiko intervistën" si veprim kryesor (12).</p>
     <p><b>E re dhe pse</b>Kur ka rezultat, ai hyn te faqja e punës dhe butoni i zi bëhet hapi tjetër i rrugës (CV → "A jam gati?" → intervista → mëso → apliko), që përshtatjen ta dish para se të aplikosh dhe të mos ndalesh te numri. "Hape në KosovaJob" del nga lista kur butoni "Apliko" e hap të njëjtin link (kur afati kalon, rreshti kthehet).</p>
     <p><b>Të dhënat</b><code>gatishmeriaEFundit</code> (%, ke, mungon, burimi, data) <b>lexohet tashmë nga ky ekran</b>, por përdoret vetëm %. "+8" është <code>ndryshimiKundrejtParaprakut</code> dhe kërkon një lexim më shumë (<code>historiaEPunes</code>).</p>
-    <p><b>Pa të dhëna</b>Pa kontroll: s'ka numër; karta s'shfaqet dhe butoni mbetet "A jam gati për këtë?" (si sot). Pa CV: "Ngarko CV-në". Pa kontroll të mëparshëm: s'ka "+". Mysafiri: butoni i kyçur, si sot. Lëvizja: vetëm numri dhe rruga mbushen kur kthehesh me rezultat të ri; me Reduce Motion rrinë të palëvizshme.</p>
+    <p><b>Pa të dhëna</b>Pa kontroll: s'ka numër; karta s'shfaqet dhe butoni mbetet "A jam gati për këtë?" (si sot). Pa CV: "Ngarko CV-në". Pa kontroll të mëparshëm: s'ka "+". Mysafiri: butoni i kyçur, si sot. Lëvizja: vetëm numri dhe rruga mbushen kur kthehesh me rezultat të ri; me Reduce Motion rrinë të palëvizshme. <b>Duke lexuar:</b> rezultati vjen pas punës, prandaj vendin e kartës e mban një skelet me të njëjtën formë, që faqja të mos kërcejë.</p>
   </div>
 </section>
 
@@ -245,10 +246,10 @@ body[class*="vetem-"] .sec { margin-top:0; border-top:0; padding-top:0; }
   <div class="pairs" id="sot"></div>
   <div class="notes">
     <p><b>Nga bordi</b>Përshëndetja me flakën, "Hapi i radhës" me %, rrugën dhe një buton, "Punët për ty" (08). Rreshti "Që herën e fundit" mbetet siç është.</p>
-    <p><b>E re dhe pse</b>Brenda së njëjtës kartë: puna me afatin, vija e kontrolleve me "+8", çka mungon dhe rruga me emra; puna e heroit s'përsëritet te "Punët për ty". Pse: shihet që po ecën dhe çka e shtyn numrin më tej.</p>
+    <p><b>E re dhe pse</b>Brenda së njëjtës kartë: puna me afatin, vija e kontrolleve me "+8" dhe çka mungon; rruga mbetet pikat e vogla të sotme, që në kartë të ketë vetëm një vizatim të ri; puna e heroit s'përsëritet te "Punët për ty". Pse: shihet që po ecën dhe çka e shtyn numrin më tej.</p>
     <p><b>Të dhënat</b><code>historiaEPunes(id, 8)</code> dhe <code>mungon</code> lexohen tashmë nga Kreu, por historia s'shfaqet askund. "+8": <code>ndryshimiKundrejtParaprakut</code>. Afati: <code>etiketaEAfatit</code>.</p>
     <p><b>S'e ktheva</b>"Java jote" dhe "+N këtë javë" dolën nga Kreu më 30.11, kur u bë sipas bordit 08. Kodi është ende aty (<code>StreakKarta</code>, <code>ndryshimiIJaves</code>), por maketa s'i rikthen; po i deshe, thuaje.</p>
-    <p><b>Pa të dhëna</b>Me një kontroll të vetëm: vetëm numri, pa vijë dhe pa "+". Pa punë ose pa CV: karta e sotme, pa numra. Lëvizja: pika e fundit e vijës vizatohet një herë pas një kontrolli të ri; me Reduce Motion del e gatshme.</p>
+    <p><b>Pa të dhëna</b>Me një kontroll të vetëm: vetëm numri, pa vijë dhe pa "+". Pa punë ose pa CV: karta e sotme, pa numra. Lëvizja: pika e fundit e vijës vizatohet një herë pas një kontrolli të ri; me Reduce Motion del e gatshme. <b>Duke lexuar:</b> historia vjen e fundit, prandaj vendi i vijës rezervohet; kur s'ka vijë (një kontroll), mbyllet pa animacion.</p>
   </div>
 </section>
 
@@ -260,7 +261,7 @@ body[class*="vetem-"] .sec { margin-top:0; border-top:0; padding-top:0; }
     <p><b>Nga bordi</b>Titulli i madh me ingranazhin lart, koka me foto, "Kjo javë" me ✓, lista me vlera të gjalla si "78% gati, +40" dhe "4 intervista" (18).</p>
     <p><b>E re dhe pse</b>Dy grupe ("Përgatitja jote", "Kompanitë") në vend të 8 rreshtave të njëjtë; çdo rresht tregon vlerën; plotësimi i profilit hyn te koka si matës me hapin që mungon; kur ka mesazh të palexuar, rreshti i ftesave ngjitet lart (pa u përsëritur poshtë), përndryshe rri te "Kompanitë". Pse: me një shikim sheh çka ke gati për aplikim dhe çka mungon. <b>Nuk</b> shtohen "Renditja", "Aplikimet" e të tjera të bordit që app-i s'i ka.</p>
     <p><b>Të dhënat</b>CV: <code>listoVersionet</code> (nota, versioni). Intervistat: <code>lexoHistorikun</code>, që "Kjo javë" e lexon tashmë. Progresi: <code>kontrolletEFundit</code>. Dosja: <code>listoDokumentet</code> (pa zërin e CV-së). Certifikatat: <code>listoCertifikatat</code> (karta e sotme bëhet rresht). Profili: <code>HAPAT_E_NJOHJES</code> (10 hapa).</p>
-    <p><b>Pa të dhëna</b>Pa intervista, dokumente a kontroll: rreshti mban përshkrimin e sotëm, pa "0" të zbrazët. Leximi dështon: njësoj. Profili 10 nga 10: matësi zhduket. "Cilësimet" kalon te ingranazhi; "Të ruajturat" dhe "Dil" mbeten poshtë.</p>
+    <p><b>Pa të dhëna</b>Pa intervista, dokumente a kontroll: rreshti mban përshkrimin e sotëm, pa "0" të zbrazët. Leximi dështon: njësoj. Profili 10 nga 10: matësi zhduket. "Cilësimet" kalon te ingranazhi; "Të ruajturat" dhe "Dil" mbeten poshtë. Lëvizje e re: asnjë. <b>Duke lexuar:</b> rreshti mban lartësinë dhe përshkrimin e sotëm derisa të vijë vlera.</p>
   </div>
 </section>
 </div>
@@ -337,7 +338,7 @@ const SotPas = () => `${sb}<div class="content">${zilja()}${pershendetja(true)}
     <div><div style="font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.24">Praktiko intervistën</div><div class="small muted one">Junior React Native Developer · Dardania Soft</div></div>
     <div class="between" style="align-items:flex-end"><div><div class="huge" style="font-size:48px">62<small style="font-size:21px">%</small></div><div class="small b" style="margin-top:2px">gati</div><div class="xs up">+8 nga kontrolli i kaluar</div></div>${vija()}</div>
     <div class="xs"><span class="muted">Të mungojnë:</span> <b>Testimi (Jest), REST API</b></div>
-    ${trk(2)}
+    ${mini(2)}
     <div class="btn">${I('mic','s')}Fillo intervistën</div>
   </div>
   <div class="small muted">Që herën e fundit: 2 punë të reja për ty</div>
@@ -368,7 +369,7 @@ const ProfiliPara = () => `${sb}<div class="content" style="gap:12px"><div class
 
 const etiketa = t => `<div class="xs muted b" style="padding:0 4px;margin-bottom:-5px">${t}</div>`;
 const ProfiliPas = () => `${sb}<div class="content pf"><div class="nav" style="height:40px"><span class="round">${I('settings')}</span></div><h1 class="large" style="margin-top:-6px">Profili</h1>
-  <div class="card" style="display:grid;gap:11px">
+  <div style="display:grid;gap:10px;padding:2px 2px 4px">
     <div class="row" style="gap:14px"><span class="photo" style="width:54px;height:54px;font-size:19px">GV</span><div class="grow"><div class="b" style="font-size:17px">Genti Voca</div><div class="xs muted">Zhvillues/e softueri · intervista në anglisht</div><div class="xs muted">2 punë në proces</div></div></div>
     <div class="meter" role="img" aria-label="Profili: 6 nga 10 hapa"><i style="width:60%"></i></div>
     <div class="between xs" style="margin-top:-3px"><span><b>Profili 6 nga 10.</b> <span class="muted">Shto pikat e forta</span></span>${I('chev','xs')}</div>
