@@ -21,11 +21,15 @@ import { regjistroNeHeshtje } from "@/lib/push";
 import { SesioniProvider, useSesioni } from "@/lib/sesioni";
 import { SHKRONJAT, useTema, type Tema } from "@/lib/tema";
 import { GjuhaProvider } from "@/i18n";
+import { zbatoPamjenERuajtur } from "@/lib/pamja";
 import { CV_PAS_DEMO_DAY_HAPUR, PUSH_NGA_SERVERI } from "@/lib/vecorite";
 
 // Splash-i i telefonit mbetet derisa të ngarkohen fontet dhe ekrani i hapjes (Ngarkimi) të vizatohet
 // mbi app: atëherë fshihet, dhe kalimi nga splash-i te app-i bëhet pa kërcim.
 SplashScreen.preventAutoHideAsync();
+
+// Pamja e zgjedhur te Cilësimet (Sistemi / E çelët / E errët) zbatohet sa më herët, para se të vizatohet ekrani i parë.
+void zbatoPamjenERuajtur();
 
 export default function RootLayout() {
   const t = useTema();
