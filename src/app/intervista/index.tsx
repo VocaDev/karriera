@@ -22,6 +22,7 @@ import {
   type Gjuha,
 } from "@/lib/intervista/tipet";
 import { useIntervistuesiIZgjedhur } from "@/lib/intervista/intervistuesi";
+import { renditOpsionet } from "@/lib/intervista/renditja-e-opsioneve";
 import { mbeshtetetZeri } from "@/lib/intervista/useRegjistruesi";
 import { Butoni, KartaEGabimit, ZgjidhIntervistuesin } from "@/lib/intervista/ui";
 import { useDridhja } from "@/lib/levizja";
@@ -147,7 +148,8 @@ export default function ZgjidhIntervisten() {
   // Lista e shkurtër: e zgjedhura e para, pastaj deri në 3 gjithsej; opsionet poshtë (gjuha, gjatësia) mbeten afër (QA).
   const [teGjitha, setTeGjitha] = useState(false);
   const [gabimiIPunes, setGabimiIPunes] = useState(false);
-  // Renditja: e zgjedhura, pastaj të ruajturat, pastaj sipas përputhjes me profilin (fusha kryesore e para), pastaj më të rejat.
+  // Renditja e qëndrueshme (renditja-e-opsioneve.ts): lart vetëm puna me të cilën u hap ekrani, jo ajo e prekur tani.
+  const lart = params.puna ?? parazgjedhja;
   const renditura = useMemo(() => {
     if (opsionet === null) return [];
     const k = kontekstiNgaProfili(detajet);
@@ -160,14 +162,13 @@ export default function ZgjidhIntervisten() {
           : 0,
       ]),
     );
-    return [...opsionet].sort(
-      (a, b) =>
-        Number(b.id === zgjedhuraId) - Number(a.id === zgjedhuraId) ||
-        Number(b.eRuajtur) - Number(a.eRuajtur) ||
-        (piket.get(b.id) ?? 0) - (piket.get(a.id) ?? 0) ||
-        Number(kategoriaEPunes(b.titulli) === kryesorja) - Number(kategoriaEPunes(a.titulli) === kryesorja),
+    return renditOpsionet(
+      opsionet,
+      lart,
+      (o) => piket.get(o.id) ?? 0,
+      (o) => kategoriaEPunes(o.titulli) === kryesorja,
     );
-  }, [opsionet, detajet, zgjedhuraId]);
+  }, [opsionet, detajet, lart]);
   const teDukshmet = teGjitha ? renditura : renditura.slice(0, LIMITI_I_LISTES);
 
   async function nis() {
