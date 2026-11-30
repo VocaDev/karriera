@@ -7,7 +7,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useGjuha } from "@/i18n";
 import * as Sharing from "expo-sharing";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
@@ -15,7 +16,8 @@ import { SkeletiIDokumentit } from "@/components/SkeletetECv";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Butoni, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
-import { krijoCV, merrCVTeFundit, ruajCV, type CvStrukturuar, type FormatiCV, type GjuhaCV } from "@/lib/cv";
+import { analizaEFundit, krijoCV, merrCVTeFundit, ruajCV, type CvStrukturuar, type FormatiCV, type GjuhaCV } from "@/lib/cv";
+import { A4, DIZAJNET, kontaktet, krijoHtmlCV, titujt as titujtEDizajnit, zgjidhDizajnin, type Dizajni, type StiliICV } from "@/lib/cv-dizajnet";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
@@ -36,95 +38,6 @@ const GJUHET: { id: GjuhaCV; emri: string }[] = [
   { id: "en", emri: "English" },
 ];
 
-const PA_DATELINDJE: FormatiCV[] = ["us", "uk", "ats"];
-
-function titujt(gjuha: GjuhaCV) {
-  const en = gjuha === "en";
-  return {
-    profili: en ? "PROFILE" : "PROFILI",
-    arsimi: en ? "EDUCATION" : "ARSIMI",
-    pervoja: en ? "EXPERIENCE" : "PËRVOJA",
-    projektet: en ? "PROJECTS" : "PROJEKTET",
-    aftesite: en ? "SKILLS" : "AFTËSITË",
-    gjuhet: en ? "LANGUAGES" : "GJUHËT",
-  };
-}
-
-function kontaktet(cv: CvStrukturuar, formati: FormatiCV): string[] {
-  return [cv.email, cv.telefoni, cv.qyteti, PA_DATELINDJE.includes(formati) ? null : cv.datelindja].filter(
-    (v): v is string => !!v,
-  );
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-// HTML-ja e PDF-së (letër e bardhë, jo tema e app-it). Çdo tekst kalon nga escapeHtml.
-function krijoHtml(cv: CvStrukturuar, formati: FormatiCV, gjuha: GjuhaCV) {
-  const ats = formati === "ats";
-  const t = titujt(gjuha);
-  const seksioni = (titull: string, permbajtja: string) => `<section><h2>${titull}</h2>${permbajtja}</section>`;
-
-  const arsimi = cv.arsimi
-    .map(
-      (a) =>
-        `<p><strong>${escapeHtml(a.programi)}</strong><br/>${escapeHtml(a.institucioni)} · ${escapeHtml(a.periudha)}</p>`,
-    )
-    .join("");
-  const pervoja = cv.pervoja
-    .map(
-      (p) =>
-        `<p><strong>${escapeHtml(p.roli)}</strong><br/>${escapeHtml(p.vendi)} · ${escapeHtml(p.periudha)}<br/>${escapeHtml(p.pershkrimi)}</p>`,
-    )
-    .join("");
-  const projektet = cv.projektet
-    .map(
-      (p) =>
-        `<p><strong>${escapeHtml(p.titulli)}</strong><br/>${escapeHtml(p.pershkrimi)}${p.linku ? `<br/>${escapeHtml(p.linku)}` : ""}</p>`,
-    )
-    .join("");
-  const aftesite = cv.aftesite.map((a) => `<span>${escapeHtml(a)}</span>`).join(" · ");
-  const gjuhet = cv.gjuhet.map((g) => `${escapeHtml(g.gjuha)} (${escapeHtml(g.niveli)})`).join(" · ");
-
-  return `<!DOCTYPE html>
-  <html lang="${gjuha}">
-  <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <style>
-      body { font-family: Arial, sans-serif; color: #141414; background: white; margin: 36px; line-height: 1.45; font-size: 11px; }
-      header { border-bottom: 2px solid #141414; padding-bottom: 14px; }
-      h1 { font-size: 25px; margin: 0 0 4px; }
-      h3 { font-size: 13px; margin: 0 0 8px; color: #555; }
-      h2 { font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #ddd; padding-bottom: 5px; margin-top: 22px; }
-      p { margin: 7px 0 12px; }
-      section { page-break-inside: avoid; }
-      .skills { line-height: 2; }
-      ${ats ? "body { margin: 24px; font-size: 10px; } h2 { border-bottom: none; }" : ""}
-    </style>
-  </head>
-  <body>
-    <header>
-      <h1>${escapeHtml(cv.emri)}</h1>
-      <h3>${escapeHtml(cv.titulli)}</h3>
-      <div>${kontaktet(cv, formati).map(escapeHtml).join(" · ")}</div>
-    </header>
-    ${seksioni(t.profili, `<p>${escapeHtml(cv.profili)}</p>`)}
-    ${seksioni(t.arsimi, arsimi)}
-    ${seksioni(t.pervoja, pervoja)}
-    ${seksioni(t.projektet, projektet)}
-    ${seksioni(t.aftesite, `<p class="skills">${aftesite}</p>`)}
-    ${seksioni(t.gjuhet, `<p>${gjuhet}</p>`)}
-  </body>
-  </html>`;
-}
-
 type Gjendja = { lloji: "duke" } | { lloji: "gati"; cv: CvStrukturuar | null } | { lloji: "gabim"; mesazhi: string };
 
 export default function DokumentiCV() {
@@ -139,6 +52,10 @@ export default function DokumentiCV() {
   const [gjuha, setGjuha] = useState<GjuhaCV>("sq");
   const [dukeGjeneruar, setDukeGjeneruar] = useState(false);
   const [dukeRuajtur, setDukeRuajtur] = useState(false);
+  // Dizajni i PDF-së (Genti, 30.11): 5 dizajne + "Si CV-ja ime" kur analiza e njeh stilin e CV-së origjinale.
+  const [dizajni, setDizajni] = useState<Dizajni>("modern");
+  const [stili, setStili] = useState<StiliICV | null>(null);
+  const [shenimiIDizajnit, setShenimiIDizajnit] = useState<string | null>(null);
   const [cvId, setCvId] = useState<string | null>(null); // versioni i hapur (për "Analizo këtë version")
   const [provimi, setProvimi] = useState(0); // rritet te "Provo përsëri" pas një gabimi leximi
   const { kaInternet } = useRrjeti(() => {
@@ -159,6 +76,22 @@ export default function DokumentiCV() {
           setGjuha(r.gjuha);
           setCvId(r.id);
         }
+        // Stili i CV-së origjinale (analiza e fundit) dhe zgjedhja e ruajtur për këtë version (vetëm në telefon).
+        void Promise.all([
+          analizaEFundit().catch(() => null),
+          r ? AsyncStorage.getItem(`${CELESI_I_DIZAJNIT}${r.id}`).catch(() => null) : Promise.resolve(null),
+        ]).then(([a, iRuajtur]) => {
+          if (!aktiv) return;
+          const z = zgjidhDizajnin(a?.analiza ?? null);
+          setStili(z.stili);
+          const ruajtur = DIZAJNET_TE_GJITHA.find((d) => d === iRuajtur) ?? null;
+          if (ruajtur && (ruajtur !== "imi" || z.stili)) {
+            setDizajni(ruajtur);
+          } else {
+            setDizajni(z.dizajni);
+            setShenimiIDizajnit(z.shenimi);
+          }
+        });
       })
       .catch((e: unknown) => {
         if (aktiv) setGjendja({ lloji: "gabim", mesazhi: e instanceof Error ? e.message : "S'u hap CV-ja." });
@@ -197,7 +130,7 @@ export default function DokumentiCV() {
     if (!cv) return;
     setDukeGjeneruar(true);
     try {
-      const file = await Print.printToFileAsync({ html: krijoHtml(cv, formati, gjuha) });
+      const file = await Print.printToFileAsync({ html: krijoHtmlCV(cv, formati, gjuha, dizajni, stili), ...A4 });
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", dialogTitle: "CV-ja ime", UTI: "com.adobe.pdf" });
       } else {
@@ -278,7 +211,7 @@ export default function DokumentiCV() {
     );
   }
 
-  const tit = titujt(gjuha);
+  const tit = titujtEDizajnit(gjuha);
   const shenjaAI = (
     <T zbehur pesha="trashe" madhesia={12}>
       AI
@@ -333,6 +266,40 @@ export default function DokumentiCV() {
         accessibilityLabel="Gjuha e CV-së"
       />
         </>
+      )}
+
+      {/* Dizajni (Genti, 30.11): miniaturat e faqes; zgjedhja mbahet për këtë version. ATS mbetet i thjeshtë. */}
+      <T pesha="trashe" style={styles.nentitull}>
+        Dizajni
+      </T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dizajnet} style={styles.dizajnetJashte}>
+        {[...(stili ? [{ id: "imi" as const, emri: "Si CV-ja ime", pershkrimi: "Dizajni yt, teksti i përmirësuar" }] : []), ...DIZAJNET].map((d) => (
+          <MiniaturaEDizajnit
+            key={d.id}
+            dizajni={d.id}
+            emri={d.emri}
+            pershkrimi={d.pershkrimi}
+            zgjedhur={dizajni === d.id}
+            ngjyra={stili?.ngjyra ?? "#1F3A5F"}
+            stili={stili}
+            onPress={() => {
+              prekja.zgjedhje();
+              setDizajni(d.id);
+              setShenimiIDizajnit(null);
+              if (cvId) AsyncStorage.setItem(`${CELESI_I_DIZAJNIT}${cvId}`, d.id).catch(() => {});
+            }}
+          />
+        ))}
+      </ScrollView>
+      {shenimiIDizajnit && (
+        <T zbehur madhesia={13}>
+          {shenimiIDizajnit}
+        </T>
+      )}
+      {formati === "ats" && (
+        <T zbehur madhesia={13}>
+          Formati ATS mbetet gjithmonë i thjeshtë, që sistemet e punëdhënësve ta lexojnë pa gabime.
+        </T>
       )}
 
       <View style={styles.kryeParapamjes}>
@@ -493,7 +460,97 @@ export default function DokumentiCV() {
   );
 }
 
+const CELESI_I_DIZAJNIT = "karriera.cv.dizajni.";
+const DIZAJNET_TE_GJITHA: Dizajni[] = ["imi", "klasik", "modern", "kompakt", "kreativ", "minimal"];
+
+/** Miniatura e një dizajni: një faqe A4 e vogël me format-in e dizajnit (koka, kolona, vija), në stilin e bordit. */
+function MiniaturaEDizajnit({
+  dizajni,
+  emri,
+  pershkrimi,
+  zgjedhur,
+  ngjyra,
+  stili,
+  onPress,
+}: {
+  dizajni: Dizajni;
+  emri: string;
+  pershkrimi: string;
+  zgjedhur: boolean;
+  ngjyra: string;
+  stili: StiliICV | null;
+  onPress: () => void;
+}) {
+  const t = useTema();
+  const vija = (gjeresia: `${number}%`, e_trashe = false) => (
+    <View style={[styles.mVija, { width: gjeresia, backgroundColor: e_trashe ? "#3A3A3A" : "#CFCFCF", height: e_trashe ? 4 : 2 }]} />
+  );
+  const d = dizajni === "imi" ? (stili?.faqosja === "dy_kolona" ? "modern" : stili?.koka === "e_mbushur" ? "kreativ" : "klasik") : dizajni;
+  return (
+    <Prekshme
+      accessibilityRole="radio"
+      accessibilityState={{ checked: zgjedhur }}
+      accessibilityLabel={`${emri}. ${pershkrimi}`}
+      onPress={onPress}
+      style={styles.miniatura}
+    >
+      <View style={[styles.faqja, { borderColor: zgjedhur ? t.teksti : t.vija, borderWidth: zgjedhur ? 2 : StyleSheet.hairlineWidth }]}>
+        {d === "modern" ? (
+          <View style={styles.mRresht}>
+            <View style={[styles.mAnesore, { backgroundColor: ngjyra }]} />
+            <View style={styles.mTrupi}>
+              {vija("70%", true)}
+              {vija("90%")}
+              {vija("80%")}
+              {vija("60%", true)}
+              {vija("90%")}
+            </View>
+          </View>
+        ) : d === "kreativ" ? (
+          <>
+            <View style={[styles.mKoka, { backgroundColor: ngjyra }]} />
+            <View style={styles.mTrupi}>
+              {vija("60%", true)}
+              {vija("90%")}
+              {vija("85%")}
+              {vija("50%", true)}
+            </View>
+          </>
+        ) : (
+          <View style={[styles.mTrupi, d === "kompakt" && styles.mDendur, d === "minimal" && styles.mHapur]}>
+            <View style={d === "klasik" ? styles.mQender : undefined}>{vija(d === "minimal" ? "55%" : "65%", true)}</View>
+            {d === "klasik" && <View style={[styles.mNdares, { backgroundColor: "#3A3A3A" }]} />}
+            {vija("90%")}
+            {vija("80%")}
+            {d === "kompakt" && vija("90%")}
+            {vija("50%", true)}
+            {vija("85%")}
+            {d === "kompakt" && vija("70%")}
+          </View>
+        )}
+      </View>
+      <T pesha={zgjedhur ? "trashe" : "gjysme"} madhesia={13} numberOfLines={1} style={styles.mEmri}>
+        {emri}
+      </T>
+    </Prekshme>
+  );
+}
+
 const styles = StyleSheet.create({
+  dizajnetJashte: { marginHorizontal: -20 },
+  dizajnet: { gap: 12, paddingHorizontal: 20, paddingVertical: 4 },
+  miniatura: { width: 84, alignItems: "center", gap: 6 },
+  faqja: { width: 84, height: 119, borderRadius: 8, backgroundColor: "#FFFFFF", overflow: "hidden" },
+  mRresht: { flexDirection: "row", flex: 1 },
+  mAnesore: { width: 24 },
+  mKoka: { height: 26 },
+  mTrupi: { flex: 1, padding: 8, gap: 5 },
+  mDendur: { gap: 3, padding: 6 },
+  mHapur: { gap: 8, padding: 12 },
+  mQender: { alignItems: "center" },
+  mNdares: { height: 1, marginVertical: 1 },
+  mVija: { borderRadius: 1 },
+  mEmri: { textAlign: "center" },
   flex: { flex: 1 },
   bosh: { marginTop: 16, gap: 8 },
   nentitull: { marginTop: 22, marginBottom: 10 },
