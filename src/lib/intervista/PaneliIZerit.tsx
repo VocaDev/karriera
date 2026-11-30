@@ -163,6 +163,19 @@ export function PaneliIZerit({
       />
       {k.aktive && k.menyra === "faqja" && k.analiza && !mbaroi && <ShiritiIVemendjes perqind={k.vemendja} larg={k.larg} />}
       <Statusi teksti={z.statusi} radha={z.radha} mendon={z.mendon} />
+      {/* Një shënim i qetë në vend të njoftimeve të grumbulluara; i riu zëvendëson të vjetrin. */}
+      {z.shenimi && (
+        <View style={styles.shenimi} accessibilityLiveRegion="polite" accessible accessibilityLabel={z.shenimi.teksti}>
+          <Ikona
+            emri={z.shenimi.lloji === "gabim" ? { ios: "exclamationmark.circle", android: "error_outline" } : { ios: "info.circle", android: "info" }}
+            madhesia={15}
+            ngjyra={z.shenimi.lloji === "gabim" ? t.keq : t.zbehur}
+          />
+          <T madhesia={SHKALLA_TEKSTIT.vogel} zbehur={z.shenimi.lloji !== "gabim"} style={styles.flex}>
+            {z.shenimi.teksti}
+          </T>
+        </View>
+      )}
       {z.lokal && Platform.OS === "ios" && (
         <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.keshillaEZerit}>
           S&apos;po dëgjon gjë? Ngrije zërin dhe kontrollo çelësin e heshtjes anash iPhone-it.
@@ -395,6 +408,7 @@ const FLET = { ios: "waveform", android: "graphic_eq" } as const;
 const TASTIERA = { ios: "keyboard", android: "keyboard" } as const;
 
 const styles = StyleSheet.create({
+  shenimi: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 20, paddingVertical: 6 },
   flex: { flex: 1 },
   gjendjaKameres: {
     position: "absolute",
