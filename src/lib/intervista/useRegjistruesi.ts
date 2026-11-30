@@ -19,9 +19,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 
 import { rmsEPcm } from "./heshtja";
+import { majaEMatur, vendimiPasNdalimit } from "./regjistrimi-logjika";
 
 export const MAKS_SEKONDA_ZERI = 90;
-const MIN_SEKONDA_ZERI = 0.6;
 
 export type Leja = "lejuar" | "pa_pyetur" | "bllokuar";
 
@@ -72,12 +72,15 @@ export type Regjistruesi = {
 export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
   const niveli = useSharedValue(0);
   const maja = useRef(0);
+  const bufera = useRef(0); // sa bufera erdhën: 0 = matja mungon (s'është heshtje)
   const { stream } = useAudioStream({
     sampleRate: 16_000,
     channels: 1,
     encoding: "int16",
     onBuffer: (b: AudioStreamBuffer) => {
-      const rms = rmsEPcm(new Int16Array(b.data));
+      if (!b.data || b.data.byteLength < 2) return;
+      bufera.current++;
+      const rms = rmsEPcm(new Int16Array(b.data, 0, Math.floor(b.data.byteLength / 2)));
       if (rms > maja.current) maja.current = rms;
       niveli.set(Math.min(1, rms * 6));
     },
@@ -109,6 +112,7 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
     }
     fillimi.current = Date.now();
     maja.current = 0;
+    bufera.current = 0;
     eRegjistron.current = true;
     setSekonda(0);
     setRegjistron(true);
@@ -128,19 +132,31 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
     eRegjistron.current = false;
     setRegjistron(false);
     niveli.set(0);
-    let r: { uri: string; duration: number } | null = null;
+    const sekondatNgaOra = (Date.now() - fillimi.current) / 1000;
+    let r: Awaited<ReturnType<typeof stream.stopFileRecordingAsync>> | null = null;
     try {
       r = await stream.stopFileRecordingAsync();
+    } catch (e) {
+      // Më parë ky gabim bëhej "Shumë shkurt" (bug-u i iPhone-it): tani thuhet çka ndodhi.
+      console.warn("[zeri] stopFileRecordingAsync dështoi", e instanceof Error ? e.message : e);
+      throw new Error("Regjistrimi s'u ruajt në telefon. Provo sërish, ose kalo te Shkruaj.");
     } finally {
       stream.stop();
       await kthePlayback();
     }
-    if (!r) return null;
-    if (r.duration < MIN_SEKONDA_ZERI) {
+    if (!r?.uri) throw new Error("Regjistrimi s'u ruajt në telefon. Provo sërish, ose kalo te Shkruaj.");
+    // Kohëzgjatja nga skedari, stream-i dhe ora (iOS mund të kthejë duration 0); bllokohet vetëm kur është provueshëm bosh
+    // ose një prekje aksidentale. Heshtjen e vërtetë e kap serveri (pa_ze).
+    const vendimi = vendimiPasNdalimit(sekondatNgaOra, r);
+    if (vendimi.lloji !== "dergo") {
       fshiRegjistrimin(r.uri);
+      if (vendimi.lloji === "bosh") {
+        console.warn("[zeri] skedari bosh", { size: r.size, duration: r.duration, sampleRate: r.sampleRate, bufera: bufera.current });
+        throw new Error("Mikrofoni s'dha zë. Kontrollo lejen e mikrofonit te Cilësimet dhe provo sërish.");
+      }
       return null;
     }
-    return { uri: r.uri, sekonda: r.duration, maja: maja.current };
+    return { uri: r.uri, sekonda: vendimi.sekonda, maja: majaEMatur(maja.current, bufera.current) };
   }, [ndalOren, niveli, stream]);
 
   const anulo = useCallback(() => {
