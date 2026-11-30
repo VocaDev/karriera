@@ -196,6 +196,7 @@ Deno.test("raporti: blloku dhe udhëzimi i prioriteteve shkojnë te AI-ja (modi 
   globalThis.fetch = (_input: string | URL | Request, init?: RequestInit) => {
     trupi = typeof init?.body === "string" ? init.body : "";
     const raporti = {
+      deshmite: [],
       nota: 60,
       permbledhja: "Mirë.",
       tri_hapat_e_radhes: ["a", "b", "c"],

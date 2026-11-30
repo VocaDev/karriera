@@ -98,7 +98,7 @@ Deno.test("shembulli 5 · prompt-i ka kërkesat e shpalljes dhe pyetjet e bëra;
     detyra: "DETYRA",
     qasjet: "",
   });
-  for (const f of ["Shkrim i testeve e2e me Playwright", "Raportim i qartë i gabimeve", "Pyetjet e bëra tashmë", "- Pse ju intereson testimi?", "DETYRA"]) {
+  for (const f of ["Shkrim i testeve e2e me Playwright", "Raportim i qartë i gabimeve", "këto pyetje janë bërë tashmë", "Pse ju intereson testimi?", "DETYRA"]) {
     assert(prompt.includes(f), f);
   }
   assert(!eshtePyetjeEPerseritur("Si i raportoni gabimet që gjeni?", ["Pse ju intereson testimi?", "Si punoni me ekipin?"]));

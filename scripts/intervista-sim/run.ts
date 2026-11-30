@@ -205,6 +205,7 @@ function fakeProvider(
       };
     } else if (fields?.nota) {
       data = {
+        deshmite: [],
         nota: 50,
         permbledhja: "Raport provë.",
         tri_hapat_e_radhes: ["Ushtro 1", "Ushtro 2", "Ushtro 3"],
