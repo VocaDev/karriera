@@ -22,7 +22,7 @@ import {
 import type { Ana } from "@/lib/pipeline";
 import { prekja } from "@/lib/prekja";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
-import { SHKRONJAT, useTema } from "@/lib/tema";
+import { hijaELehte, SHKRONJAT, useTema } from "@/lib/tema";
 import { uuidIRi } from "@/lib/uuid";
 
 type NeDergim = { klienti_id: string; teksti: string; gjendja: "po_dergohet" | "deshtoi" };
@@ -117,11 +117,11 @@ export function Flluska({ mesazhi, imi }: { mesazhi: Mesazhi; imi: boolean }) {
   const ora = mesazhi.krijuar_me ? new Date(mesazhi.krijuar_me) : null;
   return (
     <View
-      style={[styles.flluska, imi ? [styles.eMia, { backgroundColor: t.teksti }] : [styles.eTjetrit, { backgroundColor: t.karta2 }]]}
+      style={[styles.flluska, imi ? [styles.eMia, { backgroundColor: t.teksti }] : [styles.eTjetrit, { backgroundColor: t.karta, boxShadow: hijaELehte(t) }]]}
       accessible
       accessibilityLabel={`${imi ? "Ti" : "Pala tjetër"}: ${mesazhi.teksti}`}
     >
-      <T madhesia={15} ngjyra={imi ? t.sfondi : t.teksti} selectable>
+      <T madhesia={14.5} ngjyra={imi ? t.sfondi : t.teksti} selectable style={styles.rreshtimi}>
         {mesazhi.teksti}
       </T>
       {ora && !Number.isNaN(ora.getTime()) && (
@@ -137,7 +137,7 @@ export function FlluskaNeDergim({ d, onProvo }: { d: NeDergim; onProvo: () => vo
   const t = useTema();
   return (
     <View style={[styles.flluska, styles.eMia, { backgroundColor: t.teksti, opacity: 0.6 }]}>
-      <T madhesia={15} ngjyra={t.sfondi}>
+      <T madhesia={14.5} ngjyra={t.sfondi} style={styles.rreshtimi}>
         {d.teksti}
       </T>
       {d.gjendja === "po_dergohet" ? (
@@ -240,7 +240,7 @@ export function Kompozitori({
           multiline
           maxLength={2000}
           accessibilityLabel="Mesazhi"
-          style={[styles.fusha, { backgroundColor: t.karta, color: t.teksti, fontFamily: SHKRONJAT.normal, borderColor: t.vija }]}
+          style={[styles.fusha, { backgroundColor: t.karta, color: t.teksti, fontFamily: SHKRONJAT.normal, boxShadow: hijaELehte(t) }]}
         />
         <Prekshme
           onPress={prekDergo}
@@ -293,24 +293,26 @@ export function NgarkimiIMesazheve() {
 
 const styles = StyleSheet.create({
   sistemi: { textAlign: "center", marginVertical: 6, paddingHorizontal: 24 },
-  flluska: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9, gap: 2 },
-  eMia: { alignSelf: "flex-end", borderBottomRightRadius: 6 },
-  eTjetrit: { alignSelf: "flex-start", borderBottomLeftRadius: 6 },
+  // Bordi `.bub`: 84%, rreze 16, cepi i bishtit 4, 10/14, 14.5 me rresht 1.4. Të miat: ngjyra e tekstit; të tjerat: surface.
+  flluska: { maxWidth: "84%", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
+  eMia: { alignSelf: "flex-end", borderBottomRightRadius: 4 },
+  eTjetrit: { alignSelf: "flex-start", borderBottomLeftRadius: 4 },
+  rreshtimi: { lineHeight: 20 },
   ora: { alignSelf: "flex-end", opacity: 0.7 },
   kompozitori: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, gap: 6 },
   rreshtiIKompozitorit: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   fusha: {
     flex: 1,
-    minHeight: 44,
+    // Bordi `.field` (dir-d): surface, rreze 16, hije e lehtë, pa kufi; 50 lartë në një rresht.
+    minHeight: 50,
     maxHeight: 140,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     paddingHorizontal: 14,
-    paddingTop: 11,
-    paddingBottom: 11,
+    paddingTop: 14,
+    paddingBottom: 14,
     fontSize: 16,
   },
-  dergo: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  dergo: { width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
   paralajmerimi: { gap: 4, paddingHorizontal: 6 },
   lidhja: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 32 },
   ngarkimiSkelet: { paddingVertical: 16, paddingHorizontal: 16, gap: 10 },

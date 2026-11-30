@@ -49,7 +49,7 @@ export function ChipGjendjeje({ teksti, lloji = "ok" }: { teksti: string; lloji?
   const ngjyra = lloji === "ok" ? t.okTekst : lloji === "kujdes" ? t.kujdes : t.teksti;
   return (
     <View style={[styles.chip, { backgroundColor: t.karta, boxShadow: hijaELehte(t) }]} accessible accessibilityLabel={teksti}>
-      <Ikona emri={lloji === "kujdes" ? IKONAT.info : IKONA_MBROJTJA} madhesia={15} ngjyra={ngjyra} />
+      {lloji !== "neutral" && <Ikona emri={lloji === "kujdes" ? IKONAT.info : IKONA_MBROJTJA} madhesia={15} ngjyra={ngjyra} />}
       <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={ngjyra} numberOfLines={1}>
         {teksti}
       </T>
