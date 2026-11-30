@@ -46,6 +46,26 @@ export function mesazhiINderprerjes(sekondatESkedarit: number): string {
   return `Mikrofoni u ndal pas ${s} s, ndaj përgjigjja s'u dërgua. ${KONTROLLI_I_MIKROFONIT}, pastaj provo sërish ose kalo te Shkruaj.`;
 }
 
+/** Si mbaroi një përgjigje me zë, për numëruesin e "pa zë" me radhë. */
+export type FundiIPergjigjesMeZe = "u_degjua" | "pa_ze" | "nderprere" | "shume_shkurt";
+
+/**
+ * Numëruesi i përgjigjeve me radhë pa zë të përdorshëm. "pa_ze" (serveri) dhe "nderprere" (mikrofoni u ndal në mes)
+ * numërohen njësoj: të dyja janë mikrofon që s'dha zë. "u_degjua" e kthen në 0. "shume_shkurt" (prekje aksidentale,
+ * nën 0,5 s) s'e prek: s'thotë asgjë për mikrofonin.
+ */
+export function paZeRadhaziPas(radhazi: number, fundi: FundiIPergjigjesMeZe): number {
+  switch (fundi) {
+    case "u_degjua":
+      return 0;
+    case "pa_ze":
+    case "nderprere":
+      return radhazi + 1;
+    case "shume_shkurt":
+      return radhazi;
+  }
+}
+
 /** Mesazhi pas `radhazi` përgjigjeve me radhë pa zë: e para e shkurtër, që nga e dyta thuhet çka të kontrollohet. */
 export function mesazhiPaZe(radhazi: number): string {
   if (radhazi < 2) return `${MESAZHI_PA_ZE}.`;

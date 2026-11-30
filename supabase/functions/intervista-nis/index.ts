@@ -34,6 +34,7 @@ import {
 import { kategoriaEPunes, rolIKategorise } from "../_shared/kategorite.ts";
 import { lexoKontekstin } from "../_shared/konteksti-perdoruesit.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
+import { intervistaPerTeVazhduar, lexoERe } from "./vazhdimi.ts";
 
 const MAKS_CV = 3000; // shkronja nga CV-ja në kontekst (mjafton për pyetjet, mban koston të ulët)
 
@@ -122,8 +123,9 @@ Deno.serve(async (req: Request) => {
       return gabim("Intervistuesi duhet të jetë arta ose arber.", 400);
     }
     const intervistuesi: Intervistuesi = intervistuesiParsuar?.data ?? INTERVISTUESI_FILLESTAR;
-    if (b.e_re !== undefined && b.e_re !== true) return gabim("e_re duhet të jetë true ose të mungojë.", 400);
-    const eRe = b.e_re === true;
+    const eReLexuar = lexoERe(b.e_re);
+    if (!eReLexuar.ok) return gabim("e_re duhet të jetë true ose të mungojë.", 400);
+    const eRe = eReLexuar.eRe;
 
     // Puna, me JWT-në e përdoruesit (RLS: kërkuesi i lexon shpalljet).
     const { data: puna, error: gabimiPunes } = await t.klienti
@@ -164,7 +166,9 @@ Deno.serve(async (req: Request) => {
       .gte("krijuar_me", nje24OreMePare)
       .order("krijuar_me", { ascending: false })
       .limit(10);
-    const eNisur = eRe ? undefined : (teNisurat ?? []).find(
+    const eNisur = intervistaPerTeVazhduar(
+      eRe,
+      teNisurat ?? [],
       (x) => intervistuesiNga(eshteObjekt(x.konteksti) ? x.konteksti : null) === intervistuesi,
     );
     if (eNisur) {

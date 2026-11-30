@@ -47,3 +47,16 @@ test("mesazhet: ndërprerja dhe 'pa zë' me radhë thonë çka të kontrollohet,
   assert.ok(mesazhiPaZe(2).includes(KONTROLLI_I_MIKROFONIT));
   assert.ok(mesazhiPaZe(5).includes("Shkruaj"));
 });
+
+import { paZeRadhaziPas } from "../src/lib/intervista/heshtja.ts";
+
+test("paZeRadhaziPas: pa_ze dhe ndërprerja numërohen njësoj, u_degjua e kthen në 0, 'shumë shkurt' s'e prek", () => {
+  let n = 0;
+  n = paZeRadhaziPas(n, "nderprere");
+  n = paZeRadhaziPas(n, "pa_ze");
+  assert.equal(n, 2); // ndërprerje + pa zë me radhë → lista e kontrollit
+  assert.match(mesazhiPaZe(n), /Bluetooth/);
+  assert.equal(paZeRadhaziPas(n, "shume_shkurt"), 2); // prekje aksidentale: s'thotë gjë për mikrofonin
+  assert.equal(paZeRadhaziPas(n, "u_degjua"), 0);
+  assert.equal(paZeRadhaziPas(paZeRadhaziPas(0, "pa_ze"), "u_degjua"), 0);
+});
