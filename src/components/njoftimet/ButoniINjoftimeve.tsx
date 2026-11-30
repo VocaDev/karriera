@@ -31,11 +31,8 @@ export default function ButoniINjoftimeve() {
       }}
       style={styles.butoni}
     >
-      <Ikona emri={IKONA_ZILJA} madhesia={20} ngjyra={t.teksti} />
-      {/* Etiketë me fjalë nën ikonë (UX "Also"): ikona vetëm s'mjafton për të gjithë. */}
-      <T madhesia={SHKALLA_TEKSTIT.caption}>
-        Njoftimet
-      </T>
+      <Ikona emri={IKONA_ZILJA} madhesia={22} ngjyra={t.teksti} />
+      {/* Vetëm ikona, si në bord (kapsula e xhamit); fjala mbetet te accessibilityLabel. */}
       {n > 0 && (
         <View style={[styles.shenja, { backgroundColor: t.sfondiShenjes }]}>
           <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.tekstiShenjes}>

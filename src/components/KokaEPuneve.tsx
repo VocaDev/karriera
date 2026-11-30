@@ -9,7 +9,7 @@ import ButoniINjoftimeve from "@/components/njoftimet/ButoniINjoftimeve";
 import Prekshme from "@/components/Prekshme";
 import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
-import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { useTema } from "@/lib/tema";
 
 type Props = {
   /** Sa filtra janë ndezur te fleta "Filtro" (numri del te butoni). Pa `kurHapetFiltri`, butoni s'shfaqet. */
@@ -45,10 +45,8 @@ function ButoniIFiltrave({ numri, kurPrek }: { numri: number; kurPrek: () => voi
       }}
       style={styles.butoni}
     >
-      <Ikona emri={IKONA_FILTRI} madhesia={20} ngjyra={t.teksti} />
-      <T madhesia={SHKALLA_TEKSTIT.caption} maxFontSizeMultiplier={1.1} numberOfLines={1}>
-        Filtro
-      </T>
+      <Ikona emri={IKONA_FILTRI} madhesia={22} ngjyra={t.teksti} />
+      {/* Vetëm ikona, si në bord (kapsula e xhamit); fjala mbetet te accessibilityLabel. */}
       {numri > 0 && (
         <View style={[styles.numri, { backgroundColor: t.teksti }]}>
           <T pesha="trashe" madhesia={11} ngjyra={t.sfondi} maxFontSizeMultiplier={1.2}>

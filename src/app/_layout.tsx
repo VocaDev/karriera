@@ -140,7 +140,8 @@ function Navigimi({ t }: { t: Tema }) {
             headerShadowVisible: false,
             headerTintColor: t.teksti,
             headerTitleStyle: { fontFamily: SHKRONJAT.trashe },
-            headerBackTitle: "Mbrapa",
+            // Mbrapa si rreth me shigjetë (bordi `.back .ico`), pa fjalën: iOS 26 e vizaton si buton xhami.
+            headerBackButtonDisplayMode: "minimal",
             contentStyle: { backgroundColor: t.sfondi },
           }}
         >

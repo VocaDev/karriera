@@ -89,10 +89,37 @@ export const SHKRONJAT = {
 
 export const MIN_PREKJA = Platform.OS === "android" ? 48 : 44;
 
+// Shkalla e tekstit e bordit (dir-d, design/karriera-ui.html): h-xl 36 · h-l 28 · h-m 21 · h-s 17 · trupi 16 ·
+// small 14 · xs 12.5 · tag 12. Emrat e vjetër (display/title/headline/body/caption) mbeten, me vlerat e bordit.
 export const SHKALLA_TEKSTIT = {
-  display: 30,
-  title: 26,
-  headline: 18,
-  body: 15,
-  caption: 12,
+  display: 36, // h-xl: përshëndetja e Kreut, titujt e mëdhenj
+  title: 28, // h-l: titulli i detajeve të punës
+  hM: 21, // h-m: "Je gati të aplikosh", titulli i hapit të radhës
+  headline: 17, // h-s: titujt e seksioneve dhe të rreshtave
+  kartes: 16.5, // titulli i kartës së punës (jc-title)
+  body: 16, // trupi
+  vogel: 14, // small: meta e kartës, chip-at
+  caption: 12.5, // xs: fundi i kartës, etiketat e rrugës
+  tag: 12, // tag-et (SWE, ZYRË)
+  gatiVogel: 19, // numri i gatishmërisë në kartë
+  gatiMadh: 64, // numri i madh i gatishmërisë ("A jam gati?")
 } as const;
+
+/** Gjurma e titujve të bordit: −0.025em. */
+export const gjurma = (madhesia: number) => -0.025 * madhesia;
+
+/** Rrezet e bordit: karta 22 · e vogël 14 · fusha 16 · butoni/chip kapsulë · tag 6. */
+export const RREZJA = { karta: 22, vogel: 14, fusha: 16, kapsule: 999, tag: 6 } as const;
+
+/** Hapësirat e bordit: ekrani 20 anash, 16 mes blloqeve, 16 brenda kartës. */
+export const HAPESIRA = { ekrani: 20, blloku: 16, karta: 16 } as const;
+
+/** Lartësia e gradientit portokalli të butë në krye të ekraneve (bordi: 250 px). */
+export const GRADIENTI = 250;
+
+/** Hija e kartës së bordit (CSS `--card-shadow`), si `boxShadow` i React Native. */
+export const hijaEKartes = (t: Tema): string =>
+  t.errët ? "0px 1px 0px rgba(255,255,255,0.04)" : "0px 1px 2px rgba(20,20,20,0.04), 0px 10px 28px -14px rgba(20,20,20,0.14)";
+
+/** Hija e chip-it dhe e fushës (bordi: 0 1px 2px rgba(20,20,20,.06)). */
+export const hijaELehte = (t: Tema): string => (t.errët ? "0px 1px 0px rgba(255,255,255,0.04)" : "0px 1px 2px rgba(20,20,20,0.06)");
