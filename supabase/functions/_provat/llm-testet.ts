@@ -81,15 +81,15 @@ const kerkesa = (fetchFn: typeof fetch, matjet: MatjaAI[], hyrja: string | Param
 
 // ---------- Modi dhe zinxhiri ----------
 
-Deno.test("AI_MODE: parazgjedhja është falas; pagese/paid e kthen te Claude", () =>
+Deno.test("AI_MODE: parazgjedhja haiku (30.11); falas dhe pagese/paid zgjidhen me emër", () =>
   me({ AI_MODE: undefined }, async () => {
+    assertEquals(modiAI(), "haiku");
+    Deno.env.set("AI_MODE", "falas");
     assertEquals(modiAI(), "falas");
-    Deno.env.set("AI_MODE", "pagese");
-    assertEquals(modiAI(), "pagese");
     Deno.env.set("AI_MODE", "PAID");
     assertEquals(modiAI(), "pagese");
     Deno.env.set("AI_MODE", "diçka");
-    assertEquals(modiAI(), "falas");
+    assertEquals(modiAI(), "haiku");
     await Promise.resolve();
   }));
 
@@ -311,6 +311,7 @@ Deno.test("rreshti i matësit: vetëm kolonat e tabelës, etiketa e pastruar, nu
   const r = rreshtIMatjes(MATJA);
   assertEquals(Object.keys(r).sort(), [
     "funksioni",
+    "kosto_usd",
     "modeli",
     "modi",
     "ofruesi",
@@ -320,8 +321,10 @@ Deno.test("rreshti i matësit: vetëm kolonat e tabelës, etiketa e pastruar, nu
     "statusi_http",
     "tokena_dalje",
     "tokena_hyrje",
+    "user_id",
     "vonesa_ms",
   ]);
+  assertEquals([r.kosto_usd, r.user_id], [null, null], "pa kosto dhe pa përdorues kur s'jepen");
   assertEquals(r.funksioni, "intervista-kthesa-");
   assert(/^[a-z0-9:_-]{1,40}$/.test(String(r.funksioni)));
   assertEquals([r.vonesa_ms, r.tokena_hyrje, r.tokena_dalje, r.sekonda_audio], [813, null, 120, 12.3]);

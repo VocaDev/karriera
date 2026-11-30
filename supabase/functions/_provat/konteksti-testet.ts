@@ -189,12 +189,10 @@ Deno.test("profiliNga: pranon vetëm bllokun e vërtetë (jo objekte, jo tekst i
 Deno.test("raporti: blloku dhe udhëzimi i prioriteteve shkojnë te AI-ja (modi falas, fetch i rremë)", async () => {
   const para = {
     AI_MODE: Deno.env.get("AI_MODE"),
-    AI_MODE_INTERVISTA: Deno.env.get("AI_MODE_INTERVISTA"),
     GROQ_API_KEY: Deno.env.get("GROQ_API_KEY"),
     SUPABASE_URL: Deno.env.get("SUPABASE_URL"),
   };
   Deno.env.set("AI_MODE", "falas");
-  Deno.env.set("AI_MODE_INTERVISTA", "falas"); // intervista ka modin e vet (parazgjedhja haiku)
   Deno.env.set("GROQ_API_KEY", "test-groq");
   Deno.env.delete("SUPABASE_URL");
   const origjinali = globalThis.fetch;
