@@ -261,6 +261,8 @@ type HarnessOptions = {
   pauseMs: number;
   repeatMockQuestions?: boolean;
   provider?: (request: Request) => Promise<Response>;
+  /** AI_MODE_INTERVISTA për këtë ekzekutim; parazgjedhja "falas". */
+  interviewMode?: "falas" | "haiku" | "pagese";
   keys?: Record<string, string>;
 };
 type Harness = {
@@ -279,6 +281,9 @@ export async function withHarness<T>(
     ...LOCAL_ENV,
     GROQ_API_KEY: options.mock ? "mock-credential" : options.keys?.GROQ_API_KEY,
     GEMINI_API_KEY: options.mock ? undefined : options.keys?.GEMINI_API_KEY,
+    // Intervista në app përdor Haiku (AI_MODE_INTERVISTA, 30.11); simulatori teston zinxhirin falas, që mock-et e
+    // Groq-ut ta mbulojnë dhe asnjë kërkesë të mos dalë te Anthropic. Haiku testohet te _provat/intervista-modi-testet.ts.
+    AI_MODE_INTERVISTA: options.interviewMode ?? "falas",
     GROQ_MODELI_TEKST: undefined,
     GEMINI_MODELI_TEKST: undefined,
     GEMINI_MODELI_TEKST_REZERVE: undefined,
