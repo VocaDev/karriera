@@ -1,13 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { minutatERreth, rreshtiIIntervistuesit } from "../src/lib/intervista/heroi.ts";
+import { minutatERreth, theniaEIntervistuesit } from "../src/lib/intervista/heroi.ts";
 
-test("rreshtiIIntervistuesit: emri, puna, pyetjet dhe minutat", () => {
-  assert.equal(
-    rreshtiIIntervistuesit({ emri: "Arta", titulli: "Recepsioniste", min: 3, max: 4 }),
-    "Arta të pyet për Recepsioniste · 3–4 pyetje · rreth 6 minuta",
-  );
-  assert.equal(rreshtiIIntervistuesit({ emri: "Arbër", titulli: null, min: 5, max: 5 }), "Arbër të pyet për punën që zgjedh · 5 pyetje · rreth 8 minuta");
+test("theniaEIntervistuesit: e emërton punën; pa punë s'shpik asnjë", () => {
+  assert.equal(theniaEIntervistuesit("Recepsioniste"), "Sot të pyes për Recepsioniste.");
+  assert.equal(theniaEIntervistuesit(null), "Sot të pyes për punën që zgjedh ti.");
 });
 
 test("minutatERreth: rreth 1.5 minuta për pyetje, kurrë nën 3", () => {
