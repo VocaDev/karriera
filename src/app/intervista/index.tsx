@@ -10,7 +10,8 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
-import { nisIntervisten } from "@/lib/intervista/klienti";
+import { lexoIntervistenEPambaruar, nisIntervisten } from "@/lib/intervista/klienti";
+import type { IntervistaEPambaruar } from "@/lib/intervista/vazhdimi";
 import {
   GJATESITE,
   GJUHET_E_INTERVISTES,
@@ -41,6 +42,8 @@ import { SHKALLA_TEKSTIT, hijaEKartes, useTema } from "@/lib/tema";
 
 // Zgjidh intervistën (bordi, ekrani 34): puna, gjuha, gjatësia dhe Shkruaj · Fol. Parametrat: ?puna=<id>&gjuha=sq|en|de
 // (Stërvitja dhe detajet e punës e hapin me to). Fol = avatari me zë (docs/zeri-ne-app.md); në web vetëm Shkruaj.
+// Kur puna e zgjedhur ka një intervistë të pambaruar (vazhdimi.ts), butoni bëhet dy zgjedhje (bordi 34b):
+// "Vazhdo intervistën e fundit" (ekrani i intervistës vazhdon te pyetja pa përgjigje) ose "Fillo një të re".
 
 type Opsioni = { id: string; titulli: string; kompania: string; qyteti: string; eRuajtur: boolean };
 
@@ -171,7 +174,31 @@ export default function ZgjidhIntervisten() {
   }, [opsionet, detajet, lart]);
   const teDukshmet = teGjitha ? renditura : renditura.slice(0, LIMITI_I_LISTES);
 
-  async function nis() {
+  // Intervista e pambaruar për punën e zgjedhur; leximi dështoi ose s'ka = nis si zakonisht.
+  const punaEZgjedhur = puna?.id ?? null;
+  // Përgjigjja mbahet me punën që e kërkoi: kur ndërrohet puna, e vjetra s'shfaqet as për një çast.
+  const [vazhdimi, setVazhdimi] = useState<{ punaId: string; v: IntervistaEPambaruar | null } | null>(null);
+  const ePambaruar = vazhdimi && vazhdimi.punaId === punaEZgjedhur ? vazhdimi.v : null;
+  useEffect(() => {
+    if (!punaEZgjedhur) return;
+    let aktiv = true;
+    lexoIntervistenEPambaruar(punaEZgjedhur)
+      .then((v) => {
+        if (aktiv) setVazhdimi({ punaId: punaEZgjedhur, v });
+      })
+      .catch(() => {});
+    return () => {
+      aktiv = false;
+    };
+  }, [punaEZgjedhur]);
+
+  function vazhdo() {
+    if (!ePambaruar) return;
+    prekja.zgjedhje();
+    router.replace({ pathname: "/intervista/[id]", params: { id: ePambaruar.id, menyra } });
+  }
+
+  async function nis(eRe = false) {
     if (!puna) {
       prekja.gabim();
       dridhu();
@@ -188,7 +215,7 @@ export default function ZgjidhIntervisten() {
     setGabimi(null);
     setDukeNisur(true);
     try {
-      const n = await nisIntervisten({ punaId: puna.id, gjuha, gjatesia, intervistuesi });
+      const n = await nisIntervisten({ punaId: puna.id, gjuha, gjatesia, intervistuesi, eRe });
       if (n.rifilluar) njofto("Vazhdon intervistën që kishe nisur", "info");
       router.replace({ pathname: "/intervista/[id]", params: { id: n.intervista.id, menyra } });
     } catch (e) {
@@ -402,24 +429,57 @@ export default function ZgjidhIntervisten() {
         </T>
       )}
       <Animated.View style={stiliIButonit}>
-        <Butoni
-          teksti={duke_nisur ? "Po niset…" : "Nis intervistën"}
-          duke_punuar={duke_nisur}
-          joaktiv={opsionet === null}
-          pershkrimi={
-            puna
-              ? `Intervistë ${menyra === "fol" ? "me zë" : "me shkrim"} për ${puna.titulli} në ${EMRAT_E_GJUHEVE[gjuha]}, me ${emriIntervistuesit}`
-              : "Zgjidh më parë një punë"
-          }
-          onPress={nis}
-          style={styles.butoni}
-        />
+        {ePambaruar && puna ? (
+          <Karta style={styles.vazhdimi}>
+            <View accessible accessibilityRole="text" style={styles.vazhdimiTeksti}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+                Ke një intervistë të pambaruar për këtë punë
+              </T>
+              <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+                {pershkrimiIVazhdimit(ePambaruar)}
+              </T>
+            </View>
+            <Butoni
+              teksti="Vazhdo intervistën e fundit"
+              pershkrimi={`Vazhdon te pyetja ${ePambaruar.pyetjaNr}; përgjigjet e mëparshme mbeten`}
+              joaktiv={duke_nisur}
+              onPress={vazhdo}
+            />
+            <Butoni
+              lloji="dytesor"
+              teksti={duke_nisur ? "Po niset…" : "Fillo një të re"}
+              duke_punuar={duke_nisur}
+              pershkrimi={`Nis nga pyetja 1, ${menyra === "fol" ? "me zë" : "me shkrim"}, në ${EMRAT_E_GJUHEVE[gjuha]}, me ${emriIntervistuesit}`}
+              onPress={() => nis(true)}
+            />
+          </Karta>
+        ) : (
+          <Butoni
+            teksti={duke_nisur ? "Po niset…" : "Nis intervistën"}
+            duke_punuar={duke_nisur}
+            joaktiv={opsionet === null}
+            pershkrimi={
+              puna
+                ? `Intervistë ${menyra === "fol" ? "me zë" : "me shkrim"} për ${puna.titulli} në ${EMRAT_E_GJUHEVE[gjuha]}, me ${emriIntervistuesit}`
+                : "Zgjidh më parë një punë"
+            }
+            onPress={() => nis()}
+            style={styles.butoni}
+          />
+        )}
       </Animated.View>
     </Faqja>
   );
 }
 
 const LIMITI_I_LISTES = 3;
+
+/** "2 përgjigje deri tani · vazhdon te pyetja 3 · English · E shkurtër" */
+function pershkrimiIVazhdimit(v: IntervistaEPambaruar): string {
+  const gjuha = (EMRAT_E_GJUHEVE as Record<string, string>)[v.gjuha] ?? v.gjuha;
+  const gjatesia = (GJATESITE as Record<string, { emri: string }>)[v.gjatesia]?.emri ?? v.gjatesia;
+  return `${v.pergjigjur} përgjigje deri tani · vazhdon te pyetja ${v.pyetjaNr} · ${gjuha} · ${gjatesia}`;
+}
 
 const styles = StyleSheet.create({
   opsionet: { gap: 10 },
@@ -439,4 +499,6 @@ const styles = StyleSheet.create({
   info: { flexDirection: "row", gap: 10, alignItems: "flex-start", marginTop: 6 },
   gabimi: { textAlign: "center" },
   butoni: { marginTop: 6 },
+  vazhdimi: { gap: 12, marginTop: 6 },
+  vazhdimiTeksti: { gap: 4 },
 });
