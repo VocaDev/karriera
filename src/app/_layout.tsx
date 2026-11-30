@@ -140,8 +140,9 @@ function Navigimi({ t }: { t: Tema }) {
             headerShadowVisible: false,
             headerTintColor: t.teksti,
             headerTitleStyle: { fontFamily: SHKRONJAT.trashe },
-            // Mbrapa si rreth me shigjetë (bordi `.back .ico`), pa fjalën: iOS 26 e vizaton si buton xhami.
-            headerBackButtonDisplayMode: "minimal",
+            // Shigjeta "‹ Prapa" e dukshme në çdo ekran të shtyrë (Flutura, 30.11: s'gjente dot rrugën mbrapa).
+            headerBackTitle: "Prapa",
+            headerBackButtonDisplayMode: "default",
             contentStyle: { backgroundColor: t.sfondi },
           }}
         >

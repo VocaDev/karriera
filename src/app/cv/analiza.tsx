@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import Animated, { LinearTransition, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -36,13 +36,20 @@ import { useTema } from "@/lib/tema";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { useZgjedhjet } from "@/lib/zgjedhjet";
 
-// Çka bën AI-ja gjatë analizës (tregohet si listë, që pritja të mos jetë një rrotë pa shpjegim).
-const HAPAT = [
-  "Po e lexoj CV-në",
-  "Po i gjej aftësitë dhe përvojën",
-  "Po i vlerësoj seksionet",
-  "Po i shkruaj sugjerimet",
+// Çka bën AI-ja gjatë analizës (tregohet si listë, që pritja të mos jetë një rrotë pa shpjegim). Analiza zgjat deri
+// rreth 1 minutë (Flutura, 30.11: "pritja s'thotë çka po ndodh"): hapat ndahen në kohë, hapi aktiv rrotullohet dhe
+// sekondat numërohen. Hapi i fundit pret përgjigjen e vërtetë; s'shënohet "gati" para saj.
+const HAPAT: { teksti: string; pas: number }[] = [
+  { teksti: "Po e lexoj CV-në", pas: 0 },
+  { teksti: "Po i gjej aftësitë dhe përvojën", pas: 5 },
+  { teksti: "Po i vlerësoj seksionet një nga një", pas: 12 },
+  { teksti: "Po i krahasoj me çka kërkojnë punëdhënësit", pas: 22 },
+  { teksti: "Po i shkruaj sugjerimet", pas: 34 },
+  { teksti: "Po kontrolloj që sugjerimet i përshtaten CV-së", pas: 48 },
 ];
+
+/** Hapi aktiv sipas sekondave të kaluara (i fundit mbetet aktiv derisa vjen përgjigjja). */
+const hapiPerSekondat = (s: number) => HAPAT.reduce((i, h, k) => (s >= h.pas ? k : i), 0);
 
 const LEVIZJA = LinearTransition.duration(KOHA.mesme).easing(LEHTESIMI.levizje);
 
@@ -64,7 +71,8 @@ export default function Analiza() {
   const { id } = useLocalSearchParams<{ id?: string }>();
 
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke", ePare: false });
-  const [hapiAktual, setHapiAktual] = useState(0);
+  const [sekondat, setSekondat] = useState(0);
+  const hapiAktual = hapiPerSekondat(sekondat);
   const [emriSkedarit, setEmriSkedarit] = useState("CV-ja jote");
   const [roast, setRoast] = useState(false);
   const [provimi, setProvimi] = useState(0); // rritet vetëm te "Analizo përsëri": kërkon një analizë të re (përdor AI)
@@ -120,7 +128,7 @@ export default function Analiza() {
   const dukeAnalizuar = gjendja.lloji === "duke" && gjendja.ePare;
   useEffect(() => {
     if (!dukeAnalizuar) return;
-    const intervali = setInterval(() => setHapiAktual((h) => Math.min(h + 1, HAPAT.length - 1)), 4000);
+    const intervali = setInterval(() => setSekondat((s) => s + 1), 1000);
     return () => clearInterval(intervali);
   }, [dukeAnalizuar]);
 
@@ -160,7 +168,7 @@ export default function Analiza() {
       njofto(PA_INTERNET_SHKURT, "info");
       return;
     }
-    setHapiAktual(0);
+    setSekondat(0);
     setGjendja({ lloji: "duke", ePare: false });
     setRilexo((v) => v + 1);
   }
@@ -179,7 +187,7 @@ export default function Analiza() {
         {
           text: "Analizo",
           onPress: () => {
-            setHapiAktual(0);
+            setSekondat(0);
             setGrupiIFundit(null);
             setGjendja({ lloji: "duke", ePare: true });
             setProvimi((v) => v + 1);
@@ -302,20 +310,23 @@ export default function Analiza() {
           {ePare && (
             <>
               <Karta style={styles.hapat}>
-                {HAPAT.map((hapi, index) => {
+                {HAPAT.map(({ teksti: hapi }, index) => {
                   const perfunduar = index < hapiAktual;
+                  const aktiv = index === hapiAktual;
                   return (
                     <View key={hapi} style={styles.rreshtiHapit}>
                       <View style={[styles.rrethi, { backgroundColor: perfunduar ? t.ok : t.karta2 }]}>
                         {perfunduar ? (
                           <Ikona emri={IKONAT.check} madhesia={14} ngjyra={t.karta} />
+                        ) : aktiv ? (
+                          <ActivityIndicator size="small" color={t.theksi} />
                         ) : (
                           <T zbehur pesha="trashe" madhesia={13}>
                             {index + 1}
                           </T>
                         )}
                       </View>
-                      <T ngjyra={perfunduar ? t.teksti : t.zbehur} pesha={perfunduar ? "trashe" : "normal"}>
+                      <T ngjyra={perfunduar || aktiv ? t.teksti : t.zbehur} pesha={perfunduar || aktiv ? "trashe" : "normal"} style={styles.flex}>
                         {hapi}
                       </T>
                     </View>
@@ -323,7 +334,7 @@ export default function Analiza() {
                 })}
               </Karta>
               <T zbehur madhesia={12}>
-                Zakonisht zgjat 15–40 sekonda. Mos e mbyll ekranin.
+                {sekondat} s · zakonisht deri në 1 minutë. Mos e mbyll ekranin.
               </T>
             </>
           )}

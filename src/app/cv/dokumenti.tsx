@@ -12,7 +12,7 @@ import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { SkeletiIDokumentit } from "@/components/SkeletetECv";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
-import { Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
+import { Butoni, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
 import { krijoCV, merrCVTeFundit, ruajCV, type CvStrukturuar, type FormatiCV, type GjuhaCV } from "@/lib/cv";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { prekja } from "@/lib/prekja";
@@ -481,6 +481,9 @@ export default function DokumentiCV() {
           {dukeRuajtur ? <ActivityIndicator color={t.teksti} /> : <T pesha="trashe">Ruaje versionin</T>}
         </Prekshme>
       )}
+
+      {/* Fundi i rrugës së CV-së (analiza → përmirëso → CV-ja e re): dalja e qartë (Flutura, 30.11). */}
+      <Butoni teksti="Kthehu në Kreu" lloji="ghost" ikona={{ ios: "house", android: "home" }} onPress={() => router.navigate("/")} />
 
       <View style={styles.hapesira} />
     </Faqja>
