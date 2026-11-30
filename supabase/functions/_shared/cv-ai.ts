@@ -2,7 +2,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
-import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI } from "./llm.ts";
+import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI, type RrugaEAI } from "./llm.ts";
 
 import {
   normalizoSugjerimet,
@@ -115,6 +115,13 @@ export const AnalizaCVSchema = z.object({ cv: CvStrukturuarSchema, ...fushatEAna
 /** Analiza e një CV-je të krijuar në app: CV-ja e strukturuar ekziston, AI-ja s'e rishkruan. */
 export const AnalizaPaCVSchema = z.object(fushatEAnalizes);
 
+// Pjesët e analizës kur thirret me disa kërkesa paralele (cv-review/pjeset.ts, 30.11: nga ~57 s në një kërkesë).
+const { sugjerimet: _s, ...fushatPaSugjerime } = fushatEAnalizes;
+/** Nota, përmbledhja, seksionet, pikat e forta dhe roast-i, pa sugjerimet. */
+export const AnalizaPjesaSchema = z.object(fushatPaSugjerime);
+/** Vetëm sugjerimet. */
+export const SugjerimetSchema = z.object({ sugjerimet: z.array(SugjerimiSchema) });
+
 export type AnalizaPaCV = z.infer<typeof AnalizaPaCVSchema>;
 export type CvStrukturuar = z.infer<typeof CvStrukturuarSchema>;
 
@@ -222,7 +229,15 @@ function perktheGabimin(e: unknown): GabimIAI {
 // ---------- Gjenerimi i përgjigjeve JSON ----------
 
 /** Opsionet e matjes: etiketa e funksionit dhe (dalje) modeli që u përgjigj, për kolonat `modeli` në DB. */
-export type OpsionetEAI = { funksioni?: string; rezultati?: { modeli?: string }; userId?: string | null };
+export type OpsionetEAI = {
+  funksioni?: string;
+  rezultati?: { modeli?: string };
+  userId?: string | null;
+  /** Rruga e vendosur tashmë nga thirrësi (një kontroll buxheti për disa kërkesa paralele). */
+  rruga?: RrugaEAI;
+  /** Pa mendim (thinking "disabled", lejohet deri te effort "high"): për kopjim të thjeshtë, ku mendimi vetëm vonon. */
+  paMendim?: boolean;
+};
 
 /** Pjesët e prompt-it të Claude-it (tekst + PDF base64) në formën e përshtatësit falas. */
 export function neHyrjeFalas(prompt: string | Anthropic.Messages.ContentBlockParam[]): string | PjesaEHyrjes[] {
@@ -260,7 +275,7 @@ export async function gjeneroJSON<T extends z.ZodType>(
     }
   };
   // AI_MODE (llm.ts): haiku me buxhet dhe rezervë falas · falas · pagese (Haiku pa rezervë).
-  const rruga = await rrugaEAI({ funksioni, userId });
+  const rruga = opsionet.rruga ?? (await rrugaEAI({ funksioni, userId }));
   if (!rruga.claude) return await falas();
   try {
     return await gjeneroMeClaude(schema, system, prompt, perpjekja, maxTokens, opsionet, funksioni, userId);
@@ -294,6 +309,7 @@ async function gjeneroMeClaude<T extends z.ZodType>(
       max_tokens: maxTokens,
       system,
       messages: [{ role: "user", content: prompt }],
+      ...(opsionet.paMendim ? { thinking: { type: "disabled" as const } } : {}),
       // effort vendoset gjithmonë qartë; asnjë temperature / top_p / top_k (Haiku 5.5 i refuzon).
       output_config: {
         effort: perpjekja,

@@ -9,7 +9,8 @@
 //    (pas "Rindërto CV-në" → "Analizo këtë version": nota e re vjen vetëm nga kjo analizë e vërtetë).
 // 4. Sugjerimet marrin id dhe placeholder-a nga serveri; shqipja e AI-së kontrollohet (_shared/sugjerimet.ts).
 // 5. Analiza ruhet te cv_reviews me çelësin sekret: telefoni s'mund ta shkruajë vetë notën.
-// AI-ja: claude-haiku-5-5 (MODELI te _shared/cv-ai.ts), effort "medium".
+// AI-ja: claude-haiku-5-5 (MODELI te _shared/cv-ai.ts) me 3–4 kërkesa paralele, effort "low" (pjeset.ts, 30.11:
+// një kërkesë e vetme zgjaste ~57 s). Kur buxheti mbaron ose Haiku dështon: një kërkesë te zinxhiri falas, si më parë.
 import type Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 
 import {
@@ -23,12 +24,14 @@ import {
   type AnalizaPaCV,
   type CvStrukturuar,
 } from "../_shared/cv-ai.ts";
+import { rrugaEAI } from "../_shared/llm.ts";
 import {
   json,
   CORS_HEADERS,
   kontrolloThirresin,
   regjistroThirrjen,
 } from "../_shared/thirresi.ts";
+import { analizoNePjese, type Burimi } from "./pjeset.ts";
 import { KERKESA, SYSTEM_PROMPT, TOKENAT_MAKS } from "./prompt.ts";
 
 const KUFIRI_DITOR = 5;
@@ -48,8 +51,8 @@ function eshtePDF(bytes: Uint8Array): boolean {
 
 // Si e merr AI-ja CV-në: PDF-ja si dokument, CV-ja e krijuar si JSON (të dhëna, jo udhëzime).
 type Hyrja =
-  | { lloji: "pdf"; permbajtja: Anthropic.Messages.ContentBlockParam[] }
-  | { lloji: "json"; cv: CvStrukturuar; permbajtja: Anthropic.Messages.ContentBlockParam[] };
+  | { lloji: "pdf"; permbajtja: Anthropic.Messages.ContentBlockParam[]; burimi: Burimi }
+  | { lloji: "json"; cv: CvStrukturuar; permbajtja: Anthropic.Messages.ContentBlockParam[]; burimi: Burimi };
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -101,6 +104,7 @@ Deno.serve(async (req: Request) => {
       hyrja = {
         lloji: "json",
         cv: lexuar.data,
+        burimi: { lloji: "json", cv: lexuar.data },
         permbajtja: [
           {
             type: "text",
@@ -140,13 +144,15 @@ ${KERKESA}`,
       }
 
       const emriSigurt = (cv.emri_skedarit ?? "cv.pdf").slice(0, 150);
+      const dokumenti: Anthropic.Messages.ContentBlockParam = {
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data: neBase64(bytes) },
+      };
       hyrja = {
         lloji: "pdf",
+        burimi: { lloji: "pdf", dokumenti, emri: emriSigurt },
         permbajtja: [
-          {
-            type: "document",
-            source: { type: "base64", media_type: "application/pdf", data: neBase64(bytes) },
-          },
+          dokumenti,
           {
             type: "text",
             text: `
@@ -168,25 +174,49 @@ ${KERKESA}`,
     const perdorur: { modeli?: string } = {};
     const opsionet = { funksioni: "cv-review", rezultati: perdorur, userId: thirresi.userId };
 
-    if (hyrja.lloji === "pdf") {
-      const { cv: nxjerre, ...analiza } = await gjeneroJSON(
-        AnalizaCVSchema,
-        SYSTEM_PROMPT,
-        hyrja.permbajtja,
-        "medium",
-        TOKENAT_MAKS,
-        opsionet,
-      );
-      ai = analiza;
-      // CV-ja e nxjerrë nga PDF-ja është teksti i kandidatit: asgjë s'është shkruar nga AI-ja.
-      cvStrukturuar = {
-        ...nxjerre,
-        pervoja: nxjerre.pervoja.map((p) => ({ ...p, nga_ai: false })),
-        projektet: nxjerre.projektet.map((p) => ({ ...p, nga_ai: false })),
-      };
+    // Buxheti kontrollohet një herë për të gjitha kërkesat (llm.ts).
+    const rruga = await rrugaEAI({ funksioni: "cv-review", userId: thirresi.userId });
+    let pjeset: Awaited<ReturnType<typeof analizoNePjese>> | null = null;
+    if (rruga.claude) {
+      try {
+        pjeset = await analizoNePjese(gjeneroJSON, hyrja.burimi, {
+          ...opsionet,
+          rruga: { claude: true, rezerveFalas: false },
+        });
+      } catch (e) {
+        if (!rruga.rezerveFalas) throw e;
+        console.error("[cv-review] Haiku dështoi te kërkesat paralele; po provohet zinxhiri falas.");
+      }
+    }
+
+    if (pjeset) {
+      ai = pjeset.ai;
+      cvStrukturuar = pjeset.cv;
+      // Vetëm numri: sa sugjerime s'kishin shenjë të saktë te CV-ja.
+      if (pjeset.hedhur > 0) console.info(`[cv-review] ${pjeset.hedhur} sugjerime pa shenjë u hodhën.`);
     } else {
-      ai = await gjeneroJSON(AnalizaPaCVSchema, SYSTEM_PROMPT, hyrja.permbajtja, "medium", TOKENAT_MAKS, opsionet);
-      cvStrukturuar = hyrja.cv;
+      // Rruga e vjetër: një kërkesë (zinxhiri falas, ose Haiku kur kërkesat paralele s'u provuan).
+      const njeKerkese = { ...opsionet, rruga: rruga.claude ? { claude: false, rezerveFalas: true } : rruga };
+      if (hyrja.lloji === "pdf") {
+        const { cv: nxjerre, ...analiza } = await gjeneroJSON(
+          AnalizaCVSchema,
+          SYSTEM_PROMPT,
+          hyrja.permbajtja,
+          "medium",
+          TOKENAT_MAKS,
+          njeKerkese,
+        );
+        ai = analiza;
+        // CV-ja e nxjerrë nga PDF-ja është teksti i kandidatit: asgjë s'është shkruar nga AI-ja.
+        cvStrukturuar = {
+          ...nxjerre,
+          pervoja: nxjerre.pervoja.map((p) => ({ ...p, nga_ai: false })),
+          projektet: nxjerre.projektet.map((p) => ({ ...p, nga_ai: false })),
+        };
+      } else {
+        ai = await gjeneroJSON(AnalizaPaCVSchema, SYSTEM_PROMPT, hyrja.permbajtja, "medium", TOKENAT_MAKS, njeKerkese);
+        cvStrukturuar = hyrja.cv;
+      }
     }
 
     const { analiza, korrigjime } = pergatitAnalizen(ai, cvStrukturuar);
