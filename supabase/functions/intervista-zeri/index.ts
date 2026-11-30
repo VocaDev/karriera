@@ -50,7 +50,7 @@ import {
 } from "../_shared/intervista-ai.ts";
 import { perpunoKthesen } from "../_shared/intervista-kthesa.ts";
 import { eshteJehonaEPromptit, ndertoPromptinSTT } from "../_shared/zeri-fjalori.ts";
-import { eshteHeshtje, eshtePergjigjeBosh } from "../_shared/zeri-pa-ze.ts";
+import { eshteHeshtje, eshtePergjigjeBosh, matjaEAudios, type StatistikatSTT } from "../_shared/zeri-pa-ze.ts";
 import { CORS_HEADERS, json, kontrolloThirresin, type Thirresi } from "../_shared/thirresi.ts";
 import {
   type CopaAudio,
@@ -457,32 +457,55 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
   // Kohëzgjatja sipas orës së telefonit (fusha opsionale "sekonda"): ruan nga një kokë WAV me shkallë të gabuar.
   const sekondaFusha = Number(forma.get("sekonda"));
   const sh = shkallaEVertete(wav, forma.get("sekonda") === null || !Number.isFinite(sekondaFusha) ? null : sekondaFusha);
-  // Vetëm koka e skedarit (pa përmbajtje): që një transkript i keq të diagnostikohet nga log-u.
-  const koka = wav.koka;
-  console.info(
-    `[intervista-zeri] wav: ${wav.shkalla} Hz${sh.korrigjuar ? ` → ${sh.shkalla} Hz (sipas orës)` : ""}, ${koka?.kanalet ?? "?"} kanal, ` +
-      `${koka?.bitet ?? "?"} bit, ${koka?.formati === 3 ? "float" : "pcm"}, ${(wav.mostrat.length / sh.shkalla).toFixed(1)} s`,
-  );
   const pcm = rimostro({ mostrat: wav.mostrat, shkalla: sh.shkalla }, SHKALLA_STT);
   const sekonda = pcm.length / SHKALLA_STT;
-  if (sekonda > MAKS_SEKONDA_PERGJIGJE) return gabim("Përgjigjja me zë mund të jetë deri në 90 sekonda.", 413);
+  // Një rresht për çdo përgjigje me zë: vendimi dhe numrat, ASNJË tekst a audio (30.11, "zëri im s'u kap").
+  const audio = matjaEAudios(pcm);
+  const stt: StatistikatSTT = { segmente: 0, hedhur: 0, noSpeechMaks: null, logprobMes: null, shkronjaPara: 0, shkronja: 0 };
+  const koka = wav.koka;
+  const logo = (vendimi: string) =>
+    console.info(
+      `[intervista-zeri] pergjigje vendimi=${vendimi} bajte=${skedari.size} wav=${wav.shkalla}Hz` +
+        `${sh.korrigjuar ? `->${sh.shkalla}Hz` : ""}/${koka?.kanalet ?? "?"}k/${koka?.bitet ?? "?"}b/` +
+        `${koka?.formati === 3 ? "float" : "pcm"} sek=${sekonda.toFixed(1)} ora=${forma.get("sekonda") ?? "-"} ` +
+        `maja=${audio.maja.toFixed(3)} rms=${audio.rms.toFixed(4)} ze=${(audio.pjesaMeZe * 100).toFixed(1)}% gjuha=${iv.gjuha} ` +
+        `stt: segmente=${stt.segmente} hedhur=${stt.hedhur} no_speech_maks=${stt.noSpeechMaks?.toFixed(2) ?? "-"} ` +
+        `logprob_mes=${stt.logprobMes?.toFixed(2) ?? "-"} shkronja=${stt.shkronjaPara}->${stt.shkronja}`,
+    );
+  if (sekonda > MAKS_SEKONDA_PERGJIGJE) {
+    logo("shume_e_gjate");
+    return gabim("Përgjigjja me zë mund të jetë deri në 90 sekonda.", 413);
+  }
   // "pa_ze": s'ka zë të dëgjueshëm (shumë e shkurtër ose heshtje). Pyetja s'konsumohet; app-i e kërkon sërish.
-  if (sekonda < MIN_SEKONDA_PERGJIGJE || eshteHeshtje(pcm)) return json({ degjuar: false, transkripti: "", kodi: "pa_ze" });
+  if (sekonda < MIN_SEKONDA_PERGJIGJE || eshteHeshtje(pcm)) {
+    logo(sekonda < MIN_SEKONDA_PERGJIGJE ? "pa_ze:shume_shkurt" : "pa_ze:heshtje");
+    return json({ degjuar: false, transkripti: "", kodi: "pa_ze" });
+  }
 
   // ---------- STT ----------
   let transkripti: string;
+  let arsyejaBosh = "pa_ze:whisper_bosh";
   try {
     const fjalori = ndertoPromptinSTT({ konteksti: iv.konteksti, kerkesat, gjuha: iv.gjuha });
-    transkripti = (await degjuesi.degjo(pcm, iv.gjuha, fjalori)).replace(/\s+/g, " ").trim().slice(0, MAKS_PERGJIGJJA);
-    if (eshteJehonaEPromptit(transkripti, fjalori) || eshtePergjigjeBosh(transkripti)) transkripti = "";
+    transkripti = (await degjuesi.degjo(pcm, iv.gjuha, fjalori, stt)).replace(/\s+/g, " ").trim().slice(0, MAKS_PERGJIGJJA);
+    if (transkripti && eshteJehonaEPromptit(transkripti, fjalori)) {
+      arsyejaBosh = "pa_ze:jehona_e_promptit";
+      transkripti = "";
+    } else if (transkripti && eshtePergjigjeBosh(transkripti)) {
+      arsyejaBosh = "pa_ze:halucinacion";
+      transkripti = "";
+    }
   } catch (e) {
+    logo("gabim_stt");
     if (!(e instanceof GabimIZerit && e.konfigurim)) await regjistro(t, intervistaId, "pergjigje", sekonda, 0);
     return gabimIZerit(e);
   }
   if (!transkripti) {
+    logo(stt.segmente > 0 && stt.hedhur === stt.segmente ? "pa_ze:segmente_te_hedhura" : arsyejaBosh);
     await regjistro(t, intervistaId, "pergjigje", sekonda, 0);
     return json({ degjuar: false, transkripti: "", kodi: "pa_ze" });
   }
+  logo("ok");
 
   // Raporti duhet ta dijë që disa përgjigje erdhën nga njohja e zërit (një herë për intervistë).
   if (iv.konteksti.zeri !== true) {

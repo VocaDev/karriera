@@ -7,7 +7,7 @@
 import type { Gjuha } from "./intervista-ai.ts";
 import { type Degjuesi, GabimIZerit, SHKALLA_STT, shkruajWav, thirrOfruesin } from "./zeri.ts";
 import { mat, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai.ts";
-import { eshtePergjigjeBosh, tekstiNgaSegmentet } from "./zeri-pa-ze.ts";
+import { eshtePergjigjeBosh, type StatistikatSTT, statistikatNgaTrupi, tekstiNgaSegmentet } from "./zeri-pa-ze.ts";
 
 /** whisper-large-v3 ($0.111/orë) dëgjon më mirë shqip se -turbo ($0.04/orë); ndrysho këtu nëse prova tregon ndryshe. */
 export const MODELI_STT = "whisper-large-v3";
@@ -16,7 +16,7 @@ const URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 export function groq(): Degjuesi {
   return {
     emri: "groq",
-    async degjo(pcm: Int16Array, gjuha: Gjuha, fjalori?: string): Promise<string> {
+    async degjo(pcm: Int16Array, gjuha: Gjuha, fjalori?: string, statistikat?: StatistikatSTT): Promise<string> {
       const celesi = Deno.env.get("GROQ_API_KEY") ?? "";
       if (!celesi) throw new GabimIZerit("Zëri s'është konfiguruar ende. Vazhdo me shkrim.", true);
       const forma = new FormData();
@@ -67,6 +67,7 @@ export function groq(): Degjuesi {
       }
       const t = (typeof trupi === "object" && trupi !== null ? trupi : {}) as Record<string, unknown>;
       const teksti = tekstiNgaSegmentet(t, gjuha);
+      if (statistikat) Object.assign(statistikat, statistikatNgaTrupi(t, eshtePergjigjeBosh(teksti) ? "" : teksti, gjuha));
       // Whisper në heshtje "shpik" fjali ("Thank you.", "Faleminderit."): ato dhe teksti pa shkronja = s'u dëgjua.
       return eshtePergjigjeBosh(teksti) ? "" : teksti;
     },

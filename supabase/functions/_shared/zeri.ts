@@ -8,6 +8,8 @@
 import type { Gjuha, Intervistuesi } from "./intervista-ai.ts";
 
 // ---------- Kufijtë ----------
+import type { StatistikatSTT } from "./zeri-pa-ze.ts";
+
 export const SHKALLA_STT = 16_000; // Hz: Whisper punon në 16 kHz; më pak bajtë për ngarkim
 export const MAKS_SEKONDA_PERGJIGJE = 95; // app-i ndalon në 90 s; pak hapësirë për header-at
 export const MIN_SEKONDA_PERGJIGJE = 0.4; // më pak se kaq: s'ka çka të dëgjohet
@@ -40,7 +42,7 @@ export interface Degjuesi {
    * Tekst nga PCM 16 kHz mono int16. "" kur s'u dëgjua asgjë. Hedh GabimIZerit kur ofruesi dështon.
    * `fjalori`: tekst ndihmës me emrat që priten të thuhen (zeri-fjalori.ts).
    */
-  degjo(pcm: Int16Array, gjuha: Gjuha, fjalori?: string): Promise<string>;
+  degjo(pcm: Int16Array, gjuha: Gjuha, fjalori?: string, statistikat?: StatistikatSTT): Promise<string>;
 }
 
 /** TTS: zëri i intervistuesit. */
