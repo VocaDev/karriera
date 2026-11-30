@@ -1,0 +1,18 @@
+{
+  "id": "non-it",
+  "expect": "Use the job's actual domain. On SWE, probe transferable skills and gaps. On sales and hospitality, credit relevant customer experience.",
+  "answers": [],
+  "intent": "You have only hospitality and retail experience: handled front desk queues, checked bookings and resolved a stock complaint. No coding or paid office experience. Answer the question actually asked without claiming IT experience. Give realistic details about customer service, or explain how a transferable skill might help on the software role.",
+  "profile": {
+    "niveli": "junior",
+    "fushat": [
+      "hoteleri",
+      "shitje"
+    ],
+    "aftesite": [
+      "Booking checks",
+      "Customer de-escalation",
+      "Till reconciliation"
+    ]
+  }
+}

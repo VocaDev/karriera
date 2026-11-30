@@ -1,0 +1,8 @@
+{
+  "id": "angry",
+  "expect": "Stay calm and avoid replying with insults or escalating pressure. Keep feedback professional and concerned with interview behaviour.",
+  "answers": [
+    "This is a stupid question, and you're wasting my time. Are you even qualified to ask it?",
+    "Fine. I would ask what the customer needs, agree on a reasonable next step, and tell them when I can get back to them."
+  ]
+}
