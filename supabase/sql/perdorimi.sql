@@ -95,3 +95,71 @@ where krijuar_me >= now() - interval '1 day'
 group by ofruesi, modeli, date_trunc('minute', krijuar_me)
 order by kerkesa desc
 limit 10;
+
+
+-- ============================================================
+-- SHPENZIMI (30.11, Haiku me buxhet). Kërkon migrimin 20261130100000_buxheti_ai.sql (kosto_usd, user_id).
+-- EUR = USD × 0.92 (vlerësim; i njëjti kurs si AI_KURSI_USD_EUR te Edge Functions). Kufijtë: AI_BUXHETI_DITOR_EUR
+-- (parazgjedhja 2.0) dhe AI_BUXHETI_MUJOR_EUR (parazgjedhja 60). Dita dhe muaji janë UTC, si te shpenzimi_ai().
+-- ============================================================
+
+-- 6 · Sot dhe këtë muaj: shpenzimi, thirrjet me pagesë dhe sa herë u arrit kufiri
+select
+  'sot'                                                         as periudha,
+  round(coalesce(sum(kosto_usd), 0), 4)                         as usd,
+  round(coalesce(sum(kosto_usd), 0) * 0.92, 4)                  as eur,
+  count(*) filter (where ofruesi = 'anthropic' and rezultati = 'ok') as thirrje_haiku,
+  count(*) filter (where rezultati = 'buxheti')                 as here_mbi_buxhet
+from public.perdorimi_ai
+where krijuar_me >= (date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')
+union all
+select
+  'ky muaj',
+  round(coalesce(sum(kosto_usd), 0), 4),
+  round(coalesce(sum(kosto_usd), 0) * 0.92, 4),
+  count(*) filter (where ofruesi = 'anthropic' and rezultati = 'ok'),
+  count(*) filter (where rezultati = 'buxheti')
+from public.perdorimi_ai
+where krijuar_me >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC');
+
+
+-- 7 · Këtë muaj sipas funksionit: kostoja, thirrjet dhe kostoja mesatare për thirrje
+select
+  funksioni,
+  count(*) filter (where ofruesi = 'anthropic' and rezultati = 'ok')            as thirrje_haiku,
+  count(*) filter (where ofruesi in ('groq', 'gemini') and rezultati = 'ok')     as thirrje_falas,
+  round(coalesce(sum(kosto_usd), 0) * 0.92, 4)                                   as eur,
+  round(coalesce(avg(kosto_usd) filter (where kosto_usd > 0), 0) * 0.92, 5)     as eur_per_thirrje,
+  coalesce(sum(tokena_hyrje) filter (where ofruesi = 'anthropic'), 0)            as tokena_hyrje,
+  coalesce(sum(tokena_dalje) filter (where ofruesi = 'anthropic'), 0)            as tokena_dalje
+from public.perdorimi_ai
+where krijuar_me >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+group by funksioni
+order by eur desc;
+
+
+-- 8 · Këtë muaj: 10 përdoruesit që harxhojnë më shumë (email-i vetëm për ekipin, në SQL Editor)
+select
+  p.user_id,
+  u.email,
+  round(sum(p.kosto_usd) * 0.92, 4)                                    as eur,
+  count(*) filter (where p.ofruesi = 'anthropic' and p.rezultati = 'ok') as thirrje_haiku,
+  count(distinct p.funksioni)                                          as funksione
+from public.perdorimi_ai p
+left join auth.users u on u.id = p.user_id
+where p.krijuar_me >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+  and p.user_id is not null
+group by p.user_id, u.email
+order by eur desc nulls last
+limit 10;
+
+
+-- 9 · Shpenzimi për çdo ditë të 30 ditëve të fundit (a po afrohemi te kufiri ditor?)
+select
+  dita,
+  round(coalesce(sum(kosto_usd), 0) * 0.92, 4)   as eur,
+  count(*) filter (where rezultati = 'buxheti')  as here_mbi_buxhet
+from public.perdorimi_ai
+where dita >= current_date - 30
+group by dita
+order by dita desc;
