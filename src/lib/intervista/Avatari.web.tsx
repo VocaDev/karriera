@@ -15,6 +15,7 @@ export type AvatariRef = {
   degjon: (po: boolean) => void;
   mendon: () => void;
   kamera: (po: boolean) => void;
+  sesioni: (tipi: "playback" | "play-and-record") => Promise<void>;
 };
 
 export function Avatari(_props: {

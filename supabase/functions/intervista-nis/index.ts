@@ -2,7 +2,8 @@
 //
 // Hyrja:  POST { "puna_id": "p1", "gjuha"?: "sq" | "en" | "de", "gjatesia"?: "shkurter" | "plote",
 //         (me INTERVISTA_VETEM_EN, parazgjedhja true, "gjuha" injorohet dhe intervista është gjithmonë "en")
-//                "intervistuesi"?: "arta" | "arber" }   (pa të: "arta"; ruhet te intervistat.konteksti)
+//                "intervistuesi"?: "arta" | "arber",   (pa të: "arta"; ruhet te intervistat.konteksti)
+//                "e_re"?: true }   ("Fillo një të re", bordi 34b: s'vazhdohet intervista e nisur; pa të: si më parë)
 // Dalja:  { "intervista": IntervistaInfo (me "intervistuesi"), "kthesa": { nr, lloji, reagimi, pyetja, shprehja }, "rifilluar": boolean }
 //
 // 1. Thirrësi: sesion i vërtetë dhe llogari "kerkues" (_shared/thirresi.ts, vetëm lexim).
@@ -121,6 +122,8 @@ Deno.serve(async (req: Request) => {
       return gabim("Intervistuesi duhet të jetë arta ose arber.", 400);
     }
     const intervistuesi: Intervistuesi = intervistuesiParsuar?.data ?? INTERVISTUESI_FILLESTAR;
+    if (b.e_re !== undefined && b.e_re !== true) return gabim("e_re duhet të jetë true ose të mungojë.", 400);
+    const eRe = b.e_re === true;
 
     // Puna, me JWT-në e përdoruesit (RLS: kërkuesi i lexon shpalljet).
     const { data: puna, error: gabimiPunes } = await t.klienti
@@ -161,7 +164,7 @@ Deno.serve(async (req: Request) => {
       .gte("krijuar_me", nje24OreMePare)
       .order("krijuar_me", { ascending: false })
       .limit(10);
-    const eNisur = (teNisurat ?? []).find(
+    const eNisur = eRe ? undefined : (teNisurat ?? []).find(
       (x) => intervistuesiNga(eshteObjekt(x.konteksti) ? x.konteksti : null) === intervistuesi,
     );
     if (eNisur) {

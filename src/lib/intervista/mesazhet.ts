@@ -6,6 +6,7 @@
 // Rrjedha me makinën e gjendjeve (gjendja.ts, paraqitja "avatar"): pas çdo pyetjeje faza mbetet "pyet";
 // app-i i dërgon faqes "fol"; faqja kthen "foli_mbaroi" → uPyet() → "pret_pergjigjen" (radha e kandidatit).
 // Çdo mesazh nga faqja kontrollohet me lexoMesazhinNgaFaqja: lloji i panjohur injorohet. Asnjëherë eval / HTML nga mesazhet.
+import type { SesioniIFaqes } from "./sesioni-audio";
 import type { Intervistuesi, Shprehja } from "./tipet";
 
 export type FjaliaMeZe = { teksti: string; audio_base64: string; mime: string };
@@ -30,7 +31,9 @@ export type MesazhPerFaqen =
   | { lloji: "kamera"; po: boolean }
   | { lloji: "ndalo" }
   | { lloji: "degjon"; po: boolean }
-  | { lloji: "mendon" };
+  | { lloji: "mendon" }
+  /** iPhone: çka i kërkon faqja WebKit-it për sesionin e audios (sesioni-audio.ts); faqja përgjigjet me "sesioni_gati". */
+  | { lloji: "sesioni"; tipi: SesioniIFaqes };
 
 // ---------- Faqe → app ----------
 export type MesazhNgaFaqja =
@@ -49,7 +52,9 @@ export type MesazhNgaFaqja =
   | { lloji: "kamera_vemendja"; larg: boolean }
   /** Mbikëqyrja e kamerës në faqe: po rilidhet, u rikuperua, ose s'u rikuperua dot. */
   | { lloji: "kamera_gjendje"; gjendja: "po_rilidhet" | "ne_rregull" | "u_shkeput" }
-  | { lloji: "gabim"; kodi: "faqja" | "zeri"; mesazhi: string };
+  | { lloji: "gabim"; kodi: "faqja" | "zeri"; mesazhi: string }
+  /** Tipi u vendos; `aktual` = navigator.audioSession.type pas vendosjes ("" kur WebView s'e ka, p.sh. Android). */
+  | { lloji: "sesioni_gati"; tipi: SesioniIFaqes; aktual: string };
 
 const objekt = (v: unknown): Record<string, unknown> | null =>
   typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -93,6 +98,9 @@ export function lexoMesazhinNgaFaqja(teksti: string): MesazhNgaFaqja | null {
       if (kornizat === null || fytyra === null || sy === null || fytyra > kornizat || sy > fytyra) return null;
       return { lloji: "kamera_statistika", kornizat, fytyra, sy };
     }
+    case "sesioni_gati":
+      if (o.tipi !== "playback" && o.tipi !== "play-and-record") return null;
+      return { lloji: "sesioni_gati", tipi: o.tipi, aktual: typeof o.aktual === "string" ? o.aktual.slice(0, 40) : "" };
     case "gabim":
       if (o.kodi !== "faqja" && o.kodi !== "zeri") return null;
       return { lloji: "gabim", kodi: o.kodi, mesazhi: typeof o.mesazhi === "string" ? o.mesazhi.slice(0, 200) : "" };
