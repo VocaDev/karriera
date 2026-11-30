@@ -10,8 +10,11 @@ function barazo(marre: unknown, pritej: unknown, shenim = "") {
   if (a !== b) throw new Error(`${shenim} pritej ${b}, erdhi ${a}`);
 }
 
-// Disku i rremë: "<bucket>:<rruga>" (CV-të dhe fotot e profilit të dy përdoruesve).
-const DISKU = [`cv:${UNE}/a.pdf`, `cv:${TJETRI}/b.pdf`, `fotot:${UNE}/p.jpg`, `fotot:${TJETRI}/q.jpg`];
+// Disku i rremë: "<bucket>:<rruga>" (CV-të, fotot e profilit dhe Dosja e dy përdoruesve).
+const DISKU = [
+  `cv:${UNE}/a.pdf`, `cv:${TJETRI}/b.pdf`, `fotot:${UNE}/p.jpg`, `fotot:${TJETRI}/q.jpg`,
+  `dokumentet:${UNE}/d.pdf`, `dokumentet:${TJETRI}/e.pdf`,
+];
 
 function bota(nderhyrje: Partial<Varesite> = {}, skedaret: string[] = DISKU) {
   const disku = new Set(skedaret);
@@ -59,7 +62,7 @@ Deno.test("pa token, me token të pavlefshëm ose me GET s'fshihet asgjë", asyn
   ] as const) {
     const b = bota();
     barazo((await trajto(req, b.v)).status, statusi);
-    barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [4, 2, 0]);
+    barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [DISKU.length, 2, 0]);
   }
 });
 
@@ -76,10 +79,10 @@ Deno.test("fshihet vetëm thirrësi, edhe kur trupi emërton dikë tjetër", asy
   const r = await trajto(kerkesa({ konfirmo: KONFIRMIMI, user_id: TJETRI, id: TJETRI, dosja: TJETRI }), b.v);
   barazo(r.status, 200);
   barazo(await r.json(), { fshire: true });
-  barazo([...b.disku], [`cv:${TJETRI}/b.pdf`, `fotot:${TJETRI}/q.jpg`]);
+  barazo([...b.disku], [`cv:${TJETRI}/b.pdf`, `fotot:${TJETRI}/q.jpg`, `dokumentet:${TJETRI}/e.pdf`]);
   barazo([...b.perdoruesit], [TJETRI]);
   barazo(b.thirrjet.filter((t) => t.includes(TJETRI)), []);
-  barazo(BUCKETS, ["cv", "fotot"]);
+  barazo(BUCKETS, ["cv", "fotot", "dokumentet"]);
 });
 
 Deno.test("shumë skedarë dhe nëndosje: fshihen të gjithë para përdoruesit", async () => {
@@ -118,7 +121,7 @@ Deno.test("pa listën e llogarive të mbrojtura (LLOGARI_TE_MBROJTURA) s'fshihet
   const r = await trajto(kerkesa(), b.v);
   barazo(r.status, 503);
   barazo(await r.json(), { error: "Fshirja e llogarisë s'është gati ende." });
-  barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [4, 2, 0]);
+  barazo([b.disku.size, b.perdoruesit.size, b.thirrjet.length], [DISKU.length, 2, 0]);
 });
 
 Deno.test("llogaritë e mbrojtura dhe një id e papritur s'fshihen", async () => {
@@ -143,5 +146,21 @@ Deno.test("fotoja e profilit fshihet si CV-ja; kur s'fshihet, llogaria mbetet", 
   const r = await trajto(kerkesa(), hedh.v);
   barazo(r.status, 500);
   barazo(JSON.stringify(await r.json()).includes("fotoja"), true);
+  barazo(hedh.perdoruesit.size, 2);
+});
+
+Deno.test("dokumentet e Dosjes fshihen para llogarisë; kur s'fshihen, llogaria mbetet me fjalinë e vet", async () => {
+  const b = bota();
+  barazo((await trajto(kerkesa(), b.v)).status, 200);
+  barazo([...b.disku].some((r) => r.startsWith(`dokumentet:${UNE}/`)), false);
+  barazo(b.thirrjet.includes(`fshi dokumentet 1`), true);
+  barazo(b.thirrjet.at(-1), `perdoruesi ${UNE}`);
+
+  const hedh = bota();
+  const fshiNormal = hedh.v.fshiSkedaret;
+  hedh.v.fshiSkedaret = (bucket, rruget) => (bucket === "dokumentet" ? Promise.reject(new Error("storage")) : fshiNormal(bucket, rruget));
+  const r = await trajto(kerkesa(), hedh.v);
+  barazo(r.status, 500);
+  barazo(await r.json(), { error: "Llogaria s'u fshi: dokumentet e Dosjes s'u fshinë. Provo përsëri." });
   barazo(hedh.perdoruesit.size, 2);
 });
