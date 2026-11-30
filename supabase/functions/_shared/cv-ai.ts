@@ -2,6 +2,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
+import { normalizoStilin, type StiliCV } from "./cv-stili.ts";
 import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI, type RrugaEAI } from "./llm.ts";
 
 import {
@@ -131,13 +132,19 @@ export type AnalizaRuajtur = Omit<AnalizaPaCV, "sugjerimet"> & {
   cv: CvStrukturuar;
   sugjerimet: Sugjerimi[];
   rishkrimet: { para: string; pas: string }[]; // për app-in e vjetër
+  /** Dizajni vizual i PDF-së ("Si CV-ja ime", cv-stili.ts); null për CV-në e krijuar ose kur s'u lexua. */
+  stili: StiliCV | null;
 };
 
 /**
  * Nga përgjigjja e AI-së te analiza që ruhet: id-të dhe placeholder-at nga serveri, shqipja e kontrolluar,
  * `rishkrimet` për app-in e vjetër. `cv` = CV-ja që sugjerimet e kanë për shenjë.
  */
-export function pergatitAnalizen(ai: AnalizaPaCV, cv: CvStrukturuar): { analiza: AnalizaRuajtur; korrigjime: number } {
+export function pergatitAnalizen(
+  ai: AnalizaPaCV,
+  cv: CvStrukturuar,
+  stili: unknown = null,
+): { analiza: AnalizaRuajtur; korrigjime: number } {
   let korrigjime = 0;
   const shqip = (teksti: string) => {
     const r = rregulloShqipen(teksti);
@@ -164,6 +171,7 @@ export function pergatitAnalizen(ai: AnalizaPaCV, cv: CvStrukturuar): { analiza:
       cv,
       sugjerimet,
       rishkrimet: rishkrimetNga(sugjerimet),
+      stili: stili === null ? null : normalizoStilin(stili, shqip),
     },
     korrigjime,
   };

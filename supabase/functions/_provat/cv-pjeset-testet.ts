@@ -5,7 +5,8 @@ import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { z } from "npm:zod@4.6.7";
 
 import { type CvStrukturuar, gjeneroJSON } from "../_shared/cv-ai.ts";
-import { analizoNePjese, type Gjeneruesi, pershtatShenjen, TOKENAT } from "../cv-review/pjeset.ts";
+import { normalizoStilin, STILI_PARAZGJEDHUR, StiliSchema } from "../_shared/cv-stili.ts";
+import { analizoNePjese, type Gjeneruesi, KopjaSchema, pershtatShenjen, TOKENAT } from "../cv-review/pjeset.ts";
 import { me } from "./intervista-modi-testet.ts";
 
 const CV: CvStrukturuar = {
@@ -45,6 +46,20 @@ const s = (o: Record<string, unknown>) => ({
   ...o,
 });
 
+const STILI = {
+  kolonat: "dy",
+  shiriti_anesor: "majtas",
+  ngjyra_theksuese: "#1e6fd9",
+  titujt: ["kapitale", "shirit_ngjyre"],
+  fonti: { klasa: "sans", google_font: "Lato" },
+  madhesia: "mesatare",
+  renditja_e_seksioneve: ["profili", "pervoja", "arsimi", "aftesite"],
+  foto: false,
+  koka: { emri: "qender", kontakti: "rresht" },
+  cilesia_e_dizajnit: "mire",
+  arsyeja_e_cilesise: "Dizajn i pastër dhe i lexueshëm.",
+};
+
 type Thirrja = { system: string; perpjekja: string; maxTokens: number; paMendim?: boolean; rruga?: unknown };
 
 /** Gjenerues i rremë: regjistron thirrjet dhe i zgjidh vetëm kur janë nisur të gjitha (provon paralelizmin). */
@@ -56,7 +71,7 @@ function gjeneruesIRreme(pritet: number) {
     thirrjet.push({ system, perpjekja, maxTokens, paMendim: opsionet.paMendim, rruga: opsionet.rruga });
     if (thirrjet.length === pritet) lesho();
     await teGjitha;
-    if (system.startsWith("\nYou copy")) return { ...CV, pervoja: CV.pervoja.map((p) => ({ ...p })) };
+    if (system.startsWith("\nYou copy")) return { cv: { ...CV, pervoja: CV.pervoja.map((p) => ({ ...p })) }, stili: STILI };
     if (system.includes('return ONLY suggestions of type "gabim"')) {
       return {
         sugjerimet: [
@@ -99,6 +114,8 @@ Deno.test("PDF: 4 kërkesa njëkohësisht, effort low, kopja pa mendim, kufijtë
   // CV-ja e PDF-së është teksti i kandidatit.
   assert(r.cv.pervoja.every((p) => p.nga_ai === false));
   assertEquals(r.ai.nota, 62);
+  // Stili vjen nga e njëjta kërkesë e kopjes (asnjë kërkesë shtesë).
+  assertEquals(r.stili, STILI);
 });
 
 Deno.test("PDF: çdo kërkesë mban vetëm llojet e veta; sugjerimet pa shenjë hidhen", async () => {
@@ -118,6 +135,7 @@ Deno.test("CV e krijuar: 3 kërkesa (pa kopje), CV-ja mbetet ajo e app-it", asyn
   assertEquals(thirrjet.length, 3);
   assertEquals(thirrjet.filter((t) => t.paMendim).length, 0);
   assertEquals(r.cv, CV);
+  assertEquals(r.stili, null, "CV-ja e krijuar s'ka dizajn të vetin");
 });
 
 Deno.test("shenja: e saktë mbetet; hapësirat ndryshe → copa e saktë e CV-së; indeksi i gabuar korrigjohet", () => {
@@ -138,3 +156,48 @@ Deno.test("gjeneroJSON me `rruga` të dhënë s'e lexon buxhetin sërish", () =>
     assertEquals(t.filter((x) => x.path.endsWith("/rpc/shpenzimi_ai")).length, 0);
     assertEquals(t.filter((x) => x.host === "api.groq.com").length, 1);
   }));
+
+// ---------- Stili ("Si CV-ja ime") ----------
+
+Deno.test("stili: skema e kopjes ka cv + stili; stili i vlefshëm normalizohet (hex me shkronja të mëdha)", () => {
+  assert(KopjaSchema.safeParse({ cv: CV, stili: STILI }).success);
+  assert(!KopjaSchema.safeParse({ cv: CV }).success, "stili kërkohet te kopja");
+  const n = normalizoStilin(STILI)!;
+  assertEquals(n.ngjyra_theksuese, "#1E6FD9");
+  assertEquals(n.cilesia_e_dizajnit, "mire");
+  assertEquals(n.renditja_e_seksioneve, ["profili", "pervoja", "arsimi", "aftesite"]);
+});
+
+Deno.test("stili: vlerat e këqija marrin parazgjedhje të arsyeshme", () => {
+  const n = normalizoStilin({
+    ...STILI,
+    kolonat: "nje",
+    shiriti_anesor: "djathtas", // një kolonë s'ka shirit anësor
+    ngjyra_theksuese: "blue",
+    titujt: ["kapitale", "kapitale"],
+    fonti: { klasa: "serif", google_font: "<script>" },
+    renditja_e_seksioneve: ["pervoja", "pervoja", "arsimi"],
+    arsyeja_e_cilesise: "  x  ".repeat(100),
+  })!;
+  assertEquals(n.shiriti_anesor, "asnje");
+  assertEquals(n.ngjyra_theksuese, STILI_PARAZGJEDHUR.ngjyra_theksuese);
+  assertEquals(n.titujt, ["kapitale"]);
+  assertEquals(n.fonti, { klasa: "serif", google_font: "Merriweather" });
+  assertEquals(n.renditja_e_seksioneve, ["pervoja", "arsimi"]);
+  assert(n.arsyeja_e_cilesise.length <= 200);
+  assertEquals(normalizoStilin({ ...STILI, ngjyra_theksuese: "#abc" })!.ngjyra_theksuese, "#AABBCC");
+  // Dy kolona pa anë → majtas; lista bosh → parazgjedhja.
+  const d = normalizoStilin({ ...STILI, shiriti_anesor: "asnje", titujt: [], renditja_e_seksioneve: [] })!;
+  assertEquals([d.shiriti_anesor, d.titujt, d.renditja_e_seksioneve], ["majtas", STILI_PARAZGJEDHUR.titujt, STILI_PARAZGJEDHUR.renditja_e_seksioneve]);
+  // E pavlefshme krejt → null (app-i s'ofron "Si CV-ja ime").
+  assertEquals(normalizoStilin({ kolonat: 3 }), null);
+  assert(StiliSchema.safeParse(STILI_PARAZGJEDHUR).success);
+});
+
+Deno.test("stili ruhet te analiza: e normalizuar, arsyeja me shqipen e kontrolluar; pa stil → null", async () => {
+  const { pergatitAnalizen } = await import("../_shared/cv-ai.ts");
+  const ai = { ...ANALIZA, sugjerimet: [] };
+  assertEquals(pergatitAnalizen(ai, CV, STILI).analiza.stili?.ngjyra_theksuese, "#1E6FD9");
+  assertEquals(pergatitAnalizen(ai, CV).analiza.stili, null);
+  assertEquals(pergatitAnalizen(ai, CV, { gabim: true }).analiza.stili, null);
+});

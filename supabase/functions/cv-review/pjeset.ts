@@ -11,7 +11,7 @@
 // korrigjohet; përndryshe sugjerimi hidhet (app-i s'do të kishte ku ta zbatonte).
 // Validimi Zod mbetet (gjeneroJSON), dhe buxheti kontrollohet një herë nga thirrësi (rruga).
 import type Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
-import type { z } from "npm:zod@4.6.7";
+import { z } from "npm:zod@4.6.7";
 
 import {
   type AnalizaPaCV,
@@ -22,6 +22,7 @@ import {
   type Perpjekja,
   SugjerimetSchema,
 } from "../_shared/cv-ai.ts";
+import { StiliSchema, type StiliCV } from "../_shared/cv-stili.ts";
 import {
   KERKESA_ANALIZA,
   KERKESA_KOPJA,
@@ -32,6 +33,9 @@ import {
   SYSTEM_KOPJA,
   SYSTEM_PERMIRESIMET,
 } from "./prompt.ts";
+
+/** Kërkesa e kopjes: CV-ja dhe stili vizual i PDF-së (30.11: "Si CV-ja ime", në të njëjtën kërkesë). */
+export const KopjaSchema = z.object({ cv: CvStrukturuarSchema, stili: StiliSchema });
 
 /** Kufijtë e daljes për secilën kërkesë (përfshirë mendimin). Një CV 2-faqëshe ≈ 2–3K tokena si JSON. */
 export const TOKENAT = { kopja: 8000, analiza: 3000, gabimet: 4000, permiresimet: 5000 } as const;
@@ -85,15 +89,15 @@ export async function analizoNePjese(
   gjenero: Gjeneruesi,
   burimi: Burimi,
   opsionet: OpsionetEAI,
-): Promise<{ ai: AnalizaPaCV; cv: CvStrukturuar; hedhur: number }> {
+): Promise<{ ai: AnalizaPaCV; cv: CvStrukturuar; stili: StiliCV | null; hedhur: number }> {
   const pdf = burimi.lloji === "pdf";
   const [kopja, analiza, gabimet, permiresimet] = await Promise.all([
     pdf
-      ? gjenero(CvStrukturuarSchema, SYSTEM_KOPJA, hyrja(burimi, KERKESA_KOPJA, false), "low", TOKENAT.kopja, {
+      ? gjenero(KopjaSchema, SYSTEM_KOPJA, hyrja(burimi, KERKESA_KOPJA, false), "low", TOKENAT.kopja, {
         ...opsionet,
         paMendim: true,
       })
-      : Promise.resolve(burimi.cv),
+      : Promise.resolve({ cv: burimi.cv, stili: null }),
     gjenero(AnalizaPjesaSchema, SYSTEM_ANALIZA, hyrja(burimi, KERKESA_ANALIZA, false), "low", TOKENAT.analiza, opsionet),
     gjenero(SugjerimetSchema, SYSTEM_GABIMET, hyrja(burimi, KERKESA_SUGJERIMET, pdf), "low", TOKENAT.gabimet, opsionet),
     gjenero(
@@ -113,17 +117,18 @@ export async function analizoNePjese(
   ];
   const cv: CvStrukturuar = pdf
     ? {
-      ...kopja,
+      ...kopja.cv,
       // CV-ja e nxjerrë nga PDF-ja është teksti i kandidatit: asgjë s'është shkruar nga AI-ja.
-      pervoja: kopja.pervoja.map((p) => ({ ...p, nga_ai: false })),
-      projektet: kopja.projektet.map((p) => ({ ...p, nga_ai: false })),
+      pervoja: kopja.cv.pervoja.map((p) => ({ ...p, nga_ai: false })),
+      projektet: kopja.cv.projektet.map((p) => ({ ...p, nga_ai: false })),
     }
-    : kopja;
+    : kopja.cv;
   const sugjerimet = teGjitha.flatMap((s) => {
     const r = pershtatShenjen(s, cv);
     return r ? [r] : [];
   });
-  return { ai: { ...analiza, sugjerimet }, cv, hedhur: teGjitha.length - sugjerimet.length };
+  // CV-ja e krijuar në app s'ka dizajn të vetin: stili null.
+  return { ai: { ...analiza, sugjerimet }, cv, stili: kopja.stili, hedhur: teGjitha.length - sugjerimet.length };
 }
 
 // ---------- Shenja e sugjerimit te CV-ja ----------

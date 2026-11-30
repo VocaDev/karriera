@@ -1,7 +1,7 @@
 // cv-review: analizon një CV (PDF e ngarkuar, ose CV e krijuar në app) dhe e ruan analizën.
 //
 // Hyrja:  POST { "cv_id": "<uuid>" } me JWT-në e përdoruesit (supabase.functions.invoke e dërgon vetë).
-// Dalja:  { "review_id": "<uuid>", "analiza": AnalizaRuajtur }  (versioni 2: me `cv` dhe `sugjerimet`)
+// Dalja:  { "review_id": "<uuid>", "analiza": AnalizaRuajtur }  (versioni 2: me `cv`, `sugjerimet` dhe `stili`)
 //
 // 1. Thirrësi: sesion i vërtetë, llogari "kerkues", maksimumi KUFIRI_DITOR analiza në 24 orë.
 // 2. CV-ja lexohet me JWT-në e përdoruesit: RLS-i garanton që është e tija (rreshti dhe skedari).
@@ -171,6 +171,7 @@ ${KERKESA}`,
 
     let ai: AnalizaPaCV;
     let cvStrukturuar: CvStrukturuar;
+    let stili: unknown = null; // vetëm nga kërkesat paralele të PDF-së; rruga e vjetër s'e lexon
     const perdorur: { modeli?: string } = {};
     const opsionet = { funksioni: "cv-review", rezultati: perdorur, userId: thirresi.userId };
 
@@ -192,6 +193,7 @@ ${KERKESA}`,
     if (pjeset) {
       ai = pjeset.ai;
       cvStrukturuar = pjeset.cv;
+      stili = pjeset.stili;
       // Vetëm numri: sa sugjerime s'kishin shenjë të saktë te CV-ja.
       if (pjeset.hedhur > 0) console.info(`[cv-review] ${pjeset.hedhur} sugjerime pa shenjë u hodhën.`);
     } else {
@@ -219,7 +221,7 @@ ${KERKESA}`,
       }
     }
 
-    const { analiza, korrigjime } = pergatitAnalizen(ai, cvStrukturuar);
+    const { analiza, korrigjime } = pergatitAnalizen(ai, cvStrukturuar, stili);
     if (korrigjime > 0) {
       // Vetëm numri, kurrë teksti: na tregon sa shpesh gabon AI-ja në shqip.
       console.info(`[cv-review] Shqipja e AI-së: ${korrigjime} korrigjime automatike.`);

@@ -92,10 +92,20 @@ export const SYSTEM_PROMPT = [ROLI, RUBRIKA, KOPJA, SUGJERIMET + NUMRI_I_SUGJERI
 
 // ---------- Kërkesat paralele (pjeset.ts) ----------
 
-/** 1. CV-ja e PDF-së si të dhëna: vetëm kopjim, pa mendim. */
+const STILI = `
+VISUAL DESIGN ("stili"): describe how the document LOOKS, not what it says, so the app can rebuild the same design:
+layout (one or two columns, sidebar side), the main accent colour as #RRGGBB (#000000 if there is no colour),
+heading style, font class and the closest Google Font, body text size, the order of the sections as they appear,
+whether there is a photo, and the header (name left or centred, contact details on one line or in a column).
+"cilesia_e_dizajnit" judges only the visual design: "mire" = clean, consistent, readable and professional;
+"mesatare" = acceptable but plain or uneven; "dobet" = cluttered, hard to read, inconsistent or a broken layout.
+"arsyeja_e_cilesise" = one short Albanian sentence, without names or personal data.
+`;
+
+/** 1. CV-ja e PDF-së si të dhëna (`cv`) dhe stili i saj vizual (`stili`): kopjim dhe përshkrim, pa mendim. */
 export const SYSTEM_KOPJA = `
-You copy the content of a CV document into structured data. You do not review it.
-` + KOPJA + SIGURIA;
+You copy the content of a CV document into structured data and describe its visual design. You do not review it.
+` + KOPJA + STILI + SIGURIA;
 
 /** 2. Nota, përmbledhja, seksionet, pikat e forta dhe roast-i (pa sugjerime). */
 export const SYSTEM_ANALIZA = ROLI + RUBRIKA + SHQIPJA + ROAST + SIGURIA + `
@@ -132,7 +142,7 @@ export const KERKESA_SUGJERIMET = `
 Return the suggestions, each with an exact target in the CV. Use only information supported by the CV.
 `;
 export const KERKESA_KOPJA = `
-Copy this CV into the output format exactly as written (keep its mistakes).
+Copy this CV into "cv" exactly as written (keep its mistakes), and describe its visual design in "stili".
 `;
 
 export const KERKESA = `
