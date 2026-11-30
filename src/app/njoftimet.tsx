@@ -1,4 +1,5 @@
-// Njoftimet (zilja lart djathtas, Genti 29.11): punë të reja, ftesa dhe mesazhe, të grupuara Sot / Më herët. Prekja e
+// Njoftimet (zilja lart djathtas, Genti 29.11; pamja sipas bordit 19 `.notif`): punë të reja, ftesa dhe mesazhe, të grupuara
+// Sot / Më herët; të palexuarat me pllakë të errët. Prekja e
 // një rreshti e shënon të lexuar dhe hap ku të çon. Vetëm kërkuesi (roja te _layout.tsx).
 import { Stack, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import { Pressable, RefreshControl, SectionList, StyleSheet, View } from "react-
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Ikona, Karta, T } from "@/components/ui";
+import { Butoni, ChipFiltri, Ikona, Karta, T } from "@/components/ui";
 import { rifreskoNjoftimetEPalexuara, useNjoftimetEPalexuara, zeroNjoftimetEPalexuara } from "@/components/njoftimet/useNjoftimetEPalexuara";
 import {
   EMRAT_E_LLOJEVE,
@@ -20,7 +21,7 @@ import {
 } from "@/lib/njoftimet";
 import { prekja } from "@/lib/prekja";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
-import { MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { HAPESIRA, RREZJA, useTema } from "@/lib/tema";
 
 export default function Njoftimet() {
   const t = useTema();
@@ -118,21 +119,29 @@ export default function Njoftimet() {
         keyExtractor={(n) => n.id}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
-          <Prekshme
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: vetemPaLexuar }}
-            onPress={() => {
-              leximi.current++;
-              setLista(null);
-              setGabimi(null);
-              setVetemPaLexuar((v) => !v);
-            }}
-            style={{ minHeight: MIN_PREKJA, justifyContent: "center" }}
-          >
-            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
-              {vetemPaLexuar ? "Shfaq të gjitha njoftimet" : "Shfaq vetëm të palexuarat"}
-            </T>
-          </Prekshme>
+          <View style={styles.filtrat}>
+            {(
+              [
+                [false, "Të gjitha"],
+                [true, "Të palexuarat"],
+              ] as const
+            ).map(([vlera, teksti]) => (
+              <ChipFiltri
+                key={teksti}
+                teksti={teksti}
+                aktiv={vetemPaLexuar === vlera}
+                numri={vlera ? tePalexuara : undefined}
+                onPress={() => {
+                  if (vetemPaLexuar === vlera) return;
+                  prekja.zgjedhje();
+                  leximi.current++;
+                  setLista(null);
+                  setGabimi(null);
+                  setVetemPaLexuar(vlera);
+                }}
+              />
+            ))}
+          </View>
         }
         refreshControl={
           <RefreshControl
@@ -176,11 +185,7 @@ export default function Njoftimet() {
               <T zbehur madhesia={14}>
                 {gabimi}
               </T>
-              <Prekshme accessibilityRole="button" onPress={lexo} style={[styles.butoni, { backgroundColor: t.teksti }]}>
-                <T pesha="trashe" madhesia={15} ngjyra={t.sfondi}>
-                  Provo sërish
-                </T>
-              </Prekshme>
+              <Butoni teksti="Provo sërish" onPress={lexo} style={styles.butoni} />
             </Karta>
           ) : (
             <Karta style={styles.bosh}>
@@ -218,12 +223,12 @@ function Rreshti({ n, tani, iPari, iFundit, onPress }: { n: Njoftimi; tani: Date
         !iFundit && { borderBottomWidth: StyleSheet.hairlineWidth },
       ]}
     >
-      <View style={[styles.pllaka, { backgroundColor: t.karta2 }]}>
-        <Ikona emri={IKONAT_E_NJOFTIMEVE[n.lloji]} madhesia={18} ngjyra={t.teksti} />
+      <View style={[styles.pllaka, { backgroundColor: n.lexuar ? t.karta2 : t.teksti }]}>
+        <Ikona emri={IKONAT_E_NJOFTIMEVE[n.lloji]} madhesia={18} ngjyra={n.lexuar ? t.teksti : t.sfondi} />
       </View>
       <View style={styles.flex}>
         <View style={styles.rreshtiITitullit}>
-          <T pesha={n.lexuar ? "gjysme" : "trashe"} madhesia={15.5} numberOfLines={2} style={styles.flex}>
+          <T pesha={n.lexuar ? "gjysme" : "trashe"} madhesia={15} numberOfLines={2} style={styles.flex}>
             {n.titulli}
           </T>
           <T zbehur madhesia={12.5}>
@@ -231,7 +236,7 @@ function Rreshti({ n, tani, iPari, iFundit, onPress }: { n: Njoftimi; tani: Date
           </T>
         </View>
         {!!n.teksti && (
-          <T zbehur madhesia={13.5} numberOfLines={2}>
+          <T zbehur madhesia={14.5} numberOfLines={2} style={styles.teksti}>
             {n.teksti}
           </T>
         )}
@@ -244,17 +249,19 @@ function Rreshti({ n, tani, iPari, iFundit, onPress }: { n: Njoftimi; tani: Date
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  permbajtja: { padding: 16, paddingBottom: 48 },
-  koka: { marginTop: 14, marginBottom: 8, marginLeft: 4 },
+  permbajtja: { padding: HAPESIRA.ekrani, paddingBottom: 48 },
+  koka: { marginTop: 16, marginBottom: 8, marginLeft: 4 },
+  filtrat: { flexDirection: "row", gap: 8, paddingVertical: 4 },
+  teksti: { lineHeight: 20 },
   butoniKokes: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  rreshti: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 64 },
-  iPari: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  iFundit: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  rreshti: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 14, paddingHorizontal: 16, minHeight: 64 },
+  iPari: { borderTopLeftRadius: RREZJA.karta, borderTopRightRadius: RREZJA.karta },
+  iFundit: { borderBottomLeftRadius: RREZJA.karta, borderBottomRightRadius: RREZJA.karta },
   rreshtiITitullit: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  pllaka: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  pllaka: { width: 38, height: 38, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   pika: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   skeletet: { gap: 10, marginTop: 14 },
   skeleti: { flexDirection: "row", gap: 12, alignItems: "center" },
   bosh: { gap: 10, alignItems: "flex-start", marginTop: 14 },
-  butoni: { borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
+  butoni: { alignSelf: "stretch" },
 });

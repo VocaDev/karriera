@@ -4,7 +4,7 @@
 import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet, View } from "react-native";
 
@@ -12,11 +12,12 @@ import { MesazhiNeQender } from "@/components/Kandidatet";
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import { ChipGjendjeje, KartaEVeprimit, KokaEBordit, NumratTre, ShiritiMeVlere } from "@/components/rolet/Bordi";
 import Fleta from "@/components/rolet/Fleta";
 import { useOrganizata } from "@/components/rolet/Verifikimi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Butoni, ChipFiltri, IKONAT, Ikona, Karta, Lista, NumriIGatishmerise, Rreshti, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
 import {
   fshiRekomandimin,
@@ -38,7 +39,7 @@ import {
   type Paneli,
 } from "@/lib/raporti-qendres";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
-import { MIN_PREKJA, useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const celesiIKohortes = (fusha: FushaE | null, viti: number | null) => JSON.stringify([fusha, viti]);
 
@@ -47,6 +48,7 @@ type Prefill = { aftesia: string | null; kategoria: FushaE | null };
 export default function PaneliIQendres() {
   const t = useTema();
   const njofto = useNjoftim();
+  const router = useRouter();
   const { organizata } = useOrganizata();
   const [zgjedhja, setZgjedhja] = useState<{ fusha: FushaE | null; viti: number | null }>({ fusha: null, viti: null });
   const { fusha, viti } = zgjedhja;
@@ -154,23 +156,39 @@ export default function PaneliIQendres() {
           setRifreskim(false);
         }}
       >
-        {organizata && (
-          <T zbehur madhesia={14}>
-            {[organizata.emri, organizata.universiteti].filter(Boolean).join(" · ")}
-          </T>
+        {/* Bordi 97: "Qendra e karrierës" e vogël, emri si titull dhe chip-i i gjendjes. */}
+        <KokaEBordit
+          mbi={organizata?.universiteti ? `Qendra e karrierës · ${organizata.universiteti}` : "Qendra e karrierës"}
+          titulli={organizata?.emri ?? "Qendra e karrierës"}
+          djathtas={<ChipGjendjeje teksti="E verifikuar" />}
+        />
+        {paneli?.mjaft && (
+          <NumratTre
+            numrat={[
+              ["studentë (grupe ≥ 5)", paneli.studentet],
+              ["gatishmëria mes.", paneli.gatishmeria?.mesatarja != null ? `${paneli.gatishmeria.mesatarja}%` : "<5"],
+              ["intervista (30 ditë)", paneli.intervistat?.dite30?.intervista ?? "<5"],
+            ]}
+          />
         )}
+        <KartaEVeprimit
+          href="/pune/shto"
+          ikona={IKONAT.canta}
+          titulli="Posto praktikë ose thirrje"
+          nentitulli="Shfaqet te Punët e studentëve, me afatin dhe aftësitë."
+        />
 
         {grupet && (
           <View style={styles.filtrat}>
             <Chipet
               zgjedhur={fusha}
-              opsionet={[{ v: null, emri: "Të gjitha fushat" }, ...grupet.fushat.map((g) => ({ v: g.fusha, emri: `${EMRAT_E_FUSHAVE[g.fusha]} ${g.n}` }))]}
+              opsionet={[{ v: null, emri: "Të gjitha fushat" }, ...grupet.fushat.map((g) => ({ v: g.fusha, emri: EMRAT_E_FUSHAVE[g.fusha], n: g.n }))]}
               onZgjedh={(v) => zgjidhKohorten(v, null)}
             />
             {grupet.vitet.length > 0 && (
               <Chipet
                 zgjedhur={viti}
-                opsionet={[{ v: null, emri: "Çdo vit" }, ...grupet.vitet.map((g) => ({ v: g.viti, emri: `${EMRAT_E_VITEVE[g.viti] ?? g.viti} ${g.n}` }))]}
+                opsionet={[{ v: null, emri: "Çdo vit" }, ...grupet.vitet.map((g) => ({ v: g.viti, emri: EMRAT_E_VITEVE[g.viti] ?? String(g.viti), n: g.n }))]}
                 onZgjedh={(v) => zgjidhKohorten(fusha, v)}
               />
             )}
@@ -194,7 +212,7 @@ export default function PaneliIQendres() {
             <T zbehur madhesia={14}>
               Numërohen vetëm studentët që e ndanë vetë gatishmërinë, dhe vetëm kur fusha dhe viti i tyre kanë të paktën 5 studentë, që askush të mos dallohet (as duke krahasuar kohorta). Fto studentët ta zgjedhin qendrën te Profili.
             </T>
-            <ButoniKryesor teksti="Fto studentët" onPress={ftoStudentet} />
+            <Butoni teksti="Fto studentët" onPress={ftoStudentet} />
           </Karta>
         ) : (
           <>
@@ -208,22 +226,39 @@ export default function PaneliIQendres() {
         {paneli && <KartaEPuneve paneli={paneli} />}
 
         {paneli && (
-          <Karta style={styles.karta}>
-            <T pesha="trashe" madhesia={16} accessibilityRole="header">
-              Veprimet
-            </T>
-            <View style={styles.butonat}>
-              <ButoniDyte teksti="Raporti PDF" ikona={IKONAT.dokumenti} duke={dukeEksportuar === "pdf"} onPress={() => eksporto("pdf")} />
-              <ButoniDyte teksti="Raporti CSV" ikona={IKONAT.grafiku} duke={dukeEksportuar === "csv"} onPress={() => eksporto("csv")} />
-            </View>
-            <View style={styles.butonat}>
-              <ButoniDyte teksti="Rekomando" ikona={IKONAT.ylli} onPress={() => setRekomando({ aftesia: null, kategoria: fusha })} />
-              <ButoniDyte teksti="Fto studentët" ikona={IKONAT.shkolla} onPress={ftoStudentet} />
-            </View>
-            <T zbehur madhesia={12.5}>
-              Raporti ka vetëm numra të grumbulluar ({`grupet nën 5: "${NEN_K}"`}), për grupin që ke zgjedhur: {kohorta}.
-            </T>
-          </Karta>
+          // Bordi 97 / 100: veprimet si listë e grupuar (raporti, partnerët), jo butona të veçantë.
+          <Lista>
+            <Rreshti
+              ikona={IKONAT.dokumenti}
+              titulli={dukeEksportuar === "pdf" ? "Po krijohet raporti…" : "Raporti PDF"}
+              nentitulli={`Vetëm numra të grumbulluar · ${kohorta}`}
+              onPress={() => eksporto("pdf")}
+              etiketa="Krijo raportin PDF"
+            />
+            <Rreshti
+              ndares
+              ikona={IKONAT.grafiku}
+              titulli={dukeEksportuar === "csv" ? "Po krijohet tabela…" : "Raporti CSV"}
+              nentitulli={`Grupet nën 5: "${NEN_K}"`}
+              onPress={() => eksporto("csv")}
+              etiketa="Krijo raportin CSV"
+            />
+            <Rreshti
+              ndares
+              ikona={IKONAT.ylli}
+              titulli="Rekomando një burim nga Mëso"
+              nentitulli="Studentët e këtij grupi e shohin te Qendra e karrierës"
+              onPress={() => setRekomando({ aftesia: null, kategoria: fusha })}
+            />
+            <Rreshti
+              ndares
+              ikona={IKONAT.canta}
+              titulli="Punëdhënësit partnerë"
+              nentitulli="Kompanitë e verifikuara dhe ftesat"
+              onPress={() => router.navigate("/organizata/partneret")}
+            />
+            <Rreshti ndares ikona={IKONAT.shkolla} titulli="Fto studentët" nentitulli="Ndaje lidhjen me një mesazh" onPress={ftoStudentet} />
+          </Lista>
         )}
 
         {gabimiIRekomandimeve && (
@@ -234,47 +269,46 @@ export default function PaneliIQendres() {
             <T pesha="gjysme" madhesia={13} zbehur style={styles.grupi} accessibilityRole="header">
               Rekomandimet e dërguara
             </T>
-            {rekomandimet.map((r) => (
-              <Karta key={r.id} style={styles.rek}>
-                <View style={styles.rreshti}>
-                  <View style={styles.flex}>
-                    <T pesha="gjysme" madhesia={15}>
-                      {r.titulli}
-                    </T>
-                    <T zbehur madhesia={12.5}>
-                      {[r.fusha ? EMRAT_E_FUSHAVE[r.fusha] : "Të gjithë", r.viti ? EMRAT_E_VITEVE[r.viti] : null, r.aftesia]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </T>
-                  </View>
-                  <Prekshme
-                    accessibilityRole="button"
-                    accessibilityLabel={`Fshi rekomandimin ${r.titulli}`}
-                    hitSlop={8}
-                    style={styles.fshi}
-                    onPress={() =>
-                      Alert.alert("Ta fshini rekomandimin?", "Studentët s'e shohin më.", [
-                        { text: "Anulo", style: "cancel" },
-                        {
-                          text: "Fshi",
-                          style: "destructive",
-                          onPress: async () => {
-                            try {
-                              await fshiRekomandimin(r.id);
-                              void ngarkoRekomandimet();
-                            } catch {
-                              njofto("Rekomandimi s’u fshi. Provo përsëri.", "gabim");
-                            }
+            <Lista>
+              {rekomandimet.map((r, i) => (
+                <Rreshti
+                  key={r.id}
+                  ndares={i > 0}
+                  ikona={IKONAT.ylli}
+                  titulli={r.titulli}
+                  nentitulli={[r.fusha ? EMRAT_E_FUSHAVE[r.fusha] : "Të gjithë", r.viti ? EMRAT_E_VITEVE[r.viti] : null, r.aftesia]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  djathtas={
+                    <Prekshme
+                      accessibilityRole="button"
+                      accessibilityLabel={`Fshi rekomandimin ${r.titulli}`}
+                      hitSlop={8}
+                      style={styles.fshi}
+                      onPress={() =>
+                        Alert.alert("Ta fshish rekomandimin?", "Studentët s'e shohin më.", [
+                          { text: "Anulo", style: "cancel" },
+                          {
+                            text: "Fshi",
+                            style: "destructive",
+                            onPress: async () => {
+                              try {
+                                await fshiRekomandimin(r.id);
+                                void ngarkoRekomandimet();
+                              } catch {
+                                njofto("Rekomandimi s’u fshi. Provo përsëri.", "gabim");
+                              }
+                            },
                           },
-                        },
-                      ])
-                    }
-                  >
-                    <Ikona emri={IKONAT.kosha} madhesia={17} ngjyra={t.zbehur} />
-                  </Prekshme>
-                </View>
-              </Karta>
-            ))}
+                        ])
+                      }
+                    >
+                      <Ikona emri={IKONAT.kosha} madhesia={17} ngjyra={t.zbehur} />
+                    </Prekshme>
+                  }
+                />
+              ))}
+            </Lista>
           </>
         )}
       </TabScroll>
@@ -304,86 +338,57 @@ function Chipet<V extends string | number | null>({
   onZgjedh,
 }: {
   zgjedhur: V;
-  opsionet: { v: V; emri: string }[];
+  opsionet: { v: V; emri: string; n?: number }[];
   onZgjedh: (v: V) => void;
 }) {
-  const t = useTema();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipet}>
-      {opsionet.map((o) => {
-        const aktiv = o.v === zgjedhur;
-        return (
-          <Prekshme
-            key={String(o.v)}
-            onPress={() => {
-              prekja.zgjedhje();
-              onZgjedh(o.v);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: aktiv }}
-            style={[styles.chip, { backgroundColor: aktiv ? t.teksti : t.karta2 }]}
-          >
-            <T pesha="gjysme" madhesia={13} ngjyra={aktiv ? t.sfondi : t.teksti}>
-              {o.emri}
-            </T>
-          </Prekshme>
-        );
-      })}
+      {opsionet.map((o) => (
+        <ChipFiltri
+          key={String(o.v)}
+          teksti={o.emri}
+          numri={o.n}
+          aktiv={o.v === zgjedhur}
+          onPress={() => {
+            prekja.zgjedhje();
+            onZgjedh(o.v);
+          }}
+        />
+      ))}
     </ScrollView>
   );
 }
 
-function ButoniDyte({ teksti, ikona, duke, onPress }: { teksti: string; ikona: { ios: string; android: string }; duke?: boolean; onPress: () => void }) {
-  const t = useTema();
-  return (
-    <Prekshme
-      onPress={onPress}
-      disabled={duke}
-      accessibilityRole="button"
-      accessibilityState={{ busy: duke }}
-      style={[styles.dyte, { backgroundColor: t.karta2, opacity: duke ? 0.5 : 1 }]}
-    >
-      <Ikona emri={ikona} madhesia={16} ngjyra={t.zbehur} />
-      <T pesha="gjysme" madhesia={14}>
-        {duke ? "Po krijohet…" : teksti}
-      </T>
-    </Prekshme>
-  );
-}
-
 function KartaEGatishmerise({ paneli }: { paneli: Paneli }) {
-  const t = useTema();
   const g = paneli.gatishmeria;
   const maks = Math.max(1, ...(g?.shperndarja ?? []).map((s) => s.n ?? 0));
   return (
     <Karta style={styles.karta}>
-      <T pesha="trashe" madhesia={16} accessibilityRole="header">
-        Gatishmëria
+      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} accessibilityRole="header">
+        Gatishmëria e studentëve
       </T>
       <View style={styles.rreshti}>
-        <View accessible accessibilityLabel={g?.mesatarja != null ? `Mesatarja ${g.mesatarja} për qind` : "Mesatarja: më pak se 5 studentë"}>
-          <T pesha="shumeTrashe" madhesia={40} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
-            {g?.mesatarja != null ? `${g.mesatarja}%` : "–"}
+        {g?.mesatarja != null ? (
+          <NumriIGatishmerise perqindja={g.mesatarja} madhesia={40} />
+        ) : (
+          <T pesha="shumeTrashe" madhesia={40}>
+            –
           </T>
-        </View>
-        <T zbehur madhesia={13} style={styles.flex}>
-          {`mesatarja e ${numriOseNenK(g?.me_kontroll)} studentëve me kontroll "A jam gati?" (90 ditë), nga ${numriOseNenK(paneli.studentet)} në kohortë. Për secilin: puna për të cilën është më gati.`}
+        )}
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.flex}>
+          {`mesatarja e ${numriOseNenK(g?.me_kontroll)} studentëve me kontroll "A jam gati?" (90 ditë). Për secilin: puna për të cilën është më gati.`}
         </T>
       </View>
+      {/* Bordi `.bar-row`: sa studentë në secilin brez. */}
       {(g?.shperndarja ?? []).map((s) => (
-        <View key={s.kova} style={styles.shirit} accessible accessibilityLabel={`${s.kova} për qind: ${numriOseNenK(s.n)} studentë`}>
-          <T madhesia={13} style={styles.etiketaEShiritit}>
-            {s.kova}%
-          </T>
-          <View style={[styles.gjurma, { backgroundColor: t.karta2 }]}>
-            {s.n !== null && s.n > 0 && <View style={[styles.mbushja, { width: `${(s.n / maks) * 100}%`, backgroundColor: t.theksi }]} />}
-          </View>
-          <T pesha="gjysme" madhesia={13} style={styles.numriIShiritit}>
-            {s.n === null ? "<5" : s.n}
-          </T>
-        </View>
+        <ShiritiMeVlere
+          key={s.kova}
+          etiketa={`${s.kova}%`}
+          vlera={s.n === null ? null : (s.n / maks) * 100}
+          teksti={s.n === null ? "<5" : String(s.n)}
+        />
       ))}
-      <T zbehur madhesia={12}>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
         Vlerësim i AI-së nga CV-ja ose intervista praktike, jo garanci punësimi. Studentët në grupe (fushë + vit) me më pak se 5 s&apos;numërohen; një numër fshihet edhe kur do të tregonte një grup të vogël me zbritje.
       </T>
     </Karta>
@@ -417,38 +422,42 @@ function KartaETrendit({ paneli }: { paneli: Paneli }) {
 
 function KartaEMungesave({ paneli, onRekomando }: { paneli: Paneli; onRekomando: (p: Prefill) => void }) {
   const t = useTema();
+  // Bordi 97: "Testimi (SWE) ▬▬▬ 82%" = sa për qind e studentëve me kontroll e kanë këtë mungesë.
+  const baza = paneli.gatishmeria?.me_kontroll ?? paneli.studentet ?? null;
   return (
     <Karta style={styles.karta}>
-      <T pesha="trashe" madhesia={16} accessibilityRole="header">
-        Çka u mungon më shpesh
+      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} accessibilityRole="header">
+        Çka u mungon studentëve
       </T>
       {paneli.mungesat.length === 0 ? (
-        <T zbehur madhesia={13.5}>
-          Asnjë aftësi s&apos;mungon te 5 ose më shumë studentë të kësaj kohorte.
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+          Asnjë aftësi s&apos;mungon te 5 ose më shumë studentë të këtij grupi.
         </T>
       ) : (
-        paneli.mungesat.map((m) => (
-          <View key={m.aftesia} style={styles.rreshti}>
-            <View style={styles.flex}>
-              <T pesha="gjysme" madhesia={15}>
-                {m.aftesia}
-              </T>
-              <T zbehur madhesia={12.5}>
-                {`${m.studente} studentë · ${EMRAT_E_FUSHAVE[m.kategoria]}`}
-              </T>
+        paneli.mungesat.map((m) => {
+          const perqindja = baza ? Math.min(100, Math.round((m.studente / baza) * 100)) : null;
+          return (
+            <View key={m.aftesia} style={styles.mungesa}>
+              <ShiritiMeVlere etiketa={m.aftesia} vlera={perqindja} teksti={perqindja !== null ? `${perqindja}%` : String(m.studente)} />
+              <View style={styles.rreshti}>
+                <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.flex}>
+                  {`${m.studente} studentë · ${EMRAT_E_FUSHAVE[m.kategoria]}`}
+                </T>
+                <Prekshme
+                  onPress={() => onRekomando({ aftesia: m.aftesia, kategoria: m.kategoria })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Rekomando një burim për ${m.aftesia}`}
+                  hitSlop={8}
+                  style={styles.rekomando}
+                >
+                  <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={t.theksiTekst}>
+                    Rekomando
+                  </T>
+                </Prekshme>
+              </View>
             </View>
-            <Prekshme
-              onPress={() => onRekomando({ aftesia: m.aftesia, kategoria: m.kategoria })}
-              accessibilityRole="button"
-              accessibilityLabel={`Rekomando një burim për ${m.aftesia}`}
-              style={[styles.rekomando, { backgroundColor: t.karta2 }]}
-            >
-              <T pesha="gjysme" madhesia={13}>
-                Rekomando
-              </T>
-            </Prekshme>
-          </View>
-        ))
+          );
+        })
       )}
     </Karta>
   );
@@ -464,24 +473,14 @@ function KartaEIntervistave({ paneli }: { paneli: Paneli }) {
       <T pesha="trashe" madhesia={16} accessibilityRole="header">
         Praktika e intervistës
       </T>
-      <View style={styles.rrjeta}>
-        {(
-          [
-            ["intervista (30 ditë)", iv.dite30?.intervista],
-            ["studentë praktikuan", iv.dite30?.studente],
-            ["nota mesatare", iv.dite30?.nota],
-          ] as const
-        ).map(([emri, v]) => (
-          <View key={emri} style={styles.numri} accessible accessibilityLabel={`${numriOseNenK(v)} ${emri}`}>
-            <T pesha="shumeTrashe" madhesia={v == null ? 13 : 22} maxFontSizeMultiplier={1.3}>
-              {numriOseNenK(v)}
-            </T>
-            <T zbehur madhesia={12} style={styles.qender}>
-              {emri}
-            </T>
-          </View>
-        ))}
-      </View>
+      <NumratTre
+        brendaKartes
+        numrat={[
+          ["intervista (30 ditë)", iv.dite30?.intervista ?? "<5"],
+          ["studentë praktikuan", iv.dite30?.studente ?? "<5"],
+          ["nota mesatare", iv.dite30?.nota ?? "<5"],
+        ]}
+      />
       {iv.javet.length > 0 && (
         <View style={styles.trendi}>
           {iv.javet.map((w) => (
@@ -596,8 +595,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   karta: { gap: 10 },
   filtrat: { gap: 8 },
-  chipet: { gap: 8, paddingVertical: 2 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, justifyContent: "center" },
+  chipet: { gap: 8, paddingVertical: 4, paddingHorizontal: 2 },
+  mungesa: { gap: 2 },
   rreshti: { flexDirection: "row", alignItems: "center", gap: 12 },
   shirit: { flexDirection: "row", alignItems: "center", gap: 10 },
   etiketaEShiritit: { width: 58 },
@@ -611,12 +610,9 @@ const styles = StyleSheet.create({
   rrjeta: { flexDirection: "row", gap: 8 },
   numri: { flex: 1, alignItems: "center", gap: 2 },
   qender: { textAlign: "center" },
-  rekomando: { borderRadius: 999, paddingHorizontal: 14, minHeight: 36, justifyContent: "center" },
+  rekomando: { minHeight: 32, justifyContent: "center" },
   studentet: { width: 64, textAlign: "right" },
-  butonat: { flexDirection: "row", gap: 8 },
-  dyte: { flex: 1, flexDirection: "row", gap: 6, borderRadius: 16, minHeight: 48, alignItems: "center", justifyContent: "center" },
   grupi: { paddingHorizontal: 6, marginTop: 6 },
-  rek: { gap: 4 },
   fshi: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   gjate: { minHeight: 110, textAlignVertical: "top" },
 });

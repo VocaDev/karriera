@@ -5,16 +5,17 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Share, StyleSheet, View } from "react-native";
 
 import { MesazhiNeQender } from "@/components/Kandidatet";
-import { ButoniKryesor } from "@/components/Forma";
+
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import { ChipGjendjeje, Inicialet } from "@/components/rolet/Bordi";
 import { PortaEVerifikimit, useOrganizata } from "@/components/rolet/Verifikimi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { Chip, Karta, T } from "@/components/ui";
+import { Butoni, IKONAT, Lista, Rreshti, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
 import { ftoPartnerin, kompanitePerQendren, type KompaniPartnere } from "@/lib/qendra";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function Partneret() {
   return (
@@ -80,15 +81,10 @@ function ListaEPartnereve() {
         setRifreskim(false);
       }}
     >
-      <Karta style={styles.karta}>
-        <T pesha="trashe" madhesia={16}>
-          Fto një kompani që s&apos;është ende në Karriera
-        </T>
-        <T zbehur madhesia={13.5}>
-          Dërgoju një mesazh me WhatsApp, email ose LinkedIn. Pasi të regjistrohen dhe t&apos;i verifikojmë, i sheh këtu dhe i fton si partnerë.
-        </T>
-        <ButoniKryesor teksti="Dërgo ftesën me mesazh" onPress={ftoMeMesazh} />
-      </Karta>
+      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+        Kompanitë që punësojnë nga studentët e tu. Partnerët shohin studentët e dukshëm (anonimisht) dhe u dërgojnë ftesa.
+      </T>
+      <Butoni teksti="Fto kompani" ikona={IKONAT.plus} onPress={ftoMeMesazh} hint="Dërgo një mesazh me WhatsApp, email ose LinkedIn" />
 
       {kompanite === null ? (
         gabimi ? (
@@ -105,59 +101,75 @@ function ListaEPartnereve() {
               Partnerët ({partnere.length})
             </T>
           )}
-          {partnere.map((k) => (
-            <RreshtiIKompanise key={k.id} k={k} />
-          ))}
+          {partnere.length > 0 && (
+            <Lista>
+              {partnere.map((k, i) => (
+                <RreshtiIKompanise key={k.id} k={k} ndares={i > 0}>
+                  <ChipGjendjeje teksti="Partner" />
+                </RreshtiIKompanise>
+              ))}
+            </Lista>
+          )}
           {teTjerat.length > 0 && (
             <T pesha="gjysme" madhesia={13} zbehur style={styles.grupi} accessibilityRole="header">
               Kompani të verifikuara
             </T>
           )}
-          {teTjerat.map((k) => (
-            <RreshtiIKompanise key={k.id} k={k}>
-              {k.gjendja === "ftuar" ? (
-                <Chip teksti="Ftuar" />
-              ) : (
-                <Prekshme
-                  onPress={() => fto(k)}
-                  disabled={duke === k.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Fto ${k.emri} si partner`}
-                  style={[styles.fto, { backgroundColor: t.teksti, opacity: duke === k.id ? 0.5 : 1 }]}
-                >
-                  <T pesha="trashe" madhesia={13.5} ngjyra={t.sfondi}>
-                    {k.gjendja === "refuzuar" ? "Fto sërish" : "Fto"}
-                  </T>
-                </Prekshme>
-              )}
-            </RreshtiIKompanise>
-          ))}
+          {teTjerat.length > 0 && (
+            <Lista>
+              {teTjerat.map((k, i) => (
+                <RreshtiIKompanise key={k.id} k={k} ndares={i > 0}>
+                  {k.gjendja === "ftuar" ? (
+                    <ChipGjendjeje teksti="Ftuar" lloji="neutral" />
+                  ) : (
+                    <Prekshme
+                      onPress={() => fto(k)}
+                      disabled={duke === k.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Fto ${k.emri} si partner`}
+                      hitSlop={6}
+                      style={[styles.fto, { backgroundColor: t.teksti, opacity: duke === k.id ? 0.5 : 1 }]}
+                    >
+                      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={t.sfondi}>
+                        {k.gjendja === "refuzuar" ? "Fto sërish" : "Fto"}
+                      </T>
+                    </Prekshme>
+                  )}
+                </RreshtiIKompanise>
+              ))}
+            </Lista>
+          )}
         </>
       )}
     </TabScroll>
   );
 }
 
-function RreshtiIKompanise({ k, children }: { k: KompaniPartnere; children?: ReactNode }) {
+function RreshtiIKompanise({ k, children, ndares = false }: { k: KompaniPartnere; children?: ReactNode; ndares?: boolean }) {
   return (
-    <Karta style={styles.rreshti}>
-      <View style={styles.flex}>
-        <T pesha="gjysme" madhesia={15.5}>
-          {k.emri} ✓
-        </T>
-        <T zbehur madhesia={13}>
-          {`${k.qyteti} · ${k.pozita_te_hapura} ${k.pozita_te_hapura === 1 ? "pozitë e hapur" : "pozita të hapura"}`}
-        </T>
-      </View>
-      {children}
-    </Karta>
+    <Rreshti
+      ndares={ndares}
+      titulli={
+        <View style={styles.kompania}>
+          <Inicialet emri={k.emri} />
+          <View style={styles.flex}>
+            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+              {k.emri} ✓
+            </T>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+              {`${k.pozita_te_hapura} ${k.pozita_te_hapura === 1 ? "pozitë e hapur" : "pozita të hapura"} · ${k.qyteti}`}
+            </T>
+          </View>
+        </View>
+      }
+      djathtas={children}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
-  karta: { gap: 8 },
   grupi: { paddingHorizontal: 6, marginTop: 6 },
-  rreshti: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  fto: { borderRadius: 999, paddingHorizontal: 18, minHeight: 40, alignItems: "center", justifyContent: "center" },
+  kompania: { flexDirection: "row", alignItems: "center", gap: 12 },
+  fto: { height: 36, borderRadius: 999, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", minWidth: 64 },
 });
