@@ -14,6 +14,7 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import FotoEProfilit from "@/components/FotoEProfilit";
+import JavaEProfilit from "@/components/JavaEProfilit";
 import { IKONA_E_RUAJTUR } from "@/components/ikonatERuajtjes";
 import Monograma from "@/components/Monograma";
 import { IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
@@ -200,6 +201,9 @@ export default function ProfiliIm() {
         </View>
       </Karta>
 
+      {/* "Kjo javë" (bordi 18): ditët me praktikë. */}
+      {kerkues && uid && <JavaEProfilit uid={uid} />}
+
       {kerkues && (
         <Karta style={styles.lista}>
           {/* Brendësia e rrumbullakosur: fonduk i prekur s'del jashtë qosheve (hija e kartës mbetet e padukur-prerë). */}
@@ -256,8 +260,8 @@ export default function ProfiliIm() {
             <RreshtiLista
               kufi
               ikona={IKONAT.grafiku}
-              titulli="Përmbledhja ime"
-              nentitulli="Rezultatet e fundit, edhe pa internet"
+              titulli="Progresi"
+              nentitulli="Gatishmëria dhe rezultatet e fundit, edhe pa internet"
               onPress={() => router.push("/permbledhja")}
             />
             <RreshtiLista kufi ikona={IKONAT.personi} titulli="Cilësimet" nentitulli={VETEM_ANGLISHT ? "Roli, dukshmëria te punëdhënësit" : "Roli, gjuha, dukshmëria te punëdhënësit"} onPress={() => router.push("/cilesimet")} />
