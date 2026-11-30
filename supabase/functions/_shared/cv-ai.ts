@@ -2,7 +2,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
-import { normalizoStilin, type StiliCV } from "./cv-stili.ts";
+import { type CilesiaEDizajnit, normalizoStilin, type StiliCV } from "./cv-stili.ts";
 import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI, type RrugaEAI } from "./llm.ts";
 
 import {
@@ -134,6 +134,9 @@ export type AnalizaRuajtur = Omit<AnalizaPaCV, "sugjerimet"> & {
   rishkrimet: { para: string; pas: string }[]; // për app-in e vjetër
   /** Dizajni vizual i PDF-së ("Si CV-ja ime", cv-stili.ts); null për CV-në e krijuar ose kur s'u lexua. */
   stili: StiliCV | null;
+  /** Në krye të analizës (app-i: zgjidhDizajnin). "mire" = app-i e ofron "Si CV-ja ime". */
+  cilesia_e_dizajnit: CilesiaEDizajnit | null;
+  arsyeja_e_dizajnit: string | null;
 };
 
 /**
@@ -153,6 +156,7 @@ export function pergatitAnalizen(
   };
 
   const sugjerimet = normalizoSugjerimet(ai.sugjerimet).map((s) => ({ ...s, arsyeja: shqip(s.arsyeja) }));
+  const dizajni = stili === null ? null : normalizoStilin(stili, shqip);
 
   return {
     analiza: {
@@ -171,7 +175,9 @@ export function pergatitAnalizen(
       cv,
       sugjerimet,
       rishkrimet: rishkrimetNga(sugjerimet),
-      stili: stili === null ? null : normalizoStilin(stili, shqip),
+      stili: dizajni?.stili ?? null,
+      cilesia_e_dizajnit: dizajni?.cilesia ?? null,
+      arsyeja_e_dizajnit: dizajni?.arsyeja ?? null,
     },
     korrigjime,
   };

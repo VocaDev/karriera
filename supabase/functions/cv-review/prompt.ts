@@ -94,12 +94,12 @@ export const SYSTEM_PROMPT = [ROLI, RUBRIKA, KOPJA, SUGJERIMET + NUMRI_I_SUGJERI
 
 const STILI = `
 VISUAL DESIGN ("stili"): describe how the document LOOKS, not what it says, so the app can rebuild the same design:
-layout (one or two columns, sidebar side), the main accent colour as #RRGGBB (#000000 if there is no colour),
-heading style, font class and the closest Google Font, body text size, the order of the sections as they appear,
-whether there is a photo, and the header (name left or centred, contact details on one line or in a column).
+layout (one or two columns), the main colour of headings/header as #RRGGBB (#000000 if there is no colour),
+serif or sans-serif font and the closest Google Font, the order of the sections as they appear (only profili,
+pervoja, projektet, arsimi, aftesite, gjuhet), and the header (name left, centred, or on a filled colour band).
 "cilesia_e_dizajnit" judges only the visual design: "mire" = clean, consistent, readable and professional;
 "mesatare" = acceptable but plain or uneven; "dobet" = cluttered, hard to read, inconsistent or a broken layout.
-"arsyeja_e_cilesise" = one short Albanian sentence, without names or personal data.
+"arsyeja_e_dizajnit" = one short Albanian sentence, without names or personal data.
 `;
 
 /** 1. CV-ja e PDF-së si të dhëna (`cv`) dhe stili i saj vizual (`stili`): kopjim dhe përshkrim, pa mendim. */

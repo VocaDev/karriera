@@ -22,7 +22,7 @@ import {
   type Perpjekja,
   SugjerimetSchema,
 } from "../_shared/cv-ai.ts";
-import { StiliSchema, type StiliCV } from "../_shared/cv-stili.ts";
+import { type StiliNgaAI, StiliSchema } from "../_shared/cv-stili.ts";
 import {
   KERKESA_ANALIZA,
   KERKESA_KOPJA,
@@ -90,7 +90,7 @@ export async function analizoNePjese(
   gjenero: Gjeneruesi,
   burimi: Burimi,
   opsionet: OpsionetEAI,
-): Promise<{ ai: AnalizaPaCV; cv: CvStrukturuar; stili: StiliCV | null; hedhur: number }> {
+): Promise<{ ai: AnalizaPaCV; cv: CvStrukturuar; stili: StiliNgaAI | null; hedhur: number }> {
   const pdf = burimi.lloji === "pdf";
   const [kopja, analiza, gabimet, permiresimet] = await Promise.all([
     pdf

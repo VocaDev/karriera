@@ -5,7 +5,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { z } from "npm:zod@4.6.7";
 
 import { type CvStrukturuar, gjeneroJSON } from "../_shared/cv-ai.ts";
-import { normalizoStilin, STILI_PARAZGJEDHUR, StiliSchema } from "../_shared/cv-stili.ts";
+import { NGJYRA_PARAZGJEDHUR, normalizoStilin } from "../_shared/cv-stili.ts";
 import { analizoNePjese, type Gjeneruesi, KopjaSchema, pershtatShenjen, TOKENAT } from "../cv-review/pjeset.ts";
 import { me } from "./intervista-modi-testet.ts";
 
@@ -47,17 +47,14 @@ const s = (o: Record<string, unknown>) => ({
 });
 
 const STILI = {
-  kolonat: "dy",
-  shiriti_anesor: "majtas",
-  ngjyra_theksuese: "#1e6fd9",
-  titujt: ["kapitale", "shirit_ngjyre"],
-  fonti: { klasa: "sans", google_font: "Lato" },
-  madhesia: "mesatare",
-  renditja_e_seksioneve: ["profili", "pervoja", "arsimi", "aftesite"],
-  foto: false,
-  koka: { emri: "qender", kontakti: "rresht" },
+  faqosja: "dy_kolona",
+  ngjyra: "#1e6fd9",
+  fonti_klasa: "serif",
+  fonti_emri: "Merriweather",
+  rendi: ["profili", "pervoja", "arsimi", "aftesite"],
+  koka: "e_mbushur",
   cilesia_e_dizajnit: "mire",
-  arsyeja_e_cilesise: "Dizajn i pastër dhe i lexueshëm.",
+  arsyeja_e_dizajnit: "Dizajn i pastër dhe i lexueshëm.",
 };
 
 type Thirrja = { system: string; perpjekja: string; maxTokens: number; paMendim?: boolean; rruga?: unknown };
@@ -158,47 +155,65 @@ Deno.test("gjeneroJSON me `rruga` të dhënë s'e lexon buxhetin sërish", () =>
     assertEquals(t.filter((x) => x.host === "api.groq.com").length, 1);
   }));
 
-// ---------- Stili ("Si CV-ja ime") ----------
+// ---------- Stili ("Si CV-ja ime"), kontrata me src/lib/cv-dizajnet.ts (claude/bordi-b) ----------
 
-Deno.test("stili: skema e kopjes ka cv + stili; stili i vlefshëm normalizohet (hex me shkronja të mëdha)", () => {
+/** Rregullat e lexoStilin të app-it, të kopjuara këtu: çka serveri ruan duhet të lexohet pa u ndryshuar. */
+const SEKSIONET_E_APPIT = ["profili", "pervoja", "projektet", "arsimi", "aftesite", "gjuhet"];
+function siApp(stili: Record<string, unknown>) {
+  return {
+    faqosja: stili.faqosja === "dy_kolona" ? "dy_kolona" : "nje_kolone",
+    ngjyra: typeof stili.ngjyra === "string" && /^#[0-9a-f]{6}$/i.test(stili.ngjyra) ? stili.ngjyra : "#1F3A5F",
+    fonti: typeof stili.fonti === "string" && /serif/i.test(stili.fonti) && !/sans/i.test(stili.fonti) ? "serif" : "sans",
+    rendi: (stili.rendi as string[]).filter((x) => SEKSIONET_E_APPIT.includes(x)),
+    koka: stili.koka,
+  };
+}
+
+Deno.test("stili: kopja kthen cv + stili në një kërkesë; forma e ruajtur është saktësisht ajo e app-it", async () => {
+  const { pergatitAnalizen } = await import("../_shared/cv-ai.ts");
   assert(KopjaSchema.safeParse({ cv: CV, stili: STILI }).success);
   assert(!KopjaSchema.safeParse({ cv: CV }).success, "stili kërkohet te kopja");
-  const n = normalizoStilin(STILI)!;
-  assertEquals(n.ngjyra_theksuese, "#1E6FD9");
-  assertEquals(n.cilesia_e_dizajnit, "mire");
-  assertEquals(n.renditja_e_seksioneve, ["profili", "pervoja", "arsimi", "aftesite"]);
+  const { analiza } = pergatitAnalizen({ ...ANALIZA, sugjerimet: [] }, CV, STILI);
+  assertEquals(analiza.stili, {
+    faqosja: "dy_kolona",
+    ngjyra: "#1E6FD9",
+    fonti: "Merriweather (serif)",
+    rendi: ["profili", "pervoja", "arsimi", "aftesite"],
+    koka: "e_mbushur",
+  });
+  // cilesia në krye të analizës, jo brenda stilit (app-i: zgjidhDizajnin(analiza)).
+  assertEquals(analiza.cilesia_e_dizajnit, "mire");
+  assertEquals(analiza.arsyeja_e_dizajnit, "Dizajn i pastër dhe i lexueshëm.");
+  assertEquals(Object.keys(analiza.stili!).sort(), ["faqosja", "fonti", "koka", "ngjyra", "rendi"]);
+  // App-i e lexon pa e ndryshuar asnjë fushë.
+  const s = analiza.stili as unknown as Record<string, unknown>;
+  assertEquals(siApp(s), { ...s, fonti: "serif" } as ReturnType<typeof siApp>);
 });
 
-Deno.test("stili: vlerat e këqija marrin parazgjedhje të arsyeshme", () => {
+Deno.test("stili: fonti sans s'lexohet kurrë si serif, edhe kur AI-ja shkruan 'Sans Serif' te emri", () => {
+  const sans = normalizoStilin({ ...STILI, fonti_klasa: "sans", fonti_emri: "Open Sans Serif" })!;
+  assertEquals(sans.stili.fonti, "Open (sans)");
+  assertEquals(siApp(sans.stili as unknown as Record<string, unknown>).fonti, "sans");
+  const serif = normalizoStilin({ ...STILI, fonti_klasa: "serif", fonti_emri: "PT Sans" })!;
+  assertEquals(siApp(serif.stili as unknown as Record<string, unknown>).fonti, "serif", "klasa vendos, jo emri");
+});
+
+Deno.test("stili: vlerat e këqija marrin parazgjedhjet e app-it; e pavlefshme krejt → null", async () => {
   const n = normalizoStilin({
     ...STILI,
-    kolonat: "nje",
-    shiriti_anesor: "djathtas", // një kolonë s'ka shirit anësor
-    ngjyra_theksuese: "blue",
-    titujt: ["kapitale", "kapitale"],
-    fonti: { klasa: "serif", google_font: "<script>" },
-    renditja_e_seksioneve: ["pervoja", "pervoja", "arsimi"],
-    arsyeja_e_cilesise: "  x  ".repeat(100),
+    ngjyra: "blue",
+    fonti_emri: "<script>",
+    rendi: ["pervoja", "pervoja", "arsimi"],
+    arsyeja_e_dizajnit: "  x  ".repeat(100),
   })!;
-  assertEquals(n.shiriti_anesor, "asnje");
-  assertEquals(n.ngjyra_theksuese, STILI_PARAZGJEDHUR.ngjyra_theksuese);
-  assertEquals(n.titujt, ["kapitale"]);
-  assertEquals(n.fonti, { klasa: "serif", google_font: "Merriweather" });
-  assertEquals(n.renditja_e_seksioneve, ["pervoja", "arsimi"]);
-  assert(n.arsyeja_e_cilesise.length <= 200);
-  assertEquals(normalizoStilin({ ...STILI, ngjyra_theksuese: "#abc" })!.ngjyra_theksuese, "#AABBCC");
-  // Dy kolona pa anë → majtas; lista bosh → parazgjedhja.
-  const d = normalizoStilin({ ...STILI, shiriti_anesor: "asnje", titujt: [], renditja_e_seksioneve: [] })!;
-  assertEquals([d.shiriti_anesor, d.titujt, d.renditja_e_seksioneve], ["majtas", STILI_PARAZGJEDHUR.titujt, STILI_PARAZGJEDHUR.renditja_e_seksioneve]);
-  // E pavlefshme krejt → null (app-i s'ofron "Si CV-ja ime").
-  assertEquals(normalizoStilin({ kolonat: 3 }), null);
-  assert(StiliSchema.safeParse(STILI_PARAZGJEDHUR).success);
-});
-
-Deno.test("stili ruhet te analiza: e normalizuar, arsyeja me shqipen e kontrolluar; pa stil → null", async () => {
+  assertEquals(n.stili.ngjyra, NGJYRA_PARAZGJEDHUR);
+  assertEquals(n.stili.fonti, "Merriweather (serif)");
+  assertEquals(n.stili.rendi, ["pervoja", "arsimi"]);
+  assert(n.arsyeja.length <= 200);
+  assertEquals(normalizoStilin({ ...STILI, ngjyra: "#abc" })!.stili.ngjyra, "#AABBCC");
+  assertEquals(normalizoStilin({ faqosja: "tri" }), null);
+  // Pa stil (CV e krijuar, ose rruga falas me një kërkesë): të tria null.
   const { pergatitAnalizen } = await import("../_shared/cv-ai.ts");
-  const ai = { ...ANALIZA, sugjerimet: [] };
-  assertEquals(pergatitAnalizen(ai, CV, STILI).analiza.stili?.ngjyra_theksuese, "#1E6FD9");
-  assertEquals(pergatitAnalizen(ai, CV).analiza.stili, null);
-  assertEquals(pergatitAnalizen(ai, CV, { gabim: true }).analiza.stili, null);
+  const { analiza } = pergatitAnalizen({ ...ANALIZA, sugjerimet: [] }, CV);
+  assertEquals([analiza.stili, analiza.cilesia_e_dizajnit, analiza.arsyeja_e_dizajnit], [null, null, null]);
 });
