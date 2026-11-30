@@ -28,7 +28,7 @@ import type { FazaELejes } from "./LejaModal";
 import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
 import { diagnozoZerin } from "./diagnostika";
 import { MODI_I_INTERVISTES } from "./sesioni-audio";
-import { eshteHeshtje, MESAZHI_PA_ZE } from "./heshtja";
+import { eshteHeshtje, mesazhiINderprerjes, mesazhiPaZe, uNderpre } from "./heshtja";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
 import type { FjaliaMeZe } from "./mesazhet";
@@ -586,6 +586,7 @@ export function useZeri(opts: {
   }, [sigurohuPerLejen]);
 
   // ---------- Përgjigjja me zë ----------
+  const paZeRadhazi = useRef(0); // sa përgjigje me radhë serveri s'dëgjoi zë: nga e dyta thuhet çka të kontrollohet
   const dergoTani = useCallback(async () => {
     if (!regjistruesi.regjistron) return;
     let r: Awaited<ReturnType<typeof regjistruesi.ndalo>>;
@@ -601,6 +602,14 @@ export function useZeri(opts: {
     avatari.current?.degjon(false);
     if (!r) {
       njofto("Shumë shkurt. Prek mikrofonin, fol, pastaj prek përsëri.", "info");
+      return;
+    }
+    // Mikrofoni u ndal në mes (skedari ka shumë më pak zë se sa zgjati regjistrimi): s'dërgohet, thuhet çka të kontrollohet.
+    if (r.sekondaSkedari !== null && uNderpre(r.sekondaOra, r.sekondaSkedari)) {
+      diagnozoZerin("zeri_regjistrimi_bosh", "nderprere");
+      fshiRegjistrimin(r.uri);
+      prekja.gabim();
+      njofto(mesazhiINderprerjes(r.sekondaSkedari), "gabim");
       return;
     }
     // Matja në telefon s'bllokon më (bug-u i 30.11: niveli i mikrofonit të iPhone-it dilte "heshtje" edhe kur kandidati
@@ -619,7 +628,10 @@ export function useZeri(opts: {
       if (rez.lloji === "s_degjova") {
         diagnozoZerin("zeri_pa_ze", "serveri");
         prekja.gabim();
-        njofto(`${MESAZHI_PA_ZE}.`, "info");
+        paZeRadhazi.current++;
+        njofto(mesazhiPaZe(paZeRadhazi.current), paZeRadhazi.current >= 2 ? "gabim" : "info");
+      } else if (rez.lloji === "u_degjua") {
+        paZeRadhazi.current = 0;
       } else if (rez.lloji === "gabim_zeri") {
         const k = rez.gabimi.kodi;
         diagnozoZerin("zeri_ngarkimi_deshtoi", k ?? "pa_kod");

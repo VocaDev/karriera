@@ -22,7 +22,7 @@ import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { diagnozoZerin } from "./diagnostika";
 import { rmsEPcm } from "./heshtja";
 import { MODI_I_INTERVISTES, MODI_PAS_INTERVISTES } from "./sesioni-audio";
-import { majaEMatur, vendimiPasNdalimit } from "./regjistrimi-logjika";
+import { majaEMatur, sekondatNgaMadhesia, vendimiPasNdalimit } from "./regjistrimi-logjika";
 
 export const MAKS_SEKONDA_ZERI = 90;
 
@@ -59,7 +59,8 @@ async function kthePlayback() {
 }
 
 /** `maja`: RMS-ja më e lartë (0–1) gjatë regjistrimit, për paralajmërimin e heshtjes; null = s'u mat. */
-export type Regjistrimi = { uri: string; sekonda: number; maja: number | null };
+/** `sekondaOra`: sa zgjati regjistrimi sipas orës; `sekondaSkedari`: sa zë ka skedari (null = s'dihet). */
+export type Regjistrimi = { uri: string; sekonda: number; maja: number | null; sekondaOra: number; sekondaSkedari: number | null };
 
 export type Regjistruesi = {
   regjistron: boolean;
@@ -163,7 +164,13 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       }
       return null;
     }
-    return { uri: r.uri, sekonda: vendimi.sekonda, maja: majaEMatur(maja.current, bufera.current) };
+    return {
+      uri: r.uri,
+      sekonda: vendimi.sekonda,
+      maja: majaEMatur(maja.current, bufera.current),
+      sekondaOra: sekondatNgaOra,
+      sekondaSkedari: sekondatNgaMadhesia(r),
+    };
   }, [ndalOren, niveli, stream]);
 
   const anulo = useCallback(() => {

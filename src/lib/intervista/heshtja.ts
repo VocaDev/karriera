@@ -25,3 +25,29 @@ export function rmsEPcm(m: Int16Array): number {
 export function eshteHeshtje(maja: number | null): boolean {
   return maja !== null && maja < PRAGU_I_HESHTJES;
 }
+
+// ---------- Kur mikrofoni s'jep zë: mesazh që thotë çka të kontrollohet, jo "S'të dëgjova" pa fund (30.11) ----------
+
+/** Çka kontrollohet në telefon kur mikrofoni ndalet ose s'jep zë (në iPhone-in e Gentit e zgjidhën këto cilësime). */
+export const KONTROLLI_I_MIKROFONIT =
+  "Kontrollo: Bluetooth-in (kufje, orë, makinë), lejen e mikrofonit te Cilësimet dhe Sound Recognition te Accessibility";
+
+/**
+ * Regjistrimi u ndërpre: skedari ka shumë më pak zë se sa zgjati regjistrimi (mikrofoni u ndal në mes, p.sh. kur
+ * ndërrohet rruga e audios). `sekondatESkedarit` null = s'dihet: s'gjykojmë.
+ */
+export function uNderpre(sekondatNgaOra: number, sekondatESkedarit: number | null): boolean {
+  if (sekondatESkedarit === null || !Number.isFinite(sekondatESkedarit) || !Number.isFinite(sekondatNgaOra)) return false;
+  return sekondatNgaOra >= 1.5 && sekondatESkedarit < sekondatNgaOra * 0.5;
+}
+
+export function mesazhiINderprerjes(sekondatESkedarit: number): string {
+  const s = Math.max(0, sekondatESkedarit).toFixed(1).replace(".", ",");
+  return `Mikrofoni u ndal pas ${s} s, ndaj përgjigjja s'u dërgua. ${KONTROLLI_I_MIKROFONIT}, pastaj provo sërish ose kalo te Shkruaj.`;
+}
+
+/** Mesazhi pas `radhazi` përgjigjeve me radhë pa zë: e para e shkurtër, që nga e dyta thuhet çka të kontrollohet. */
+export function mesazhiPaZe(radhazi: number): string {
+  if (radhazi < 2) return `${MESAZHI_PA_ZE}.`;
+  return `Përsëri s'të dëgjova. ${KONTROLLI_I_MIKROFONIT}. Ose kalo te Shkruaj.`;
+}

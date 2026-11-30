@@ -18,7 +18,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 
 import { diagnozoZerin } from "./diagnostika";
-import { BAJTE_PER_KOKEN, majaEMatur, rezultatiNgaKokaWav, vendimiPasNdalimit, type RezultatiISkedarit } from "./regjistrimi-logjika";
+import {
+  BAJTE_PER_KOKEN,
+  majaEMatur,
+  rezultatiNgaKokaWav,
+  sekondatNgaMadhesia,
+  vendimiPasNdalimit,
+  type RezultatiISkedarit,
+} from "./regjistrimi-logjika";
 import { vendosDebug } from "./zeri-debug";
 import { amplitudaNgaDb, MODI_I_INTERVISTES, MODI_PAS_INTERVISTES, OPSIONET_E_REGJISTRIMIT_IOS } from "./sesioni-audio";
 
@@ -71,7 +78,8 @@ function lexoSkedarin(uri: string): RezultatiISkedarit | null {
 }
 
 /** `maja`: niveli më i lartë (0–1) gjatë regjistrimit, për paralajmërimin e heshtjes; null = s'u mat. */
-export type Regjistrimi = { uri: string; sekonda: number; maja: number | null };
+/** `sekondaOra`: sa zgjati regjistrimi sipas orës; `sekondaSkedari`: sa zë ka skedari (null = s'dihet). */
+export type Regjistrimi = { uri: string; sekonda: number; maja: number | null; sekondaOra: number; sekondaSkedari: number | null };
 
 export type Regjistruesi = {
   regjistron: boolean;
@@ -173,7 +181,13 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       }
       return null;
     }
-    return { uri, sekonda: vendimi.sekonda, maja: majaEMatur(maja.current, matjet.current) };
+    return {
+      uri,
+      sekonda: vendimi.sekonda,
+      maja: majaEMatur(maja.current, matjet.current),
+      sekondaOra: sekondatNgaOra,
+      sekondaSkedari: skedari ? sekondatNgaMadhesia(r) : null,
+    };
   }, [ndalOren, niveli, recorder]);
 
   const anulo = useCallback(() => {
