@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ruajIntervisten } from "@/lib/snapshot";
@@ -20,6 +21,7 @@ import { lexoStatistiken, vleresoKameren, type VleresimiIKameres } from "@/lib/i
 import { KOHA } from "@/lib/levizja";
 import { rrugaMesoMe } from "@/lib/meso";
 import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { fjaliaENdryshimit } from "@/lib/gati-momentet";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
@@ -306,125 +308,132 @@ export default function RezultatetEkrani() {
         </Karta>
       )}
 
-      {/* 1b · Gjuha e trupit: vetëm kur kamera matoi vërtet (kamera.ts); përndryshe s'del asgjë */}
-      <KartaEKameres intervistaId={info.id} />
+      {/* Bordi 15: skedat Përgjigjet · Gjuha e trupit · Integriteti. Del vetëm skeda që ka të dhëna: gjuha e trupit kur
+          kamera matoi vërtet; integriteti s'matet ende në app, prandaj s'del (pa skeda bosh). */}
+      <SkedatERezultateve
+        intervistaId={info.id}
+        pergjigjet={
+          <>
 
-      {/* 2 · Nota e intervistës */}
-      <Karta style={styles.karta}>
-        <View style={styles.rreshtiINumrave}>
-          <T pesha="shumeTrashe" madhesia={34} maxFontSizeMultiplier={1.2} accessibilityLabel={`Nota ${raporti.nota} nga 100`}>
-            {raporti.nota}
-          </T>
-          <T zbehur madhesia={15} style={styles.flex}>
-            /100 · nota e intervistës
-          </T>
-          <ShpjegimiINumrit lloji="intervista" />
-        </View>
-        <T madhesia={15} style={styles.rreshtat}>
-          {raporti.permbledhja}
-        </T>
-        <T zbehur madhesia={12}>
-          Vlerësim praktik nga AI-ja, jo parashikim punësimi.
-        </T>
-      </Karta>
-
-      {/* 3 · Çdo përgjigje: rreshta të mbyllur (pyetja), që hapen me prekje (bordi 15). Pa "mur teksti". */}
-      <T pesha="trashe" madhesia={18} style={styles.seksioni}>
-        Përgjigjet · {raporti.pergjigjet.length}
-      </T>
-      <Karta style={styles.listaEPergjigjeve}>
-        {raporti.pergjigjet.map((p, i) => (
-          <RreshtiIPergjigjes
-            key={p.nr}
-            pergjigja={p}
-            ePerdoruesit={pergjigjet.get(p.nr) ?? null}
-            iFundit={i === raporti.pergjigjet.length - 1}
-          />
-        ))}
-      </Karta>
-
-      {/* 3b · Si e përballove presionin (vetëm kur intervistuesi të sfidoi ose të provokoi) */}
-      {raporti.presioni && Array.isArray(raporti.presioni.momentet) && raporti.presioni.momentet.length > 0 && (
-        <>
-          <T pesha="trashe" madhesia={18} style={styles.seksioni}>
-            Si e përballove presionin
-          </T>
+          {/* 2 · Nota e intervistës */}
           <Karta style={styles.karta}>
-            {raporti.presioni.permbledhja ? (
-              <T madhesia={14.5} style={styles.rreshtat}>
-                {raporti.presioni.permbledhja}
+            <View style={styles.rreshtiINumrave}>
+              <T pesha="shumeTrashe" madhesia={34} maxFontSizeMultiplier={1.2} accessibilityLabel={`Nota ${raporti.nota} nga 100`}>
+                {raporti.nota}
               </T>
-            ) : null}
-            {raporti.presioni.momentet.map((m) => (
-              <View key={`p${m.nr}`} style={styles.mungon}>
-                <View style={styles.rresht}>
-                  <T pesha="gjysme" madhesia={14}>
-                    Pyetja {m.nr}
-                  </T>
-                  <Chip teksti={m.qasja === "sfide" ? "Sfidë" : "Provokim"} />
-                </View>
-                <T zbehur madhesia={13.5} style={styles.rreshtat}>
-                  {m.si_u_pergjigj}
-                </T>
-              </View>
-            ))}
-            {raporti.presioni.keshilla ? (
-              <View style={[styles.shembulli, { backgroundColor: t.karta2 }]}>
-                <T pesha="trashe" madhesia={12.5} zbehur>
-                  Këshillë
-                </T>
-                <T madhesia={14.5} style={styles.rreshtat}>
-                  {raporti.presioni.keshilla}
-                </T>
-              </View>
-            ) : null}
+              <T zbehur madhesia={15} style={styles.flex}>
+                /100 · nota e intervistës
+              </T>
+              <ShpjegimiINumrit lloji="intervista" />
+            </View>
+            <T madhesia={15} style={styles.rreshtat}>
+              {raporti.permbledhja}
+            </T>
+            <T zbehur madhesia={12}>
+              Vlerësim praktik nga AI-ja, jo parashikim punësimi.
+            </T>
           </Karta>
-        </>
-      )}
 
-      {/* 4 · Çka mungon */}
-      {g.mungon.length > 0 && (
-        <>
+          {/* 3 · Çdo përgjigje: rreshta të mbyllur (pyetja), që hapen me prekje (bordi 15). Pa "mur teksti". */}
           <T pesha="trashe" madhesia={18} style={styles.seksioni}>
-            Çka të mungon për këtë punë
+            Përgjigjet · {raporti.pergjigjet.length}
           </T>
-          <Karta style={styles.karta}>
-            {g.mungon.slice(0, 4).map((m, i) => (
-              <View key={`m${i}`} style={styles.mungon}>
-                <T pesha="gjysme" madhesia={14.5}>
-                  {m.aftesia}
-                </T>
-                <T zbehur madhesia={13.5} style={styles.rreshtat}>
-                  {m.si}
-                </T>
-              </View>
+          <Karta style={styles.listaEPergjigjeve}>
+            {raporti.pergjigjet.map((p, i) => (
+              <RreshtiIPergjigjes
+                key={p.nr}
+                pergjigja={p}
+                ePerdoruesit={pergjigjet.get(p.nr) ?? null}
+                iFundit={i === raporti.pergjigjet.length - 1}
+              />
             ))}
           </Karta>
-        </>
-      )}
 
-      {/* 5 · Tri hapat */}
-      {raporti.tri_hapat_e_radhes.length > 0 && (
-        <>
-          <T pesha="trashe" madhesia={18} style={styles.seksioni}>
-            Hapat e radhës
-          </T>
-          <Karta style={styles.karta}>
-            {raporti.tri_hapat_e_radhes.map((h, i) => (
-              <View key={`h${i}`} style={styles.hapi}>
-                <View style={[styles.numri, { backgroundColor: t.theksiButë }]}>
-                  <T pesha="trashe" madhesia={13} ngjyra={t.theksiTekst}>
-                    {i + 1}
+          {/* 3b · Si e përballove presionin (vetëm kur intervistuesi të sfidoi ose të provokoi) */}
+          {raporti.presioni && Array.isArray(raporti.presioni.momentet) && raporti.presioni.momentet.length > 0 && (
+            <>
+              <T pesha="trashe" madhesia={18} style={styles.seksioni}>
+                Si e përballove presionin
+              </T>
+              <Karta style={styles.karta}>
+                {raporti.presioni.permbledhja ? (
+                  <T madhesia={14.5} style={styles.rreshtat}>
+                    {raporti.presioni.permbledhja}
                   </T>
-                </View>
-                <T madhesia={14.5} style={[styles.flex, styles.rreshtat]}>
-                  {h}
-                </T>
-              </View>
-            ))}
-          </Karta>
-        </>
-      )}
+                ) : null}
+                {raporti.presioni.momentet.map((m) => (
+                  <View key={`p${m.nr}`} style={styles.mungon}>
+                    <View style={styles.rresht}>
+                      <T pesha="gjysme" madhesia={14}>
+                        Pyetja {m.nr}
+                      </T>
+                      <Chip teksti={m.qasja === "sfide" ? "Sfidë" : "Provokim"} />
+                    </View>
+                    <T zbehur madhesia={13.5} style={styles.rreshtat}>
+                      {m.si_u_pergjigj}
+                    </T>
+                  </View>
+                ))}
+                {raporti.presioni.keshilla ? (
+                  <View style={[styles.shembulli, { backgroundColor: t.karta2 }]}>
+                    <T pesha="trashe" madhesia={12.5} zbehur>
+                      Këshillë
+                    </T>
+                    <T madhesia={14.5} style={styles.rreshtat}>
+                      {raporti.presioni.keshilla}
+                    </T>
+                  </View>
+                ) : null}
+              </Karta>
+            </>
+          )}
+
+          {/* 4 · Çka mungon */}
+          {g.mungon.length > 0 && (
+            <>
+              <T pesha="trashe" madhesia={18} style={styles.seksioni}>
+                Çka të mungon për këtë punë
+              </T>
+              <Karta style={styles.karta}>
+                {g.mungon.slice(0, 4).map((m, i) => (
+                  <View key={`m${i}`} style={styles.mungon}>
+                    <T pesha="gjysme" madhesia={14.5}>
+                      {m.aftesia}
+                    </T>
+                    <T zbehur madhesia={13.5} style={styles.rreshtat}>
+                      {m.si}
+                    </T>
+                  </View>
+                ))}
+              </Karta>
+            </>
+          )}
+
+          {/* 5 · Tri hapat */}
+          {raporti.tri_hapat_e_radhes.length > 0 && (
+            <>
+              <T pesha="trashe" madhesia={18} style={styles.seksioni}>
+                Hapat e radhës
+              </T>
+              <Karta style={styles.karta}>
+                {raporti.tri_hapat_e_radhes.map((h, i) => (
+                  <View key={`h${i}`} style={styles.hapi}>
+                    <View style={[styles.numri, { backgroundColor: t.theksiButë }]}>
+                      <T pesha="trashe" madhesia={13} ngjyra={t.theksiTekst}>
+                        {i + 1}
+                      </T>
+                    </View>
+                    <T madhesia={14.5} style={[styles.flex, styles.rreshtat]}>
+                      {h}
+                    </T>
+                  </View>
+                ))}
+              </Karta>
+            </>
+          )}
+          </>
+        }
+      />
 
       {/* Bordi 15: "Mëso çka të mungon" (kryesori kur ka mungesa) · "Praktiko përsëri". */}
       <View style={styles.butonat}>
@@ -567,8 +576,13 @@ function PoPergatitet({ pret, children }: { pret: boolean; children?: ReactNode 
 }
 
 /** Gjuha e trupit nga kamera: numrat vijnë nga kornizat e vërteta gjatë përgjigjeve; pa matje të mjaftueshme s'tregohet. */
-function KartaEKameres({ intervistaId }: { intervistaId: string }) {
+/**
+ * Skedat e rezultateve (bordi 15). Pa matje të kamerës s'ka skeda: vetëm përgjigjet. Me matje: "Përgjigjet · Gjuha e trupit".
+ */
+function SkedatERezultateve({ intervistaId, pergjigjet }: { intervistaId: string; pergjigjet: ReactNode }) {
+  const t = useTema();
   const [v, setV] = useState<VleresimiIKameres | null>(null);
+  const [skeda, setSkeda] = useState(0);
   useEffect(() => {
     let aktiv = true;
     lexoStatistiken(intervistaId).then((s) => {
@@ -578,7 +592,26 @@ function KartaEKameres({ intervistaId }: { intervistaId: string }) {
       aktiv = false;
     };
   }, [intervistaId]);
-  if (!v) return null;
+  if (!v) return <>{pergjigjet}</>;
+  return (
+    <>
+      <SegmentedControl
+        values={["Përgjigjet", "Gjuha e trupit"]}
+        selectedIndex={skeda}
+        onChange={(e) => {
+          prekja.zgjedhje();
+          setSkeda(e.nativeEvent.selectedSegmentIndex);
+        }}
+        appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
+        accessibilityLabel="Rezultatet: përgjigjet ose gjuha e trupit"
+      />
+      {skeda === 0 ? pergjigjet : <KartaEKameres v={v} />}
+    </>
+  );
+}
+
+function KartaEKameres({ v }: { v: VleresimiIKameres }) {
   return (
     <Karta style={styles.karta}>
       <T pesha="trashe" madhesia={14} zbehur>
