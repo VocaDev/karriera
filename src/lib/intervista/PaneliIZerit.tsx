@@ -3,7 +3,7 @@
 // Vizatohet vetëm në Fol: kur kandidati kalon te Shkruaj, hiqet bashkë me avatarin dhe mikrofonin.
 import { CameraView } from "expo-camera";
 import { createContext, useEffect, useRef, type ReactNode } from "react";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -175,6 +175,7 @@ export function PaneliIZerit({
           radhaJote={z.radhaJote}
           mundTePerserise={z.lokal || z.radhaJote}
           flet={z.flet}
+          mendon={z.mendon}
           kaInternet={z.kaInternet}
           niveli={z.niveli}
           emri={emri}
@@ -275,34 +276,18 @@ function UnazaEFolesit({ emri }: { emri: string }) {
   );
 }
 
-/** Butoni i vogël anësor (Përsërit / Ndalo): gjithmonë me tekst, jo vetëm ikonë. */
-function ButoniAnesor({
-  ikona,
-  teksti,
-  onPress,
-  pershkrimi,
-}: {
-  ikona: { ios: string; android: string };
-  teksti: string;
-  onPress: () => void;
-  pershkrimi: string;
-}) {
-  return (
-    <Prekshme accessibilityRole="button" accessibilityLabel={teksti} accessibilityHint={pershkrimi} onPress={onPress} style={styles.anesor}>
-      <Ikona emri={ikona} madhesia={20} />
-      <T pesha="gjysme" madhesia={12} style={styles.qendroj}>
-        {teksti}
-      </T>
-    </Prekshme>
-  );
-}
 
-/** Poshtë: "Përsërit pyetjen" (radha jote) · mikrofoni i madh · "Ndalo" (kur intervistuesi flet). */
+/**
+ * Poshtë (bordi 14): një buton i gjerë kapsulë që e thotë gjendjen me fjalë dhe ngjyrë, dhe lidhjet e vogla poshtë tij.
+ *   radha jote → portokalli "Prek dhe fol" · regjistron → i kuq "Ndalo dhe dërgo" (pulson me zërin) ·
+ *   flet Arta → gri "Po flet Arta" · mendon → gri "Po e analizoj…" (rrotë)
+ */
 function ShiritiPoshte({
   regjistron,
   radhaJote,
   mundTePerserise,
   flet,
+  mendon,
   kaInternet,
   niveli,
   emri,
@@ -317,6 +302,7 @@ function ShiritiPoshte({
   radhaJote: boolean;
   mundTePerserise: boolean;
   flet: boolean;
+  mendon: boolean;
   kaInternet: boolean;
   niveli: SharedValue<number>;
   emri: string;
@@ -329,61 +315,82 @@ function ShiritiPoshte({
 }) {
   const t = useTema();
   const qetesi = useReducedMotion();
-  const unaza = useAnimatedStyle(() => ({
-    transform: [{ scale: qetesi ? 1 : 1 + niveli.get() * 0.35 }],
-    opacity: regjistron ? 0.25 + niveli.get() * 0.4 : 0,
+  // Gjatë regjistrimit kapsula "merr frymë" me zërin: kandidati sheh që po dëgjohet.
+  const pulsi = useAnimatedStyle(() => ({
+    transform: [{ scale: qetesi || !regjistron ? 1 : 1 + niveli.get() * 0.04 }],
   }));
   const aktiv = regjistron || (radhaJote && kaInternet);
   const ngjyra = regjistron ? t.keq : aktiv ? t.theksi : t.karta2;
+  const ngjyraETekstit = aktiv ? "#FFFFFF" : t.zbehur;
   const etiketa = regjistron
-    ? "Prek për ta dërguar"
+    ? "Ndalo dhe dërgo"
     : radhaJote
       ? kaInternet
         ? "Prek dhe fol"
         : "Pa internet"
       : flet
         ? `Po flet ${emri}`
-        : `Prit ${emri}`;
+        : mendon
+          ? "Po e analizoj…"
+          : `Prit ${emri}`;
   return (
-    <View style={[styles.shiriti, { paddingBottom: poshte, borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
-      <View style={styles.rreshti}>
-        <View style={styles.ane}>
-          {mundTePerserise && !regjistron && (
-            <ButoniAnesor ikona={PERSERIT} teksti="Përsërit pyetjen" pershkrimi={`${emri} e thotë pyetjen sërish`} onPress={onPerserit} />
+    <View style={[styles.shiriti, { paddingBottom: poshte }]}>
+      <Animated.View style={pulsi}>
+        <Prekshme
+          accessibilityRole="button"
+          accessibilityLabel={regjistron ? "Ndalo dhe dërgo përgjigjen" : radhaJote ? "Fol përgjigjen" : etiketa}
+          accessibilityHint={regjistron ? "Përgjigjja dërgohet dhe kthehet në tekst" : radhaJote ? "Hap mikrofonin" : undefined}
+          accessibilityState={{ disabled: !aktiv, busy: mendon }}
+          onPress={onMikrofoni}
+          style={[styles.kapsula, { backgroundColor: ngjyra }]}
+        >
+          {mendon && !aktiv ? (
+            <ActivityIndicator color={t.zbehur} />
+          ) : (
+            <Ikona emri={regjistron ? NDALO : flet ? FLET : MIKROFONI} madhesia={20} ngjyra={ngjyraETekstit} />
           )}
-          {regjistron && (
-            <ButoniAnesor ikona={ANULO} teksti="Anulo" pershkrimi="Hedh poshtë regjistrimin pa e dërguar" onPress={onAnulo} />
-          )}
-        </View>
-        <View style={styles.vendi}>
-          <Animated.View pointerEvents="none" style={[styles.unaza, { backgroundColor: t.keq }, unaza]} />
-          <Prekshme
-            accessibilityRole="button"
-            accessibilityLabel={regjistron ? "Ndalo dhe dërgo përgjigjen" : "Fol përgjigjen"}
-            accessibilityHint={
-              regjistron ? "Përgjigjja dërgohet dhe kthehet në tekst" : radhaJote ? "Hap mikrofonin" : `${emri} po flet ose po mendon`
-            }
-            accessibilityState={{ disabled: !aktiv }}
-            onPress={onMikrofoni}
-            style={[styles.butoni, { backgroundColor: ngjyra }]}
-          >
-            <Ikona emri={regjistron ? NDALO : MIKROFONI} madhesia={30} ngjyra={aktiv ? t.sfondi : t.zbehur} />
-          </Prekshme>
-        </View>
-        <View style={styles.ane}>
-          {flet && <ButoniAnesor ikona={HESHT} teksti="Ndalo" pershkrimi={`${emri} hesht dhe radha kalon te ti`} onPress={onNdalo} />}
-          {/* "Shkruaj" (bordi 14 s'ka kontroll të segmentuar lart): kalimi te përgjigjja me shkrim, kur s'flet askush. */}
-          {!flet && !regjistron && (
-            <ButoniAnesor ikona={TASTIERA} teksti="Shkruaj" pershkrimi="Vazhdo intervistën me shkrim" onPress={onShkruaj} />
-          )}
-        </View>
+          <T pesha="trashe" madhesia={17} ngjyra={ngjyraETekstit}>
+            {etiketa}
+          </T>
+        </Prekshme>
+      </Animated.View>
+      <View style={styles.lidhjet}>
+        {mundTePerserise && !regjistron && (
+          <Lidhja ikona={PERSERIT} teksti="Përsërite pyetjen" pershkrimi={`${emri} e thotë pyetjen sërish`} onPress={onPerserit} />
+        )}
+        {regjistron && <Lidhja ikona={ANULO} teksti="Anulo" pershkrimi="Hedh poshtë regjistrimin pa e dërguar" onPress={onAnulo} />}
+        {flet && <Lidhja ikona={HESHT} teksti="Ndalo" pershkrimi={`${emri} hesht dhe radha kalon te ti`} onPress={onNdalo} />}
+        {/* "Shkruaj": kalimi te përgjigjja me shkrim, kur s'flet askush. */}
+        {!flet && !regjistron && <Lidhja ikona={TASTIERA} teksti="Shkruaj" pershkrimi="Vazhdo intervistën me shkrim" onPress={onShkruaj} />}
       </View>
-      <T pesha="gjysme" madhesia={13.5} zbehur={!regjistron}>
-        {etiketa}
-      </T>
     </View>
   );
 }
+
+/** Lidhje e vogël poshtë kapsulës (bordi 14: "Përsërite pyetjen · Shiko rezultatet"). */
+function Lidhja({
+  ikona,
+  teksti,
+  onPress,
+  pershkrimi,
+}: {
+  ikona: { ios: string; android: string };
+  teksti: string;
+  onPress: () => void;
+  pershkrimi: string;
+}) {
+  const t = useTema();
+  return (
+    <Prekshme accessibilityRole="button" accessibilityLabel={teksti} accessibilityHint={pershkrimi} onPress={onPress} hitSlop={6} style={styles.lidhja}>
+      <Ikona emri={ikona} madhesia={15} ngjyra={t.zbehur} />
+      <T pesha="gjysme" madhesia={14} zbehur>
+        {teksti}
+      </T>
+    </Prekshme>
+  );
+}
+
+const FLET = { ios: "waveform", android: "graphic_eq" } as const;
 
 const TASTIERA = { ios: "keyboard", android: "keyboard" } as const;
 
@@ -448,11 +455,8 @@ const styles = StyleSheet.create({
   pika: { width: 9, height: 9, borderRadius: 5 },
   pikat: { flexDirection: "row", gap: 4 },
   pikaE: { width: 6, height: 6, borderRadius: 3 },
-  shiriti: { alignItems: "center", gap: 4, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  rreshti: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18 },
-  ane: { width: 84, alignItems: "center" },
-  anesor: { alignItems: "center", justifyContent: "center", gap: 2, minHeight: 56, minWidth: 64, paddingHorizontal: 6 },
-  vendi: { width: 104, height: 104, alignItems: "center", justifyContent: "center" },
-  unaza: { position: "absolute", width: 104, height: 104, borderRadius: 52 },
-  butoni: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
+  shiriti: { gap: 8, paddingTop: 10, paddingHorizontal: 20 },
+  kapsula: { minHeight: 58, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
+  lidhjet: { flexDirection: "row", justifyContent: "center", gap: 22, minHeight: 36 },
+  lidhja: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36 },
 });

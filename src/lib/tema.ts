@@ -1,4 +1,5 @@
 // Drejtimi D (Gjurmimi) nga design/karriera-ui.html: vlerat e sakta të bordit, e çelët dhe e errët.
+import { createContext, useContext } from "react";
 import { Platform, useColorScheme } from "react-native";
 
 export type Tema = {
@@ -74,8 +75,17 @@ const EERRET: Tema = {
   errët: true,
 };
 
+/**
+ * Tema e detyruar për një pjesë të app-it (bordi 14: intervista është gjithmonë e errët, si një dhomë e qetë).
+ * Pa Provider: ndjek telefonin.
+ */
+export const TemaEDetyruar = createContext<Tema | null>(null);
+export const TEMA_E_ERRET: Tema = EERRET;
+
 export function useTema(): Tema {
-  return useColorScheme() === "dark" ? EERRET : ECELET;
+  const eDetyruar = useContext(TemaEDetyruar);
+  const skema = useColorScheme();
+  return eDetyruar ?? (skema === "dark" ? EERRET : ECELET);
 }
 
 // Plus Jakarta Sans (fonti i bordit). Në React Native çdo peshë është familje më vete.

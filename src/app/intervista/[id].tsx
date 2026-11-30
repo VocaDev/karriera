@@ -1,5 +1,6 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -37,7 +38,7 @@ import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimRrjeti, useRrjeti } from "@/lib/rrjeti";
-import { SHKRONJAT, useTema } from "@/lib/tema";
+import { SHKRONJAT, useTema, TEMA_E_ERRET, TemaEDetyruar } from "@/lib/tema";
 
 // Intervista (bordi, ekrani 14): biseda si chat, me shkrim ose me zë ("Shkruaj · Fol", ?menyra=fol nga ekrani i nisjes).
 // Me zë: PaneliIZerit (avatari, statusi, mikrofoni) rreth së njëjtës bisedë; "Shkruaj · Fol" ndërrohet në çdo çast.
@@ -57,7 +58,17 @@ const PA_INTERNET_PERGJIGJJA = paInternet("përgjigjja jote është ruajtur kët
 const DERGO = { ios: "arrow.up", android: "arrow_upward" };
 const MENYRAT: Paraqitja[] = ["tekst", "avatar"];
 
+/** Bordi 14: intervista është gjithmonë e errët (si një dhomë e qetë), në çdo pamje të telefonit. */
 export default function IntervistaEkrani() {
+  return (
+    <TemaEDetyruar.Provider value={TEMA_E_ERRET}>
+      <StatusBar style="light" />
+      <Intervista />
+    </TemaEDetyruar.Provider>
+  );
+}
+
+function Intervista() {
   const t = useTema();
   const router = useRouter();
   const kufijte = useSafeAreaInsets();
