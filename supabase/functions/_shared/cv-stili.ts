@@ -1,77 +1,53 @@
 // Stili vizual i CV-së së ngarkuar (30.11, vendimi i Gentit: ta ruajmë dizajnin e vetë përdoruesit kur është i mirë).
-// Haiku e përshkruan në të njëjtën kërkesë që e kopjon PDF-në (cv-review/pjeset.ts, pa kosto shtesë); app-i e përdor për
-// shabllonin "Si CV-ja ime". Vetëm `cilesia_e_dizajnit: "mire"` ia vlen të ruhet; për "mesatare" / "dobet" app-i
-// propozon një shabllon tonin.
+// Haiku e përshkruan në të njëjtën kërkesë që e kopjon PDF-në (cv-review/pjeset.ts, pa kosto shtesë).
 //
-// Skema që i jepet AI-së është e thjeshtë (enum dhe tekst, pa regex: structured output s'i pranon të gjitha kufizimet);
-// `normalizoStilin` e kontrollon pas saj: ngjyra hex, fonti, seksionet pa dyfishime, kolonat dhe shiriti në përputhje.
-// Asnjë e dhënë personale: vetëm forma e dokumentit.
+// Kontrata me app-in: src/lib/cv-dizajnet.ts (lexoStilin, zgjidhDizajnin) te dega claude/bordi-b. E ruajtur te
+// cv_reviews.analiza si:
+//   analiza.stili = { faqosja: "nje_kolone" | "dy_kolona", ngjyra: "#RRGGBB", fonti: "<Emri> (serif|sans)",
+//                     rendi: ["profili" | "pervoja" | "projektet" | "arsimi" | "aftesite" | "gjuhet", ...],
+//                     koka: "majtas" | "qender" | "e_mbushur" }
+//   analiza.cilesia_e_dizajnit = "mire" | "mesatare" | "dobet"   (në krye të analizës, jo brenda stilit)
+//   analiza.arsyeja_e_dizajnit = një fjali shqip
+// App-i e ofron "Si CV-ja ime" vetëm kur cilesia është "mire". `fonti` përmban fjalën "serif" vetëm për fontet serif
+// (app-i: /serif/ dhe jo /sans/). Asnjë e dhënë personale: vetëm forma e dokumentit.
 import { z } from "npm:zod@4.6.7";
 
-export const SEKSIONET_E_STILIT = [
-  "profili",
-  "pervoja",
-  "arsimi",
-  "projektet",
-  "aftesite",
-  "gjuhet",
-  "certifikatat",
-  "tjeter",
-] as const;
+export const SEKSIONET_E_STILIT = ["profili", "pervoja", "projektet", "arsimi", "aftesite", "gjuhet"] as const;
 
+/** Çka i kërkohet AI-së (enum dhe tekst, pa regex: structured output s'i pranon të gjitha kufizimet). */
 export const StiliSchema = z.object({
-  kolonat: z.enum(["nje", "dy"]).describe("Main body layout: one column, or two columns"),
-  shiriti_anesor: z
-    .enum(["asnje", "majtas", "djathtas"])
-    .describe("Side column (sidebar) position; asnje for a one-column layout"),
-  ngjyra_theksuese: z
+  faqosja: z.enum(["nje_kolone", "dy_kolona"]).describe("Body layout: one column, or two columns (with a side column)"),
+  ngjyra: z
     .string()
-    .describe("Main accent colour of headings, bars or the sidebar as #RRGGBB; #000000 when the CV has no colour"),
-  titujt: z
-    .array(z.enum(["kapitale", "te_trasha", "te_nenvizuar", "shirit_ngjyre"]))
-    .describe("Section heading style: CAPITALS, bold, underlined, coloured bar or block. Every one that applies"),
-  fonti: z.object({
-    klasa: z.enum(["serif", "sans", "mono"]),
-    google_font: z.string().describe("The closest Google Font family name, e.g. Inter, Lato, Merriweather"),
-  }),
-  madhesia: z.enum(["e_vogel", "mesatare", "e_madhe"]).describe("Body text size: small (~9pt), medium (~10-11pt), large (12pt+)"),
-  renditja_e_seksioneve: z
-    .array(z.enum(SEKSIONET_E_STILIT))
-    .describe("Sections in the order they appear in the document"),
-  foto: z.boolean().describe("The CV has a photo of the person"),
-  koka: z.object({
-    emri: z.enum(["majtas", "qender"]).describe("Name alignment in the header"),
-    kontakti: z.enum(["rresht", "kolone"]).describe("Contact details on one line, or stacked in a column"),
-  }),
+    .describe("Main colour of headings, header or bars as #RRGGBB; #000000 when the CV has no colour"),
+  fonti_klasa: z.enum(["serif", "sans"]).describe("serif (e.g. Times, Georgia, Garamond) or sans-serif (Arial, Calibri)"),
+  fonti_emri: z.string().describe("The closest Google Font family name, e.g. Inter, Lato, Merriweather"),
+  rendi: z.array(z.enum(SEKSIONET_E_STILIT)).describe("The sections in the order they appear in the document"),
+  koka: z
+    .enum(["majtas", "qender", "e_mbushur"])
+    .describe("Header: name left-aligned, centred, or on a filled colour band (e_mbushur)"),
   cilesia_e_dizajnit: z
     .enum(["mire", "mesatare", "dobet"])
     .describe("Visual design quality only (not the content): good, average or poor"),
-  arsyeja_e_cilesise: z.string().describe("One short Albanian sentence on why the design is good, average or poor"),
+  arsyeja_e_dizajnit: z.string().describe("One short Albanian sentence on why the design is good, average or poor"),
 });
 
-export type StiliCV = z.infer<typeof StiliSchema>;
+export type StiliNgaAI = z.infer<typeof StiliSchema>;
 
-/** Fontet e paracaktuara sipas klasës, kur emri i AI-së s'duket si emër fonti. */
-export const FONTI_SIPAS_KLASES: Record<StiliCV["fonti"]["klasa"], string> = {
-  sans: "Inter",
-  serif: "Merriweather",
-  mono: "JetBrains Mono",
+/** Forma që ruhet te analiza.stili (e njëjtë me StiliICV te app-i). */
+export type StiliCV = {
+  faqosja: "nje_kolone" | "dy_kolona";
+  ngjyra: string;
+  fonti: string;
+  rendi: (typeof SEKSIONET_E_STILIT)[number][];
+  koka: "majtas" | "qender" | "e_mbushur";
 };
 
-/** Dizajni neutral (dir-d): një kolonë, pa ngjyrë, tituj të trashë. */
-export const STILI_PARAZGJEDHUR: StiliCV = {
-  kolonat: "nje",
-  shiriti_anesor: "asnje",
-  ngjyra_theksuese: "#000000",
-  titujt: ["te_trasha"],
-  fonti: { klasa: "sans", google_font: "Inter" },
-  madhesia: "mesatare",
-  renditja_e_seksioneve: ["profili", "pervoja", "arsimi", "projektet", "aftesite", "gjuhet"],
-  foto: false,
-  koka: { emri: "majtas", kontakti: "rresht" },
-  cilesia_e_dizajnit: "mesatare",
-  arsyeja_e_cilesise: "",
-};
+export type CilesiaEDizajnit = StiliNgaAI["cilesia_e_dizajnit"];
+
+/** E njëjta parazgjedhje si app-i (lexoStilin): blu e errët kur ngjyra s'është hex. */
+export const NGJYRA_PARAZGJEDHUR = "#1F3A5F";
+const FONTI_SIPAS_KLASES = { serif: "Merriweather", sans: "Inter" } as const;
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
 const HEX3 = /^#[0-9a-f]{3}$/i;
@@ -81,28 +57,34 @@ function ngjyra(v: string): string {
   const s = v.trim();
   if (HEX6.test(s)) return s.toUpperCase();
   if (HEX3.test(s)) return `#${[...s.slice(1)].map((c) => c + c).join("")}`.toUpperCase();
-  return STILI_PARAZGJEDHUR.ngjyra_theksuese;
+  return NGJYRA_PARAZGJEDHUR;
 }
 
+/** Emri i fontit pa fjalët "serif"/"sans" (që klasa të vendoset vetëm nga `fonti_klasa`). */
+function emriIFontit(v: string, klasa: "serif" | "sans"): string {
+  const pastër = v.replace(/\b(sans[- ]?serif|serif|sans)\b/gi, " ").trim().replace(/\s+/g, " ");
+  return EMER_FONTI.test(pastër) ? pastër : FONTI_SIPAS_KLASES[klasa];
+}
+
+export type DizajniILexuar = { stili: StiliCV; cilesia: CilesiaEDizajnit; arsyeja: string };
+
 /**
- * Stili i kontrolluar: ngjyrë hex #RRGGBB, emër fonti i pastër (përndryshe ai i klasës), seksionet pa dyfishime,
- * kolonat dhe shiriti në përputhje, arsyeja e shkurtër. Hyrje e pavlefshme → null (app-i s'ofron "Si CV-ja ime").
+ * Nga përgjigjja e AI-së te forma e app-it: ngjyrë #RRGGBB, `fonti` = "<Emri> (serif|sans)", rendi pa dyfishime dhe
+ * vetëm me seksionet e app-it, arsyeja e shkurtër. Hyrje e pavlefshme → null (app-i s'ofron "Si CV-ja ime").
  */
-export function normalizoStilin(v: unknown, rregullo: (t: string) => string = (t) => t): StiliCV | null {
+export function normalizoStilin(v: unknown, rregullo: (t: string) => string = (t) => t): DizajniILexuar | null {
   const r = StiliSchema.safeParse(v);
   if (!r.success) return null;
   const s = r.data;
-  const google = s.fonti.google_font.trim().replace(/\s+/g, " ");
-  const shiriti = s.kolonat === "nje" ? "asnje" : s.shiriti_anesor === "asnje" ? "majtas" : s.shiriti_anesor;
-  const titujt = [...new Set(s.titujt)];
-  const renditja = [...new Set(s.renditja_e_seksioneve)];
   return {
-    ...s,
-    shiriti_anesor: shiriti,
-    ngjyra_theksuese: ngjyra(s.ngjyra_theksuese),
-    titujt: titujt.length ? titujt : STILI_PARAZGJEDHUR.titujt,
-    fonti: { klasa: s.fonti.klasa, google_font: EMER_FONTI.test(google) ? google : FONTI_SIPAS_KLASES[s.fonti.klasa] },
-    renditja_e_seksioneve: renditja.length ? renditja : STILI_PARAZGJEDHUR.renditja_e_seksioneve,
-    arsyeja_e_cilesise: rregullo(s.arsyeja_e_cilesise.trim().replace(/\s+/g, " ")).slice(0, 200),
+    stili: {
+      faqosja: s.faqosja,
+      ngjyra: ngjyra(s.ngjyra),
+      fonti: `${emriIFontit(s.fonti_emri, s.fonti_klasa)} (${s.fonti_klasa})`,
+      rendi: [...new Set(s.rendi)],
+      koka: s.koka,
+    },
+    cilesia: s.cilesia_e_dizajnit,
+    arsyeja: rregullo(s.arsyeja_e_dizajnit.trim().replace(/\s+/g, " ")).slice(0, 200),
   };
 }
