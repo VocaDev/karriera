@@ -4,7 +4,22 @@
 |---|---|---|---|
 | Zyra prapa Artës (25.11) | `src/lib/intervista/sfondi-zyra.ts` (SVG brenda faqes së avatarit) | Vizatim origjinal për Karrierën, bërë me dorë si SVG (forma dhe ngjyra): **asnjë foto, figurë, ikonë, font apo material i huaj**. Vlen licenca e repo-s (`LICENSE`). | 3 180 bajte (SVG), pa rrjet, pa hot-link |
 | Avatari i Artës (modeli 3D) | `assets/avatar/arta.glb`; faqja e ngarkon nga jsDelivr te commit-i i ngrirë `VocaDev/karriera@461cbaa` (`spike/mpfb-opt.glb`) | i mëparshëm: i bërë me MPFB (MakeHuman). Licenca e daljes së MPFB-së dhe e paketave të aseteve s'është verifikuar nga burimi zyrtar (shih raportin e 24.11); duhet kontrolluar para publikimit. | 2,9 MB |
-| "Dhoma" te Stërvitja (30.11) | `assets/images/intervista/dhoma-arta.webp` dhe `dhoma-arta-erret.webp` (780 × 816) | Një kuadër nga avatari i Artës (rreshti sipër) mbi zyrën tonë (SVG sipër), me të njëjtat filtra si faqja e avatarit (mjegullim; në të errët `brightness(0.42)`, Arta `0.86`). Vlen e njëjta licencë e modelit: **ende e paverifikuar**. | 20 KB + 18 KB, brenda app-it |
+| "Dhoma" te menyja e intervistës (30.11) | `src/components/intervista/DhomaEIntervistuesit.tsx`: zyra (SVG, rreshti i parë) me unazën neutrale | Vetëm vizatimi ynë; **asnjë figurë e re**. Dy figurat e fytyrës së Artës u hoqën para publikimit (poshtë). | 0 skedarë të rinj |
+
+## Modeli i Artës: çka u vërtetua (30.11)
+
+Pjesët sipas metadatave të `assets/avatar/arta.glb`, të krahasuara vetëm me faqet zyrtare:
+
+| Pjesa | Gjetja |
+|---|---|
+| Rrobat `female_casualsuit01`, flokët `ponytail01`, sytë `high-poly`, dhëmbët, gjuha | CC0: [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) |
+| `mindfront_eyebrows_02`, `mindfront_eyelashes_02` (Mindfront) | CC0: [eyebrows01](https://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html), [eyelashes01](https://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html) |
+| Tekstura e lëkurës `young_lightskinned_female_diffuse2` | **E pavërtetuar.** MakeHuman thotë se asetet bazë, përfshirë lëkurat, janë CC0 ([licenca](https://static.makehumancommunity.org/about/license.html)), por ky emër s'u gjet te asnjë paketë a skedar zyrtar. |
+| Logoja mbi bluzë (duket si e MakeHuman) | CC0 s'jep të drejta marke; për logon s'u gjet asnjë rregull. |
+
+Prandaj dy figurat (`dhoma-arta*.webp`) u hoqën nga app-i dhe bordi. **Vetë avatari 3D te intervista përdor të njëjtin
+model dhe të njëjtën teksturë** (ishte aty para menysë së re): para publikimit duhet vërtetuar tekstura, p.sh. duke
+hapur paketën zyrtare "MakeHuman system assets", ose duke e ndërruar lëkurën me një nga paketat CC0.
 
 Rregullat e sfondit: mesi i qetë (koka dallohet), mjegullim i lehtë me CSS (thellësi fushe), në temën e errët
 `brightness(0.42)` (mbrëmje). Kamera te faqja: pamja "upper", `cameraDistance -1.15`, `cameraY -0.07`: sytë rreth një të

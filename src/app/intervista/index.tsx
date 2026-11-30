@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { CkaNdodh, PunaEZgjedhur, ZgjedhjaMeFytyre } from "@/components/intervista/ParaNisjes";
+import { CkaNdodh, PunaEZgjedhur, ZgjedhjaEIntervistuesit } from "@/components/intervista/ParaNisjes";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -381,7 +381,7 @@ export default function ZgjidhIntervisten() {
       {opsionet !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët që i pe herën e fundit").cfare} />}
       <Titulli>Intervista</Titulli>
 
-      <ZgjedhjaMeFytyre vlera={intervistuesi} onZgjidh={zgjidhIntervistuesin} />
+      <ZgjedhjaEIntervistuesit vlera={intervistuesi} onZgjidh={zgjidhIntervistuesin} />
 
       {puna && !ndryshoPunen ? (
         <PunaEZgjedhur

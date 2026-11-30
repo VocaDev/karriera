@@ -1,18 +1,14 @@
 // "Dhoma" (menyja e intervistës, përzierja finale, Genti 30.11; bordi 44): intervistuesi është heroi i Stërvitjes.
-// Arta: figurë statike nga avatari i vërtetë i app-it mbi zyrën tonë (docs/asetet.md), jo WebView i dytë.
-// Arbër s'ka ende model 3D: e njëjta unazë neutrale si te intervista (avatari-faqja.ts), pa fytyrë të huazuar.
-import { Image } from "expo-image";
+// Dhoma = zyra jonë (SVG-ja e vizatuar për Karrierën, e njëjta si prapa avatarit) me unazën neutrale të intervistuesit,
+// për Artën dhe Arbërin njësoj. Figura e fytyrës s'është këtu: licenca e teksturës së lëkurës s'u vërtetua ende
+// (docs/asetet.md); kur vërtetohet, fytyra kthehet me një "git revert".
 import { StyleSheet, View } from "react-native";
+import { SvgXml } from "react-native-svg";
 
 import { T } from "@/components/ui";
+import { SFONDI_I_ZYRES } from "@/lib/intervista/sfondi-zyra";
 import { PAMJA_E_INTERVISTUESIT, type Intervistuesi } from "@/lib/intervista/tipet";
 import { RREZJA, useTema } from "@/lib/tema";
-
-const ARTA = require("../../../assets/images/intervista/dhoma-arta.webp");
-const ARTA_E_ERRET = require("../../../assets/images/intervista/dhoma-arta-erret.webp");
-
-/** Figura e Artës sipas temës; edhe për fytyrën e vogël te zgjedhja e intervistuesit. */
-export const figuraEArtes = (erret: boolean) => (erret ? ARTA_E_ERRET : ARTA);
 
 export default function DhomaEIntervistuesit({
   intervistuesi,
@@ -32,17 +28,18 @@ export default function DhomaEIntervistuesit({
       accessible
       accessibilityLabel={`${emri}, ${roli}, thotë: ${thenia} ${faktet}`}
     >
-      {intervistuesi === "arta" ? (
-        <Image source={figuraEArtes(t.errët)} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
-      ) : (
-        <View style={styles.qendra}>
-          <View style={styles.unaza}>
-            <T pesha="trashe" madhesia={19} maxFontSizeMultiplier={1.2}>
-              {emri}
-            </T>
-          </View>
+      <View style={StyleSheet.absoluteFill}>
+        <SvgXml xml={SFONDI_I_ZYRES} width="100%" height="100%" />
+        {/* Në temën e errët zyra zbehet si në mbrëmje (faqja e avatarit e bën me CSS: brightness 0.42). */}
+        {t.errët && <View style={[StyleSheet.absoluteFill, styles.mbremja]} />}
+      </View>
+      <View style={styles.qendra}>
+        <View style={[styles.unaza, { backgroundColor: t.karta }]}>
+          <T pesha="trashe" madhesia={19} maxFontSizeMultiplier={1.2}>
+            {emri}
+          </T>
         </View>
-      )}
+      </View>
       <View style={[styles.etiketa, { backgroundColor: t.karta }]}>
         <T pesha="trashe" madhesia={12.5} maxFontSizeMultiplier={1.3}>
           {emri} · {roli}
@@ -62,8 +59,9 @@ export default function DhomaEIntervistuesit({
 }
 
 const styles = StyleSheet.create({
-  // 350 × 300 si te bordi; karta rritet me gjerësinë e telefonit dhe e pret figurën nga poshtë, jo kokën.
+  // 350 × 300 si te bordi; karta rritet me gjerësinë e telefonit.
   dhoma: { aspectRatio: 350 / 300, borderRadius: 26, overflow: "hidden" },
+  mbremja: { backgroundColor: "rgba(10,10,12,0.6)" },
   // Unaza qëndron lart, që titri (tre rreshta ose shkronja të mëdha) të mos e mbulojë.
   qendra: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 92 },
   unaza: { width: 112, height: 112, borderRadius: 56, borderWidth: 8, borderColor: "#A8A29E", alignItems: "center", justifyContent: "center" },

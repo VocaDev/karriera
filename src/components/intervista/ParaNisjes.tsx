@@ -1,5 +1,4 @@
 // Pjesët e ekranit "Para nisjes" (bordi 34): intervistuesi me fytyrë, puna e zgjedhur dhe "Çka ndodh" si rrugë.
-import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
@@ -8,10 +7,8 @@ import { INTERVISTUESIT, PAMJA_E_INTERVISTUESIT, type Intervistuesi } from "@/li
 import { prekja } from "@/lib/prekja";
 import { SHKALLA_TEKSTIT, hijaEKartes, useTema } from "@/lib/tema";
 
-import { figuraEArtes } from "./DhomaEIntervistuesit";
-
-/** Arta (me fytyrë) ose Arbër (unaza, pa model ende). Dy karta, njëra e zgjedhur. */
-export function ZgjedhjaMeFytyre({ vlera, onZgjidh }: { vlera: Intervistuesi; onZgjidh: (i: Intervistuesi) => void }) {
+/** Arta ose Arbër, secili me unazën neutrale (figura e fytyrës: shih docs/asetet.md). Dy karta, njëra e zgjedhur. */
+export function ZgjedhjaEIntervistuesit({ vlera, onZgjidh }: { vlera: Intervistuesi; onZgjidh: (i: Intervistuesi) => void }) {
   const t = useTema();
   return (
     <View style={styles.zgjedhja} accessibilityRole="radiogroup" accessibilityLabel="Kush të interviston">
@@ -35,14 +32,7 @@ export function ZgjedhjaMeFytyre({ vlera, onZgjidh }: { vlera: Intervistuesi; on
               !zgjedhur && { boxShadow: hijaEKartes(t) },
             ])}
           >
-            {i === "arta" ? (
-              <View style={[styles.fytyra, { backgroundColor: t.karta2 }]}>
-                {/* Pjesa e kokës nga figura e dhomës (780 × 816), e zvogëluar 0.148 herë (bordi `.dh-fytyra`). */}
-                <Image source={figuraEArtes(t.errët)} style={styles.koka} contentFit="fill" />
-              </View>
-            ) : (
-              <View style={styles.unaza} />
-            )}
+            <View style={styles.unaza} />
             {/* Kur "intervistuesja" s'hyn pranë fytyrës (shkronja të mëdha), blloku bie poshtë saj; fjala s'ndahet (QA 130%). */}
             <View style={styles.emri}>
               <T pesha="trashe" madhesia={14.5}>
@@ -119,8 +109,6 @@ const styles = StyleSheet.create({
   zgjedhja: { flexDirection: "row", gap: 10 },
   karta: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", alignContent: "center", columnGap: 10, rowGap: 4, borderRadius: 18, borderWidth: 2, paddingVertical: 8, paddingHorizontal: 10, minHeight: 64 },
   emri: { flexGrow: 1 },
-  fytyra: { width: 44, height: 44, borderRadius: 22, overflow: "hidden" },
-  koka: { position: "absolute", width: 115, height: 121, left: -47, top: -12 },
   unaza: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: "#A8A29E" },
   puna: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, minHeight: 60 },
   cka: { borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 },
