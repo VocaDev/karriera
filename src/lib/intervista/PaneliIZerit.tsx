@@ -91,7 +91,8 @@ export function PaneliIZerit({
 
   return (
     <View style={styles.flex}>
-      <View style={[styles.avatari, { height: Math.round(height * 0.3) }]}>
+      {/* Bordi 14: avatari zë pjesën kryesore të ekranit; poshtë vetëm pyetja aktuale. */}
+      <View style={[styles.avatari, { height: Math.round(height * 0.4) }]}>
         <Avatari
           ref={avatari}
           intervistuesi={intervistuesi}
@@ -181,6 +182,7 @@ export function PaneliIZerit({
           onPerserit={z.perseritPyetjen}
           onAnulo={z.anuloRegjistrimin}
           onNdalo={z.ndaloFolesin}
+          onShkruaj={() => kaloTeShkruaj(null)}
           poshte={poshte}
         />
       )}
@@ -308,6 +310,7 @@ function ShiritiPoshte({
   onPerserit,
   onAnulo,
   onNdalo,
+  onShkruaj,
   poshte,
 }: {
   regjistron: boolean;
@@ -321,6 +324,7 @@ function ShiritiPoshte({
   onPerserit: () => void;
   onAnulo: () => void;
   onNdalo: () => void;
+  onShkruaj: () => void;
   poshte: number;
 }) {
   const t = useTema();
@@ -368,6 +372,10 @@ function ShiritiPoshte({
         </View>
         <View style={styles.ane}>
           {flet && <ButoniAnesor ikona={HESHT} teksti="Ndalo" pershkrimi={`${emri} hesht dhe radha kalon te ti`} onPress={onNdalo} />}
+          {/* "Shkruaj" (bordi 14 s'ka kontroll të segmentuar lart): kalimi te përgjigjja me shkrim, kur s'flet askush. */}
+          {!flet && !regjistron && (
+            <ButoniAnesor ikona={TASTIERA} teksti="Shkruaj" pershkrimi="Vazhdo intervistën me shkrim" onPress={onShkruaj} />
+          )}
         </View>
       </View>
       <T pesha="gjysme" madhesia={13.5} zbehur={!regjistron}>
@@ -376,6 +384,8 @@ function ShiritiPoshte({
     </View>
   );
 }
+
+const TASTIERA = { ios: "keyboard", android: "keyboard" } as const;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
