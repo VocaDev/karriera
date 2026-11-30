@@ -8,7 +8,7 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Faqja, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { nisIntervisten } from "@/lib/intervista/klienti";
 import {
@@ -36,7 +36,7 @@ import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { eshteAferMeje } from "@/lib/qytetet";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, hijaEKartes, useTema } from "@/lib/tema";
 
 // Zgjidh intervistën (bordi, ekrani 34): puna, gjuha, gjatësia dhe Shkruaj · Fol. Parametrat: ?puna=<id>&gjuha=sq|en|de
 // (Stërvitja dhe detajet e punës e hapin me to). Fol = avatari me zë (docs/zeri-ne-app.md); në web vetëm Shkruaj.
@@ -211,13 +211,12 @@ export default function ZgjidhIntervisten() {
         </T>
       </Karta>
     ) : (
-      <Karta style={styles.listaKarta}>
-        {teDukshmet.map((o, i) => {
+      <View style={styles.opsionet}>
+        {teDukshmet.map((o) => {
           const zgjedhur = o.id === zgjedhuraId;
           return (
             <Prekshme
               key={o.id}
-              shkalla={1}
               accessibilityRole="radio"
               accessibilityState={{ checked: zgjedhur }}
               accessibilityLabel={`${o.titulli}, ${o.kompania}, ${o.qyteti}${o.eRuajtur ? ", e ruajtur" : ""}`}
@@ -228,41 +227,32 @@ export default function ZgjidhIntervisten() {
                 setPunaId(o.id);
               }}
               style={[
-                styles.rreshti,
-                i < teDukshmet.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.vija },
-                zgjedhur && { backgroundColor: t.karta2 },
+                styles.opsioni,
+                { backgroundColor: t.karta, borderColor: zgjedhur ? t.teksti : "transparent" },
+                !zgjedhur && { boxShadow: hijaEKartes(t) },
               ]}
             >
-              <View
-                style={[
-                  styles.rrethi,
-                  { borderColor: zgjedhur ? t.teksti : t.vija, backgroundColor: zgjedhur ? t.teksti : "transparent" },
-                ]}
-              >
-                {zgjedhur && <Ikona emri={IKONAT.check} madhesia={12} ngjyra={t.sfondi} />}
-              </View>
               <View style={styles.flex}>
-                <T pesha="gjysme" madhesia={15} numberOfLines={2}>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} numberOfLines={2}>
                   {o.titulli}
                 </T>
-                <T zbehur madhesia={13}>
+                <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
                   {o.kompania} · {o.qyteti}
+                  {o.eRuajtur ? " · e ruajtur" : ""}
                 </T>
               </View>
-              {o.eRuajtur && <Chip teksti="⭐ E ruajtur" />}
+              <View style={[styles.radio, { borderColor: zgjedhur ? t.teksti : t.vija }]}>
+                {zgjedhur && <View style={[styles.radioPika, { backgroundColor: t.teksti }]} />}
+              </View>
             </Prekshme>
           );
         })}
-      </Karta>
+      </View>
     );
 
   return (
     <Faqja>
       {opsionet !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët që i pe herën e fundit").cfare} />}
-      <T zbehur madhesia={14.5} style={styles.hyrja}>
-        {emriIntervistuesit}, {PAMJA_E_INTERVISTUESIT[intervistuesi].roli}, të bën pyetje për punën që zgjedh, me CV-në
-        tënde si bazë. Ti përgjigjesh {menyra === "fol" ? "me zë" : "me shkrim"}.
-      </T>
 
       <T pesha="trashe" madhesia={17} style={styles.seksioni}>
         Për cilën punë?
@@ -287,6 +277,57 @@ export default function ZgjidhIntervisten() {
         <T madhesia={14} ngjyra={t.keq} accessibilityRole="alert">
           Zgjidh një punë për intervistën.
         </T>
+      )}
+
+      <T pesha="trashe" madhesia={17} style={styles.seksioni}>
+        Sa e gjatë?
+      </T>
+      <SegmentedControl
+        values={GJATESITE_RENDI.map((g) => `${GJATESITE[g].emri} · ${GJATESITE[g].min}–${GJATESITE[g].max}`)}
+        selectedIndex={GJATESITE_RENDI.indexOf(gjatesia)}
+        onChange={(e) => {
+          const g = GJATESITE_RENDI[e.nativeEvent.selectedSegmentIndex];
+          if (g) {
+            prekja.zgjedhje();
+            setGjatesia(g);
+          }
+        }}
+        appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
+        accessibilityLabel="Gjatësia e intervistës"
+      />
+      <T zbehur madhesia={12.5}>
+        Numri tregon pyetjet kryesore. Kur një përgjigje është e shkurtër, {emriIntervistuesit} mund të bëjë një pyetje vazhduese.
+      </T>
+
+      <T pesha="trashe" madhesia={17} style={styles.seksioni}>
+        Gjuha
+      </T>
+      {GJUHET_E_INTERVISTES.length > 1 ? (
+        <SegmentedControl
+          values={GJUHET_E_INTERVISTES.map((g) => EMRAT_E_GJUHEVE[g])}
+          selectedIndex={GJUHET_E_INTERVISTES.indexOf(gjuha)}
+          onChange={(e) => {
+            const g = GJUHET_E_INTERVISTES[e.nativeEvent.selectedSegmentIndex];
+            if (g) {
+              prekja.zgjedhje();
+              setGjuha(g);
+            }
+          }}
+          appearance={t.errët ? "dark" : "light"}
+          tintColor={ngjyraESegmentit(t)}
+          accessibilityLabel="Gjuha e intervistës"
+        />
+      ) : (
+        // Një gjuhë e vetme: pa kontroll që s'zgjedh asgjë; vetëm emri dhe shënimi i qetë (VETEM_ANGLISHT te tipet.ts).
+        <View accessible accessibilityLabel={`Gjuha e intervistës: ${EMRAT_E_GJUHEVE[gjuha]}. ${SHENIMI_I_GJUHEVE}`}>
+          <T pesha="gjysme" madhesia={15}>
+            {EMRAT_E_GJUHEVE[gjuha]}
+          </T>
+          <T zbehur madhesia={12.5}>
+            {SHENIMI_I_GJUHEVE}
+          </T>
+        </View>
       )}
 
       <T pesha="trashe" madhesia={17} style={styles.seksioni}>
@@ -324,57 +365,6 @@ export default function ZgjidhIntervisten() {
         <T zbehur madhesia={13}>Në shfletues intervista është me shkrim. Me zë dhe avatar, hape në telefon.</T>
       )}
 
-      <T pesha="trashe" madhesia={17} style={styles.seksioni}>
-        Gjuha
-      </T>
-      {GJUHET_E_INTERVISTES.length > 1 ? (
-        <SegmentedControl
-          values={GJUHET_E_INTERVISTES.map((g) => EMRAT_E_GJUHEVE[g])}
-          selectedIndex={GJUHET_E_INTERVISTES.indexOf(gjuha)}
-          onChange={(e) => {
-            const g = GJUHET_E_INTERVISTES[e.nativeEvent.selectedSegmentIndex];
-            if (g) {
-              prekja.zgjedhje();
-              setGjuha(g);
-            }
-          }}
-          appearance={t.errët ? "dark" : "light"}
-          tintColor={ngjyraESegmentit(t)}
-          accessibilityLabel="Gjuha e intervistës"
-        />
-      ) : (
-        // Një gjuhë e vetme: pa kontroll që s'zgjedh asgjë; vetëm emri dhe shënimi i qetë (VETEM_ANGLISHT te tipet.ts).
-        <View accessible accessibilityLabel={`Gjuha e intervistës: ${EMRAT_E_GJUHEVE[gjuha]}. ${SHENIMI_I_GJUHEVE}`}>
-          <T pesha="gjysme" madhesia={15}>
-            {EMRAT_E_GJUHEVE[gjuha]}
-          </T>
-          <T zbehur madhesia={12.5}>
-            {SHENIMI_I_GJUHEVE}
-          </T>
-        </View>
-      )}
-
-      <T pesha="trashe" madhesia={17} style={styles.seksioni}>
-        Sa e gjatë?
-      </T>
-      <SegmentedControl
-        values={GJATESITE_RENDI.map((g) => `${GJATESITE[g].emri} · ${GJATESITE[g].min}–${GJATESITE[g].max}`)}
-        selectedIndex={GJATESITE_RENDI.indexOf(gjatesia)}
-        onChange={(e) => {
-          const g = GJATESITE_RENDI[e.nativeEvent.selectedSegmentIndex];
-          if (g) {
-            prekja.zgjedhje();
-            setGjatesia(g);
-          }
-        }}
-        appearance={t.errët ? "dark" : "light"}
-        tintColor={ngjyraESegmentit(t)}
-        accessibilityLabel="Gjatësia e intervistës"
-      />
-      <T zbehur madhesia={12.5}>
-        Numri tregon pyetjet kryesore. Kur një përgjigje është e shkurtër, {emriIntervistuesit} mund të bëjë një pyetje vazhduese.
-      </T>
-
       <Karta style={styles.info}>
         <Ikona emri={IKONAT.info} madhesia={16} ngjyra={t.zbehur} />
         <T zbehur madhesia={13} style={styles.flex}>
@@ -409,6 +399,10 @@ export default function ZgjidhIntervisten() {
 const LIMITI_I_LISTES = 3;
 
 const styles = StyleSheet.create({
+  opsionet: { gap: 10 },
+  opsioni: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, borderWidth: 2, paddingVertical: 12, paddingHorizontal: 14, minHeight: 60 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  radioPika: { width: 10, height: 10, borderRadius: 5 },
   teGjitha: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   flex: { flex: 1 },
   hyrja: { lineHeight: 20 },
