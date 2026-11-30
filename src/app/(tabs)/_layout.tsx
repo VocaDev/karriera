@@ -60,7 +60,10 @@ export default function TabLayout() {
   useNjoftimiIPuneveTeReja({ aktiv: !mysafir, roli: profili?.roli_synuar ?? null, neListe });
 
   return (
-    <NativeTabs {...opsionetETabeve(t)}>
+    // iOS 26 (si Photos): shiriti i tab-ave zvogëlohet kur rrëshqet poshtë dhe kthehet kur ngjitesh (minimizeBehavior,
+    // Expo SDK 58; s'ka efekt para iOS 26 dhe në Android). Prekja e tab-it aktiv e çon listën lart vetë (scroll to top,
+    // parazgjedhja e NativeTabs): kërkon që ScrollView/FlatList të jetë fëmija i parë i ekranit, si te TabScroll.
+    <NativeTabs {...opsionetETabeve(t)} minimizeBehavior="onScrollDown">
       {/* Çdo tab ka Stack-un e vet (titull i madh); "(sot)" është grup, kështu që Kreu mbetet në URL-në "/". */}
       {/* Katër tab-at e bordit (Genti, 30.11): Sot · Punët · Stërvitja · Profili. Mëso është brenda Stërvitjes (/stervitja/meso). */}
       <NativeTabs.Trigger name="(sot)">
