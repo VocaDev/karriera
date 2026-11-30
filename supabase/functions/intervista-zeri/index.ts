@@ -1,6 +1,7 @@
 // intervista-zeri: e njëjta intervistë si me shkrim, por me zë. Dy veprime:
 //
-// 1) Përgjigjja me zë · POST multipart/form-data: intervista_id, nr, audio (WAV nga expo-audio AudioStream)
+// 1) Përgjigjja me zë · POST multipart/form-data: intervista_id, nr, audio (WAV nga expo-audio AudioStream),
+//    sekonda (opsionale: kohëzgjatja sipas orës së telefonit, që një kokë WAV me shkallë të gabuar të korrigjohet)
 //    audio → STT (Groq Whisper, gjuha e intervistës) → perpunoKthesen() (KODI I NJËJTË si intervista-kthesa, transkripti ruhet
 //    te intervista_kthesat.pergjigja si një përgjigje e shkruar) → app-i, PA zë: teksti del menjëherë në ekran dhe
 //    app-i e kërkon zërin me (2), reagimin dhe pyetjen paralelisht (reagimi i shkurtër nis i pari, < 4 s).
@@ -67,6 +68,7 @@ import {
   neBase64,
   rimostro,
   SHKALLA_STT,
+  shkallaEVertete,
 } from "../_shared/zeri.ts";
 import { azure, KUFIRI_MUJOR_SHKRONJA } from "../_shared/zeri-azure.ts";
 import { groq } from "../_shared/zeri-groq.ts";
@@ -448,7 +450,16 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
   if (!wav || wav.mostrat.length === 0) {
     return gabim("Ky format zëri s'njihet. Provo përsëri ose shkruaje përgjigjen.", 415);
   }
-  const pcm = rimostro(wav, SHKALLA_STT);
+  // Kohëzgjatja sipas orës së telefonit (fusha opsionale "sekonda"): ruan nga një kokë WAV me shkallë të gabuar.
+  const sekondaFusha = Number(forma.get("sekonda"));
+  const sh = shkallaEVertete(wav, forma.get("sekonda") === null || !Number.isFinite(sekondaFusha) ? null : sekondaFusha);
+  // Vetëm koka e skedarit (pa përmbajtje): që një transkript i keq të diagnostikohet nga log-u.
+  const koka = wav.koka;
+  console.info(
+    `[intervista-zeri] wav: ${wav.shkalla} Hz${sh.korrigjuar ? ` → ${sh.shkalla} Hz (sipas orës)` : ""}, ${koka?.kanalet ?? "?"} kanal, ` +
+      `${koka?.bitet ?? "?"} bit, ${koka?.formati === 3 ? "float" : "pcm"}, ${(wav.mostrat.length / sh.shkalla).toFixed(1)} s`,
+  );
+  const pcm = rimostro({ mostrat: wav.mostrat, shkalla: sh.shkalla }, SHKALLA_STT);
   const sekonda = pcm.length / SHKALLA_STT;
   if (sekonda > MAKS_SEKONDA_PERGJIGJE) return gabim("Përgjigjja me zë mund të jetë deri në 90 sekonda.", 413);
   // "pa_ze": s'ka zë të dëgjueshëm (shumë e shkurtër ose heshtje). Pyetja s'konsumohet; app-i e kërkon sërish.
@@ -457,7 +468,7 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
   // ---------- STT ----------
   let transkripti: string;
   try {
-    const fjalori = ndertoPromptinSTT({ konteksti: iv.konteksti, kerkesat });
+    const fjalori = ndertoPromptinSTT({ konteksti: iv.konteksti, kerkesat, gjuha: iv.gjuha });
     transkripti = (await degjuesi.degjo(pcm, iv.gjuha, fjalori)).replace(/\s+/g, " ").trim().slice(0, MAKS_PERGJIGJJA);
     if (eshteJehonaEPromptit(transkripti, fjalori) || eshtePergjigjeBosh(transkripti)) transkripti = "";
   } catch (e) {

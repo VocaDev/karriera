@@ -25,22 +25,34 @@ export function eshteHeshtje(pcm: Int16Array): boolean {
   return mbi / pcm.length < PJESA_ME_ZE;
 }
 
-export type SegmentiWhisper = { text?: unknown; no_speech_prob?: unknown; avg_logprob?: unknown };
+/**
+ * Anglisht/gjermanisht (30.11, testi i Flutura-s: transkripti larg asaj që tha): Whisper-i me temperature 0 s'riprovon,
+ * ndaj segmentet që vetë ai i quan të dështuara hidhen. Kufijtë e OpenAI-t për "dekodim i dështuar": besueshmëri shumë e
+ * ulët (avg_logprob) ose tekst që përsëritet në lak (compression_ratio). Shqipja e vërtetë shpesh del nën -1.0, ndaj
+ * këto kufij s'vlejnë për "sq".
+ */
+export const PRAGU_LOGPROB_I_FORTE = -1.2;
+export const PRAGU_KOMPRESIMI = 2.4;
+
+export type SegmentiWhisper = { text?: unknown; no_speech_prob?: unknown; avg_logprob?: unknown; compression_ratio?: unknown };
 
 /** Segmenti duket i folur? Mungesa e sinjaleve s'e hedh (p.sh. ofrues tjetër pa verbose_json). */
-export function eshteSegmentIFolur(s: SegmentiWhisper): boolean {
+export function eshteSegmentIFolur(s: SegmentiWhisper, gjuha?: string): boolean {
   const ns = typeof s.no_speech_prob === "number" ? s.no_speech_prob : 0;
   const lp = typeof s.avg_logprob === "number" ? s.avg_logprob : 0;
-  return !(ns >= PRAGU_NO_SPEECH && lp <= PRAGU_LOGPROB);
+  const kr = typeof s.compression_ratio === "number" ? s.compression_ratio : 0;
+  if (ns >= PRAGU_NO_SPEECH && lp <= PRAGU_LOGPROB) return false;
+  if (gjuha === "en" || gjuha === "de") return lp >= PRAGU_LOGPROB_I_FORTE && kr <= PRAGU_KOMPRESIMI;
+  return true;
 }
 
 /**
  * Teksti i përgjigjes nga verbose_json: vetëm segmentet e folura. Pa segmente (json i thjeshtë), `text` si është.
  */
-export function tekstiNgaSegmentet(trupi: { text?: unknown; segments?: unknown }): string {
+export function tekstiNgaSegmentet(trupi: { text?: unknown; segments?: unknown }, gjuha?: string): string {
   if (Array.isArray(trupi.segments) && trupi.segments.length > 0) {
     return (trupi.segments as SegmentiWhisper[])
-      .filter(eshteSegmentIFolur)
+      .filter((s) => eshteSegmentIFolur(s, gjuha))
       .map((s) => (typeof s.text === "string" ? s.text.trim() : ""))
       .filter(Boolean)
       .join(" ")

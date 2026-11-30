@@ -66,7 +66,7 @@ export function groq(): Degjuesi {
         throw new GabimIZerit("Dëgjimi ktheu një përgjigje të paplotë. Provo përsëri.");
       }
       const t = (typeof trupi === "object" && trupi !== null ? trupi : {}) as Record<string, unknown>;
-      const teksti = tekstiNgaSegmentet(t);
+      const teksti = tekstiNgaSegmentet(t, gjuha);
       // Whisper në heshtje "shpik" fjali ("Thank you.", "Faleminderit."): ato dhe teksti pa shkronja = s'u dëgjua.
       return eshtePergjigjeBosh(teksti) ? "" : teksti;
     },

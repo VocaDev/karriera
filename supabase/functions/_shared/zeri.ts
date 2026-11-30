@@ -153,7 +153,12 @@ export function lexoKufirin(
 }
 
 // ---------- WAV ----------
-export type Pcm = { mostrat: Int16Array; shkalla: number };
+export type Pcm = {
+  mostrat: Int16Array;
+  shkalla: number;
+  /** Nga koka e WAV-it, vetëm për log-un e diagnozës (pa përmbajtje). */
+  koka?: { formati: number; kanalet: number; bitet: number };
+};
 
 const ascii = (b: Uint8Array, nga: number) => String.fromCharCode(b[nga], b[nga + 1], b[nga + 2], b[nga + 3]);
 
@@ -188,7 +193,7 @@ export function lexoWav(bajtet: Uint8Array): Pcm | null {
       if (madhesia === 0 || madhesia === 0xffffffff || fillimi + madhesia > bajtet.length) {
         madhesia = bajtet.length - fillimi;
       }
-      return { mostrat: neMonoInt16(v, fillimi, madhesia, formati, kanalet, bitet), shkalla };
+      return { mostrat: neMonoInt16(v, fillimi, madhesia, formati, kanalet, bitet), shkalla, koka: { formati, kanalet, bitet } };
     }
     i = fillimi + madhesia + (madhesia % 2);
   }
@@ -218,6 +223,27 @@ function neMonoInt16(v: DataView, nga: number, madhesia: number, formati: number
     dalja[k] = Math.round(m * 32767);
   }
   return dalja;
+}
+
+const SHKALLAT_E_ZAKONSHME = [8_000, 11_025, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000];
+
+/**
+ * Shkalla e vërtetë e WAV-it kur koka gënjen (30.11, testi i Flutura-s në iPhone: transkripti larg asaj që tha). iOS e
+ * regjistron në 48 kHz dhe e konverton në 16 kHz; nëse koka thotë njërën dhe të dhënat janë në tjetrën, Whisper-i e dëgjon
+ * zërin 3× më ngadalë ose më shpejt dhe shpik tekst. Telefoni dërgon kohëzgjatjen që mati ora e tij (`sekonda`): kur
+ * kohëzgjatja sipas kokës ndryshon shumë (×1,8 ose më shumë), merret shkalla e zakonshme që i përputhet orës.
+ * Pa `sekonda` (app-i i vjetër) ose regjistrim nën 2 s: koka mbetet.
+ */
+export function shkallaEVertete(wav: Pcm, sekondaKlienti: number | null): { shkalla: number; korrigjuar: boolean } {
+  if (sekondaKlienti === null || !Number.isFinite(sekondaKlienti) || sekondaKlienti < 2 || wav.mostrat.length === 0) {
+    return { shkalla: wav.shkalla, korrigjuar: false };
+  }
+  const sipasKokes = wav.mostrat.length / wav.shkalla;
+  const raporti = sipasKokes / sekondaKlienti;
+  if (raporti < 1.8 && raporti > 1 / 1.8) return { shkalla: wav.shkalla, korrigjuar: false };
+  const eMatur = wav.mostrat.length / sekondaKlienti;
+  const shkalla = SHKALLAT_E_ZAKONSHME.reduce((m, s) => (Math.abs(s - eMatur) < Math.abs(m - eMatur) ? s : m));
+  return shkalla === wav.shkalla ? { shkalla, korrigjuar: false } : { shkalla, korrigjuar: true };
 }
 
 /** Rimostrim linear në `ne` Hz (zëri i folur s'ka nevojë për filtër më të mirë për STT). */
