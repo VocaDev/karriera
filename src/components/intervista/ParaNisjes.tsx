@@ -1,6 +1,6 @@
 // Pjesët e ekranit "Para nisjes" (bordi 34): intervistuesi me fytyrë, puna e zgjedhur dhe "Çka ndodh" si rrugë.
 import { Image } from "expo-image";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
@@ -13,9 +13,6 @@ import { figuraEArtes } from "./DhomaEIntervistuesit";
 /** Arta (me fytyrë) ose Arbër (unaza, pa model ende). Dy karta, njëra e zgjedhur. */
 export function ZgjedhjaMeFytyre({ vlera, onZgjidh }: { vlera: Intervistuesi; onZgjidh: (i: Intervistuesi) => void }) {
   const t = useTema();
-  // Me shkronja të mëdha emri s'hyn pranë fytyrës ("intervistues|ja", QA 130%): fytyra shkon sipër tij.
-  const { fontScale } = useWindowDimensions();
-  const shtylle = fontScale > 1.15;
   return (
     <View style={styles.zgjedhja} accessibilityRole="radiogroup" accessibilityLabel="Kush të interviston">
       {INTERVISTUESIT.map((i) => {
@@ -36,7 +33,6 @@ export function ZgjedhjaMeFytyre({ vlera, onZgjidh }: { vlera: Intervistuesi; on
               styles.karta,
               { backgroundColor: t.karta, borderColor: zgjedhur ? t.teksti : "transparent" },
               !zgjedhur && { boxShadow: hijaEKartes(t) },
-              shtylle && styles.kartaShtylle,
             ])}
           >
             {i === "arta" ? (
@@ -47,7 +43,8 @@ export function ZgjedhjaMeFytyre({ vlera, onZgjidh }: { vlera: Intervistuesi; on
             ) : (
               <View style={styles.unaza} />
             )}
-            <View style={shtylle ? styles.emriPoshte : styles.flex}>
+            {/* Kur "intervistuesja" s'hyn pranë fytyrës (shkronja të mëdha), blloku bie poshtë saj; fjala s'ndahet (QA 130%). */}
+            <View style={styles.emri}>
               <T pesha="trashe" madhesia={14.5}>
                 {emri}
               </T>
@@ -120,9 +117,8 @@ export function CkaNdodh({ hapat }: { hapat: { titulli: string; teksti: string }
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   zgjedhja: { flexDirection: "row", gap: 10 },
-  karta: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, borderWidth: 2, paddingVertical: 8, paddingHorizontal: 10, minHeight: 64 },
-  kartaShtylle: { flexDirection: "column", gap: 6 },
-  emriPoshte: { alignItems: "center" },
+  karta: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", alignContent: "center", columnGap: 10, rowGap: 4, borderRadius: 18, borderWidth: 2, paddingVertical: 8, paddingHorizontal: 10, minHeight: 64 },
+  emri: { flexGrow: 1 },
   fytyra: { width: 44, height: 44, borderRadius: 22, overflow: "hidden" },
   koka: { position: "absolute", width: 115, height: 121, left: -47, top: -12 },
   unaza: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: "#A8A29E" },

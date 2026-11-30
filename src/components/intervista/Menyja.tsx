@@ -31,10 +31,7 @@ export function KartaERruges({ kompania, rruga }: { kompania: string; rruga: Rru
           </T>
         )}
       </View>
-      {/* Rruga del pak më e gjerë se teksti i kartës, që pesë emrat ("Përputhja") të mos priten në 375 pt. */}
-      <View style={styles.eGjere}>
-        <RrugaEMadhe tani={hapi} />
-      </View>
+      <RrugaEMadhe tani={hapi} />
     </Karta>
   );
 }
@@ -114,7 +111,6 @@ export function HapatERadhes({ hapat, burimi }: { hapat: string[]; burimi: strin
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   rruga: { gap: 4, paddingVertical: 13 },
-  eGjere: { marginHorizontal: -10 },
   rreshtiLart: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   notat: { gap: 10 },
   grafiku: { flexDirection: "row", alignItems: "flex-end", gap: 14 },
