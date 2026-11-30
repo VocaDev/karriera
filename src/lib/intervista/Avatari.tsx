@@ -7,6 +7,7 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { useTema } from "@/lib/tema";
 
 import { FAQJA_E_AVATARIT } from "./avatari-faqja";
+import { vendosDebug } from "./zeri-debug";
 import { PRITJA_E_FAQES_MS, type SesioniIFaqes } from "./sesioni-audio";
 import { koduoPerFaqen, lexoMesazhinNgaFaqja, type FjaliaMeZe, type MesazhNgaFaqja, type MesazhPerFaqen } from "./mesazhet";
 import { PAMJA_E_INTERVISTUESIT, type Intervistuesi, type Shprehja } from "./tipet";
@@ -126,6 +127,7 @@ export function Avatari({
         onKamera?.(m);
         break;
       case "sesioni_gati":
+        vendosDebug({ faqja: m.aktual || "?" });
         sesioniNePritje.current?.();
         break;
       case "gabim":
