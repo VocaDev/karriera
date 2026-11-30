@@ -20,6 +20,7 @@ import { z } from "npm:zod@4.6.7";
 import { GabimIAI, gjeneroJSON, MODELI, type Perpjekja } from "../_shared/cv-ai.ts";
 import { KATEGORITE, kategoriaEPunes } from "../_shared/kategorite.ts";
 import { lexoKontekstin } from "../_shared/konteksti-perdoruesit.ts";
+import { gatiNgaKeshi } from "./kesh.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 const KUFIRI_DITOR = 10;
@@ -234,6 +235,21 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Mungon puna që duhet krahasuar." }, 400);
     }
 
+    // Kesh-i (30.11, buxheti): e njëjta CV + e njëjta punë brenda 24 orëve → rezultati i ruajtur, pa AI dhe pa e
+    // harxhuar kufirin ditor (gati/kesh.ts).
+    const { data: cvIFundit } = await thirresi.klienti
+      .from("cvs")
+      .select("id")
+      .order("versioni", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (cvIFundit && typeof cvIFundit.id === "string") {
+      const ngaKeshi = await gatiNgaKeshi(thirresi.klienti, { punaId, cvId: cvIFundit.id, fushat: FUSHAT_E_RRESHTIT });
+      if (ngaKeshi) {
+        return json({ gatishmeria: ngaKeshi, kufiri: await lexoKufirin(thirresi.admin, thirresi.userId), nga_keshi: true });
+      }
+    }
+
     // Kufiri ditor i `gati`.
     const kufiriPara = await lexoKufirin(thirresi.admin, thirresi.userId);
     if (!kufiriPara) {
@@ -378,8 +394,8 @@ Write all text fields in ${GJUHET[gjuha]}.`,
           },
         ],
         PERPJEKJA,
-        8000,
-        { funksioni: "gati", rezultati: perdorur },
+        4000, // gatishmëria është e shkurtër (≤ 8 + 8 aftësi, 3 hapa); 30.11: 8000 → 4000
+        { funksioni: "gati", rezultati: perdorur, userId: thirresi.userId },
       ),
     );
 
