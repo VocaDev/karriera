@@ -1,5 +1,14 @@
+
 import { useState } from "react";
-import { StyleSheet, View, type PressableProps } from "react-native";
+import {
+  ActionSheetIOS,
+  Alert,
+  Share,
+  StyleSheet,
+  View,
+  type PressableProps,
+} from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -10,22 +19,20 @@ import Animated, {
 
 import Prekshme from "@/components/Prekshme";
 import { Chip, Rruga, T } from "@/components/ui";
+import { useNjoftim } from "@/components/Njoftimet";
 import { LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
+import { ruajPunen } from "@/lib/ruajtura";
 import type { Puna } from "@/lib/punet";
 import { useTema } from "@/lib/tema";
 
-// Karta e punës në stilin D (bordi, ekrani 09): shirit "E RE", roli, titulli, kompania,
-// burimi dhe rruga drejt "gati". Pa CV, çdo punë është te hapi i parë (CV); me CV, te Përputhja; me rezultat, te Intervista.
-// ⭐ ruhet në Supabase (punet_e_ruajtura): lista mban gjendjen dhe e jep këtu me `ruajtur`.
+// Karta e punës në stilin D (bordi, ekrani 09).
 type Props = {
   puna: Puna;
   ruajtur?: boolean;
-  /** Përqindja e fundit e "A jam gati?" për këtë punë, nëse ka; pa të, rruga ndjek vetëm CV-në. */
   gatishmeria?: number | null;
   kaCv?: boolean;
-  kurNdryshonRuajtja?: (ruaje: boolean) => void; // pa këtë, ylli s'shfaqet (p.sh. te punëdhënësi)
-  /** Mysafiri: ⭐ kërkon llogari. Pa "kërcim" dhe pa dridhjen e zgjedhjes: thirrësi jep prekjen e kyçjes dhe fletën. */
+  kurNdryshonRuajtja?: (ruaje: boolean) => void;
   ylliIKycur?: boolean;
 } & Omit<PressableProps, "style">;
 
@@ -38,39 +45,221 @@ export default function KartaPunes({
   kaCv = false,
   kurNdryshonRuajtja,
   ylliIKycur = false,
+  onLongPress,
   ...pressableProps
 }: Props) {
   const t = useTema();
   const qetesi = useReducedMotion();
-  const [tani] = useState(() => Date.now()); // koha merret një herë, jo në çdo render
+  const njofto = useNjoftim();
+  const [tani] = useState(() => Date.now());
   const ylli = useSharedValue(1);
-  const stiliIYllit = useAnimatedStyle(() => ({ transform: [{ scale: ylli.get() }] }));
+  const stiliIYllit = useAnimatedStyle(() => ({
+    transform: [{ scale: ylli.get() }],
+  }));
+
   const eRe = tani - new Date(puna.krijuar_me).getTime() < TRE_DITE_MS;
-  const roli = puna.roli === "Asistent/PR" ? "ZYRË" : puna.roli === "Tjetër" ? "TJETËR" : "SWE";
+  const roli =
+    puna.roli === "Asistent/PR"
+      ? "ZYRË"
+      : puna.roli === "Tjetër"
+        ? "TJETËR"
+        : "SWE";
 
   function ndryshoRuajtjen() {
     if (ylliIKycur) {
       kurNdryshonRuajtja?.(true);
       return;
     }
+
     prekja.zgjedhje();
     kurNdryshonRuajtja?.(!ruajtur);
-    // ylli "kërcen" një herë: momenti i vogël i kënaqësisë, i vetmi vend ku lejohet pak tepri
+
     if (!qetesi) {
       ylli.set(
         withSequence(
-          withTiming(1.3, { duration: 110, easing: LEHTESIMI.hyrje }),
-          withTiming(1, { duration: 160, easing: LEHTESIMI.levizje }),
+          withTiming(1.3, {
+            duration: 110,
+            easing: LEHTESIMI.hyrje,
+          }),
+          withTiming(1, {
+            duration: 160,
+            easing: LEHTESIMI.levizje,
+          }),
         ),
       );
     }
   }
 
+  async function ruajePunen() {
+    if (!kurNdryshonRuajtja) return;
+
+    if (ylliIKycur) {
+      kurNdryshonRuajtja(true);
+      return;
+    }
+
+    if (ruajtur) {
+      njofto("Puna është tashmë e ruajtur.", "info");
+      return;
+    }
+
+    try {
+      // Ruajtja kryhet fillimisht, që suksesi të konfirmohet.
+      await ruajPunen(puna.id);
+
+      // Përditëson edhe gjendjen e listës prind.
+      // Kërkesa e përsëritur trajtohet nga ruajPunen (23505).
+      kurNdryshonRuajtja(true);
+
+      prekja.sukses();
+      njofto("Puna u ruajt", "sukses");
+    } catch (e) {
+      prekja.gabim();
+      njofto(
+        e instanceof Error ? e.message : "S'u ruajt puna. Provo përsëri.",
+        "gabim",
+      );
+    }
+  }
+
+  async function ndajePunen() {
+    const pershkrimi = `${puna.titulli} · ${puna.kompania}, ${puna.qyteti}`;
+
+    try {
+      const rezultati = await Share.share(
+        puna.linku
+          ? {
+              title: puna.titulli,
+              message: `${pershkrimi}\n${puna.linku}`,
+              url: puna.linku,
+            }
+          : {
+              title: puna.titulli,
+              message: pershkrimi,
+            },
+      );
+
+      if (rezultati.action === Share.sharedAction) {
+        prekja.sukses();
+      }
+    } catch {
+      prekja.gabim();
+      njofto("S'u nda puna. Provo përsëri.", "gabim");
+    }
+  }
+
+  async function hapeNeShfletues() {
+    if (!puna.linku) return;
+
+    try {
+      await WebBrowser.openBrowserAsync(puna.linku);
+    } catch {
+      prekja.gabim();
+      njofto("S'u hap shpallja. Provo përsëri.", "gabim");
+    }
+  }
+
+  function hapMenune() {
+    const opsionet = [
+      ...(kurNdryshonRuajtja ? [ruajtur ? "E ruajtur" : "Ruaje"] : []),
+      "Ndaje",
+      ...(puna.linku ? ["Hape në shfletues"] : []),
+      "Anulo",
+    ];
+
+    const indeksiAnulo = opsionet.length - 1;
+
+    function zgjidh(indeksi: number) {
+      let pozita = 0;
+
+      if (kurNdryshonRuajtja) {
+        if (indeksi === pozita) {
+          if (!ruajtur) void ruajePunen();
+          return;
+        }
+        pozita++;
+      }
+
+      if (indeksi === pozita) {
+        void ndajePunen();
+        return;
+      }
+
+      pozita++;
+
+      if (puna.linku && indeksi === pozita) {
+        void hapeNeShfletues();
+      }
+    }
+
+    if (process.env.EXPO_OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: opsionet,
+          cancelButtonIndex: indeksiAnulo,
+          title: puna.titulli,
+          message: `${puna.kompania} · ${puna.qyteti}`,
+        },
+        zgjidh,
+      );
+      return;
+    }
+
+    Alert.alert(
+      puna.titulli,
+      `${puna.kompania} · ${puna.qyteti}`,
+      [
+        ...(kurNdryshonRuajtja
+          ? [
+              {
+                text: ruajtur ? "E ruajtur" : "Ruaje",
+                onPress: () => {
+                  if (!ruajtur) void ruajePunen();
+                },
+              },
+            ]
+          : []),
+        {
+          text: "Ndaje",
+          onPress: () => void ndajePunen(),
+        },
+        ...(puna.linku
+          ? [
+              {
+                text: "Hape në shfletues",
+                onPress: () => void hapeNeShfletues(),
+              },
+            ]
+          : []),
+        {
+          text: "Anulo",
+          style: "cancel",
+        },
+      ],
+    );
+  }
+
   return (
-    <Prekshme {...pressableProps} style={[styles.karta, { backgroundColor: t.karta, shadowColor: t.hija }]}>
+    <Prekshme
+      {...pressableProps}
+      onLongPress={(event) => {
+        onLongPress?.(event);
+        hapMenune();
+      }}
+      delayLongPress={350}
+      style={[
+        styles.karta,
+        { backgroundColor: t.karta, shadowColor: t.hija },
+      ]}
+    >
       {eRe && (
         <View style={[styles.shiriti, { backgroundColor: t.theksi }]}>
-          <T pesha="shumeTrashe" madhesia={9} ngjyra="#fff" style={styles.shiritiTekst}>
+          <T
+            pesha="shumeTrashe"
+            madhesia={9}
+            ngjyra="#fff"
+            style={styles.shiritiTekst}
+          >
             E RE
           </T>
         </View>
@@ -84,7 +273,9 @@ export default function KartaPunes({
             shkalla={0.85}
             accessibilityRole="button"
             accessibilityState={{ selected: ruajtur }}
-            accessibilityLabel={ruajtur ? "Hiqe nga të ruajturat" : "Ruaje punën"}
+            accessibilityLabel={
+              ruajtur ? "Hiqe nga të ruajturat" : "Ruaje punën"
+            }
             accessibilityHint={ylliIKycur ? "Kërkon llogari" : undefined}
             onPress={(event) => {
               event.stopPropagation();
@@ -123,7 +314,11 @@ export default function KartaPunes({
         )}
         Tani:{" "}
         <T pesha="trashe" madhesia={12.5}>
-          {gatishmeria !== null ? "Intervista" : kaCv ? "Përputhja" : "CV"}
+          {gatishmeria !== null
+            ? "Intervista"
+            : kaCv
+              ? "Përputhja"
+              : "CV"}
         </T>{" "}
         ·{" "}
         {gatishmeria !== null
@@ -157,7 +352,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   shiritiTekst: { letterSpacing: 0.8 },
-  koka: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingRight: 40 },
+  koka: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingRight: 40,
+  },
   titulli: { marginTop: 6, lineHeight: 21 },
   burimi: { marginTop: 4 },
   tani: { marginTop: 6 },
