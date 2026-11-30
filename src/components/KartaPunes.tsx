@@ -16,6 +16,8 @@ import { Chip, IKONAT, Ikona, NumriIGatishmerise, Shiriti, T } from "@/component
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
+import { paEmoji } from "@/lib/emoji";
+import { llojetEPunes } from "@/lib/filtri-punet";
 import type { Puna } from "@/lib/punet";
 import { RREZJA, SHKALLA_TEKSTIT, hijaEKartes, useTema } from "@/lib/tema";
 
@@ -87,6 +89,8 @@ export default function KartaPunes({
 
   // "E re" është tag i vogël pranë fushës (Flutura/Genti, 30.11); shiriti diagonal mbetet vetëm për "NË PROCES".
   const lloji = mbyllur ? null : neProces ? "proces" : null;
+  const filloi = neProces || ruajtur || gatishmeria !== null;
+  const remote = llojetEPunes(puna).includes("remote");
   return (
     <Prekshme
       {...pressableProps}
@@ -96,6 +100,14 @@ export default function KartaPunes({
       {lloji && <Shiriti lloji={lloji} />}
       <View style={styles.koka}>
         <Chip teksti={fusha} />
+        {remote && (
+          <View style={[styles.remote, { backgroundColor: t.karta2 }]} accessible accessibilityLabel="Nga distanca">
+            <Ikona emri={IKONA_REMOTE} madhesia={11} ngjyra={t.teksti} />
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.tag}>
+              Remote
+            </T>
+          </View>
+        )}
         {eRe && !neProces && <Chip teksti="E re" theks />}
         {mbyllur && <Chip teksti="Mbyllur" />}
       </View>
@@ -106,7 +118,7 @@ export default function KartaPunes({
         zbehur={mbyllur}
         style={[styles.titulli, lloji !== null && styles.hapesiraPerShiritin]}
       >
-        {puna.titulli}
+        {paEmoji(puna.titulli)}
       </T>
       <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={2}>
         {puna.kompania}, {puna.qyteti}
@@ -162,8 +174,8 @@ export default function KartaPunes({
         <T zbehur madhesia={SHKALLA_TEKSTIT.caption} style={styles.mbyllur}>
           S&apos;pranon më aplikime. Mund ta përdorësh për praktikë.
         </T>
-      ) : (
-        // Bordi 09: çdo kartë ka rrugën e vet ("Tani: … · n hapa deri te gati"); % vetëm kur ka një rezultat të vërtetë.
+      ) : !filloi ? null : (
+        // Rruga vetëm te punët e nisura (në proces, e ruajtur ose me rezultat); të rejat s'kanë "4 hapa" (Flutura, 30.11).
         <View style={styles.rruga}>
           <View style={styles.flex}>
             <RrugaEVogel tani={hapi} />
@@ -202,4 +214,7 @@ const styles = StyleSheet.create({
   rruga: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   mbyllur: { marginTop: 8 },
   pse: { marginTop: 6 },
+  remote: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: RREZJA.tag, paddingHorizontal: 7, paddingVertical: 2 },
 });
+
+const IKONA_REMOTE = { ios: "wifi", android: "wifi" } as const;
