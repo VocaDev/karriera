@@ -2,7 +2,8 @@
 // (_provat/falas-krahasimi.ts) t'i përdorë pa nisur serverin. Teksti s'ka ndryshuar.
 
 // Analiza me CV-në e strukturuar dhe deri në 30 sugjerime është më e gjatë se më parë.
-export const TOKENAT_MAKS = 20000;
+// 30.11: 16K mjafton edhe për CV-në e kopjuar + 30 sugjerime; Haiku e faturon vetëm atë që shkruan, kufiri ruan buxhetin.
+export const TOKENAT_MAKS = 16000;
 
 export const SYSTEM_PROMPT = `
 You are a strict but fair CV reviewer and junior recruiter familiar

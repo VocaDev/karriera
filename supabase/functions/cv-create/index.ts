@@ -19,7 +19,7 @@ import {
   regjistroThirrjen,
 } from "../_shared/thirresi.ts";
 
-const KUFIRI_DITOR = 10;
+const KUFIRI_DITOR = 5; // 30.11: 10 → 5 (buxheti i provës me përdorues të vërtetë)
 const GJATESIA_MAKS = 2000; // shkronja për përgjigje
 
 const FORMATET: FormatiCV[] = [
@@ -166,7 +166,10 @@ For US, UK and ATS formats, date of birth must be null.
 
     await regjistroThirrjen(thirresi, "cv-create");
 
-    const cv = await gjeneroJSON(CvStrukturuarSchema, SYSTEM_PROMPT, prompt, "low", 16000, { funksioni: "cv-create" });
+    const cv = await gjeneroJSON(CvStrukturuarSchema, SYSTEM_PROMPT, prompt, "low", 8000, {
+      funksioni: "cv-create",
+      userId: thirresi.userId,
+    });
 
     const cvFinal: CvStrukturuar = {
       ...cv,

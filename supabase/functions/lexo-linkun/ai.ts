@@ -61,7 +61,7 @@ export function pastroPergjigjen(ai: PergjigjjaELinkut, teksti: string): FaktetE
 export type Konteksti = { linku: string; titulliIFaqes: string | null; titulli: string | null; kompania: string | null };
 
 /** Një thirrje te Haiku (effort "low": ekstraktim). Hedh GabimIAI nëse AI-ja dështon. */
-export async function lexoMeAI(k: Konteksti, tekstiIPlote: string): Promise<FaktetEAI> {
+export async function lexoMeAI(k: Konteksti, tekstiIPlote: string, userId?: string): Promise<FaktetEAI> {
   const teksti = tekstiIPlote.slice(0, MAKS_TEKSTI);
   const prompt = [
     `Site: ${new URL(k.linku).hostname}`,
@@ -75,6 +75,6 @@ export async function lexoMeAI(k: Konteksti, tekstiIPlote: string): Promise<Fakt
   ]
     .filter((r, i) => r || i > 3)
     .join("\n");
-  const ai = await gjeneroJSON(SkemaELinkut, SYSTEM_I_LINKUT, prompt, "low", 4000, { funksioni: "lexo-linkun" });
+  const ai = await gjeneroJSON(SkemaELinkut, SYSTEM_I_LINKUT, prompt, "low", 4000, { funksioni: "lexo-linkun", userId });
   return pastroPergjigjen(ai, teksti);
 }

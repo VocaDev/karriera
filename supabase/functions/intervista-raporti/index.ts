@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
     if (paVleresim.length) {
       const rezultatet = await Promise.allSettled(
         paVleresim.map((k) =>
-          vleresoPergjigjen({ konteksti, intervistuesi, gjuha, kthesa: { reagimi: k.reagimi, pyetja: k.pyetja, pergjigja: k.pergjigja ?? "" } }),
+          vleresoPergjigjen({ userId: t.userId, konteksti, intervistuesi, gjuha, kthesa: { reagimi: k.reagimi, pyetja: k.pyetja, pergjigja: k.pergjigja ?? "" } }),
         ),
       );
       await Promise.all(
@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     let ai;
     const perdorur: { modeli?: string } = {};
     try {
-      ai = await gjeneroRaportin({ konteksti, intervistuesi, gjuha, kthesat, rezultati: perdorur });
+      ai = await gjeneroRaportin({ userId: t.userId, konteksti, intervistuesi, gjuha, kthesat, rezultati: perdorur });
     } catch (e) {
       await liro();
       if (e instanceof GabimIntervista) return gabim(e.message, e.status, e.kodi);

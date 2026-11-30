@@ -9,33 +9,16 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
 import { type Kategoria, KATEGORITE, kategoriaNga } from "./kategorite.ts";
-import { GabimLLM, gjeneroFalas, matClaude } from "./llm.ts";
+import { GabimLLM, gjeneroFalas, matClaude, MODELI_CLAUDE, rrugaEAI } from "./llm.ts";
 import { type FunksioniAI, json } from "./thirresi.ts";
 
 // ---------- Modelet (ndrysho vetëm këtu) ----------
-// Kthesat: Sonnet 5.5, effort low (si në prototip: shqip i mirë, fjalia e parë ~1,8 s).
-// Raporti: prototipi përdorte Opus 5.5; Genti po e peshon koston, ndaj tani Sonnet 5.5. Për Opus: "claude-opus-5-5".
-export const MODELI_KTHESA = "claude-sonnet-5-5";
-export const MODELI_RAPORTI = "claude-sonnet-5-5";
+// 30.11 (Genti: "Haiku për gjithçka, provë me përdorues të vërtetë"): kthesat, vlerësimi dhe raporti me Claude Haiku 5.5.
+// Rruga (Haiku me buxhet dhe rezervë falas · falas · pagese) vendoset nga AI_MODE (llm.ts, rrugaEAI). Sonnet s'përdoret.
+export const MODELI_KTHESA = MODELI_CLAUDE;
+export const MODELI_RAPORTI = MODELI_CLAUDE;
 export const PERPJEKJA_KTHESA = "low" as const;
 export const PERPJEKJA_RAPORTI = "low" as const;
-
-// ---------- Modi i intervistës (30.11, vendimi i Gentit) ----------
-// Intervista ka sekretin e vet, AI_MODE_INTERVISTA, që provat e intervistës të mos e harxhojnë kuotën falas të Groq-ut
-// që e ndajnë CV-ja, "A jam gati?", lexo-linkun, portalet dhe Mëso (ato mbeten te AI_MODE, llm.ts).
-//   haiku   (parazgjedhja) Claude Haiku 5.5 për kthesat, vlerësimin dhe raportin; kur Anthropic dështon → zinxhiri falas
-//   falas   Groq → Gemini (llm.ts), si më parë
-//   pagese  Claude Sonnet 5.5 (MODELI_KTHESA / MODELI_RAPORTI), pa rezervë
-// Çdo thirrje matet te perdorimi_ai (ofruesi "anthropic" me modelin e vërtetë, ose groq / gemini).
-export type ModiIIntervistes = "haiku" | "falas" | "pagese";
-export const MODELI_HAIKU_INTERVISTA = "claude-haiku-5-5";
-
-export function modiIIntervistes(): ModiIIntervistes {
-  const v = (Deno.env.get("AI_MODE_INTERVISTA") ?? "").trim().toLowerCase();
-  if (v === "falas" || v === "free") return "falas";
-  if (v === "pagese" || v === "paid" || v === "sonnet") return "pagese";
-  return "haiku";
-}
 
 // ---------- Kufijtë (në kod, jo në prompt) ----------
 export const KUFIRI_DITOR_INTERVISTAVE = 3; // intervista të reja në 24 orë për përdorues
@@ -264,6 +247,9 @@ function merrKlientin(timeout: number): Anthropic {
   return new Anthropic({ apiKey, timeout, maxRetries: 0 });
 }
 
+/** Etiketa për matësin, përdoruesi dhe (dalje) modeli që u përgjigj. */
+type Matja = { funksioni: string; rezultati?: { modeli?: string }; userId?: string | null };
+
 async function pyet<T extends z.ZodType>(
   schema: T,
   modeli: string,
@@ -275,26 +261,27 @@ async function pyet<T extends z.ZodType>(
   /** Vetëm për kthesën me zë: thirret një herë, sapo fusha "reagimi" e JSON-it përfundon (modeli e shkruan para "pyetja"). */
   onReagimi: ((reagimi: string) => void) | undefined,
   /** Etiketa për matësin dhe (dalje) modeli që u përgjigj. */
-  matja: { funksioni: string; rezultati?: { modeli?: string } },
+  matja: Matja,
 ): Promise<z.infer<T>> {
-  const modi = modiIIntervistes();
-  if (modi === "falas") {
+  // AI_MODE (llm.ts): haiku → buxheti; kur kufiri arrihet, rruga është falas pa gabim për kandidatin.
+  const rruga = await rrugaEAI({ funksioni: matja.funksioni, userId: matja.userId });
+  if (!rruga.claude) {
     return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
-  if (modi === "pagese") {
+  if (!rruga.rezerveFalas) {
     return await pyetMeClaude(schema, modeli, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
   // haiku: çdo dështim i Anthropic-ut (pa çelës, 429, 5xx, rrjeti, përgjigje e paplotë ose që s'kalon skemën, refuzim)
   // kalon te zinxhiri falas, që kandidati të mos mbetet pa pyetje. Mbetet vetëm gabimi i zinxhirit falas.
   try {
-    return await pyetMeClaude(schema, MODELI_HAIKU_INTERVISTA, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
+    return await pyetMeClaude(schema, modeli, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   } catch {
     console.error("[intervista] Haiku dështoi; po provohet zinxhiri falas.");
     return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
 }
 
-/** Rruga me Claude (Haiku ose Sonnet), me structured output, rrjedhë për zërin dhe matjen. */
+/** Rruga me Claude Haiku, me structured output, rrjedhë për zërin dhe matjen (me koston). */
 async function pyetMeClaude<T extends z.ZodType>(
   schema: T,
   modeli: string,
@@ -304,12 +291,12 @@ async function pyetMeClaude<T extends z.ZodType>(
   maxTokens: number,
   timeout: number,
   onReagimi: ((reagimi: string) => void) | undefined,
-  matja: { funksioni: string; rezultati?: { modeli?: string } },
+  matja: Matja,
 ): Promise<z.infer<T>> {
   if (matja.rezultati) matja.rezultati.modeli = modeli;
   const klienti = merrKlientin(timeout);
   if (onReagimi) {
-    return await pyetMeRrjedhe(klienti, schema, modeli, perpjekja, system, prompt, maxTokens, onReagimi, matja.funksioni);
+    return await pyetMeRrjedhe(klienti, schema, modeli, perpjekja, system, prompt, maxTokens, onReagimi, matja);
   }
   const nisja = Date.now();
   let pergjigjja;
@@ -323,10 +310,10 @@ async function pyetMeClaude<T extends z.ZodType>(
       output_config: { effort: perpjekja, format: zodOutputFormat(schema) },
     });
   } catch (e) {
-    await matClaude({ funksioni: matja.funksioni, modeli, nisja, ok: false, statusi: statusiIClaude(e) });
+    await matClaude({ funksioni: matja.funksioni, modeli, nisja, ok: false, statusi: statusiIClaude(e), userId: matja.userId });
     throw perktheGabimin(e);
   }
-  await matClaude({ funksioni: matja.funksioni, modeli, nisja, ok: true, statusi: 200, usage: pergjigjja.usage });
+  await matClaude({ funksioni: matja.funksioni, modeli, nisja, ok: true, statusi: 200, usage: pergjigjja.usage, userId: matja.userId });
   if (pergjigjja.stop_reason === "refusal") {
     throw new GabimIntervista("AI-ja refuzoi ta vazhdojë këtë. Provo me një përgjigje tjetër.", 422, "ai");
   }
@@ -351,12 +338,13 @@ async function pyetFalas<T extends z.ZodType>(
   maxTokens: number,
   timeout: number,
   onReagimi: ((reagimi: string) => void) | undefined,
-  matja: { funksioni: string; rezultati?: { modeli?: string } },
+  matja: Matja,
 ): Promise<z.infer<T>> {
   let p;
   try {
     p = await gjeneroFalas({
       funksioni: matja.funksioni,
+      userId: matja.userId,
       schema,
       system,
       hyrja: prompt,
@@ -411,8 +399,9 @@ async function pyetMeRrjedhe<T extends z.ZodType>(
   prompt: string,
   maxTokens: number,
   onReagimi: (reagimi: string) => void,
-  funksioni: string,
+  matja: Matja,
 ): Promise<z.infer<T>> {
+  const funksioni = matja.funksioni;
   const nisja = Date.now();
   let teksti = "";
   let dhene = false;
@@ -439,10 +428,10 @@ async function pyetMeRrjedhe<T extends z.ZodType>(
     });
     mesazhi = await rrjedha.finalMessage();
   } catch (e) {
-    await matClaude({ funksioni, modeli, nisja, ok: false, statusi: statusiIClaude(e) });
+    await matClaude({ funksioni, modeli, nisja, ok: false, statusi: statusiIClaude(e), userId: matja.userId });
     throw perktheGabimin(e);
   }
-  await matClaude({ funksioni, modeli, nisja, ok: true, statusi: 200, usage: mesazhi.usage });
+  await matClaude({ funksioni, modeli, nisja, ok: true, statusi: 200, usage: mesazhi.usage, userId: matja.userId });
   if (mesazhi.stop_reason === "refusal") {
     throw new GabimIntervista("AI-ja refuzoi ta vazhdojë këtë. Provo me një përgjigje tjetër.", 422, "ai");
   }
@@ -905,6 +894,8 @@ export async function gjeneroKthesen(opts: {
   meZe?: boolean;
   /** Zëri: teksti i "reagimi" sapo mbaron së shkruari (para pyetjes), që TTS të nisë pa pritur gjithë kthesën. */
   onReagimi?: (reagimi: string) => void;
+  /** Kandidati (për matësin dhe buxhetin). */
+  userId?: string;
 }): Promise<KthesaAI> {
   const { min, max } = GJATESITE[opts.gjatesia];
   const vazhdimi = opts.lejohetVazhdim
@@ -927,12 +918,13 @@ export async function gjeneroKthesen(opts: {
     sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
       (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
       // Rreshti i gjuhës: për modelet falas dhe Haiku (edhe për rezervën e tij falas); Sonnet s'e ka nevojë.
-      (modiIIntervistes() !== "pagese" ? GJUHA_PER_MODELET_FALAS[opts.gjuha] : ""),
+      // Rreshti i gjuhës: Haiku dhe modelet falas e mbajnë më mirë gjuhën e intervistës me të.
+      GJUHA_PER_MODELET_FALAS[opts.gjuha],
     prompt,
     1200,
     60_000,
     opts.onReagimi,
-    { funksioni: "intervista-kthesa" },
+    { funksioni: "intervista-kthesa", userId: opts.userId },
   );
 }
 
@@ -953,6 +945,7 @@ export async function vleresoPergjigjen(opts: {
   kthesa: { reagimi: string | null; pyetja: string; pergjigja: string };
   /** Përgjigjja erdhi me zë (intervista-zeri). */
   meZe?: boolean;
+  userId?: string;
 }): Promise<Vleresimi> {
   const prompt = `${etiketo("shpallja", `${opts.konteksti.puna.titulli} te ${opts.konteksti.puna.kompania}. Aftësitë: ${opts.konteksti.puna.aftesite.join(", ") || "—"}`)}
 
@@ -966,10 +959,10 @@ Për këtë përgjigje kthe: "cka_ishte_mire" (një fjali), "cka_te_permiresosh"
     PERPJEKJA_KTHESA,
     sistemiITrajnerit(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) + (opts.meZe ? SHENIMI_I_ZERIT_TRAJNERI : ""),
     prompt,
-    1500,
+    800, // tri fusha të shkurtra
     60_000,
     undefined,
-    { funksioni: "intervista-vleresimi" },
+    { funksioni: "intervista-vleresimi", userId: opts.userId },
   );
 }
 
@@ -980,6 +973,7 @@ export async function gjeneroRaportin(opts: {
   kthesat: KthesaDB[]; // vetëm ato me përgjigje
   /** Dalje: modeli që e shkroi raportin (për intervistat.modeli / gatishmeria.modeli). */
   rezultati?: { modeli?: string };
+  userId?: string;
 }): Promise<RaportiAI> {
   const vleresimet = opts.kthesat
     .map((k) =>
@@ -1018,7 +1012,7 @@ Kthe:
     4000,
     120_000,
     undefined,
-    { funksioni: "intervista-raporti", rezultati: opts.rezultati },
+    { funksioni: "intervista-raporti", rezultati: opts.rezultati, userId: opts.userId },
   );
 }
 

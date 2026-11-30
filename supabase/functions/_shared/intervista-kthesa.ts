@@ -228,6 +228,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
 
     // Vlerësimi dhe pyetja tjetër njëherësh: kandidati pret vetëm sa më e ngadalta.
     const vleresimiP = vleresoPergjigjen({
+      userId: t.userId,
       konteksti,
       intervistuesi,
       gjuha,
@@ -235,6 +236,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       kthesa: { reagimi: aktuale.reagimi, pyetja: aktuale.pyetja, pergjigja },
     });
     const kthesaP = gjeneroKthesen({
+      userId: t.userId,
       konteksti,
       intervistuesi,
       gjuha,
