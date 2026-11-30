@@ -9,7 +9,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
 import { type Kategoria, KATEGORITE, kategoriaNga } from "./kategorite.ts";
-import { GabimLLM, gjeneroFalas, matClaude, modiAI } from "./llm.ts";
+import { GabimLLM, gjeneroFalas, matClaude } from "./llm.ts";
 import { type FunksioniAI, json } from "./thirresi.ts";
 
 // ---------- Modelet (ndrysho vetëm këtu) ----------
@@ -19,6 +19,23 @@ export const MODELI_KTHESA = "claude-sonnet-5-5";
 export const MODELI_RAPORTI = "claude-sonnet-5-5";
 export const PERPJEKJA_KTHESA = "low" as const;
 export const PERPJEKJA_RAPORTI = "low" as const;
+
+// ---------- Modi i intervistës (30.11, vendimi i Gentit) ----------
+// Intervista ka sekretin e vet, AI_MODE_INTERVISTA, që provat e intervistës të mos e harxhojnë kuotën falas të Groq-ut
+// që e ndajnë CV-ja, "A jam gati?", lexo-linkun, portalet dhe Mëso (ato mbeten te AI_MODE, llm.ts).
+//   haiku   (parazgjedhja) Claude Haiku 5.5 për kthesat, vlerësimin dhe raportin; kur Anthropic dështon → zinxhiri falas
+//   falas   Groq → Gemini (llm.ts), si më parë
+//   pagese  Claude Sonnet 5.5 (MODELI_KTHESA / MODELI_RAPORTI), pa rezervë
+// Çdo thirrje matet te perdorimi_ai (ofruesi "anthropic" me modelin e vërtetë, ose groq / gemini).
+export type ModiIIntervistes = "haiku" | "falas" | "pagese";
+export const MODELI_HAIKU_INTERVISTA = "claude-haiku-5-5";
+
+export function modiIIntervistes(): ModiIIntervistes {
+  const v = (Deno.env.get("AI_MODE_INTERVISTA") ?? "").trim().toLowerCase();
+  if (v === "falas" || v === "free") return "falas";
+  if (v === "pagese" || v === "paid" || v === "sonnet") return "pagese";
+  return "haiku";
+}
 
 // ---------- Kufijtë (në kod, jo në prompt) ----------
 export const KUFIRI_DITOR_INTERVISTAVE = 3; // intervista të reja në 24 orë për përdorues
@@ -260,9 +277,35 @@ async function pyet<T extends z.ZodType>(
   /** Etiketa për matësin dhe (dalje) modeli që u përgjigj. */
   matja: { funksioni: string; rezultati?: { modeli?: string } },
 ): Promise<z.infer<T>> {
-  if (modiAI() === "falas") {
+  const modi = modiIIntervistes();
+  if (modi === "falas") {
     return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
+  if (modi === "pagese") {
+    return await pyetMeClaude(schema, modeli, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
+  }
+  // haiku: çdo dështim i Anthropic-ut (pa çelës, 429, 5xx, rrjeti, përgjigje e paplotë ose që s'kalon skemën, refuzim)
+  // kalon te zinxhiri falas, që kandidati të mos mbetet pa pyetje. Mbetet vetëm gabimi i zinxhirit falas.
+  try {
+    return await pyetMeClaude(schema, MODELI_HAIKU_INTERVISTA, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
+  } catch {
+    console.error("[intervista] Haiku dështoi; po provohet zinxhiri falas.");
+    return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
+  }
+}
+
+/** Rruga me Claude (Haiku ose Sonnet), me structured output, rrjedhë për zërin dhe matjen. */
+async function pyetMeClaude<T extends z.ZodType>(
+  schema: T,
+  modeli: string,
+  perpjekja: "low" | "medium",
+  system: string,
+  prompt: string,
+  maxTokens: number,
+  timeout: number,
+  onReagimi: ((reagimi: string) => void) | undefined,
+  matja: { funksioni: string; rezultati?: { modeli?: string } },
+): Promise<z.infer<T>> {
   if (matja.rezultati) matja.rezultati.modeli = modeli;
   const klienti = merrKlientin(timeout);
   if (onReagimi) {
@@ -883,7 +926,8 @@ export async function gjeneroKthesen(opts: {
     PERPJEKJA_KTHESA,
     sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
       (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
-      (modiAI() === "falas" ? GJUHA_PER_MODELET_FALAS[opts.gjuha] : ""),
+      // Rreshti i gjuhës: për modelet falas dhe Haiku (edhe për rezervën e tij falas); Sonnet s'e ka nevojë.
+      (modiIIntervistes() !== "pagese" ? GJUHA_PER_MODELET_FALAS[opts.gjuha] : ""),
     prompt,
     1200,
     60_000,
