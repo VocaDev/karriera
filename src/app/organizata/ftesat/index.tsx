@@ -1,21 +1,30 @@
 // PP11 ekrani 65 · Pipeline-i i punëdhënësit: çdo ftesë me fazën (Ftuar · Pranuar · Intervistë · Ofertë · Punësuar),
-// filtrat sipas fazës me numrin e vërtetë, dhe prekja hap bisedën. Kandidati mbetet "Kandidati #…" derisa ta ndajë vetë emrin.
+// filtrat sipas fazës me numrin e vërtetë, grupet sipas fazës si në bord (`.kgroup` / `.kcard`), prekja hap bisedën. Kandidati mbetet "Kandidati #…" derisa ta ndajë vetë emrin.
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { MesazhiNeQender } from "@/components/Kandidatet";
-import Prekshme from "@/components/Prekshme";
-import RreshtiIFteses, { oraERreshtit } from "@/components/rolet/RreshtiIFteses";
+import { GrupiIPipelinit, KartaEPipelinit } from "@/components/rolet/Bordi";
+import { oraERreshtit } from "@/components/rolet/RreshtiIFteses";
 import { PortaEVerifikimit } from "@/components/rolet/Verifikimi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { Karta, T } from "@/components/ui";
+import { ChipFiltri, T } from "@/components/ui";
 import { ftesatEPunedhenesit, type FtesaEPunedhenesit } from "@/lib/ftesat";
 import { EMRAT_E_FAZAVE, FAZAT_AKTIVE, pershkrimiIFazes, type Faza } from "@/lib/pipeline";
 import { prekja } from "@/lib/prekja";
 import { useRrjeti } from "@/lib/rrjeti";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema, type Tema } from "@/lib/tema";
+
+const RENDI: readonly Faza[] = [...FAZAT_AKTIVE, "refuzuar"];
+
+/** Vija majtas e kartës (bordi `.kcard`): portokalli për fazat në lëvizje, e gjelbër kur pranohet / punësohet. */
+function ngjyraEFazes(f: Faza, t: Tema): string {
+  if (f === "pranuar" || f === "punesuar") return t.ok;
+  if (f === "refuzuar") return t.zbehur;
+  return t.theksi;
+}
 
 type Filtri = "te_gjitha" | Faza;
 
@@ -68,43 +77,19 @@ function ListaEPipelinit() {
         setRifreskim(false);
       }}
     >
-      {ftesat && ftesat.length > 0 && (
-        <Karta style={styles.permbledhja}>
-          <View style={styles.rrjeta}>
-            {FAZAT_AKTIVE.map((f) => (
-              <View key={f} style={styles.numri} accessible accessibilityLabel={`${numrat.get(f) ?? 0} ${EMRAT_E_FAZAVE[f]}`}>
-                <T pesha="shumeTrashe" madhesia={20} maxFontSizeMultiplier={1.3}>
-                  {numrat.get(f) ?? 0}
-                </T>
-                <T zbehur madhesia={12}>
-                  {EMRAT_E_FAZAVE[f]}
-                </T>
-              </View>
-            ))}
-          </View>
-        </Karta>
-      )}
-
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipet}>
-        {filtrat.map((f) => {
-          const aktiv = filtri === f;
-          return (
-            <Prekshme
-              key={f}
-              onPress={() => {
-                prekja.zgjedhje();
-                setFiltri(f);
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: aktiv }}
-              style={[styles.chip, { backgroundColor: aktiv ? t.teksti : t.karta2 }]}
-            >
-              <T pesha="gjysme" madhesia={13} ngjyra={aktiv ? t.sfondi : t.teksti}>
-                {`${f === "te_gjitha" ? "Të gjitha" : EMRAT_E_FAZAVE[f]} ${numrat.get(f) ?? 0}`}
-              </T>
-            </Prekshme>
-          );
-        })}
+        {filtrat.map((f) => (
+          <ChipFiltri
+            key={f}
+            teksti={f === "te_gjitha" ? "Të gjitha" : EMRAT_E_FAZAVE[f]}
+            numri={numrat.get(f) ?? 0}
+            aktiv={filtri === f}
+            onPress={() => {
+              prekja.zgjedhje();
+              setFiltri(f);
+            }}
+          />
+        ))}
       </ScrollView>
 
       {ftesat === null ? (
@@ -126,20 +111,41 @@ function ListaEPipelinit() {
           Asnjë ftesë në këtë fazë.
         </T>
       ) : (
-        <View style={styles.lista}>
-          {teFiltruara.map((f) => (
-            <RreshtiIFteses
-              key={f.id}
-              href={{ pathname: "/organizata/ftesat/[id]", params: { id: f.id } }}
-              titulli={f.emri ?? f.pseudonimi}
-              nentitulli={f.mesazhi_fundit ? `${f.titulli} · ${f.mesazhi_fundit}` : f.titulli}
-              faza={f.faza}
-              mbyllur={f.bllokuar ? "Mbyllur" : f.faza === "refuzuar" ? pershkrimiIFazes("refuzuar", "punedhenesi", f.refuzoi) : null}
-              ora={oraERreshtit(f.mesazhi_fundit_me)}
-              tePalexuara={f.te_palexuara}
-              inicialetNga={f.emri ?? f.pseudonimi.replace("Kandidati ", "")}
-            />
-          ))}
+        // Bordi 65: një grup për çdo fazë (`.kgroup`), kartat me vijë majtas me ngjyrën e fazës (`.kcard`).
+        <View style={styles.grupet}>
+          {RENDI.map((faza) => {
+            const teFazes = teFiltruara.filter((f) => f.faza === faza);
+            if (teFazes.length === 0) return null;
+            return (
+              <GrupiIPipelinit key={faza} emri={EMRAT_E_FAZAVE[faza]} numri={teFazes.length}>
+                {teFazes.map((f) => {
+                  const mbyllur = f.bllokuar ? "Mbyllur" : f.faza === "refuzuar" ? pershkrimiIFazes("refuzuar", "punedhenesi", f.refuzoi) : null;
+                  const pershkrimi = [mbyllur ?? f.titulli, f.mesazhi_fundit].filter(Boolean).join(" · ");
+                  return (
+                    <KartaEPipelinit
+                      key={f.id}
+                      href={{ pathname: "/organizata/ftesat/[id]", params: { id: f.id } }}
+                      ngjyraEVijes={ngjyraEFazes(f.faza, t)}
+                      etiketa={`${f.emri ?? f.pseudonimi}. ${pershkrimi}.${f.te_palexuara ? " Ka diçka të re." : ""} Hap bisedën`}
+                    >
+                      <View style={styles.flex}>
+                        <T pesha={f.te_palexuara ? "trashe" : "gjysme"} madhesia={SHKALLA_TEKSTIT.body} numberOfLines={1}>
+                          {f.emri ? `${f.emri} · ${f.pseudonimi.replace("Kandidati ", "")}` : f.pseudonimi}
+                        </T>
+                        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={2}>
+                          {pershkrimi}
+                        </T>
+                      </View>
+                      <View style={styles.djathtas}>
+                        <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>{oraERreshtit(f.mesazhi_fundit_me)}</T>
+                        {f.te_palexuara && <View style={[styles.pika, { backgroundColor: t.teksti }]} />}
+                      </View>
+                    </KartaEPipelinit>
+                  );
+                })}
+              </GrupiIPipelinit>
+            );
+          })}
         </View>
       )}
     </TabScroll>
@@ -147,11 +153,11 @@ function ListaEPipelinit() {
 }
 
 const styles = StyleSheet.create({
-  permbledhja: { paddingVertical: 12 },
-  rrjeta: { flexDirection: "row", gap: 4 },
-  numri: { flex: 1, alignItems: "center", gap: 2 },
-  chipet: { gap: 8, paddingVertical: 2 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: 36, justifyContent: "center" },
+  flex: { flex: 1, gap: 2 },
+  chipet: { gap: 8, paddingVertical: 4, paddingHorizontal: 2 },
   lista: { gap: 10 },
+  grupet: { gap: 14 },
+  djathtas: { alignItems: "flex-end", gap: 6 },
+  pika: { width: 9, height: 9, borderRadius: 5 },
   qender: { textAlign: "center", marginTop: 12 },
 });

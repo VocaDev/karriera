@@ -8,6 +8,7 @@ import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { eshteFaqeJoShpallje, shpalljaNgaLinku, type ShpalljaEPortalit } from "@/lib/linku-portalit";
 import { emriUnikIKanalit } from "@/lib/kanalet";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
+import { paEmoji } from "@/lib/emoji";
 import { supabase } from "@/lib/supabase";
 
 export type Puna = {
@@ -87,7 +88,8 @@ export function lexoKerkesat(raw: unknown): Kerkesat | null {
 /** Rreshti nga Supabase → Puna (kerkesat kalon nga lexoKerkesat). Mysafiri s'e lexon pronari_id: null. */
 function nePune(rreshti: unknown): Puna {
   const r = rreshti as Puna;
-  return { ...r, pronari_id: r.pronari_id ?? null, kerkesat: lexoKerkesat(r.kerkesat), private: r.private === true };
+  // Pa emoji në UI (🌍 etj. nga portalet): ikona "Remote" e app-it e tregon distancën.
+  return { ...r, titulli: paEmoji(String(r.titulli ?? "")), pronari_id: r.pronari_id ?? null, kerkesat: lexoKerkesat(r.kerkesat), private: r.private === true };
 }
 
 export type Portali =

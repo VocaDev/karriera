@@ -8,19 +8,23 @@ import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { MesazhiNeQender, ShenimiIPrivatesise, SkeletiIKandidateve, TEKSTI_PA_KANDIDATE } from "@/components/Kandidatet";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import { ChipGjendjeje, KokaEBordit, NumratTre } from "@/components/rolet/Bordi";
 import FletaEFteses from "@/components/rolet/FletaEFteses";
 import KartaEKandidatit from "@/components/rolet/KartaEKandidatit";
 import { FletaEOrganizates, KartaEOrganizates, useOrganizata } from "@/components/rolet/Verifikimi";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { dataEShkurter } from "@/components/GatiPjeset";
+import { ChipFiltri, IKONAT, Ikona, T } from "@/components/ui";
 import { merrKandidatetEPozites, type KandidatIPozites } from "@/lib/ftesat";
-import { MAS_PAK_SE_K, merrNumratEPozitave, type NumratEPozites } from "@/lib/kandidatet";
+import { merrNumratEPozitave, type NumratEPozites } from "@/lib/kandidatet";
 import { GabimVerifikimi, mbyllPoziten } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import { listoPunetEMia, type Puna } from "@/lib/punet";
 import { renditKandidatet, type FiltratEKandidateve } from "@/lib/renditja";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
-import { MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+import { hijaELehte, MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+
+const IKONA_ORA = { ios: "clock", android: "schedule" };
 
 const FILTRAT: { emri: string; filtrat: FiltratEKandidateve }[] = [
   { emri: "Të gjithë", filtrat: {} },
@@ -138,19 +142,19 @@ function DetajetEPozites({ id }: { id: string }) {
           setRifreskim(false);
         }}
       >
-        <View style={styles.koka}>
-          <T zbehur madhesia={13.5}>
-            {puna ? (puna.aktive ? "Pozitë e hapur" : "Pozitë e mbyllur") : "Pozita"}
-          </T>
-          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.title} style={styles.titulli}>
-            {puna?.titulli ?? (gabimiIPozites ? "Pozita" : puna === null ? "Pozita" : "Po lexohet pozita…")}
-          </T>
-          {puna && (
-            <T zbehur madhesia={13.5}>
-              {puna.kompania}, {puna.qyteti}
-            </T>
-          )}
-        </View>
+        {/* Bordi 61: "Pozita" e vogël, titulli h-m dhe djathtas afati (ose gjendja kur është e mbyllur). */}
+        <KokaEBordit
+          mbi={puna ? `Pozita · ${puna.kompania}, ${puna.qyteti}` : "Pozita"}
+          titulli={puna?.titulli ?? (gabimiIPozites ? "Pozita" : puna === null ? "Pozita" : "Po lexohet pozita…")}
+          madhesia="m"
+          djathtas={
+            puna && !puna.aktive ? (
+              <ChipGjendjeje teksti="E mbyllur" lloji="kujdes" />
+            ) : puna?.afati ? (
+              <ChipFiltri teksti={dataEShkurter(puna.afati)} ikona={IKONA_ORA} />
+            ) : null
+          }
+        />
 
         {gabimiIPozites && (
           <MesazhiNeQender
@@ -166,54 +170,36 @@ function DetajetEPozites({ id }: { id: string }) {
           <MesazhiNeQender titulli="S'u lexuan numrat" teksti={gabimiINumrave} butoni="Provo përsëri" onPress={ngarko} />
         )}
         {numrat && (
-          <Karta style={styles.numrat}>
-            <View style={styles.rrjeta}>
-              {(
-                [
-                  ["gati", numrat.gati],
-                  ["⭐ të ruajtura", numrat.ruajtur],
-                  ['kontrolle "A jam gati?"', numrat.kontrolluan],
-                ] as const
-              ).map(([emri, vlera]) => (
-                <View key={emri} style={styles.numri} accessible accessibilityLabel={`${vlera ?? MAS_PAK_SE_K} ${emri}`}>
-                  {vlera === null ? (
-                    <T pesha="trashe" madhesia={14} style={styles.qendra}>
-                      {MAS_PAK_SE_K}
-                    </T>
-                  ) : (
-                    <T pesha="shumeTrashe" madhesia={24} maxFontSizeMultiplier={1.3}>
-                      {vlera}
-                    </T>
-                  )}
-                  <T zbehur madhesia={12} style={styles.qendra}>
-                    {emri}
-                  </T>
-                </View>
-              ))}
-            </View>
-          </Karta>
+          // ⭐ dhe kontrollet nën 5 vijnë null nga serveri (k-anonimiteti): "<5", jo numri.
+          <NumratTre
+            numrat={[
+              ["gati", numrat.gati],
+              ["⭐ të ruajtura", numrat.ruajtur ?? "<5"],
+              ['kontrolle "A jam gati?"', numrat.kontrolluan ?? "<5"],
+            ]}
+          />
         )}
 
         {puna && (
           <View style={styles.veprimet}>
             <Link href={{ pathname: "/organizata/pozitat/ndrysho", params: { id: puna.id } }} asChild>
-              <Prekshme accessibilityRole="button" style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta }])}>
+              <Prekshme accessibilityRole="button" style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta, boxShadow: hijaELehte(t) }])}>
                 <Ikona emri={{ ios: "pencil", android: "edit" }} madhesia={16} ngjyra={t.zbehur} />
-                <T pesha="gjysme" madhesia={14}>
+                <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel}>
                   Ndrysho
                 </T>
               </Prekshme>
             </Link>
-            <Prekshme onPress={mbyllOseRihap} accessibilityRole="button" style={[styles.veprimi, { backgroundColor: t.karta }]}>
+            <Prekshme onPress={mbyllOseRihap} accessibilityRole="button" style={[styles.veprimi, { backgroundColor: t.karta, boxShadow: hijaELehte(t) }]}>
               <Ikona emri={puna.aktive ? IKONAT.kycja : { ios: "lock.open.fill", android: "lock_open" }} madhesia={16} ngjyra={t.zbehur} />
-              <T pesha="gjysme" madhesia={14}>
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel}>
                 {puna.aktive ? "Mbyll" : "Rihap"}
               </T>
             </Prekshme>
             <Link href={`/pune/${puna.id}`} asChild>
-              <Prekshme accessibilityRole="button" style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta }])}>
+              <Prekshme accessibilityRole="button" style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta, boxShadow: hijaELehte(t) }])}>
                 <Ikona emri={IKONAT.dokumenti} madhesia={16} ngjyra={t.zbehur} />
-                <T pesha="gjysme" madhesia={14}>
+                <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel}>
                   Shpallja
                 </T>
               </Prekshme>
@@ -227,20 +213,16 @@ function DetajetEPozites({ id }: { id: string }) {
           <>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipet}>
               {FILTRAT.map((f, i) => (
-                <Prekshme
+                <ChipFiltri
                   key={f.emri}
+                  teksti={f.emri}
+                  aktiv={iFiltrit === i}
+                  numri={kandidatet ? renditKandidatet(kandidatet, f.filtrat).length : undefined}
                   onPress={() => {
                     prekja.zgjedhje();
                     setIFiltrit(i);
                   }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: iFiltrit === i }}
-                  style={[styles.chip, { backgroundColor: iFiltrit === i ? t.teksti : t.karta2 }]}
-                >
-                  <T pesha="gjysme" madhesia={13} ngjyra={iFiltrit === i ? t.sfondi : t.teksti}>
-                    {f.emri}
-                  </T>
-                </Prekshme>
+                />
               ))}
             </ScrollView>
             {lista === null ? (
@@ -303,15 +285,9 @@ function DetajetEPozites({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
-  koka: { gap: 2 },
-  titulli: { letterSpacing: -0.5 },
-  numrat: { paddingVertical: 14 },
-  rrjeta: { flexDirection: "row", gap: 8 },
-  numri: { flex: 1, gap: 2, alignItems: "center" },
   qendra: { textAlign: "center" },
   veprimet: { flexDirection: "row", gap: 8 },
-  veprimi: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 16, minHeight: 48 },
-  chipet: { gap: 8, paddingVertical: 2 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, justifyContent: "center" },
+  veprimi: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 999, minHeight: MIN_PREKJA },
+  chipet: { gap: 8, paddingVertical: 4, paddingHorizontal: 2 },
   lista: { gap: 10 },
 });

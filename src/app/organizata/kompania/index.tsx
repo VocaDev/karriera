@@ -8,17 +8,17 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import ButoniDil from "@/components/ButoniDil";
 import { gjendjaEGabimit, PA_INTERNET_KANDIDATET, useKandidatet } from "@/components/Kandidatet";
 import { useNjoftim } from "@/components/Njoftimet";
-import Prekshme from "@/components/Prekshme";
+import { Aftesia, Aftesite, Inicialet, NumratTre } from "@/components/rolet/Bordi";
 import { FletaEOrganizates, KartaEOrganizates, useOrganizata } from "@/components/rolet/Verifikimi";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { Karta, T } from "@/components/ui";
+import { Butoni, Karta, T } from "@/components/ui";
 import { aftesiteMeTeShpeshta, MAS_PAK_SE_K, PRAGU_GATI } from "@/lib/kandidatet";
 import { partneritetetEMia, pergjigjuPartneritetit, type FtesaEPartneritetit } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { HAPESIRA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function Kompania() {
   const t = useTema();
@@ -98,10 +98,13 @@ export default function Kompania() {
           </T>
           {partneritetet.map((p) => (
             <Karta key={p.qendra_id} style={styles.analitika}>
-              <T pesha="gjysme" madhesia={15}>
-                {p.emri}
-                {p.universiteti ? ` · ${p.universiteti}` : ""}
-              </T>
+              <View style={styles.rreshtiQendres}>
+                <Inicialet emri={p.emri} />
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} style={styles.flex}>
+                  {p.emri}
+                  {p.universiteti ? ` · ${p.universiteti}` : ""}
+                </T>
+              </View>
               <T zbehur madhesia={13}>
                 {p.gjendja === "pranuar"
                   ? "Partner. Studentët e saj i shohin pozitat e tua dhe qendra të rekomandon te studentët."
@@ -111,16 +114,8 @@ export default function Kompania() {
               </T>
               {p.gjendja === "ftuar" && (
                 <View style={styles.butonat}>
-                  <Prekshme onPress={() => pergjigju(p, true)} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.teksti }]}>
-                    <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
-                      Prano
-                    </T>
-                  </Prekshme>
-                  <Prekshme onPress={() => pergjigju(p, false)} accessibilityRole="button" style={[styles.butoni, { backgroundColor: t.karta2 }]}>
-                    <T pesha="gjysme" madhesia={14}>
-                      Jo tani
-                    </T>
-                  </Prekshme>
+                  <Butoni teksti="Prano" onPress={() => pergjigju(p, true)} style={styles.flex} />
+                  <Butoni teksti="Jo tani" lloji="soft" onPress={() => pergjigju(p, false)} style={styles.flex} />
                 </View>
               )}
             </Karta>
@@ -149,24 +144,17 @@ export default function Kompania() {
             </Pulsi>
           ) : (
             <>
-              <View style={styles.rrjeta}>
-                {(
-                  [
-                    [`kandidatura gati (≥ ${PRAGU_GATI}%)`, analitika.teGatshem],
-                    ["gatishmëria mes.", analitika.mesatarja !== null ? `${analitika.mesatarja}%` : "–"],
-                    ["me intervistë", analitika.meIntervisten],
-                  ] as const
-                ).map(([emri, vlera]) => (
-                  <View key={emri} style={styles.numri} accessible accessibilityLabel={`${vlera} ${emri}`}>
-                    <T pesha="shumeTrashe" madhesia={24} maxFontSizeMultiplier={1.3}>
-                      {vlera}
-                    </T>
-                    <T zbehur madhesia={12} style={styles.qendra}>
-                      {emri}
-                    </T>
-                  </View>
-                ))}
-              </View>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+                Kërkesa dhe oferta · pozitat e tua
+              </T>
+              <NumratTre
+                brendaKartes
+                numrat={[
+                  [`kandidatura gati (≥ ${PRAGU_GATI}%)`, analitika.teGatshem],
+                  ["gatishmëria mes.", analitika.mesatarja !== null ? `${analitika.mesatarja}%` : null],
+                  ["me intervistë", analitika.meIntervisten],
+                ]}
+              />
               {analitika.teGatshem === 0 ? (
                 <T zbehur madhesia={13.5}>
                   Ende asnjë kandidat i dukshëm: s&apos;ka çka të krahasohet. Analitika mbushet sapo kandidatët të zgjedhin të duken.
@@ -174,17 +162,24 @@ export default function Kompania() {
               ) : (
                 <>
                   {analitika.mungojne.length > 0 && (
-                    <T madhesia={13.5}>
-                      <T pesha="gjysme" madhesia={13.5}>
-                        U mungon më shpesh:{" "}
-                      </T>
-                      {analitika.mungojne.map((a) => `${a.aftesia} (${a.numri})`).join(", ")}
-                    </T>
+                    <View style={styles.grupi}>
+                      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>Të rralla te kandidatët (u mungojnë më shpesh)</T>
+                      <Aftesite>
+                        {analitika.mungojne.map((a) => (
+                          <Aftesia key={a.aftesia} teksti={`${a.aftesia} · ${a.numri}`} lloji="mungon" />
+                        ))}
+                      </Aftesite>
+                    </View>
                   )}
                   {analitika.kane.length > 0 && (
-                    <T zbehur madhesia={13.5}>
-                      E kanë më shpesh: {analitika.kane.map((a) => `${a.aftesia} (${a.numri})`).join(", ")}
-                    </T>
+                    <View style={styles.grupi}>
+                      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>Të zakonshme (i kanë më shpesh)</T>
+                      <Aftesite>
+                        {analitika.kane.map((a) => (
+                          <Aftesia key={a.aftesia} teksti={`${a.aftesia} · ${a.numri}`} lloji="ka" />
+                        ))}
+                      </Aftesite>
+                    </View>
                   )}
                 </>
               )}
@@ -221,14 +216,12 @@ export default function Kompania() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexGap: { flex: 1, gap: 3 },
-  faqja: { padding: 18, gap: 12, paddingBottom: 120 },
+  faqja: { padding: HAPESIRA.ekrani, gap: 12, paddingBottom: 120 },
   kokaEGrupit: { paddingHorizontal: 6, marginTop: 6 },
   analitika: { gap: 10 },
   skeleti: { gap: 10 },
-  rrjeta: { flexDirection: "row", gap: 8 },
-  numri: { flex: 1, gap: 2, alignItems: "center" },
-  qendra: { textAlign: "center" },
+  grupi: { gap: 6 },
+  rreshtiQendres: { flexDirection: "row", alignItems: "center", gap: 12 },
   rreshti: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   butonat: { flexDirection: "row", gap: 8 },
-  butoni: { flex: 1, borderRadius: 999, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

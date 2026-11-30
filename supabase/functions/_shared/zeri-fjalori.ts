@@ -50,7 +50,7 @@ const ESHTE_FRAZE_SHQIPE = /[ëç]/i;
  * (25.11, _provat/zeri-fjalori.ts): një fjali shqipe në krye e bënte large-v3 ta "shqipëronte" anglishten (2/5 emra kundër
  * 3,5/5 me listë të thjeshtë); mbi shqip të vërtetë lista s'e ndryshon transkriptin. Pa dyfishime, e kufizuar në shenja.
  */
-export function ndertoPromptinSTT(opts: { konteksti: Konteksti; kerkesat?: unknown }): string {
+export function ndertoPromptinSTT(opts: { konteksti: Konteksti; kerkesat?: unknown; gjuha?: string }): string {
   const { puna, cv } = opts.konteksti;
   // Rendi i rëndësisë: e para fitohet kur s'ka vend për të gjitha.
   const sipasRendesise = [
@@ -78,7 +78,14 @@ export function ndertoPromptinSTT(opts: { konteksti: Konteksti; kerkesat?: unkno
     gjatesia += f.length + 2;
   }
   // Më të rëndësishmet në fund (Whisper-i mban tokenat e fundit).
-  return `${teZgjedhura.reverse().join(", ")}.`;
+  const lista = `${teZgjedhura.reverse().join(", ")}.`;
+  // Anglisht/gjermanisht (30.11): një fjali konteksti në gjuhën e intervistës e mban Whisper-in te gjuha dhe tema e duhur
+  // (shqipja mbetet vetëm listë: fjalia shqipe e prishte anglishten, shih më lart). Del e para: Whisper-i e pret
+  // prompt-in nga fillimi kur është i gjatë, kështu humbet fjalia, jo emrat.
+  const titulli = pastro(puna.titulli).slice(0, 80);
+  if (opts.gjuha === "en" && titulli) return `Job interview for a ${titulli} position. The candidate answers in English. ${lista}`;
+  if (opts.gjuha === "de" && titulli) return `Vorstellungsgespräch für die Stelle ${titulli}. Die Antworten sind auf Deutsch. ${lista}`;
+  return lista;
 }
 
 const normalizo = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();

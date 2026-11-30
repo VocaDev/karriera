@@ -8,6 +8,7 @@ import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { celes, kerko, normalizoAftesine, sugjerimet } from "@/data/aftesite";
 import { EMRAT_E_KATEGORIVE, KATEGORITE, type Kategoria } from "@/lib/kategorite";
+import { useGjuha } from "@/i18n";
 import { prekja } from "@/lib/prekja";
 import {
   BREZAT_E_GJUHES,
@@ -87,25 +88,50 @@ function Shenimi({ children }: { children: string }) {
   );
 }
 
+// Interesat (Flutura/Genti, 30.11): NJË fushë kryesore + deri në 2 të tjera. Ruhen në të njëjtën listë `fushat`:
+// e para është kryesorja (renditja e Punëve dhe e intervistës e merr të parën), pastaj shtesat.
 export function RedaktuesiIFushave({ d, ndrysho, gabimet }: Redaktuesi) {
+  const { t: tr } = useGjuha();
+  const kryesorja = d.fushat[0] ?? null;
+  const shtesat = d.fushat.slice(1);
+  const MAKS_SHTESA = KUFIJTE.fushat - 1;
+  const vendos = (fushat: Kategoria[]) =>
+    // Pa "Tjetër", teksti i lirë s'ka kuptim: hiqet bashkë me të.
+    ndrysho(fushat.includes("tjeter") ? { fushat } : { fushat, fusha_tjeter: null });
   return (
     <View style={styles.grupi}>
-      <Shenimi>{`Deri në ${KUFIJTE.fushat}. Punët e këtyre fushave dalin të parat te Punët.`}</Shenimi>
+      <T pesha="trashe" madhesia={15}>
+        {tr("interesat.kryesore")}
+      </T>
+      <Shenimi>{tr("interesat.kryesoreShenim")}</Shenimi>
       <View style={styles.chipat}>
         {KATEGORITE.map((k: Kategoria) => (
           <ChipZgjedhjeje
             key={k}
             teksti={EMRAT_E_KATEGORIVE[k]}
-            zgjedhur={d.fushat.includes(k)}
-            onPress={() =>
-              ndryshoMeKufi(d.fushat, k, KUFIJTE.fushat, (fushat) =>
-                // Pa "Tjetër", teksti i lirë s'ka kuptim: hiqet bashkë me të.
-                ndrysho(fushat.includes("tjeter") ? { fushat } : { fushat, fusha_tjeter: null }),
-              )
-            }
+            zgjedhur={kryesorja === k}
+            onPress={() => vendos(kryesorja === k ? shtesat : [k, ...shtesat.filter((x) => x !== k)])}
           />
         ))}
       </View>
+      {kryesorja !== null && (
+        <>
+          <T pesha="trashe" madhesia={15} style={styles.titulliIShtesave}>
+            {tr("interesat.shtesa")}
+          </T>
+          <Shenimi>{tr("interesat.shtesaShenim", { n: MAKS_SHTESA })}</Shenimi>
+          <View style={styles.chipat}>
+            {KATEGORITE.filter((k) => k !== kryesorja).map((k: Kategoria) => (
+              <ChipZgjedhjeje
+                key={k}
+                teksti={EMRAT_E_KATEGORIVE[k]}
+                zgjedhur={shtesat.includes(k)}
+                onPress={() => ndryshoMeKufi(shtesat, k, MAKS_SHTESA, (l) => vendos([kryesorja, ...l]))}
+              />
+            ))}
+          </View>
+        </>
+      )}
       <Udhezimi shfaq={!!gabimet.fushat}>{gabimet.fushat ?? ""}</Udhezimi>
       {d.fushat.includes("tjeter") && (
         <>
@@ -832,6 +858,7 @@ export function RedaktuesiILinqeve({ d, ndrysho, gabimet }: Redaktuesi) {
 }
 
 const styles = StyleSheet.create({
+  titulliIShtesave: { marginTop: 10 },
   titulliISugjerimeve: { marginTop: 10 },
   flex: { flex: 1 },
   grupi: { gap: 10 },

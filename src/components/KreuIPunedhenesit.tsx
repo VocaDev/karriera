@@ -1,12 +1,13 @@
-// Kreu i punëdhënësit (bordi, ekrani 59): numrat që i duhen HR-it, veprimi kryesor (shto një pozitë)
-// dhe "Më të mirët" për një pozitë. Të gjitha nga të dhëna të vërteta; ku s'ka, e thotë.
-import { Link, useRouter } from "expo-router";
-import { useMemo } from "react";
+// Kreu i punëdhënësit (bordi, ekrani 59): emri i kompanisë me "E verifikuar", tre numrat që i duhen HR-it
+// (.stats3), veprimi kryesor me kufi portokalli dhe "Më të mirët për …" si listë e grupuar me renditjen.
+// Të gjitha nga të dhëna të vërteta. Bordi tregon edhe "Sill shpalljen nga linku", intervistën e nesërme dhe kohën e
+// përgjigjes: leximi i linkut për kompanitë (PP24), oraret dhe koha e përgjigjes s'ekzistojnë ende, ndaj s'shfaqen.
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import {
   gjendjaEGabimit,
-  KartaEKandidatit,
   MesazhiNeQender,
   PA_INTERNET_KANDIDATET,
   ShenimiIPrivatesise,
@@ -15,11 +16,22 @@ import {
   useKandidatet,
 } from "@/components/Kandidatet";
 import Prekshme from "@/components/Prekshme";
+import { ChipGjendjeje, KartaEVeprimit, NumratTre, Renditja } from "@/components/rolet/Bordi";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { IKONAT, Lista, Rreshti, T } from "@/components/ui";
+import { ftesatEPunedhenesit } from "@/lib/ftesat";
+import type { Kandidati } from "@/lib/kandidatet";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { HAPESIRA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
+
+/** "84% · intervistë 72 · React, Git" (bordi: "84% · simulim 78 ✓ · anglisht C1 ✓ · Mitrovicë"). */
+export function pershkrimiIKandidatit(k: Kandidati): string {
+  const pjeset = [`${k.perqindja}%`];
+  pjeset.push(k.intervista_nota !== null ? `intervistë ${k.intervista_nota}` : "pa intervistë");
+  if (k.ke.length) pjeset.push(k.ke.slice(0, 2).join(", "));
+  return pjeset.join(" · ");
+}
 
 export default function KreuIPunedhenesit() {
   const t = useTema();
@@ -27,6 +39,15 @@ export default function KreuIPunedhenesit() {
   const { profili } = useSesioni();
   const te_dhenat = useKandidatet();
   const { punet, kandidatet, rifreskim, rifresko } = te_dhenat;
+  // "Ftesa pranuar": ftesat që kandidati i pranoi (dhe çdo fazë pas saj).
+  const [pranuar, setPranuar] = useState<number | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      ftesatEPunedhenesit()
+        .then((f) => setPranuar(f.filter((x) => ["pranuar", "interviste", "oferte", "punesuar"].includes(x.faza)).length))
+        .catch(() => setPranuar(null));
+    }, []),
+  );
 
   // Pozita që shfaqet: më e reja që ka të paktën një kandidat (punet vjen nga më e reja).
   const pozita = useMemo(() => {
@@ -37,12 +58,7 @@ export default function KreuIPunedhenesit() {
     () => (pozita && kandidatet ? kandidatet.filter((k) => k.puna_id === pozita.id).slice(0, 3) : []),
     [pozita, kandidatet],
   );
-  // Vetëm numra nga kandidatë me pëlqim (kandidatura = kandidat × pozitë; serveri s'i lidh mes pozitave).
-  const teGatshem = kandidatet?.length ?? null;
-  const meIntervisten = useMemo(
-    () => (kandidatet ? kandidatet.filter((k) => k.intervista_nota !== null).length : null),
-    [kandidatet],
-  );
+  const aktive = punet ? punet.filter((p) => p.aktive).length : null;
 
   const gabimi = gjendjaEGabimit(te_dhenat);
 
@@ -55,52 +71,30 @@ export default function KreuIPunedhenesit() {
     >
       <GradientiSiper />
       {kandidatet !== null && <ShiritiPaInternet teksti={PA_INTERNET_KANDIDATET.cfare} />}
-      {!!(profili?.organizata || profili?.emri) && (
-        <T zbehur madhesia={14}>
-          {profili?.organizata || profili?.emri}
+      <View style={styles.koka}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.flex} numberOfLines={1}>
+          {profili?.organizata || profili?.emri || " "}
         </T>
-      )}
+        <ChipGjendjeje teksti="E verifikuar" />
+      </View>
 
-      <Karta style={styles.numrat}>
-        <View style={styles.rrjeta}>
-          {(
-            [
-              ["pozita", punet?.length ?? null],
-              ["kandidatura gati", teGatshem],
-              ["me intervistë", meIntervisten],
-            ] as const
-          ).map(([emri, vlera]) => (
-            <View key={emri} style={styles.numri} accessible accessibilityLabel={`${vlera ?? "pa të dhëna"} ${emri}`}>
-              <T pesha="shumeTrashe" madhesia={26} maxFontSizeMultiplier={1.3}>
-                {vlera ?? "–"}
-              </T>
-              <T zbehur madhesia={12.5}>
-                {emri}
-              </T>
-            </View>
-          ))}
-        </View>
-      </Karta>
+      <NumratTre
+        numrat={[
+          ["pozita aktive", aktive],
+          ["kandidatura gati", kandidatet?.length ?? null],
+          ["ftesa pranuar", pranuar],
+        ]}
+      />
 
-      <Link href="/pune/shto" asChild>
-        <Prekshme
-          accessibilityRole="button"
-          style={StyleSheet.flatten([styles.veprimi, { backgroundColor: t.karta, borderColor: t.theksi }])}
-        >
-          <View style={styles.flexGap}>
-            <T pesha="trashe" madhesia={16}>
-              Shto një pozitë
-            </T>
-            <T zbehur madhesia={13}>
-              Kandidatët e shohin menjëherë dhe e kontrollojnë sa janë gati për të.
-            </T>
-          </View>
-          <Ikona emri={IKONAT.plus} madhesia={20} ngjyra={t.theksi} />
-        </Prekshme>
-      </Link>
+      <KartaEVeprimit
+        href="/pune/shto"
+        ikona={IKONAT.plus}
+        titulli="Shto një pozitë"
+        nentitulli="Kandidatët e shohin menjëherë dhe e kontrollojnë sa janë gati për të."
+      />
 
       <View style={styles.koka}>
-        <T pesha="trashe" madhesia={17} style={styles.flex} accessibilityRole="header">
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.headline} style={styles.flex} accessibilityRole="header">
           {pozita ? `Më të mirët për ${pozita.titulli}` : "Më të mirët"}
         </T>
         {top3.length > 0 && (
@@ -111,7 +105,7 @@ export default function KreuIPunedhenesit() {
             onPress={() => router.navigate("/organizata/kandidatet")}
             style={styles.lidhja}
           >
-            <T pesha="gjysme" madhesia={14} ngjyra={t.theksiTekst}>
+            <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={t.theksiTekst}>
               Renditja
             </T>
           </Prekshme>
@@ -124,16 +118,34 @@ export default function KreuIPunedhenesit() {
         ) : punet?.length === 0 ? (
           <MesazhiNeQender
             titulli="Fillo me pozitën e parë"
-            teksti="Shto një pozitë me butonin lart. Më të mirët për të, pa emër, dalin këtu sapo kandidatët të jenë gati."
+            teksti="Shto një pozitë me kartën lart. Më të mirët për të, pa emër, dalin këtu sapo kandidatët të jenë gati."
           />
         ) : top3.length === 0 ? (
           <MesazhiNeQender titulli="Ende asnjë kandidat i dukshëm" teksti={TEKSTI_PA_KANDIDATE} />
         ) : (
-          <View style={styles.lista}>
+          <Lista>
             {top3.map((k, i) => (
-              <KartaEKandidatit key={k.kodi} kandidati={k} renditja={i + 1} meAftesi={false} />
+              <Rreshti
+                key={k.kodi}
+                ndares={i > 0}
+                etiketa={`${i + 1}. ${k.etiketa}, ${pershkrimiIKandidatit(k)}. Hap raportin anonim`}
+                onPress={() => router.push({ pathname: "/kandidati/[kodi]", params: { kodi: k.kodi, puna: k.puna_id } })}
+                titulli={
+                  <View style={styles.rreshti}>
+                    <Renditja nr={i + 1} />
+                    <View style={styles.flex}>
+                      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+                        {k.etiketa}
+                      </T>
+                      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={1}>
+                        {pershkrimiIKandidatit(k)}
+                      </T>
+                    </View>
+                  </View>
+                }
+              />
             ))}
-          </View>
+          </Lista>
         ))}
 
       <ShenimiIPrivatesise />
@@ -143,22 +155,8 @@ export default function KreuIPunedhenesit() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  flexGap: { flex: 1, gap: 3 },
-  faqja: { padding: 18, gap: 12, paddingBottom: 120 },
-  numrat: { paddingVertical: 14 },
-  rrjeta: { flexDirection: "row", gap: 8 },
-  numri: { flex: 1, gap: 2, alignItems: "center" },
-  veprimi: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 22,
-    borderWidth: 2,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    minHeight: 64,
-  },
-  koka: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
+  faqja: { padding: HAPESIRA.ekrani, gap: 12, paddingBottom: 120 },
+  koka: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
   lidhja: { minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" },
-  lista: { gap: 10 },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

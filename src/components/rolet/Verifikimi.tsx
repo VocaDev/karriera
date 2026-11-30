@@ -9,11 +9,11 @@ import Animated from "react-native-reanimated";
 import { MesazhiNeQender } from "@/components/Kandidatet";
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
-import Prekshme from "@/components/Prekshme";
+import { ChipGjendjeje, IKONA_MBROJTJA, KokaEBordit, RreshtMeIkone } from "@/components/rolet/Bordi";
 import Fleta from "@/components/rolet/Fleta";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Butoni, IKONAT, Karta, Lista, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
 import {
   GabimPaAktivizim,
@@ -25,7 +25,7 @@ import {
 } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { HAPESIRA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export type GjendjaEOrganizates = "ngarkim" | "pa_profil" | "ne_verifikim" | "verifikuar" | "pa_aktivizim" | "gabim";
 
@@ -72,66 +72,97 @@ export function KartaEOrganizates({
   const t = useTema();
   const kompani = lloji === "kompani";
   const gjendja = organizata === null ? "pa_profil" : organizata.verifikuar ? "verifikuar" : "ne_verifikim";
+  const meta = organizata
+    ? [organizata.universiteti, organizata.qyteti, organizata.numri_biznesit ? `NRB ${organizata.numri_biznesit}` : null]
+        .filter(Boolean)
+        .join(" · ")
+    : kompani
+      ? "Plotëso profilin që ta verifikojmë."
+      : "Plotëso profilin e qendrës që ta verifikojmë.";
   return (
-    <Karta style={styles.karta}>
-      <View style={styles.rreshti}>
-        <View style={[styles.avatari, { backgroundColor: t.teksti }]}>
-          <Ikona emri={kompani ? IKONAT.canta : IKONAT.shkolla} madhesia={22} ngjyra={t.sfondi} />
-        </View>
-        <View style={styles.flex}>
-          <T pesha="trashe" madhesia={17}>
-            {organizata?.emri ?? (kompani ? "Kompania jote" : "Qendra jote")}
-            {organizata?.verifikuar ? " ✓" : ""}
-          </T>
-          <T zbehur madhesia={13}>
-            {organizata
-              ? [organizata.universiteti, organizata.qyteti, organizata.numri_biznesit ? `NRB ${organizata.numri_biznesit}` : null]
-                  .filter(Boolean)
-                  .join(" · ")
-              : kompani
-                ? "Plotëso profilin që ta verifikojmë."
-                : "Plotëso profilin e qendrës që ta verifikojmë."}
-          </T>
-        </View>
-      </View>
-      <View
-        style={[styles.gjendja, { backgroundColor: gjendja === "verifikuar" ? t.okButë : gjendja === "ne_verifikim" ? t.kujdesButë : t.karta2 }]}
-        accessible
-        accessibilityLabel={gjendja === "verifikuar" ? "E verifikuar" : gjendja === "ne_verifikim" ? "Në verifikim" : "Pa profil"}
-      >
-        <Ikona
-          emri={gjendja === "verifikuar" ? IKONAT.check : IKONAT.info}
-          madhesia={16}
-          ngjyra={gjendja === "verifikuar" ? t.ok : gjendja === "ne_verifikim" ? t.kujdes : t.teksti}
-        />
-        <T madhesia={13.5} style={styles.flex}>
-          {gjendja === "verifikuar"
-            ? kompani
-              ? "E verifikuar. Shih kandidatët, fto dhe bisedo."
-              : "E verifikuar. Paneli i studentëve është i hapur."
-            : gjendja === "ne_verifikim"
-              ? `Në verifikim. Ekipi kontrollon ${kompani ? "numrin e biznesit dhe domenin e email-it" : "domenin e universitetit"}, zakonisht brenda 1 dite pune. Ndërkohë ${kompani ? "shto pozitat: kandidatët shfaqen sapo të verifikohesh" : "paneli mbetet i mbyllur"}.`
-              : "Pa profil. Pa verifikim s'sheh kandidatë dhe s'fton askënd."}
-        </T>
-      </View>
-      {organizata?.shenimi_ekipit ? (
-        <T madhesia={13.5}>
-          <T pesha="gjysme" madhesia={13.5}>
-            Shënimi i ekipit:{" "}
-          </T>
-          {organizata.shenimi_ekipit}
-        </T>
-      ) : null}
-      <Prekshme
+    <View style={styles.karta}>
+      {/* Bordi 66 / 97: emri si titull dhe chip-i i gjendjes djathtas. */}
+      <KokaEBordit
+        mbi={kompani ? "Kompania" : "Qendra e karrierës"}
+        titulli={organizata?.emri ?? (kompani ? "Kompania jote" : "Qendra jote")}
+        djathtas={
+          gjendja === "verifikuar" ? (
+            <ChipGjendjeje teksti="E verifikuar" />
+          ) : gjendja === "ne_verifikim" ? (
+            <ChipGjendjeje teksti="Në verifikim" lloji="kujdes" />
+          ) : null
+        }
+      />
+      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>{meta}</T>
+      {/* Bordi 58 / 96: çka merr dhe si verifikohet, si listë e grupuar me ikona me ngjyrë. */}
+      <Lista>
+        {kompani ? (
+          <RreshtMeIkone
+            ikona={IKONAT.check}
+            ngjyra={t.ok}
+            titulli="Falas për të postuar"
+            nentitulli="Pozitat, kandidatët anonimë dhe ftesat, pa pagesë."
+          />
+        ) : (
+          <RreshtMeIkone
+            ikona={IKONAT.check}
+            ngjyra={t.ok}
+            titulli="Studentët zgjedhin vetë"
+            nentitulli="Vetëm kush e zgjedh qendrën te Profili numërohet te paneli."
+          />
+        )}
+        {gjendja === "verifikuar" ? (
+          <RreshtMeIkone
+            ndares
+            ikona={IKONA_MBROJTJA}
+            ngjyra={t.ok}
+            titulli="E verifikuar"
+            nentitulli={kompani ? "Shih kandidatët, fto dhe bisedo. Kandidatët shohin ✓ pranë emrit." : "Paneli i studentëve është i hapur."}
+          />
+        ) : gjendja === "ne_verifikim" ? (
+          <RreshtMeIkone
+            ndares
+            ikona={IKONA_MBROJTJA}
+            ngjyra={t.kujdes}
+            titulli="Në verifikim · zakonisht brenda 1 dite pune"
+            nentitulli={
+              kompani
+                ? "Ekipi kontrollon numrin e biznesit dhe domenin e email-it. Ndërkohë shto pozitat: kandidatët shfaqen sapo të verifikohesh."
+                : "Ekipi kontrollon domenin e universitetit. Deri atëherë paneli mbetet i mbyllur."
+            }
+          />
+        ) : (
+          <RreshtMeIkone
+            ndares
+            ikona={IKONA_MBROJTJA}
+            ngjyra={t.theksi}
+            titulli="Verifikimi brenda 1 dite pune"
+            nentitulli={
+              kompani
+                ? "Numri i biznesit + email-i i domenit. Pa verifikim s'sheh kandidatë."
+                : "Domeni i universitetit. Qendra s'sheh kurrë një student individualisht."
+            }
+          />
+        )}
+        {!kompani && (
+          <RreshtMeIkone
+            ndares
+            ikona={IKONA_MBROJTJA}
+            ngjyra={t.theksi}
+            titulli="Vetëm numra të grumbulluar"
+            nentitulli="Grupe me të paktën 5 studentë, kurrë emra."
+          />
+        )}
+        {organizata?.shenimi_ekipit ? (
+          <RreshtMeIkone ndares ikona={IKONAT.info} ngjyra={t.kujdes} titulli="Shënimi i ekipit" nentitulli={organizata.shenimi_ekipit} />
+        ) : null}
+      </Lista>
+      <Butoni
+        lloji="soft"
+        teksti={organizata ? (organizata.verifikuar ? "Ndrysho qytetin" : "Ndrysho profilin") : "Plotëso profilin"}
         onPress={onNdrysho}
-        accessibilityRole="button"
-        style={[styles.butoniDyte, { backgroundColor: t.karta2 }]}
-      >
-        <T pesha="gjysme" madhesia={15}>
-          {organizata ? (organizata.verifikuar ? "Ndrysho qytetin" : "Ndrysho profilin") : "Plotëso profilin"}
-        </T>
-      </Prekshme>
-    </Karta>
+      />
+    </View>
   );
 }
 
@@ -327,12 +358,8 @@ export function PortaEVerifikimit({ lloji, children }: { lloji: Organizata["lloj
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  faqja: { padding: 18, gap: 12, paddingBottom: 120 },
+  faqja: { padding: HAPESIRA.ekrani, gap: HAPESIRA.blloku, paddingBottom: 120 },
   karta: { gap: 12 },
-  rreshti: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatari: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  gjendja: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 14, padding: 12 },
-  butoniDyte: { borderRadius: 999, minHeight: 48, alignItems: "center", justifyContent: "center" },
   skeleti: { gap: 12 },
   shenimi: { marginTop: 8 },
 });

@@ -22,6 +22,7 @@ import {
   type Gjuha,
 } from "@/lib/intervista/tipet";
 import { useIntervistuesiIZgjedhur } from "@/lib/intervista/intervistuesi";
+import { renditOpsionet } from "@/lib/intervista/renditja-e-opsioneve";
 import { mbeshtetetZeri } from "@/lib/intervista/useRegjistruesi";
 import { Butoni, KartaEGabimit, ZgjidhIntervistuesin } from "@/lib/intervista/ui";
 import { useDridhja } from "@/lib/levizja";
@@ -47,7 +48,9 @@ const GJATESITE_RENDI: Gjatesia[] = ["shkurter", "plote"];
 type Menyra = "shkruaj" | "fol";
 const MENYRAT: Menyra[] = ["shkruaj", "fol"];
 const EMRAT_E_MENYRAVE: Record<Menyra, string> = { shkruaj: "Shkruaj", fol: "Fol" };
-const SA_TE_REJA = 8;
+// Sa punë të reja lexohen si kandidate; renditja sipas profilit i nxjerr më të përshtatshmet lart (Flutura, 30.11:
+// mori "Viva Fresh" në vend të IT-së, sepse lista ishin thjesht 8 punët më të reja).
+const SA_TE_REJA = 60;
 const PERPUTHJA = {
   kategoria: (p: { titulli: string }) => kategoriaEPunes(p.titulli),
   emriIKategorise: (k: keyof typeof EMRAT_E_KATEGORIVE) => EMRAT_E_KATEGORIVE[k],
@@ -145,7 +148,27 @@ export default function ZgjidhIntervisten() {
   // Lista e shkurtër: e zgjedhura e para, pastaj deri në 3 gjithsej; opsionet poshtë (gjuha, gjatësia) mbeten afër (QA).
   const [teGjitha, setTeGjitha] = useState(false);
   const [gabimiIPunes, setGabimiIPunes] = useState(false);
-  const renditura = opsionet === null ? [] : [...opsionet].sort((a, b) => Number(b.id === zgjedhuraId) - Number(a.id === zgjedhuraId));
+  // Renditja e qëndrueshme (renditja-e-opsioneve.ts): lart vetëm puna me të cilën u hap ekrani, jo ajo e prekur tani.
+  const lart = params.puna ?? parazgjedhja;
+  const renditura = useMemo(() => {
+    if (opsionet === null) return [];
+    const k = kontekstiNgaProfili(detajet);
+    const kryesorja = detajet?.fushat[0] ?? null; // fusha kryesore (interesat: 1 + 2)
+    const piket = new Map(
+      opsionet.map((o) => [
+        o.id,
+        k && !k.bosh
+          ? perputhja({ id: o.id, titulli: o.titulli, qyteti: o.qyteti, burimi: "portal", private: false }, k, PERPUTHJA).pike
+          : 0,
+      ]),
+    );
+    return renditOpsionet(
+      opsionet,
+      lart,
+      (o) => piket.get(o.id) ?? 0,
+      (o) => kategoriaEPunes(o.titulli) === kryesorja,
+    );
+  }, [opsionet, detajet, lart]);
   const teDukshmet = teGjitha ? renditura : renditura.slice(0, LIMITI_I_LISTES);
 
   async function nis() {

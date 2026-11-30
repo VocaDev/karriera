@@ -19,7 +19,9 @@ export function opsionetETabit(t: Tema): NativeStackNavigationOptions {
     headerTintColor: t.teksti,
     headerTitleStyle: { fontFamily: SHKRONJAT.trashe, color: t.teksti },
     headerLargeTitleStyle: { fontFamily: SHKRONJAT.trashe, color: t.teksti },
-    headerBackButtonDisplayMode: "minimal",
+    // "‹ Prapa" e dukshme edhe brenda tab-ave (Flutura, 30.11).
+    headerBackTitle: "Prapa",
+    headerBackButtonDisplayMode: "default",
     contentStyle: { backgroundColor: t.sfondi },
   };
 }

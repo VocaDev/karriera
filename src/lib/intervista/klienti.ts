@@ -7,6 +7,7 @@
 //   tabelat             intervistat dhe intervista_kthesat lexohen me RLS (vetëm të miat); app-i s'shkruan aty
 //
 // Çelësi i AI-së s'del kurrë në telefon. Pyetjet dhe përgjigjet s'shkruhen në log.
+import { eshtePaZe, hapiIRrjedhes, RRJEDHA_BOSH } from "./zeri-pergjigja";
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 import { File } from "expo-file-system";
 import { fetch as fetchMeRrjedhe } from "expo/fetch";
@@ -469,21 +470,19 @@ export async function dergoZerinMeRrjedhe(
   if ((r.headers.get("content-type") ?? "").includes("application/json")) {
     // S'u dëgjua asnjë fjalë: përgjigje e zakonshme JSON, pa rrjedhë.
     const data: unknown = await r.json().catch(() => null);
-    if (eshteObjekt(data) && data.degjuar === false) return { degjuar: false };
+    if (eshtePaZe(data)) return { degjuar: false };
     throw new GabimIIntervistes(PERGJIGJE_E_PAPLOTE, "tjeter");
   }
-  let transkripti = "";
-  let kthesaErdhi = false;
-  let mbaroi = false;
+  // Gjendja e rrjedhës llogaritet nga hapiIRrjedhes (zeri-pergjigja.ts, e testuar me përgjigje si të serverit).
+  let gj = RRJEDHA_BOSH;
   try {
     await lexoNdjson(r, (n) => {
+      gj = hapiIRrjedhes(gj, n);
       switch (n.e) {
         case "degjuar":
-          transkripti = typeof n.transkripti === "string" ? n.transkripti : "";
-          ng.onDegjuar?.(transkripti);
+          ng.onDegjuar?.(gj.transkripti);
           break;
         case "kthesa":
-          kthesaErdhi = true;
           ng.onKthesa?.(lexoPasPergjigjes(n));
           break;
         case "zeri_nga":
@@ -501,22 +500,21 @@ export async function dergoZerinMeRrjedhe(
             kodiIGabimit(n.kodi),
             typeof n.status === "number" ? n.status : null,
             lexoKthesen(n.kthesa),
-            transkripti || null,
+            gj.transkripti || null,
           );
         case "mbaroi":
-          mbaroi = true;
           break;
       }
     });
   } catch (e) {
     if (e instanceof GabimIIntervistes) throw e;
     // Lidhja u këput gjatë leximit.
-    if (!kthesaErdhi) throw new GabimIIntervistes(PA_INTERNET_SHKURT, "rrjeti", null, null, transkripti || null);
+    if (!gj.kthesaErdhi) throw new GabimIIntervistes(PA_INTERNET_SHKURT, "rrjeti", null, null, gj.transkripti || null);
     ng.onGabimZerit("Zëri u ndërpre. Pyetja është në ekran.");
     return { degjuar: true };
   }
-  if (!kthesaErdhi) throw new GabimIIntervistes(PERGJIGJE_E_PAPLOTE, "rrjeti", null, null, transkripti || null);
-  if (!mbaroi) ng.onGabimZerit("Zëri u ndërpre. Pyetja është në ekran.");
+  if (!gj.kthesaErdhi) throw new GabimIIntervistes(PERGJIGJE_E_PAPLOTE, "rrjeti", null, null, gj.transkripti || null);
+  if (!gj.mbaroi) ng.onGabimZerit("Zëri u ndërpre. Pyetja është në ekran.");
   return { degjuar: true };
 }
 

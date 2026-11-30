@@ -2,7 +2,7 @@
 // Pamja e listës së grupuar të sistemit: kokat e vogla mbi kartat, rreshta të ndarë me vijë të hollë.
 // Ndryshimet ruhen menjëherë (segmentet), me dridhje zgjedhjeje dhe njoftim; nëse dështon, kthehet vlera e vjetër.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
@@ -35,6 +35,8 @@ import { eshteGabimKohe, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjet
 import { useSesioni } from "@/lib/sesioni";
 import { PUSH_NGA_SERVERI } from "@/lib/vecorite";
 import { useTema } from "@/lib/tema";
+import { vendosPamjen, zbatoPamjenERuajtur, type Pamja } from "@/lib/pamja";
+import { useGjuha, type Gjuha as GjuhaEAppit } from "@/i18n";
 
 type EmriIkones = { ios: string; android: string };
 
@@ -160,9 +162,15 @@ export default function CilesimetEkrani() {
         </View>
       </Grupi>
 
+      {/* Gjuha e app-it (Genti, 30.11): English / Shqip; parazgjedhja nga telefoni. Ruhet vetëm në telefon. */}
+      <GjuhaEApp />
+
+      {/* Pamja (bordi 40): Sistemi / E çelët / E errët, për gjithë app-in. */}
+      <PamjaEApp />
+
       {/* Me një gjuhë të vetme s'ka çka të zgjidhet (VETEM_ANGLISHT te lib/intervista/tipet.ts). */}
       {!VETEM_ANGLISHT && (
-        <Grupi titulli="Gjuha e intervistës" shenimi="Intervista bëhet në këtë gjuhë. App-i mbetet në shqip.">
+        <Grupi titulli="Gjuha e intervistës" shenimi="Intervista bëhet në këtë gjuhë, e pavarur nga gjuha e app-it.">
           <View style={styles.kontrolli}>
             <SegmentedControl
               values={GJUHET.map((g) => EMRAT_E_GJUHEVE[g])}
@@ -249,6 +257,72 @@ export default function CilesimetEkrani() {
       <ButoniDil />
       <FshiLlogarine lloji="kerkues" />
     </Faqja>
+  );
+}
+
+const PAMJET: { kodi: Pamja; emri: string }[] = [
+  { kodi: "sistemi", emri: "Sistemi" },
+  { kodi: "celet", emri: "E çelët" },
+  { kodi: "erret", emri: "E errët" },
+];
+
+function PamjaEApp() {
+  const t = useTema();
+  const [pamja, setPamja] = useState<Pamja>("sistemi");
+  useEffect(() => {
+    let aktiv = true;
+    zbatoPamjenERuajtur().then((p) => aktiv && setPamja(p));
+    return () => {
+      aktiv = false;
+    };
+  }, []);
+  return (
+    <Grupi titulli="Pamja" shenimi="Sistemi ndjek telefonin (ditë/natë).">
+      <View style={styles.kontrolli}>
+        <SegmentedControl
+          values={PAMJET.map((p) => p.emri)}
+          selectedIndex={PAMJET.findIndex((p) => p.kodi === pamja)}
+          onValueChange={(v) => {
+            const e_re = PAMJET.find((p) => p.emri === v);
+            if (!e_re || e_re.kodi === pamja) return;
+            prekja.zgjedhje();
+            setPamja(e_re.kodi);
+            vendosPamjen(e_re.kodi);
+          }}
+          tintColor={ngjyraESegmentit(t)}
+          style={styles.segmenti}
+        />
+      </View>
+    </Grupi>
+  );
+}
+
+const GJUHET_E_APP: { kodi: GjuhaEAppit; emri: string }[] = [
+  { kodi: "en", emri: "English" },
+  { kodi: "sq", emri: "Shqip" },
+];
+
+/** Zgjedhësi i gjuhës së app-it: English e para, pastaj Shqip (Genti, 30.11). */
+function GjuhaEApp() {
+  const t = useTema();
+  const { gjuha, vendos, t: tr } = useGjuha();
+  return (
+    <Grupi titulli={tr("cilesimet.gjuhaEApp")} shenimi={tr("cilesimet.gjuhaShenim")}>
+      <View style={styles.kontrolli}>
+        <SegmentedControl
+          values={GJUHET_E_APP.map((g) => g.emri)}
+          selectedIndex={GJUHET_E_APP.findIndex((g) => g.kodi === gjuha)}
+          onValueChange={(v) => {
+            const e_re = GJUHET_E_APP.find((g) => g.emri === v);
+            if (!e_re || e_re.kodi === gjuha) return;
+            prekja.zgjedhje();
+            vendos(e_re.kodi);
+          }}
+          tintColor={ngjyraESegmentit(t)}
+          style={styles.segmenti}
+        />
+      </View>
+    </Grupi>
   );
 }
 

@@ -1,23 +1,26 @@
-// C1 · Ftesat dhe bisedat e kërkuesit: "Kërkesat" (ftesa që presin përgjigje) dhe "Bisedat". Ti mbetesh anonim.
+// C1 / bordi 69 · Ftesat dhe bisedat e kërkuesit: "Kërkesat" si karta me "Më intereson" / "Jo tani" (pëlqimi i
+// dyfishtë), pastaj "Bisedat". Ti mbetesh anonim.
 import { Stack, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import KartaENjoftimeve from "@/components/KartaENjoftimeve";
 import { MesazhiNeQender } from "@/components/Kandidatet";
+import { useNjoftim } from "@/components/Njoftimet";
+import { Aftesia, Aftesite, ChipGjendjeje, Inicialet } from "@/components/rolet/Bordi";
 import RreshtiIFteses, { oraERreshtit } from "@/components/rolet/RreshtiIFteses";
 import VetemKerkuesi from "@/components/rolet/VetemKerkuesi";
 import Prekshme from "@/components/Prekshme";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, T } from "@/components/ui";
+import { Butoni, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import Vizatimi from "@/components/Vizatimi";
-import { ftesatEMia, type FtesaIme } from "@/lib/ftesat";
+import { ftesatEMia, ndryshoFazen, type FtesaIme } from "@/lib/ftesat";
 import { GabimPaAktivizim } from "@/lib/organizata";
 import { pershkrimiIFazes } from "@/lib/pipeline";
 import { prekja } from "@/lib/prekja";
 import { useRrjeti } from "@/lib/rrjeti";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function Ftesat() {
   return (
@@ -115,16 +118,7 @@ function FtesatEMia() {
             </T>
           )}
           {kerkesat.map((f) => (
-            <RreshtiIFteses
-              key={f.id}
-              href={{ pathname: "/ftesat/[id]", params: { id: f.id } }}
-              titulli={`${f.kompania}${f.kompania_verifikuar ? " ✓" : ""}`}
-              nentitulli={`${f.titulli} · ${f.lloji === "apliko" ? "ftesë për të aplikuar" : "ftesë për bisedë"}`}
-              faza={f.faza}
-              ora={oraERreshtit(f.mesazhi_fundit_me)}
-              tePalexuara={f.te_palexuara}
-              inicialetNga={f.kompania}
-            />
+            <KartaEKerkeses key={f.id} ftesa={f} onNdryshuar={ngarko} />
           ))}
           {bisedat.length > 0 && (
             <T pesha="gjysme" madhesia={13} zbehur style={styles.grupi} accessibilityRole="header">
@@ -150,6 +144,70 @@ function FtesatEMia() {
   );
 }
 
+/**
+ * Bordi 69 · një ftesë që pret përgjigje: kompania ✓ me inicialet, puna dhe qyteti, mesazhi i kompanisë, çka ndodh
+ * kur pranon (pëlqimi i dyfishtë) dhe dy butonat. Paga dhe oraret e bordit s'ekzistojnë ende te ftesa: s'shfaqen.
+ */
+function KartaEKerkeses({ ftesa, onNdryshuar }: { ftesa: FtesaIme; onNdryshuar: () => void }) {
+  const router = useRouter();
+  const njofto = useNjoftim();
+  const [duke, setDuke] = useState<"pranuar" | "refuzuar" | null>(null);
+
+  async function pergjigju(faza: "pranuar" | "refuzuar") {
+    setDuke(faza);
+    try {
+      await ndryshoFazen(ftesa.id, faza);
+      prekja.sukses();
+      if (faza === "pranuar") {
+        njofto("Ftesa u pranua", "sukses");
+        router.push({ pathname: "/ftesat/[id]", params: { id: ftesa.id } });
+      } else {
+        njofto("U refuzua. Kompania sheh vetëm që s'je i lirë tani.", "sukses");
+      }
+      onNdryshuar();
+    } catch (e) {
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "S'u ruajt", "gabim");
+    } finally {
+      setDuke(null);
+    }
+  }
+
+  return (
+    <Karta style={styles.kerkesa}>
+      <Prekshme
+        accessibilityRole="button"
+        accessibilityLabel={`${ftesa.kompania}${ftesa.kompania_verifikuar ? ", e verifikuar" : ""}. ${ftesa.titulli}. Hap ftesën`}
+        onPress={() => router.push({ pathname: "/ftesat/[id]", params: { id: ftesa.id } })}
+        style={styles.kompania}
+      >
+        <Inicialet emri={ftesa.kompania} />
+        <View style={styles.flex}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
+            {`${ftesa.kompania}${ftesa.kompania_verifikuar ? " ✓" : ""}`}
+          </T>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} numberOfLines={2}>
+            {[ftesa.titulli, ftesa.qyteti].filter(Boolean).join(" · ")}
+          </T>
+        </View>
+        {ftesa.te_palexuara && <ChipGjendjeje teksti="E re" lloji="neutral" />}
+      </Prekshme>
+      <Aftesite>
+        <Aftesia teksti={ftesa.lloji === "apliko" ? "Ftesë për të aplikuar" : "Ftesë për bisedë"} />
+        {ftesa.qyteti ? <Aftesia teksti={ftesa.qyteti} /> : null}
+      </Aftesite>
+      {ftesa.mesazhi_fundit ? <T madhesia={SHKALLA_TEKSTIT.vogel}>{`"${ftesa.mesazhi_fundit}"`}</T> : null}
+      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+        Nëse pranon, bisedoni këtu dhe mbetesh anonim. Emrin dhe kontaktin i ndan vetëm ti, kur ta zgjedhësh.
+      </T>
+      <View style={styles.butonat}>
+        <Butoni teksti="Më intereson" duke_punuar={duke === "pranuar"} onPress={() => pergjigju("pranuar")} style={styles.flex} />
+        <Butoni teksti="Jo tani" lloji="soft" duke_punuar={duke === "refuzuar"} onPress={() => pergjigju("refuzuar")} style={styles.flex} />
+      </View>
+    </Karta>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   shiriti: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, padding: 12 },
@@ -158,4 +216,7 @@ const styles = StyleSheet.create({
   qendroj: { textAlign: "center" },
   butoni: { marginTop: 8, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 26, minHeight: 44, justifyContent: "center" },
   grupi: { paddingHorizontal: 6, marginTop: 6 },
+  kerkesa: { gap: 10 },
+  kompania: { flexDirection: "row", alignItems: "center", gap: 12 },
+  butonat: { flexDirection: "row", gap: 8 },
 });

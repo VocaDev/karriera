@@ -15,8 +15,9 @@
 // ose të kalojë te Shkruaj. Kur serveri s'jep zë (kuota, pa internet, ofruesi ra), pyetjen e thotë zëri i telefonit
 // (expo-speech, folesiLokal.ts) dhe ekrani tregon unazën "po flet" në vend të buzëve. Leja e mikrofonit kërkohet vetëm
 // kur fillon Fol, pasi shpjegohet pse.
+import { setAudioModeAsync } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Alert, AppState, Linking } from "react-native";
+import { AppState, Linking } from "react-native";
 
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { prekja } from "@/lib/prekja";
@@ -25,6 +26,7 @@ import type { AvatariRef } from "./Avatari";
 import type { Gjendja } from "./gjendja";
 import type { FazaELejes } from "./LejaModal";
 import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
+import { diagnozoZerin } from "./diagnostika";
 import { eshteHeshtje, MESAZHI_PA_ZE } from "./heshtja";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
@@ -75,10 +77,19 @@ export function useZeri(opts: {
     dergoZerin,
     uPyet,
     kaloTeShkruaj,
-    njofto,
     onRaportiGati,
   } = opts;
   const pamja = PAMJA_E_INTERVISTUESIT[intervistuesi];
+
+  // NJË shënim i qetë në ekran, jo njoftime të grumbulluara (Flutura/Genti, 30.11): çdo mesazh i ri e zëvendëson të
+  // vjetrin dhe zhduket pas 8 sekondash ose kur kandidati prek mikrofonin. Emri mbetet `njofto`, që thirrjet të mos ndryshojnë.
+  const [shenimi, setShenimi] = useState<{ teksti: string; lloji: "sukses" | "info" | "gabim" } | null>(null);
+  const njofto = useCallback<Njofto>((teksti, lloji) => setShenimi({ teksti, lloji: lloji ?? "info" }), []);
+  useEffect(() => {
+    if (!shenimi) return;
+    const ora = setTimeout(() => setShenimi(null), 8000);
+    return () => clearTimeout(ora);
+  }, [shenimi]);
 
   const [faqjaGati, setFaqjaGati] = useState(false);
   const [flet, setFlet] = useState(false);
@@ -234,8 +245,9 @@ export function useZeri(opts: {
       void folLokalisht(teksti, gjuhaRef.current, {
         kurMbaron: (fundi) => {
           if (!mounted.current) return;
-          if (fundi !== "mbaroi") {
-            njofto("Zëri i telefonit u ndërpre. Përsërite pyetjen ose kalo te Shkruaj.", "info");
+          if (fundi === "gabim") {
+            diagnozoZerin("zeri_tts_deshtoi", "telefoni");
+            njofto("Zëri i telefonit s'punoi. Lexoje pyetjen në ekran.", "info");
           }
           lokalRef.current = false;
           setLokal(false);
@@ -399,6 +411,7 @@ export function useZeri(opts: {
       },
       onGabimZerit: (_mesazhi, kuota) => {
         deshtoi = true;
+        diagnozoZerin("zeri_tts_deshtoi", kuota ? "kuota" : "rrjedha");
         if (!kuota) return;
         shenoKuoten(kuota.ditor);
         if (rrjedha.current?.celesi === celesi) rrjedha.current.kuota = true;
@@ -413,6 +426,7 @@ export function useZeri(opts: {
       (e: unknown) => {
         if (!mounted.current) return;
         const g = e instanceof GabimIIntervistes ? e : null;
+        diagnozoZerin("zeri_tts_deshtoi", g?.kodi ?? "pa_kod");
         if (g?.kodi === "kuota") {
           shenoKuoten(g.kufiriDitor);
           if (!provoZerinETelefonit(celesi, "kuota")) pjesaMbaroi(celesi);
@@ -555,6 +569,12 @@ export function useZeri(opts: {
     kaloTeShkruaj(null);
   }, [kaloTeShkruaj]);
 
+  // Sesioni i audios që në hapje (para pyetjes së parë): zëri i Artës (WebView) dhe zëri i telefonit (expo-speech)
+  // dëgjohen edhe me çelësin e heshtjes të ndezur në iPhone. Regjistruesi e ndërron vetë te "record" dhe e kthen.
+  useEffect(() => {
+    setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  }, []);
+
   const lejaUKerkua = useRef(false);
   useEffect(() => {
     if (lejaUKerkua.current) return;
@@ -580,20 +600,9 @@ export function useZeri(opts: {
       njofto("Shumë shkurt. Prek mikrofonin, fol, pastaj prek përsëri.", "info");
       return;
     }
-    // Pothuaj heshtje (p.sh. mikrofoni i emulatorit): pyet para se ta dërgojmë, që të mos bëhet "Thank you." përgjigje.
-    if (eshteHeshtje(r.maja)) {
-      prekja.gabim();
-      const dergo = await new Promise<boolean>((zgjidh) =>
-        Alert.alert("S'të dëgjova mirë", `${MESAZHI_PA_ZE}.`, [
-          { text: "Dërgoje gjithsesi", onPress: () => zgjidh(true) },
-          { text: "Provo sërish", style: "cancel", onPress: () => zgjidh(false) },
-        ], { cancelable: true, onDismiss: () => zgjidh(false) }),
-      );
-      if (!dergo) {
-        fshiRegjistrimin(r.uri);
-        return;
-      }
-    }
+    // Matja në telefon s'bllokon më (bug-u i 30.11: niveli i mikrofonit të iPhone-it dilte "heshtje" edhe kur kandidati
+    // fliste qartë, dhe serveri i transkriptonte mirë). Heshtjen e vërtetë e kap serveri (`pa_ze`); këtu vetëm diagnostikë.
+    if (eshteHeshtje(r.maja)) diagnozoZerin("zeri_pa_ze", "matja");
     setDergon(true);
     // Pranimi luhet menjëherë: kandidati dëgjon një përgjigje brenda sekondës, ndërsa serveri punon.
     if (mbushesi.current && r.sekonda >= MBUSHESI_PAS_SEKONDAVE) {
@@ -605,14 +614,23 @@ export function useZeri(opts: {
       const rez = await dergoZerin(r.uri, zeriRrjedhe);
       if (!mounted.current) return;
       if (rez.lloji === "s_degjova") {
+        diagnozoZerin("zeri_pa_ze", "serveri");
         prekja.gabim();
         njofto(`${MESAZHI_PA_ZE}.`, "info");
       } else if (rez.lloji === "gabim_zeri") {
         const k = rez.gabimi.kodi;
+        diagnozoZerin("zeri_ngarkimi_deshtoi", k ?? "pa_kod");
         if (k === "zeri_pa_konfigurim" || k === "kufiri_zerit") kaloTeShkruaj(rez.gabimi.message);
         else njofto(rez.gabimi.message, "gabim");
       }
       // "u_degjua" me zë të dështuar: zëri rezervë e merr përsipër (rrjedhaMbaroi); njoftim vetëm nëse dështon edhe ai.
+    } catch {
+      // Dërgimi ra (rrjeti, serveri): më parë mbetej pa fjalë.
+      diagnozoZerin("zeri_ngarkimi_deshtoi", "rrjeti");
+      if (mounted.current) {
+        prekja.gabim();
+        njofto("Përgjigjja me zë s'u dërgua. Provo sërish, ose kalo te Shkruaj.", "gabim");
+      }
     } finally {
       fshiRegjistrimin(r.uri);
       if (mounted.current) setDergon(false);
@@ -627,6 +645,7 @@ export function useZeri(opts: {
   const radhaJote = gjendja.faza === "pret_pergjigjen" && !flet && !dergon;
 
   async function prekMikrofonin() {
+    setShenimi(null);
     if (regjistruesi.regjistron) {
       prekja.zgjedhje();
       await dergoTani();
@@ -789,6 +808,8 @@ export function useZeri(opts: {
   const onGabim = useCallback(() => kaloTeShkruaj(`${pamja.emri} s'u hap. Vazhdo me shkrim.`), [kaloTeShkruaj, pamja.emri]);
 
   return {
+    /** Shënimi i vetëm i qetë (ose null); PaneliIZerit e tregon nën statusin. */
+    shenimi,
     faqjaGati,
     onGati: () => setFaqjaGati(true), // edhe kur avatari s'u ngarkua: unaza flet njësoj
     // Faqja po rihapet (sistemi e mbylli procesin): çka po thuhej s'do të mbarojë kurrë, radha kalon te kandidati.

@@ -1,6 +1,7 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { StatusBar } from "expo-status-bar";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -20,9 +21,9 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, IKONAT, Ikona, Progresi, T } from "@/components/ui";
+import { Butoni, Chip, IKONAT, Ikona, T } from "@/components/ui";
 import { kushEkaRadhen, type Gjendja, type Mesazhi, type Paraqitja } from "@/lib/intervista/gjendja";
-import { PaneliIZerit } from "@/lib/intervista/PaneliIZerit";
+import { FletIntervistuesiKontekst, PaneliIZerit } from "@/lib/intervista/PaneliIZerit";
 import {
   INTERVISTUESI_FILLESTAR,
   MAKS_PERGJIGJJA,
@@ -37,7 +38,7 @@ import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimRrjeti, useRrjeti } from "@/lib/rrjeti";
-import { SHKRONJAT, useTema } from "@/lib/tema";
+import { SHKRONJAT, useTema, TEMA_E_ERRET, TemaEDetyruar } from "@/lib/tema";
 
 // Intervista (bordi, ekrani 14): biseda si chat, me shkrim ose me zë ("Shkruaj · Fol", ?menyra=fol nga ekrani i nisjes).
 // Me zë: PaneliIZerit (avatari, statusi, mikrofoni) rreth së njëjtës bisedë; "Shkruaj · Fol" ndërrohet në çdo çast.
@@ -56,9 +57,18 @@ const PA_INTERNET_PERGJIGJJA = paInternet("përgjigjja jote është ruajtur kët
 
 const DERGO = { ios: "arrow.up", android: "arrow_upward" };
 const MENYRAT: Paraqitja[] = ["tekst", "avatar"];
-const MAJTAS = { ios: "chevron.left", android: "chevron_left" };
 
+/** Bordi 14: intervista është gjithmonë e errët (si një dhomë e qetë), në çdo pamje të telefonit. */
 export default function IntervistaEkrani() {
+  return (
+    <TemaEDetyruar.Provider value={TEMA_E_ERRET}>
+      <StatusBar style="light" />
+      <Intervista />
+    </TemaEDetyruar.Provider>
+  );
+}
+
+function Intervista() {
   const t = useTema();
   const router = useRouter();
   const kufijte = useSafeAreaInsets();
@@ -167,7 +177,6 @@ export default function IntervistaEkrani() {
     : mbaroi
       ? `${pamja.emri} · Mbaroi · ${pergjigjet} përgjigje`
       : `${pamja.emri} · Pyetja ${pyetjaNr} nga ${info.min === info.max ? info.max : `${info.min}–${info.max}`}`;
-  const progresi = !info ? 0 : mbaroi ? 1 : Math.min(pergjigjet / info.max, 1);
 
   // Biseda (transkripti i të dyve): e njëjta me shkrim dhe me zë.
   const biseda = (
@@ -180,8 +189,14 @@ export default function IntervistaEkrani() {
       onContentSizeChange={() => lista.current?.scrollToEnd({ animated: !paLevizje })}
     >
       {gjendja.faza === "gati" && <SkeletiIBisedes />}
-      {seanca?.biseda.map((m) => (
-        <Flluska key={m.id} mesazhi={m} gjuha={info?.gjuha ?? "sq"} intervistuesi={intervistuesi} />
+      {(meZe ? (seanca?.biseda.filter((m, i, l) => m.kush !== "ti" && i === l.length - 1) ?? []) : (seanca?.biseda ?? [])).map((m, i, lista) => (
+        <Flluska
+          key={m.id}
+          mesazhi={m}
+          gjuha={info?.gjuha ?? "sq"}
+          intervistuesi={intervistuesi}
+          eFundit={i === lista.length - 1 && m.kush !== "ti"}
+        />
       ))}
       {gjendja.faza === "vlereson" && gjendja.pergjigja === "" && <TeDegjoj />}
       {(gjendja.faza === "vlereson" || (gjendja.faza === "perfundon" && gjendja.mbyllVete)) && <Mendon intervistuesi={intervistuesi} />}
@@ -195,6 +210,12 @@ export default function IntervistaEkrani() {
           <T zbehur madhesia={13} style={styles.qendroj}>
             Zakonisht 10–30 sekonda. Mos e mbyll app-in.
           </T>
+        </View>
+      )}
+      {/* Raporti gati (Flutura, 30.11): butoni i qartë, edhe kur me zë mbyllja e intervistuesit vonon ose s'dëgjohet. */}
+      {gjendja.faza === "raporti" && (
+        <View style={styles.rezultatetVijne}>
+          <Butoni teksti="Shiko vlerësimin" ikona={IKONAT.grafiku} onPress={hapRezultatet} />
         </View>
       )}
       {gjendja.faza === "gabim" && (
@@ -234,7 +255,7 @@ export default function IntervistaEkrani() {
     >
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
 
-      {/* Koka: Dil · puna · progresi */}
+      {/* Koka (bordi 14): X · "Pyetja n nga N" me shiritat e pyetjeve · koha që nga fillimi. */}
       <View style={[styles.koka, { paddingTop: kufijte.top + 6, borderBottomColor: t.vija, backgroundColor: t.sfondi }]}>
         <View style={styles.kokaRresht}>
           <Prekshme
@@ -243,27 +264,34 @@ export default function IntervistaEkrani() {
             accessibilityHint="Kërkon konfirmim; përgjigjet ruhen"
             onPress={dil}
             hitSlop={10}
-            style={styles.dil}
+            style={[styles.dilRreth, { backgroundColor: t.karta2 }]}
           >
-            <Ikona emri={MAJTAS} madhesia={17} />
-            <T pesha="gjysme" madhesia={16}>
-              Dil
-            </T>
+            <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={15} />
           </Prekshme>
-          <View style={styles.kokaTitulli}>
-            <T pesha="trashe" madhesia={15} numberOfLines={1} style={styles.qendroj}>
-              {info?.puna?.titulli ?? "Intervista"}
+          <View style={styles.kokaTitulli} accessible accessibilityLabel={info ? `${nenTitulli}. ${info.puna?.titulli ?? ""}` : "Intervista"}>
+            <T zbehur pesha="gjysme" madhesia={13} numberOfLines={1} style={styles.qendroj}>
+              {!info ? "Intervista" : mbaroi ? "Intervista mbaroi" : `Pyetja ${pyetjaNr} nga ${info.max}`}
             </T>
             {info && (
-              <T zbehur madhesia={12.5} style={styles.qendroj}>
-                {nenTitulli}
-              </T>
+              <View style={styles.shiritatEPyetjeve}>
+                {Array.from({ length: info.max }, (_, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      styles.shiritiIPyetjes,
+                      { backgroundColor: i < pergjigjet || mbaroi ? t.teksti : i === pergjigjet ? t.theksi : t.vija },
+                    ]}
+                  />
+                ))}
+              </View>
             )}
           </View>
-          <View style={styles.dil} />
+          <KohaEIntervistes nisur={!!info} ndalur={mbaroi} />
         </View>
-        {info && <Progresi vlera={progresi} />}
-        {mbeshtetetZeri && gjendja.faza !== "perfundon" && gjendja.faza !== "raporti" && (
+        <T zbehur madhesia={12.5} numberOfLines={1} style={styles.qendroj}>
+          {info?.puna?.titulli ?? ""}
+        </T>
+        {mbeshtetetZeri && !meZe && gjendja.faza !== "perfundon" && gjendja.faza !== "raporti" && (
           <SegmentedControl
             values={["Shkruaj", "Fol"]}
             selectedIndex={MENYRAT.indexOf(gjendja.paraqitja)}
@@ -409,8 +437,20 @@ function Statusi({
   );
 }
 
-function Flluska({ mesazhi, gjuha, intervistuesi }: { mesazhi: Mesazhi; gjuha: Gjuha; intervistuesi: Intervistuesi }) {
+function Flluska({
+  mesazhi,
+  gjuha,
+  intervistuesi,
+  eFundit = false,
+}: {
+  mesazhi: Mesazhi;
+  gjuha: Gjuha;
+  intervistuesi: Intervistuesi;
+  /** Flluska e fundit e intervistuesit: me zë, teksti fshihet derisa ai të mbarojë së foluri. */
+  eFundit?: boolean;
+}) {
   const t = useTema();
+  const flet = useContext(FletIntervistuesiKontekst);
   const qetesi = useReducedMotion();
   const hyrja = qetesi ? undefined : FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje);
 
@@ -430,6 +470,29 @@ function Flluska({ mesazhi, gjuha, intervistuesi }: { mesazhi: Mesazhi; gjuha: G
   }
 
   const emri = PAMJA_E_INTERVISTUESIT[intervistuesi].emri;
+  // Me zë (Flutura, 30.11): teksti s'del i gjithi ndërsa ajo ende flet; del i plotë kur mbaron.
+  if (eFundit && flet) {
+    return (
+      <Animated.View
+        entering={hyrja}
+        style={[styles.flluska, styles.eArtes, { backgroundColor: t.karta, borderColor: t.vija }]}
+        accessible
+        accessibilityLabel={`${emri} po flet`}
+      >
+        <View style={styles.emriRresht}>
+          <AvatariIntervistuesit intervistuesi={intervistuesi} madhesia={22} />
+          <T pesha="trashe" madhesia={12.5} zbehur>
+            {emri}
+          </T>
+        </View>
+        <Pulsi>
+          <T zbehur madhesia={15} style={styles.rreshtat}>
+            {emri} po flet… Teksti del kur mbaron.
+          </T>
+        </Pulsi>
+      </Animated.View>
+    );
+  }
   const reagimi = mesazhi.kush === "arta" ? mesazhi.reagimi : mesazhi.teksti;
   const pyetja = mesazhi.kush === "arta" ? mesazhi.pyetja : MBYLLJA[gjuha];
   return (
@@ -493,7 +556,30 @@ function SkeletiIBisedes() {
   );
 }
 
+/** Koha që nga hapja e intervistës (bordi 14: "00:19"), mm:ss; ndalet kur intervista mbaron. */
+function KohaEIntervistes({ nisur, ndalur }: { nisur: boolean; ndalur: boolean }) {
+  const [sekondat, setSekondat] = useState(0);
+  useEffect(() => {
+    if (!nisur || ndalur) return;
+    const ora = setInterval(() => setSekondat((s) => s + 1), 1000);
+    return () => clearInterval(ora);
+  }, [nisur, ndalur]);
+  const mm = String(Math.floor(sekondat / 60)).padStart(2, "0");
+  const ss = String(sekondat % 60).padStart(2, "0");
+  return (
+    <View style={styles.koha} accessible accessibilityLabel={`Koha: ${Math.floor(sekondat / 60)} minuta e ${sekondat % 60} sekonda`}>
+      <T zbehur pesha="gjysme" madhesia={13} style={{ fontVariant: ["tabular-nums"] }}>
+        {mm}:{ss}
+      </T>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dilRreth: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  shiritatEPyetjeve: { flexDirection: "row", gap: 4, justifyContent: "center", marginTop: 6 },
+  shiritiIPyetjes: { width: 18, height: 4, borderRadius: 2 },
+  koha: { width: 52, alignItems: "flex-end" },
   flex: { flex: 1 },
   qendroj: { textAlign: "center" },
   koka: { paddingHorizontal: 16, paddingBottom: 10, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },

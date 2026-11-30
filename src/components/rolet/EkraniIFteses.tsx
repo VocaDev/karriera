@@ -22,9 +22,10 @@ import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { Flluska, FlluskaNeDergim, Kompozitori, NgarkimiIMesazheve, useBiseda } from "@/components/rolet/Biseda";
+import { Inicialet } from "@/components/rolet/Bordi";
 import Fleta, { RreshtZgjedhjeje } from "@/components/rolet/Fleta";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, IKONAT, Ikona, Karta, Progresi, T } from "@/components/ui";
+import { Butoni, GatiVogel, IKONAT, Ikona, Karta, PillGjendjeje, Progresi, T } from "@/components/ui";
 import {
   ARSYET_E_RAPORTIMIT,
   bllokoFtesen,
@@ -350,31 +351,25 @@ function KokaEFteses({
   const mbyll = ftesa.kalimet.includes("refuzuar");
   return (
     <Karta style={styles.koka}>
+      {/* Bordi 69 / 65: inicialet (ose renditja), emri me ✓, puna dhe, për kompaninë, gatishmëria e vogël djathtas. */}
       <View style={styles.rreshti}>
+        <Inicialet emri={kandidati ? ftesa.kompania : (ftesa.identiteti?.emri ?? ftesa.pseudonimi.replace("Kandidati ", ""))} />
         <View style={styles.flex}>
-          <T zbehur madhesia={13}>
-            {kandidati ? `${ftesa.lloji === "apliko" ? "Ftesë për të aplikuar" : "Ftesë për bisedë"} · ${ftesa.qyteti}` : ftesa.titulli}
-          </T>
-          <T pesha="trashe" madhesia={19}>
+          <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
             {kandidati ? `${ftesa.kompania}${ftesa.kompania_verifikuar ? " ✓" : ""}` : (ftesa.identiteti?.emri ?? ftesa.pseudonimi)}
           </T>
-          <T zbehur madhesia={13.5}>
-            {kandidati ? ftesa.titulli : ftesa.zbuluar ? `${ftesa.pseudonimi} · identiteti u nda` : "Anonim derisa të vendosë vetë"}
+          <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+            {kandidati
+              ? [ftesa.titulli, ftesa.qyteti].filter(Boolean).join(" · ")
+              : ftesa.zbuluar
+                ? `${ftesa.pseudonimi} · ${ftesa.titulli} · identiteti u nda`
+                : `${ftesa.titulli} · anonim derisa të vendosë vetë`}
           </T>
         </View>
-        {!kandidati && ftesa.profili && (
-          <T pesha="shumeTrashe" madhesia={24} ngjyra={t.theksi} maxFontSizeMultiplier={1.3} accessibilityLabel={`${ftesa.profili.perqindja} për qind gati`}>
-            {ftesa.profili.perqindja}
-            <T pesha="trashe" madhesia={13} zbehur>
-              %
-            </T>
-          </T>
-        )}
+        {!kandidati && ftesa.profili && <GatiVogel perqindja={ftesa.profili.perqindja} />}
       </View>
 
-      {ftesa.faza === "refuzuar" ? (
-        <Chip teksti={pershkrimiIFazes("refuzuar", ftesa.ana, ftesa.refuzoi)} />
-      ) : (
+      {ftesa.faza !== "refuzuar" && (
         <View style={styles.fazat} accessible accessibilityLabel={`Faza: ${EMRAT_E_FAZAVE[ftesa.faza]}`}>
           {FAZAT_AKTIVE.map((f, i) => (
             <View key={f} style={styles.faza}>
@@ -386,13 +381,13 @@ function KokaEFteses({
           ))}
         </View>
       )}
-      {ftesa.faza !== "refuzuar" && (
-        <T zbehur madhesia={13}>
-          {pershkrimiIFazes(ftesa.faza, ftesa.ana, ftesa.refuzoi)}
-        </T>
-      )}
+      {/* Bordi `.pill-live`: gjendja e procesit; e gjelbër kur u pranua ose u punësua. */}
+      <PillGjendjeje
+        teksti={pershkrimiIFazes(ftesa.faza, ftesa.ana, ftesa.refuzoi)}
+        ok={ftesa.faza === "pranuar" || ftesa.faza === "punesuar"}
+      />
       {!ftesa.pozita_aktive && ftesa.faza !== "punesuar" && (
-        <T zbehur madhesia={12.5}>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
           Pozita është mbyllur për kandidatë të rinj; ky proces vazhdon.
         </T>
       )}
@@ -400,24 +395,14 @@ function KokaEFteses({
       {(perpara.length > 0 || mbyll) && (
         <View style={styles.veprimet}>
           {perpara.map((f) => (
-            <ButoniKryesor
+            <Butoni
               key={f}
               teksti={emriIHapit(f, ftesa.ana)}
               duke_punuar={dukeNdryshuar === f}
               onPress={() => onNdrysho(f)}
             />
           ))}
-          {mbyll && (
-            <Prekshme
-              onPress={() => onNdrysho("refuzuar")}
-              accessibilityRole="button"
-              style={[styles.dyte, { backgroundColor: t.karta2 }]}
-            >
-              <T pesha="gjysme" madhesia={15}>
-                {emriIHapit("refuzuar", ftesa.ana)}
-              </T>
-            </Prekshme>
-          )}
+          {mbyll && <Butoni lloji="soft" teksti={emriIHapit("refuzuar", ftesa.ana)} onPress={() => onNdrysho("refuzuar")} />}
         </View>
       )}
     </Karta>
@@ -652,12 +637,11 @@ const styles = StyleSheet.create({
   permbajtja: { padding: 16, gap: 10, paddingBottom: 24 },
   skeleti: { gap: 10 },
   koka: { gap: 10 },
-  rreshti: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 12 },
   fazat: { flexDirection: "row", gap: 4 },
   faza: { flex: 1, gap: 4 },
   vijaEFazes: { height: 3, borderRadius: 2 },
-  veprimet: { gap: 0 },
-  dyte: { marginTop: 10, borderRadius: 999, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  veprimet: { gap: 8 },
   shiriti: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingHorizontal: 12, minHeight: 44 },
   grupi: { gap: 8 },
   kontakti: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 },

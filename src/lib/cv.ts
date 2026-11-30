@@ -55,6 +55,9 @@ export type AnalizaCV = {
   cv?: CvStrukturuar; // CV-ja ashtu siç është, ku zbatohen sugjerimet
   sugjerimet?: SugjerimCV[];
   gjuha_e_cv?: "sq" | "en" | "de" | "tjeter";
+  // Dizajni i CV-së origjinale (cv-review pas 30.11; analizat e vjetra s'e kanë). Lexohet me tolerancë te cv-dizajnet.ts.
+  stili?: unknown;
+  cilesia_e_dizajnit?: string;
 };
 
 /** Një analizë e ruajtur dhe id-ja e saj (çelësi i zgjedhjeve "Shtoje në CV" në telefon). */
@@ -161,6 +164,9 @@ export function lexoAnalizen(v: unknown): AnalizaCV | null {
     fjalia_roast: baza.fjalia_roast,
   };
   if (GJUHET_E_CV.includes(gjuha_e_cv as (typeof GJUHET_E_CV)[number])) analiza.gjuha_e_cv = gjuha_e_cv;
+  // Stili i dizajnit (cv-review pas 30.11): kalon siç është; e lexon me tolerancë lexoStilin (cv-dizajnet.ts).
+  if (baza.stili !== undefined) analiza.stili = baza.stili;
+  if (typeof baza.cilesia_e_dizajnit === "string") analiza.cilesia_e_dizajnit = baza.cilesia_e_dizajnit.slice(0, 20);
   if (eshteCvStrukturuar(cv) && Array.isArray(sugjerimet)) {
     const idte = new Set<string>();
     analiza.cv = cv;

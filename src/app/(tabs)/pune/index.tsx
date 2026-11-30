@@ -391,7 +391,7 @@ export default function Punet() {
         }}
         appearance={t.errët ? "dark" : "light"}
         tintColor={ngjyraESegmentit(t)}
-        accessibilityLabel="Roli: Të gjitha, SWE ose Zyrë"
+        accessibilityLabel="Roli: Të gjitha, Programim ose Zyrë"
       />
       <View style={styles.chipet}>
         <Prekshme
@@ -565,7 +565,7 @@ export default function Punet() {
 /** Segmenti i bordit 09: tri zgjedhje që i përkojnë rolit të HARTA-s; fushat e tjera zgjidhen te "Filtro". */
 const SEGMENTI: { emri: string; kategorite: Kategoria[] }[] = [
   { emri: "Të gjitha", kategorite: [] },
-  { emri: "SWE", kategorite: ["teknologji"] },
+  { emri: "Programim", kategorite: ["teknologji"] },
   { emri: "Zyrë", kategorite: ["zyre"] },
 ];
 
