@@ -117,13 +117,15 @@ const SUGJERIMET_BAZA = ROLI + SUGJERIMET + SHQIPJA + SIGURIA;
 /** 3. Vetëm gabimet drejtshkrimore. */
 export const SYSTEM_GABIMET = SUGJERIMET_BAZA + `
 THIS REQUEST: return ONLY suggestions of type "gabim": every spelling, grammar or typo mistake in the CV,
-one per mistake. If there is none, return an empty list. No duplicates.
+one per mistake, at most 15. If there is none, return an empty list. No duplicates.
+Keep it short: "para" = only the wrong word or phrase, "arsyeja" at most 8 words.
 `;
 
 /** 4. Përmirësimet: rishkrim, shto, hiq. */
 export const SYSTEM_PERMIRESIMET = SUGJERIMET_BAZA + `
-THIS REQUEST: return ONLY suggestions of type "rishkrim", "shto" and "hiq", the 6 to 12 most valuable,
+THIS REQUEST: return ONLY suggestions of type "rishkrim", "shto" and "hiq", the 5 to 8 most valuable,
 most valuable first. Spelling fixes ("gabim") are handled separately: do not return them. No duplicates.
+Keep it short: "arsyeja" at most 12 words; "pas" no longer than needed.
 `;
 
 /** Për PDF-në: sugjerimet s'e shohin CV-në e kopjuar, ndaj shenja përshkruhet sipas dokumentit. */
@@ -137,6 +139,7 @@ character from the document.
 export const KERKESA_ANALIZA = `
 Return the score from 0 to 100, a one-sentence summary, feedback for the CV sections, the candidate's genuine
 strengths and one short, funny roast sentence without personal data. Use only information supported by the CV.
+Keep it short: at most 6 sections, each "komenti" and "roast" one sentence; at most 4 strengths.
 `;
 export const KERKESA_SUGJERIMET = `
 Return the suggestions, each with an exact target in the CV. Use only information supported by the CV.

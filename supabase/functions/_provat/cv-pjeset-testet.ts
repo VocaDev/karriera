@@ -108,8 +108,9 @@ Deno.test("PDF: 4 kërkesa njëkohësisht, effort low, kopja pa mendim, kufijtë
   assertEquals(thirrjet.length, 4);
   assert(thirrjet.every((t) => t.perpjekja === "low"));
   assert(thirrjet.every((t) => t.rruga === rruga), "buxheti kontrollohet një herë nga thirrësi");
-  assertEquals(thirrjet.filter((t) => t.paMendim).length, 1);
-  assertEquals(thirrjet.find((t) => t.paMendim)?.maxTokens, TOKENAT.kopja);
+  // Pa mendim: kopja dhe gabimet (kopjim dhe gjetje e thjeshtë); analiza dhe përmirësimet me mendim të ulët.
+  assertEquals(thirrjet.filter((t) => t.paMendim).map((t) => t.maxTokens).sort(), [TOKENAT.gabimet, TOKENAT.kopja].sort());
+  assert(TOKENAT.analiza + TOKENAT.gabimet + TOKENAT.permiresimet <= 8000, "dalja e analizës nën gjysmën e 16K-së së vjetër");
   assert(Math.max(...thirrjet.map((t) => t.maxTokens)) <= 8000);
   // CV-ja e PDF-së është teksti i kandidatit.
   assert(r.cv.pervoja.every((p) => p.nga_ai === false));
@@ -133,7 +134,7 @@ Deno.test("CV e krijuar: 3 kërkesa (pa kopje), CV-ja mbetet ajo e app-it", asyn
   const { gjenero, thirrjet } = gjeneruesIRreme(3);
   const r = await analizoNePjese(gjenero, { lloji: "json", cv: CV }, { rruga: { claude: true, rezerveFalas: false } });
   assertEquals(thirrjet.length, 3);
-  assertEquals(thirrjet.filter((t) => t.paMendim).length, 0);
+  assertEquals(thirrjet.filter((t) => t.paMendim).length, 1, "vetëm gabimet");
   assertEquals(r.cv, CV);
   assertEquals(r.stili, null, "CV-ja e krijuar s'ka dizajn të vetin");
 });

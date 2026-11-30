@@ -38,7 +38,8 @@ import {
 export const KopjaSchema = z.object({ cv: CvStrukturuarSchema, stili: StiliSchema });
 
 /** Kufijtë e daljes për secilën kërkesë (përfshirë mendimin). Një CV 2-faqëshe ≈ 2–3K tokena si JSON. */
-export const TOKENAT = { kopja: 8000, analiza: 3000, gabimet: 4000, permiresimet: 5000 } as const;
+// 30.11 (2): më të vegjël; gabimet pa mendim (gjetja e gabimeve drejtshkrimore s'ka nevojë për arsyetim të gjatë).
+export const TOKENAT = { kopja: 8000, analiza: 2000, gabimet: 2500, permiresimet: 3000 } as const;
 
 type Sugjerimi = AnalizaPaCV["sugjerimet"][number];
 type Permbajtja = Anthropic.Messages.ContentBlockParam[];
@@ -99,7 +100,10 @@ export async function analizoNePjese(
       })
       : Promise.resolve({ cv: burimi.cv, stili: null }),
     gjenero(AnalizaPjesaSchema, SYSTEM_ANALIZA, hyrja(burimi, KERKESA_ANALIZA, false), "low", TOKENAT.analiza, opsionet),
-    gjenero(SugjerimetSchema, SYSTEM_GABIMET, hyrja(burimi, KERKESA_SUGJERIMET, pdf), "low", TOKENAT.gabimet, opsionet),
+    gjenero(SugjerimetSchema, SYSTEM_GABIMET, hyrja(burimi, KERKESA_SUGJERIMET, pdf), "low", TOKENAT.gabimet, {
+      ...opsionet,
+      paMendim: true,
+    }),
     gjenero(
       SugjerimetSchema,
       SYSTEM_PERMIRESIMET,
