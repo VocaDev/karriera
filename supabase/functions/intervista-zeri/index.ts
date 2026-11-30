@@ -456,7 +456,8 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
   }
   // Kohëzgjatja sipas orës së telefonit (fusha opsionale "sekonda"): ruan nga një kokë WAV me shkallë të gabuar.
   const sekondaFusha = Number(forma.get("sekonda"));
-  const sh = shkallaEVertete(wav, forma.get("sekonda") === null || !Number.isFinite(sekondaFusha) ? null : sekondaFusha);
+  const sekondatNgaOra = forma.get("sekonda") === null || !Number.isFinite(sekondaFusha) ? null : sekondaFusha;
+  const sh = shkallaEVertete(wav, sekondatNgaOra);
   const pcm = rimostro({ mostrat: wav.mostrat, shkalla: sh.shkalla }, SHKALLA_STT);
   const sekonda = pcm.length / SHKALLA_STT;
   // Një rresht për çdo përgjigje me zë: vendimi dhe numrat, ASNJË tekst a audio (30.11, "zëri im s'u kap").
@@ -467,7 +468,7 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
     console.info(
       `[intervista-zeri] pergjigje vendimi=${vendimi} bajte=${skedari.size} wav=${wav.shkalla}Hz` +
         `${sh.korrigjuar ? `->${sh.shkalla}Hz` : ""}/${koka?.kanalet ?? "?"}k/${koka?.bitet ?? "?"}b/` +
-        `${koka?.formati === 3 ? "float" : "pcm"} sek=${sekonda.toFixed(1)} ora=${forma.get("sekonda") ?? "-"} ` +
+        `${koka?.formati === 3 ? "float" : "pcm"} sek=${sekonda.toFixed(1)} ora=${sekondatNgaOra?.toFixed(1) ?? "-"} ` + // numri i lexuar, kurrë teksti që dërgoi klienti
         `maja=${audio.maja.toFixed(3)} rms=${audio.rms.toFixed(4)} ze=${(audio.pjesaMeZe * 100).toFixed(1)}% gjuha=${iv.gjuha} ` +
         `stt: segmente=${stt.segmente} hedhur=${stt.hedhur} no_speech_maks=${stt.noSpeechMaks?.toFixed(2) ?? "-"} ` +
         `logprob_mes=${stt.logprobMes?.toFixed(2) ?? "-"} shkronja=${stt.shkronjaPara}->${stt.shkronja}`,
