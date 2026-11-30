@@ -1,6 +1,7 @@
-// Butonat e kokës së Punëve (AGENTS.md, "Native feel" #1: butonat e kokës shkojnë në kokë, jo në përmbajtje):
-// "Filtro" (me numrin e filtrave aktivë), "Hyr" për mysafirin, zilja dhe bisedat. "Sill linkun tënd" s'është më "+" pa
-// fjalë këtu (UX #15): është rreshti "Ke parë punë diku tjetër?" në fund të listës. "Vetëm të ruajturat" është te fleta.
+// Butonat e kokës së Punëve, Stërvitjes dhe Profilit (AGENTS.md, "Native feel" #1: butonat shkojnë në kokë):
+// "Hyr" për mysafirin, zilja dhe bisedat; "Filtro" (me numrin e filtrave aktivë) vetëm kur jepet `kurHapetFiltri`.
+// "Sill linkun tënd" s'është më "+" pa fjalë këtu (UX #15): është rreshti "Ke parë punë diku tjetër?" në fund të
+// listës. "Vetëm të ruajturat" është te fleta.
 import { StyleSheet, View } from "react-native";
 
 import ButoniHyr from "@/components/ButoniHyr";
