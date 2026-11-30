@@ -1,4 +1,3 @@
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Link, Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, TextInput, View } from "react-native";
@@ -17,7 +16,6 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { KartaSkelet } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
 import { IKONAT, Ikona, T } from "@/components/ui";
-import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import {
   gjejQytetinTim,
   lejaEVendndodhjes,
@@ -38,7 +36,7 @@ import {
   renditSipasPerputhjes,
   type FiltriIPuneve,
 } from "@/lib/filtri-punet";
-import { EMRAT_E_KATEGORIVE, kategoriaEPunes, type Kategoria } from "@/lib/kategorite";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { eshteAferMeje, vendiIPunes } from "@/lib/qytetet";
 import { degjoPunetERe, listoPunet, merrPunenERe, type Puna } from "@/lib/punet";
@@ -164,7 +162,8 @@ export default function Punet() {
     return [...renditur.filter((p) => !mbyllur(p)), ...renditur.filter(mbyllur)];
   }, [punetEZgjedhura, profiliDetajet, aferMeje, perputhjet]);
   // Fushat e zgjedhura te "Filtro" që s'janë një nga tri segmentet numërohen si filtër (përndryshe do të ishin të padukshme).
-  const sanFiltrat = numriIFiltrave(filtri) + (indeksiISegmentit(filtri.kategorite) === -1 ? 1 : 0);
+  // Fushat (te "Filtro") numërohen si një filtër, si qyteti apo lloji.
+  const sanFiltrat = numriIFiltrave(filtri) + (filtri.kategorite.length > 0 ? 1 : 0);
   const kaFiltra = kerkimi.trim() !== "" || filtri.kategorite.length > 0 || sanFiltrat > 0 || aferMeje;
 
   function pastroFiltrat() {
@@ -299,12 +298,10 @@ export default function Punet() {
   // Koka e listës: titulli "Punët" është titulli i madh i Stack-ut të tab-it. Pa "+": kërkuesi s'poston punë.
   const koka = (
     <View style={styles.kokaEPlote}>
-      {/* "Filtro" në kokë, me numrin e filtrave aktivë (Stack.Screen i jep gjendjen butonit të kokës). */}
+      {/* Koka: vetëm zilja dhe bisedat (Genti, 30.11); "Filtro" është poshtë kërkimit, pranë "Afër meje". */}
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <ButonatEKokesSePuneve numriIFiltrave={sanFiltrat} kurHapetFiltri={() => setFletaHapur(true)} />
-          ),
+          headerRight: () => <ButonatEKokesSePuneve />,
           // iOS: kërkimi në shiritin e navigimit, si në app-et e sistemit (UX #14); Android mban fushën me ×.
           headerSearchBarOptions:
             Platform.OS === "ios"
@@ -379,21 +376,33 @@ export default function Punet() {
         )}
       </View>
       )}
-      {/* Bordi 09: segmenti Të gjitha · SWE · Zyrë (rolet e HARTA-s). 11 fushat e WP7 janë te fleta "Filtro". */}
-      <SegmentedControl
-        values={SEGMENTI.map((x) => x.emri)}
-        selectedIndex={indeksiISegmentit(filtri.kategorite)}
-        onChange={(e) => {
-          const zgjedhja = SEGMENTI[e.nativeEvent.selectedSegmentIndex];
-          if (!zgjedhja) return;
-          prekja.zgjedhje();
-          setFiltri((f) => ({ ...f, kategorite: zgjedhja.kategorite }));
-        }}
-        appearance={t.errët ? "dark" : "light"}
-        tintColor={ngjyraESegmentit(t)}
-        accessibilityLabel="Roli: Të gjitha, Programim ose Zyrë"
-      />
+      {/* Genti, 30.11: "Filtro" poshtë kërkimit (ikonë + fjalë + numri i filtrave), pranë "Afër meje". */}
       <View style={styles.chipet}>
+        <Prekshme
+          hitSlop={5}
+          onPress={() => {
+            prekja.zgjedhje();
+            setFletaHapur(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={sanFiltrat > 0 ? `Filtro, ${sanFiltrat} ${sanFiltrat === 1 ? "filtër aktiv" : "filtra aktivë"}` : "Filtro"}
+          style={[
+            styles.chip,
+            sanFiltrat > 0 ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
+          ]}
+        >
+          <Ikona emri={IKONA_FILTRI} madhesia={14} ngjyra={sanFiltrat > 0 ? t.sfondi : t.teksti} />
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={sanFiltrat > 0 ? t.sfondi : t.teksti}>
+            Filtro
+          </T>
+          {sanFiltrat > 0 && (
+            <View style={[styles.numri, { backgroundColor: t.zbehur }]}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.sfondi}>
+                {sanFiltrat}
+              </T>
+            </View>
+          )}
+        </Prekshme>
         <Prekshme
           hitSlop={5}
           onPress={prekAferMeje}
@@ -438,6 +447,29 @@ export default function Punet() {
           </Prekshme>
         )}
       </View>
+      {/* Fushat e zgjedhura te "Filtro" si chip-a që hiqen me një prekje (Baymard: filtrat aktivë duken mbi listë). */}
+      {filtri.kategorite.length > 0 && (
+        <View style={styles.aktivet}>
+          {filtri.kategorite.map((k) => (
+            <Prekshme
+              key={k}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={`${EMRAT_E_KATEGORIVE[k]}, hiqe filtrin`}
+              onPress={() => {
+                prekja.zgjedhje();
+                setFiltri((f) => ({ ...f, kategorite: f.kategorite.filter((x) => x !== k) }));
+              }}
+              style={[styles.aktiv, { backgroundColor: t.theksiButë }]}
+            >
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksiTekst}>
+                {EMRAT_E_KATEGORIVE[k]}
+              </T>
+              <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={11} ngjyra={t.theksiTekst} />
+            </Prekshme>
+          ))}
+        </View>
+      )}
     </View>
   );
 
@@ -562,21 +594,11 @@ export default function Punet() {
   );
 }
 
-/** Segmenti i bordit 09: tri zgjedhje që i përkojnë rolit të HARTA-s; fushat e tjera zgjidhen te "Filtro". */
-const SEGMENTI: { emri: string; kategorite: Kategoria[] }[] = [
-  { emri: "Të gjitha", kategorite: [] },
-  { emri: "Programim", kategorite: ["teknologji"] },
-  { emri: "Zyrë", kategorite: ["zyre"] },
-];
-
-/** Cili segment përkon me fushat e zgjedhura; -1 kur fushat u zgjodhën te "Filtro" dhe s'janë asnjë nga të tria. */
-function indeksiISegmentit(kategorite: readonly Kategoria[]): number {
-  return SEGMENTI.findIndex(
-    (x) => x.kategorite.length === kategorite.length && x.kategorite.every((k) => kategorite.includes(k)),
-  );
-}
+const IKONA_FILTRI = { ios: "line.3.horizontal.decrease", android: "filter_list" } as const;
 
 const styles = StyleSheet.create({
+  aktivet: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  aktiv: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, minHeight: 28 },
   shiritiICv: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, minHeight: 48 },
   pastroKerkimin: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
   fushatJashte: { marginHorizontal: -HAPESIRA.ekrani },
