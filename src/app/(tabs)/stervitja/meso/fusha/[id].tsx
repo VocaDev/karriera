@@ -37,7 +37,7 @@ export default function FushaEMesos() {
       <TabScroll>
         <Stack.Screen options={{ title: "" }} />
         <Titulli>Fusha s&apos;u gjet</Titulli>
-        <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.replace(rrugaMeso("/meso"))} />
+        <ButoniIVogel teksti="Kthehu te Mëso" onPress={() => router.replace(rrugaMeso("/stervitja/meso"))} />
       </TabScroll>
     );
   }

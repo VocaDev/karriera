@@ -108,7 +108,7 @@ export default function RreshtiBurimit({ burimi, gjendja }: { burimi: Burimi; gj
       onPress={() => {
         prekja.zgjedhje();
         // Puna (kur Mëso u hap për një punë) shkon me burimin: pas "E mbarova" rruga kthehet te ajo punë (UX #10).
-        router.push(rrugaMeso(puna ? `/meso/burimi/${burimi.id}?puna=${encodeURIComponent(puna)}` : `/meso/burimi/${burimi.id}`));
+        router.push(rrugaMeso(puna ? `/stervitja/meso/burimi/${burimi.id}?puna=${encodeURIComponent(puna)}` : `/stervitja/meso/burimi/${burimi.id}`));
       }}
       accessibilityRole="button"
       accessibilityLabel={[

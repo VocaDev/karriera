@@ -24,10 +24,10 @@ export const rrugaMeso = (rruga: string) => rruga as unknown as Href;
 
 /** Hap formularin e certifikatës të mbushur me burimin që sapo u mbarua. */
 export const rrugaCertifikatesSeRe = (params: { emri: string; leshuesi: string }) =>
-  ({ pathname: "/meso/certifikatat", params }) as unknown as Href;
+  ({ pathname: "/stervitja/meso/certifikatat", params }) as unknown as Href;
 
 /** /meso?aftesi=… (një mungesë; `puna` = konteksti) ose /meso?puna=… (të gjitha mungesat e një pune). */
-export const rrugaMesoMe = (params: { aftesi?: string; puna?: string }) => ({ pathname: "/meso", params }) as unknown as Href;
+export const rrugaMesoMe = (params: { aftesi?: string; puna?: string }) => ({ pathname: "/stervitja/meso", params }) as unknown as Href;
 
 /**
  * Hapi "Mëso" i rrugës për një punë (funksion i pastër). `mungon` = gatishmeria.mungon e kontrollit të fundit.
