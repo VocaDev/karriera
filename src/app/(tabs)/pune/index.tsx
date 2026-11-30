@@ -15,7 +15,7 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { KartaSkelet } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { IKONAT, Ikona, T } from "@/components/ui";
+import { ChipFiltri, IKONAT, Ikona, T } from "@/components/ui";
 import {
   gjejQytetinTim,
   lejaEVendndodhjes,
@@ -48,7 +48,7 @@ import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } f
 import { aftesiteNeTekst, fushaTjeterNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
 import { celes, normalizoAftesine } from "@/data/aftesite";
-import { MIN_PREKJA, SHKALLA_TEKSTIT, SHKRONJAT, useTema } from "@/lib/tema";
+import { HAPESIRA, MIN_PREKJA, SHKALLA_TEKSTIT, SHKRONJAT, hijaELehte, useTema } from "@/lib/tema";
 
 // Kur lista ndryshon (p.sh. erdhi një punë e re lart), kartat e tjera rrëshqasin poshtë në vend që të kërcejnë.
 const LEVIZJA_E_LISTES = LinearTransition.duration(KOHA.mesme).easing(LEHTESIMI.levizje);
@@ -327,7 +327,7 @@ export default function Punet() {
           setFletaHapur(false);
         }}
       />
-      <GradientiSiper brenda={18} />
+      <GradientiSiper brenda={HAPESIRA.ekrani} />
       {/* Pa CV: një shirit i vetëm sipër listës, jo e njëjta "Tani: CV" te çdo kartë (UX #6). */}
       {!mysafir && !kaCv && punet !== null && punet.length > 0 && (
         <Link href="/cv" asChild>
@@ -401,6 +401,7 @@ export default function Punet() {
       </ScrollView>
       <View style={styles.chipet}>
         <Prekshme
+          hitSlop={5}
           onPress={prekAferMeje}
           accessibilityRole="button"
           accessibilityState={{ selected: aferMeje, busy: dukeGjeturQytetin }}
@@ -408,8 +409,7 @@ export default function Punet() {
           accessibilityHint={aferMeje ? "Fik filtrin" : "Shfaq punët në qytetin tënd dhe ato nga distanca"}
           style={[
             styles.chip,
-            { backgroundColor: aferMeje ? t.teksti : t.karta, shadowColor: t.hija },
-            !t.errët && !aferMeje && styles.chipHija,
+            aferMeje ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
           ]}
         >
           {dukeGjeturQytetin ? (
@@ -417,7 +417,7 @@ export default function Punet() {
           ) : (
             <Ikona emri={IKONAT.pin} madhesia={14} ngjyra={aferMeje ? t.sfondi : t.teksti} />
           )}
-          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={aferMeje ? t.sfondi : t.teksti}>
             Afër meje
           </T>
           {punetAferMeje !== null && (
@@ -568,35 +568,25 @@ export default function Punet() {
   );
 }
 
-/** Chip i fushës: i zgjedhur = i errët (neutral, portokallia është vetëm për progres). */
+/** Chip i fushës (bordi `.chip`): i zgjedhur = sfond `teksti`; portokallia mbetet për progresin. */
 function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolean; onPress: () => void }) {
-  const t = useTema();
   return (
-    <Prekshme
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: aktiv }}
-      accessibilityLabel={teksti}
+    <ChipFiltri
+      teksti={teksti}
+      aktiv={aktiv}
       onPress={() => {
         prekja.zgjedhje();
         onPress();
       }}
-      style={[
-        styles.chip,
-        aktiv ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, borderColor: t.vija, borderWidth: StyleSheet.hairlineWidth },
-      ]}
-    >
-      <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body} ngjyra={aktiv ? t.sfondi : t.teksti}>
-        {teksti}
-      </T>
-    </Prekshme>
+    />
   );
 }
 
 const styles = StyleSheet.create({
   shiritiICv: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, minHeight: 48 },
   pastroKerkimin: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -10 },
-  fushatJashte: { marginHorizontal: -18 },
-  fushat: { gap: 8, paddingHorizontal: 18 },
+  fushatJashte: { marginHorizontal: -HAPESIRA.ekrani },
+  fushat: { gap: 8, paddingHorizontal: HAPESIRA.ekrani, paddingVertical: 4 },
   kokaEPlote: { gap: 12, marginBottom: 4 },
   shiritiNeListe: { marginBottom: 0 }, // hapësirën e jep "gap" i kokës
   flex: { flex: 1 },
@@ -612,11 +602,10 @@ const styles = StyleSheet.create({
   fusha: { flex: 1, fontFamily: SHKRONJAT.normal, fontSize: SHKALLA_TEKSTIT.body, paddingVertical: 10 },
   // Chip-at neutralë të Gjurmimit, me hapësirë të prekshme sipas platformës.
   chipet: { flexDirection: "row", alignItems: "center", gap: 10 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, paddingHorizontal: 14, borderRadius: 999 },
-  chipHija: { shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34, paddingHorizontal: 14, borderRadius: 999 },
   numri: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   ndrysho: { flexShrink: 1, minHeight: MIN_PREKJA, justifyContent: "center" },
-  lista: { padding: 18, gap: 10, paddingBottom: 120 },
+  lista: { paddingHorizontal: HAPESIRA.ekrani, paddingTop: 6, gap: 12, paddingBottom: 120 },
   skeletet: { gap: 10 },
   gabimi: { alignItems: "center", gap: 8, paddingTop: 40, paddingHorizontal: 12 },
   bosh: { alignItems: "center", gap: 6, paddingTop: 48 },
