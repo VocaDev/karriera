@@ -124,21 +124,25 @@ type IntervistaEZerit = {
   zinxhiri: ZinxhiriIZerit;
 };
 
-/** Ngjarja "gabim_zerit" e rrjedhës; "kodi" ("kuota" te kufiri i shërbimit) dhe "ditor" i tregojnë app-it çka të thotë. */
-function ngjarjaEGabimitTeZerit(e: unknown): Objekt {
+/**
+ * Ngjarja "gabim_zerit" e rrjedhës; "kodi" ("kuota" te kufiri i shërbimit) dhe "ditor" i tregojnë app-it çka të thotë.
+ * `teksti` + `gjuha` (30.11): fjalia që s'u tha, te ÇDO gabim zëri, që telefoni ta thotë me zërin e vet.
+ */
+function ngjarjaEGabimitTeZerit(e: unknown, teksti?: { teksti: string; gjuha: Gjuha }): Objekt {
   const p = pamjaEGabimitTeZerit(e);
-  return { e: "gabim_zerit", mesazhi: p.mesazhi, kodi: p.kodi, ditor: p.ditor };
+  const meTekst = teksti?.teksti ? { teksti: teksti.teksti, gjuha: teksti.gjuha } : {};
+  return { e: "gabim_zerit", mesazhi: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst };
 }
 
 /**
- * `teksti`: te "fol", fjalia që s'u tha. Me kodi "kuota" i shkon app-it bashkë me gjuhën, që telefoni ta thotë me zërin e
- * vet (expo-speech) kur kufiri falas i Gemini-t mbaron (28.11).
+ * `teksti`: te "fol", fjalia që s'u tha. I shkon app-it bashkë me gjuhën, që telefoni ta thotë me zërin e vet
+ * (expo-speech): te kuota (28.11) dhe, që nga 30.11, te çdo dështim tjetër i zërit (ofruesi ra, audio bosh).
  */
 function gabimIZerit(e: unknown, teksti?: { teksti: string; gjuha: Gjuha }): Response {
   if (!(e instanceof GabimIZerit)) console.error("[intervista-zeri] Gabim i papritur te zëri.");
   const p = pamjaEGabimitTeZerit(e);
   if (p.kodi === "kuota") console.error(`[intervista-zeri] kuota: asnjë ofrues zëri i lirë (ditor: ${p.ditor}).`);
-  const meTekst = p.kodi === "kuota" && teksti?.teksti ? { teksti: teksti.teksti, gjuha: teksti.gjuha } : {};
+  const meTekst = teksti?.teksti ? { teksti: teksti.teksti, gjuha: teksti.gjuha } : {};
   return json({ error: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst }, p.status);
 }
 
@@ -392,7 +396,7 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
     } catch (e) {
       return gabimIZerit(e, pershkrimi);
     }
-    if (e1.done) return gabimIZerit(new GabimIZerit("Zëri doli bosh. Provo përsëri."));
+    if (e1.done) return gabimIZerit(new GabimIZerit("Zëri doli bosh. Provo përsëri."), pershkrimi);
     const copaEPare = e1.value;
     async function* meCopenEPare(): AsyncGenerator<CopaAudio> {
       yield copaEPare;
@@ -403,7 +407,7 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
       try {
         sekonda = await transmetoZerin(d, meCopenEPare());
       } catch (e) {
-        d(ngjarjaEGabimitTeZerit(e));
+        d(ngjarjaEGabimitTeZerit(e, pershkrimi));
       }
       await regjistro(t, intervistaId, "fol", 0, sekonda);
       d({ e: "mbaroi" });
@@ -539,7 +543,7 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
         };
         sekondaTts += await transmetoZerin(d, meCopenEPare());
       } catch (e) {
-        d(ngjarjaEGabimitTeZerit(e));
+        d(ngjarjaEGabimitTeZerit(e, { teksti, gjuha: iv.gjuha }));
       }
       await regjistro(t, intervistaId, "pergjigje", sekonda, sekondaTts);
       await Promise.allSettled(nePlan); // vlerësimi i përgjigjes mbaron para se kërkesa të mbyllet
