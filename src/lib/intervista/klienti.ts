@@ -622,6 +622,8 @@ export type RreshtiIHistorikut = {
   nrPyetjeve: number;
   /** Ndryshimi i gatishmërisë nga kjo intervistë (pas − para); null kur s'matet. */
   ndryshimi: number | null;
+  /** Tri hapat e radhës nga raporti; bosh kur s'ka ende raport. */
+  hapat: string[];
 };
 
 /** Historiku (bordi, ekrani 31): intervistat e mia që kanë mbaruar, më e reja e para. RLS: vetëm të miat. */
@@ -653,6 +655,7 @@ export async function lexoHistorikun(kufiri = 50): Promise<RreshtiIHistorikut[]>
         gjuha: rreshti.gjuha,
         nrPyetjeve: typeof rreshti.nr_pyetjeve === "number" ? rreshti.nr_pyetjeve : 0,
         ndryshimi: g && g.para !== null && g.pas !== null ? g.pas - g.para : null,
+        hapat: raporti?.tri_hapat_e_radhes ?? [],
       },
     ];
   });
