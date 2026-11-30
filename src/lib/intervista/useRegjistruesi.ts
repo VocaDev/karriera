@@ -18,6 +18,7 @@ import { File } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 
+import { diagnozoZerin } from "./diagnostika";
 import { rmsEPcm } from "./heshtja";
 import { majaEMatur, vendimiPasNdalimit } from "./regjistrimi-logjika";
 
@@ -139,11 +140,13 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
     } catch (e) {
       // Më parë ky gabim bëhej "Shumë shkurt" (bug-u i iPhone-it): tani thuhet çka ndodhi.
       console.warn("[zeri] stopFileRecordingAsync dështoi", e instanceof Error ? e.message : e);
+      diagnozoZerin("zeri_regjistrimi_bosh", "ruajtja");
       throw new Error("Regjistrimi s'u ruajt në telefon. Provo sërish, ose kalo te Shkruaj.");
     } finally {
       stream.stop();
       await kthePlayback();
     }
+    if (!r?.uri) diagnozoZerin("zeri_regjistrimi_bosh", "pa_uri");
     if (!r?.uri) throw new Error("Regjistrimi s'u ruajt në telefon. Provo sërish, ose kalo te Shkruaj.");
     // Kohëzgjatja nga skedari, stream-i dhe ora (iOS mund të kthejë duration 0); bllokohet vetëm kur është provueshëm bosh
     // ose një prekje aksidentale. Heshtjen e vërtetë e kap serveri (pa_ze).
@@ -151,6 +154,7 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
     if (vendimi.lloji !== "dergo") {
       fshiRegjistrimin(r.uri);
       if (vendimi.lloji === "bosh") {
+        diagnozoZerin("zeri_regjistrimi_bosh", "bosh");
         console.warn("[zeri] skedari bosh", { size: r.size, duration: r.duration, sampleRate: r.sampleRate, bufera: bufera.current });
         throw new Error("Mikrofoni s'dha zë. Kontrollo lejen e mikrofonit te Cilësimet dhe provo sërish.");
       }

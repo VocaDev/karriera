@@ -15,6 +15,7 @@
 // ose të kalojë te Shkruaj. Kur serveri s'jep zë (kuota, pa internet, ofruesi ra), pyetjen e thotë zëri i telefonit
 // (expo-speech, folesiLokal.ts) dhe ekrani tregon unazën "po flet" në vend të buzëve. Leja e mikrofonit kërkohet vetëm
 // kur fillon Fol, pasi shpjegohet pse.
+import { setAudioModeAsync } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Alert, AppState, Linking } from "react-native";
 
@@ -25,6 +26,7 @@ import type { AvatariRef } from "./Avatari";
 import type { Gjendja } from "./gjendja";
 import type { FazaELejes } from "./LejaModal";
 import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
+import { diagnozoZerin } from "./diagnostika";
 import { eshteHeshtje, MESAZHI_PA_ZE } from "./heshtja";
 import { merrMbushesin } from "./mbushesi";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
@@ -235,6 +237,7 @@ export function useZeri(opts: {
         kurMbaron: (fundi) => {
           if (!mounted.current) return;
           if (fundi !== "mbaroi") {
+            if (fundi === "gabim") diagnozoZerin("zeri_tts_deshtoi", "telefoni");
             njofto("Zëri i telefonit u ndërpre. Përsërite pyetjen ose kalo te Shkruaj.", "info");
           }
           lokalRef.current = false;
@@ -399,6 +402,7 @@ export function useZeri(opts: {
       },
       onGabimZerit: (_mesazhi, kuota) => {
         deshtoi = true;
+        diagnozoZerin("zeri_tts_deshtoi", kuota ? "kuota" : "rrjedha");
         if (!kuota) return;
         shenoKuoten(kuota.ditor);
         if (rrjedha.current?.celesi === celesi) rrjedha.current.kuota = true;
@@ -413,6 +417,7 @@ export function useZeri(opts: {
       (e: unknown) => {
         if (!mounted.current) return;
         const g = e instanceof GabimIIntervistes ? e : null;
+        diagnozoZerin("zeri_tts_deshtoi", g?.kodi ?? "pa_kod");
         if (g?.kodi === "kuota") {
           shenoKuoten(g.kufiriDitor);
           if (!provoZerinETelefonit(celesi, "kuota")) pjesaMbaroi(celesi);
@@ -555,6 +560,12 @@ export function useZeri(opts: {
     kaloTeShkruaj(null);
   }, [kaloTeShkruaj]);
 
+  // Sesioni i audios që në hapje (para pyetjes së parë): zëri i Artës (WebView) dhe zëri i telefonit (expo-speech)
+  // dëgjohen edhe me çelësin e heshtjes të ndezur në iPhone. Regjistruesi e ndërron vetë te "record" dhe e kthen.
+  useEffect(() => {
+    setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  }, []);
+
   const lejaUKerkua = useRef(false);
   useEffect(() => {
     if (lejaUKerkua.current) return;
@@ -582,6 +593,7 @@ export function useZeri(opts: {
     }
     // Pothuaj heshtje (p.sh. mikrofoni i emulatorit): pyet para se ta dërgojmë, që të mos bëhet "Thank you." përgjigje.
     if (eshteHeshtje(r.maja)) {
+      diagnozoZerin("zeri_pa_ze", "matja");
       prekja.gabim();
       const dergo = await new Promise<boolean>((zgjidh) =>
         Alert.alert("S'të dëgjova mirë", `${MESAZHI_PA_ZE}.`, [
@@ -605,14 +617,23 @@ export function useZeri(opts: {
       const rez = await dergoZerin(r.uri, zeriRrjedhe);
       if (!mounted.current) return;
       if (rez.lloji === "s_degjova") {
+        diagnozoZerin("zeri_pa_ze", "serveri");
         prekja.gabim();
         njofto(`${MESAZHI_PA_ZE}.`, "info");
       } else if (rez.lloji === "gabim_zeri") {
         const k = rez.gabimi.kodi;
+        diagnozoZerin("zeri_ngarkimi_deshtoi", k ?? "pa_kod");
         if (k === "zeri_pa_konfigurim" || k === "kufiri_zerit") kaloTeShkruaj(rez.gabimi.message);
         else njofto(rez.gabimi.message, "gabim");
       }
       // "u_degjua" me zë të dështuar: zëri rezervë e merr përsipër (rrjedhaMbaroi); njoftim vetëm nëse dështon edhe ai.
+    } catch {
+      // Dërgimi ra (rrjeti, serveri): më parë mbetej pa fjalë.
+      diagnozoZerin("zeri_ngarkimi_deshtoi", "rrjeti");
+      if (mounted.current) {
+        prekja.gabim();
+        njofto("Përgjigjja me zë s'u dërgua. Provo sërish, ose kalo te Shkruaj.", "gabim");
+      }
     } finally {
       fshiRegjistrimin(r.uri);
       if (mounted.current) setDergon(false);

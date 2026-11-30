@@ -15,6 +15,7 @@ import Animated, { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
+import { useGjuha } from "@/i18n";
 import Fillimi from "@/components/Fillimi";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
@@ -151,6 +152,7 @@ export default function Hyrja() {
   const fjalekalimiRef = useRef<TextInputInstance>(null);
   const emailRef = useRef<TextInputInstance>(null);
 
+  const { t: tr } = useGjuha();
   const [menyra, setMenyra] = useState<Menyra>(params.menyra === "regjistrohu" ? "regjistrohu" : "hyr");
   const [hapi, setHapi] = useState<1 | 2>(1);
   const [lloji, setLloji] = useState<LlojiIZgjedhur>("kerkues");
@@ -270,6 +272,8 @@ export default function Hyrja() {
           setDukePunuar(false);
           return;
         }
+        // Momenti i suksesit (Flutura, 30.11): pastaj vjen njohja ("Na trego për veten").
+        njofto(tr("llogaria.uKrijua"), "sukses");
       } else {
         await hyr(email, fjalekalimi);
       }
