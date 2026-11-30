@@ -1,6 +1,7 @@
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Link, Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-native-reanimated";
 
 import { etiketaEAfatit } from "@/components/afati";
@@ -15,7 +16,8 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { KartaSkelet } from "@/components/Skeleti";
 import { GradientiSiper } from "@/components/TabEkrani";
-import { ChipFiltri, IKONAT, Ikona, T } from "@/components/ui";
+import { IKONAT, Ikona, T } from "@/components/ui";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import {
   gjejQytetinTim,
   lejaEVendndodhjes,
@@ -31,13 +33,12 @@ import {
   filtriNgaProfili,
   filtroPunet,
   FILTRI_BOSH,
-  ndryshoKategorine,
   numriIFiltrave,
   perputhja,
   renditSipasPerputhjes,
   type FiltriIPuneve,
 } from "@/lib/filtri-punet";
-import { EMRAT_E_KATEGORIVE, KATEGORITE, kategoriaEPunes } from "@/lib/kategorite";
+import { EMRAT_E_KATEGORIVE, kategoriaEPunes, type Kategoria } from "@/lib/kategorite";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { eshteAferMeje, vendiIPunes } from "@/lib/qytetet";
 import { degjoPunetERe, listoPunet, merrPunenERe, type Puna } from "@/lib/punet";
@@ -162,7 +163,8 @@ export default function Punet() {
     const renditur = profiliDetajet && !aferMeje ? renditSipasPerputhjes(punetEZgjedhura, (p) => perputhjet.get(p.id)?.pike ?? 0) : punetEZgjedhura;
     return [...renditur.filter((p) => !mbyllur(p)), ...renditur.filter(mbyllur)];
   }, [punetEZgjedhura, profiliDetajet, aferMeje, perputhjet]);
-  const sanFiltrat = numriIFiltrave(filtri);
+  // Fushat e zgjedhura te "Filtro" që s'janë një nga tri segmentet numërohen si filtër (përndryshe do të ishin të padukshme).
+  const sanFiltrat = numriIFiltrave(filtri) + (indeksiISegmentit(filtri.kategorite) === -1 ? 1 : 0);
   const kaFiltra = kerkimi.trim() !== "" || filtri.kategorite.length > 0 || sanFiltrat > 0 || aferMeje;
 
   function pastroFiltrat() {
@@ -377,28 +379,20 @@ export default function Punet() {
         )}
       </View>
       )}
-      {/* Fushat (WP7) si chip-a që rrëshqasin: 11 fusha s'hyjnë në një kontroll të segmentuar (AGENTS.md: 2–4). */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.fushat}
-        style={styles.fushatJashte}
-        accessibilityLabel="Fushat e punës"
-      >
-        <ChipIFushes
-          teksti="Të gjitha"
-          aktiv={filtri.kategorite.length === 0}
-          onPress={() => setFiltri((f) => ({ ...f, kategorite: [] }))}
-        />
-        {KATEGORITE.map((k) => (
-          <ChipIFushes
-            key={k}
-            teksti={EMRAT_E_KATEGORIVE[k]}
-            aktiv={filtri.kategorite.includes(k)}
-            onPress={() => setFiltri((f) => ({ ...f, kategorite: ndryshoKategorine(f.kategorite, k) }))}
-          />
-        ))}
-      </ScrollView>
+      {/* Bordi 09: segmenti Të gjitha · SWE · Zyrë (rolet e HARTA-s). 11 fushat e WP7 janë te fleta "Filtro". */}
+      <SegmentedControl
+        values={SEGMENTI.map((x) => x.emri)}
+        selectedIndex={indeksiISegmentit(filtri.kategorite)}
+        onChange={(e) => {
+          const zgjedhja = SEGMENTI[e.nativeEvent.selectedSegmentIndex];
+          if (!zgjedhja) return;
+          prekja.zgjedhje();
+          setFiltri((f) => ({ ...f, kategorite: zgjedhja.kategorite }));
+        }}
+        appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
+        accessibilityLabel="Roli: Të gjitha, SWE ose Zyrë"
+      />
       <View style={styles.chipet}>
         <Prekshme
           hitSlop={5}
@@ -568,17 +562,17 @@ export default function Punet() {
   );
 }
 
-/** Chip i fushës (bordi `.chip`): i zgjedhur = sfond `teksti`; portokallia mbetet për progresin. */
-function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolean; onPress: () => void }) {
-  return (
-    <ChipFiltri
-      teksti={teksti}
-      aktiv={aktiv}
-      onPress={() => {
-        prekja.zgjedhje();
-        onPress();
-      }}
-    />
+/** Segmenti i bordit 09: tri zgjedhje që i përkojnë rolit të HARTA-s; fushat e tjera zgjidhen te "Filtro". */
+const SEGMENTI: { emri: string; kategorite: Kategoria[] }[] = [
+  { emri: "Të gjitha", kategorite: [] },
+  { emri: "SWE", kategorite: ["teknologji"] },
+  { emri: "Zyrë", kategorite: ["zyre"] },
+];
+
+/** Cili segment përkon me fushat e zgjedhura; -1 kur fushat u zgjodhën te "Filtro" dhe s'janë asnjë nga të tria. */
+function indeksiISegmentit(kategorite: readonly Kategoria[]): number {
+  return SEGMENTI.findIndex(
+    (x) => x.kategorite.length === kategorite.length && x.kategorite.every((k) => kategorite.includes(k)),
   );
 }
 

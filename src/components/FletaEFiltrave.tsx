@@ -1,12 +1,14 @@
 // "Filtro" (Genti, 28.11): fleta e sistemit (pageSheet në iPhone) me filtrat që s'hyjnë në një rresht chip-ash:
-// qyteti, lloji, vetëm të hapurat, burimi, vetëm të ruajturat. Ndryshimet vlejnë kur prek "Shfaq n punë".
+// fushat (11; segmenti i listës ka vetëm Të gjitha · SWE · Zyrë, si bordi 09), qyteti, lloji, vetëm të hapurat, burimi,
+// vetëm të ruajturat. Ndryshimet vlejnë kur prek "Shfaq n punë".
 import { useState } from "react";
 import { Modal, Platform, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { IKONA_E_RUAJTUR } from "@/components/ikonatERuajtjes";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
-import { FILTRI_BOSH, numriIFiltrave, type BurimiIFiltrit, type FiltriIPuneve } from "@/lib/filtri-punet";
+import { FILTRI_BOSH, ndryshoKategorine, numriIFiltrave, type BurimiIFiltrit, type FiltriIPuneve } from "@/lib/filtri-punet";
+import { EMRAT_E_KATEGORIVE, KATEGORITE } from "@/lib/kategorite";
 import { prekja } from "@/lib/prekja";
 import { LLOJET } from "@/lib/profili-detajet-logjika";
 import { KOMUNAT_PER_ZGJEDHJE } from "@/lib/qytetet";
@@ -60,11 +62,11 @@ function Permbajtja({ filtri, numero, mysafir, kurMbyllet, kurZbatohet }: Props)
           accessibilityLabel="Pastro filtrat"
           onPress={() => {
             prekja.zgjedhje();
-            setF({ ...FILTRI_BOSH, kategorite: f.kategorite });
+            setF(FILTRI_BOSH);
           }}
           style={styles.butoniKokes}
         >
-          <T pesha="gjysme" madhesia={15} zbehur={numriIFiltrave(f) === 0}>
+          <T pesha="gjysme" madhesia={15} zbehur={numriIFiltrave(f) === 0 && f.kategorite.length === 0}>
             Pastro
           </T>
         </Prekshme>
@@ -77,6 +79,20 @@ function Permbajtja({ filtri, numero, mysafir, kurMbyllet, kurZbatohet }: Props)
       </View>
 
       <ScrollView contentContainerStyle={styles.permbajtja}>
+        <Seksioni titulli="Fusha">
+          <View style={styles.chipat}>
+            <ChipFiltri teksti="Të gjitha" aktiv={f.kategorite.length === 0} onPress={() => nderro("kategorite", [])} />
+            {KATEGORITE.map((k) => (
+              <ChipFiltri
+                key={k}
+                teksti={EMRAT_E_KATEGORIVE[k]}
+                aktiv={f.kategorite.includes(k)}
+                onPress={() => nderro("kategorite", ndryshoKategorine(f.kategorite, k))}
+              />
+            ))}
+          </View>
+        </Seksioni>
+
         <Seksioni titulli="Qyteti">
           <View style={styles.chipat}>
             <ChipFiltri teksti="Kudo" aktiv={f.qyteti === null} onPress={() => nderro("qyteti", null)} />
