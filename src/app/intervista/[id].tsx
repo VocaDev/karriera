@@ -1,6 +1,6 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -20,9 +20,9 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
-import { Chip, IKONAT, Ikona, Progresi, T } from "@/components/ui";
+import { Butoni, Chip, IKONAT, Ikona, Progresi, T } from "@/components/ui";
 import { kushEkaRadhen, type Gjendja, type Mesazhi, type Paraqitja } from "@/lib/intervista/gjendja";
-import { PaneliIZerit } from "@/lib/intervista/PaneliIZerit";
+import { FletIntervistuesiKontekst, PaneliIZerit } from "@/lib/intervista/PaneliIZerit";
 import {
   INTERVISTUESI_FILLESTAR,
   MAKS_PERGJIGJJA,
@@ -180,8 +180,14 @@ export default function IntervistaEkrani() {
       onContentSizeChange={() => lista.current?.scrollToEnd({ animated: !paLevizje })}
     >
       {gjendja.faza === "gati" && <SkeletiIBisedes />}
-      {seanca?.biseda.map((m) => (
-        <Flluska key={m.id} mesazhi={m} gjuha={info?.gjuha ?? "sq"} intervistuesi={intervistuesi} />
+      {seanca?.biseda.map((m, i, lista) => (
+        <Flluska
+          key={m.id}
+          mesazhi={m}
+          gjuha={info?.gjuha ?? "sq"}
+          intervistuesi={intervistuesi}
+          eFundit={i === lista.length - 1 && m.kush !== "ti"}
+        />
       ))}
       {gjendja.faza === "vlereson" && gjendja.pergjigja === "" && <TeDegjoj />}
       {(gjendja.faza === "vlereson" || (gjendja.faza === "perfundon" && gjendja.mbyllVete)) && <Mendon intervistuesi={intervistuesi} />}
@@ -195,6 +201,12 @@ export default function IntervistaEkrani() {
           <T zbehur madhesia={13} style={styles.qendroj}>
             Zakonisht 10–30 sekonda. Mos e mbyll app-in.
           </T>
+        </View>
+      )}
+      {/* Raporti gati (Flutura, 30.11): butoni i qartë, edhe kur me zë mbyllja e intervistuesit vonon ose s'dëgjohet. */}
+      {gjendja.faza === "raporti" && (
+        <View style={styles.rezultatetVijne}>
+          <Butoni teksti="Shiko vlerësimin" ikona={IKONAT.grafiku} onPress={hapRezultatet} />
         </View>
       )}
       {gjendja.faza === "gabim" && (
@@ -409,8 +421,20 @@ function Statusi({
   );
 }
 
-function Flluska({ mesazhi, gjuha, intervistuesi }: { mesazhi: Mesazhi; gjuha: Gjuha; intervistuesi: Intervistuesi }) {
+function Flluska({
+  mesazhi,
+  gjuha,
+  intervistuesi,
+  eFundit = false,
+}: {
+  mesazhi: Mesazhi;
+  gjuha: Gjuha;
+  intervistuesi: Intervistuesi;
+  /** Flluska e fundit e intervistuesit: me zë, teksti fshihet derisa ai të mbarojë së foluri. */
+  eFundit?: boolean;
+}) {
   const t = useTema();
+  const flet = useContext(FletIntervistuesiKontekst);
   const qetesi = useReducedMotion();
   const hyrja = qetesi ? undefined : FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje);
 
@@ -430,6 +454,29 @@ function Flluska({ mesazhi, gjuha, intervistuesi }: { mesazhi: Mesazhi; gjuha: G
   }
 
   const emri = PAMJA_E_INTERVISTUESIT[intervistuesi].emri;
+  // Me zë (Flutura, 30.11): teksti s'del i gjithi ndërsa ajo ende flet; del i plotë kur mbaron.
+  if (eFundit && flet) {
+    return (
+      <Animated.View
+        entering={hyrja}
+        style={[styles.flluska, styles.eArtes, { backgroundColor: t.karta, borderColor: t.vija }]}
+        accessible
+        accessibilityLabel={`${emri} po flet`}
+      >
+        <View style={styles.emriRresht}>
+          <AvatariIntervistuesit intervistuesi={intervistuesi} madhesia={22} />
+          <T pesha="trashe" madhesia={12.5} zbehur>
+            {emri}
+          </T>
+        </View>
+        <Pulsi>
+          <T zbehur madhesia={15} style={styles.rreshtat}>
+            {emri} po flet… Teksti del kur mbaron.
+          </T>
+        </Pulsi>
+      </Animated.View>
+    );
+  }
   const reagimi = mesazhi.kush === "arta" ? mesazhi.reagimi : mesazhi.teksti;
   const pyetja = mesazhi.kush === "arta" ? mesazhi.pyetja : MBYLLJA[gjuha];
   return (

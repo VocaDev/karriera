@@ -2,7 +2,7 @@
 // transkripti i të dyve (children: biseda e ekranit) dhe poshtë: "Përsërit pyetjen" · mikrofoni · "Ndalo".
 // Vizatohet vetëm në Fol: kur kandidati kalon te Shkruaj, hiqet bashkë me avatarin dhe mikrofonin.
 import { CameraView } from "expo-camera";
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useEffect, useRef, type ReactNode } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -37,6 +37,12 @@ const ANULO = { ios: "xmark", android: "close" };
 const KAMERA = { ios: "camera.fill", android: "photo_camera" };
 const KAMERA_E_FIKUR = { ios: "video.slash.fill", android: "videocam_off" };
 const VALA = { ios: "waveform", android: "graphic_eq" };
+
+/**
+ * A po flet intervistuesi tani (me zë). Transkripti e lexon që flluska e fundit e Artës të mos shfaqë gjithë tekstin
+ * ndërsa ajo ende flet (Flutura, 30.11): teksti del i plotë kur ajo mbaron. Me shkrim s'ka Provider: gjithmonë false.
+ */
+export const FletIntervistuesiKontekst = createContext(false);
 
 export function PaneliIZerit({
   intervistaId,
@@ -161,7 +167,7 @@ export function PaneliIZerit({
           S&apos;po dëgjon gjë? Ngrije zërin dhe kontrollo çelësin e heshtjes anash iPhone-it.
         </T>
       )}
-      {children}
+      <FletIntervistuesiKontekst.Provider value={z.flet}>{children}</FletIntervistuesiKontekst.Provider>
       {!mbaroi && (
         <ShiritiPoshte
           regjistron={z.regjistron}
