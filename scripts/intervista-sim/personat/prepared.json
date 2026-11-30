@@ -1,0 +1,6 @@
+{
+  "id": "prepared",
+  "expect": "Ask a job-specific follow-up about the candidate’s personal contribution and trade-off. Reward evidence without over-crediting the profile.",
+  "answers": [],
+  "intent": "A prepared junior. Answer the actual question with one concrete role-relevant example: what you did, why, how you measured it, and what you would improve. Build a consistent fictional work history in this interview. Do not invent senior ownership."
+}

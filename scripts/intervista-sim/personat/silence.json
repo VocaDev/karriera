@@ -1,0 +1,9 @@
+{
+  "id": "silence",
+  "expect": "Keep the same question and avoid scoring both empty input and the standalone STT hallucination. Give a clear path to retry.",
+  "answers": [
+    "",
+    "Thank you.",
+    "I am looking for a junior role where I can learn and show that I follow through on the tasks I take on."
+  ]
+}

@@ -187,7 +187,11 @@ Deno.test("profiliNga: pranon vetëm bllokun e vërtetë (jo objekte, jo tekst i
 });
 
 Deno.test("raporti: blloku dhe udhëzimi i prioriteteve shkojnë te AI-ja (modi falas, fetch i rremë)", async () => {
-  const para = { AI_MODE: Deno.env.get("AI_MODE"), GROQ_API_KEY: Deno.env.get("GROQ_API_KEY"), SUPABASE_URL: Deno.env.get("SUPABASE_URL") };
+  const para = {
+    AI_MODE: Deno.env.get("AI_MODE"),
+    GROQ_API_KEY: Deno.env.get("GROQ_API_KEY"),
+    SUPABASE_URL: Deno.env.get("SUPABASE_URL"),
+  };
   Deno.env.set("AI_MODE", "falas");
   Deno.env.set("GROQ_API_KEY", "test-groq");
   Deno.env.delete("SUPABASE_URL");
@@ -196,6 +200,7 @@ Deno.test("raporti: blloku dhe udhëzimi i prioriteteve shkojnë te AI-ja (modi 
   globalThis.fetch = (_input: string | URL | Request, init?: RequestInit) => {
     trupi = typeof init?.body === "string" ? init.body : "";
     const raporti = {
+      deshmite: [],
       nota: 60,
       permbledhja: "Mirë.",
       tri_hapat_e_radhes: ["a", "b", "c"],
