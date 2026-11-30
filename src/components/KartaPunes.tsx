@@ -1,5 +1,14 @@
+
 import { useState } from "react";
-import { StyleSheet, View, type PressableProps } from "react-native";
+import {
+  ActionSheetIOS,
+  Alert,
+  Share,
+  StyleSheet,
+  View,
+  type PressableProps,
+} from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -13,8 +22,10 @@ import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
 import { Chip, IKONAT, Ikona, NumriIGatishmerise, Shiriti, T } from "@/components/ui";
+import { useNjoftim } from "@/components/Njoftimet";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
+import { ruajPunen } from "@/lib/ruajtura";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { paEmoji } from "@/lib/emoji";
 import { llojetEPunes } from "@/lib/filtri-punet";
@@ -28,7 +39,6 @@ import { RREZJA, SHKALLA_TEKSTIT, hijaEKartes, useTema } from "@/lib/tema";
 type Props = {
   puna: Puna;
   ruajtur?: boolean;
-  /** Përqindja e fundit e "A jam gati?" për këtë punë, nëse ka; pa të, rruga ndjek vetëm CV-në. */
   gatishmeria?: number | null;
   kaCv?: boolean;
   kurNdryshonRuajtja?: (ruaje: boolean) => void; // pa këtë, ylli s'shfaqet (p.sh. te punëdhënësi)
@@ -51,11 +61,13 @@ export default function KartaPunes({
   ylliIKycur = false,
   arsyet,
   neProces = false,
+  onLongPress,
   ...pressableProps
 }: Props) {
   const t = useTema();
   const qetesi = useReducedMotion();
-  const [tani] = useState(() => Date.now()); // koha merret një herë, jo në çdo render
+  const njofto = useNjoftim();
+  const [tani] = useState(() => Date.now());
   const ylli = useSharedValue(1);
   const stiliIYllit = useAnimatedStyle(() => ({ transform: [{ scale: ylli.get() }] }));
   const dridhja = useDridhja();
@@ -76,15 +88,170 @@ export default function KartaPunes({
     if (ruajtur) prekja.zgjedhje();
     else prekja.sukses();
     kurNdryshonRuajtja?.(!ruajtur);
-    // ylli "kërcen" një herë: momenti i vogël i kënaqësisë, i vetmi vend ku lejohet pak tepri
+
     if (!qetesi) {
       ylli.set(
         withSequence(
-          withTiming(1.3, { duration: 110, easing: LEHTESIMI.hyrje }),
-          withTiming(1, { duration: 160, easing: LEHTESIMI.levizje }),
+          withTiming(1.3, {
+            duration: 110,
+            easing: LEHTESIMI.hyrje,
+          }),
+          withTiming(1, {
+            duration: 160,
+            easing: LEHTESIMI.levizje,
+          }),
         ),
       );
     }
+  }
+
+  async function ruajePunen() {
+    if (!kurNdryshonRuajtja) return;
+
+    if (ylliIKycur) {
+      kurNdryshonRuajtja(true);
+      return;
+    }
+
+    if (ruajtur) {
+      njofto("Puna është tashmë e ruajtur.", "info");
+      return;
+    }
+
+    try {
+      // Ruajtja kryhet fillimisht, që suksesi të konfirmohet.
+      await ruajPunen(puna.id);
+
+      // Përditëson edhe gjendjen e listës prind.
+      // Kërkesa e përsëritur trajtohet nga ruajPunen (23505).
+      kurNdryshonRuajtja(true);
+
+      prekja.sukses();
+      njofto("Puna u ruajt", "sukses");
+    } catch (e) {
+      prekja.gabim();
+      njofto(
+        e instanceof Error ? e.message : "S'u ruajt puna. Provo përsëri.",
+        "gabim",
+      );
+    }
+  }
+
+  async function ndajePunen() {
+    const pershkrimi = `${puna.titulli} · ${puna.kompania}, ${puna.qyteti}`;
+
+    try {
+      const rezultati = await Share.share(
+        puna.linku
+          ? {
+              title: puna.titulli,
+              message: `${pershkrimi}\n${puna.linku}`,
+              url: puna.linku,
+            }
+          : {
+              title: puna.titulli,
+              message: pershkrimi,
+            },
+      );
+
+      if (rezultati.action === Share.sharedAction) {
+        prekja.sukses();
+      }
+    } catch {
+      prekja.gabim();
+      njofto("S'u nda puna. Provo përsëri.", "gabim");
+    }
+  }
+
+  async function hapeNeShfletues() {
+    if (!puna.linku) return;
+
+    try {
+      await WebBrowser.openBrowserAsync(puna.linku);
+    } catch {
+      prekja.gabim();
+      njofto("S'u hap shpallja. Provo përsëri.", "gabim");
+    }
+  }
+
+  function hapMenune() {
+    const opsionet = [
+      ...(kurNdryshonRuajtja ? [ruajtur ? "E ruajtur" : "Ruaje"] : []),
+      "Ndaje",
+      ...(puna.linku ? ["Hape në shfletues"] : []),
+      "Anulo",
+    ];
+
+    const indeksiAnulo = opsionet.length - 1;
+
+    function zgjidh(indeksi: number) {
+      let pozita = 0;
+
+      if (kurNdryshonRuajtja) {
+        if (indeksi === pozita) {
+          if (!ruajtur) void ruajePunen();
+          return;
+        }
+        pozita++;
+      }
+
+      if (indeksi === pozita) {
+        void ndajePunen();
+        return;
+      }
+
+      pozita++;
+
+      if (puna.linku && indeksi === pozita) {
+        void hapeNeShfletues();
+      }
+    }
+
+    if (process.env.EXPO_OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: opsionet,
+          cancelButtonIndex: indeksiAnulo,
+          title: puna.titulli,
+          message: `${puna.kompania} · ${puna.qyteti}`,
+        },
+        zgjidh,
+      );
+      return;
+    }
+
+    Alert.alert(
+      puna.titulli,
+      `${puna.kompania} · ${puna.qyteti}`,
+      [
+        ...(kurNdryshonRuajtja
+          ? [
+              {
+                text: ruajtur ? "E ruajtur" : "Ruaje",
+                onPress: () => {
+                  if (!ruajtur) void ruajePunen();
+                },
+              },
+            ]
+          : []),
+        {
+          text: "Ndaje",
+          onPress: () => void ndajePunen(),
+        },
+        ...(puna.linku
+          ? [
+              {
+                text: "Hape në shfletues",
+                onPress: () => void hapeNeShfletues(),
+              },
+            ]
+          : []),
+        {
+          text: "Anulo",
+          style: "cancel",
+        },
+      ],
+    );
   }
 
   // "E re" është tag i vogël pranë fushës (Flutura/Genti, 30.11); shiriti diagonal mbetet vetëm për "NË PROCES".
@@ -94,6 +261,11 @@ export default function KartaPunes({
   return (
     <Prekshme
       {...pressableProps}
+      onLongPress={(event) => {
+        onLongPress?.(event);
+        hapMenune();
+      }}
+      delayLongPress={350}
       style={[styles.karta, { backgroundColor: t.karta, boxShadow: hijaEKartes(t) }]}
     >
       {/* Karta e bordit (09): shiriti diagonal, tag-u i fushës, titulli, kompania, burimi + afati, rruga dhe %. */}
