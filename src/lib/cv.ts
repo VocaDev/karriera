@@ -9,6 +9,7 @@
 // Pa filtër për përdoruesin në kod: RLS-i kthen vetëm rreshtat e mi.
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 
+import { ngarkimiNjeHere } from "@/lib/cv-ngarkimi-logjika";
 import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
@@ -279,8 +280,10 @@ export async function fshiCV(cvId: string): Promise<void> {
   await Promise.all([pastroZgjedhjet((analizat ?? []).map((a: { id: string }) => a.id)), hiqCvNgaSnapshot()]);
 }
 
+const ngarkimet = new Map<string, Promise<CvRresht>>();
+
 /** Ruan PDF-në në Storage (privat) dhe krijon rreshtin. Hedh Error me mesazh në shqip nëse dështon. */
-export async function ngarkoCV(skedari: SkedariPDF): Promise<CvRresht> {
+export async function ngarkoCV(skedari: SkedariPDF, perpjekja: string): Promise<CvRresht> {
   if (skedari.size !== null && skedari.size > MADHESIA_MAKS_CV) {
     throw new Error("CV-ja duhet të jetë deri në 5 MB.");
   }
@@ -292,6 +295,16 @@ export async function ngarkoCV(skedari: SkedariPDF): Promise<CvRresht> {
   const uid = sesioni.session?.user.id;
   if (!uid) throw new Error("Hyr në llogari për ta ngarkuar CV-në.");
 
+  const rruga = [uid, perpjekja + ".pdf"].join("/");
+  return ngarkimiNjeHere(ngarkimet, rruga, () => ruajPdf(skedari, rruga));
+}
+
+async function ruajPdf(skedari: SkedariPDF, rruga: string): Promise<CvRresht> {
+  const kerkoRreshtin = () => supabase.from("cvs").select(FUSHAT_CV).eq("storage_path", rruga).limit(1).maybeSingle();
+  const ekzistues = await kerkoRreshtin();
+  if (ekzistues.error) throw new Error(mesazhiIGabimit(ekzistues.error));
+  if (ekzistues.data) return { ...(ekzistues.data as RreshtiCV), nota: null };
+
   let bajtet: ArrayBuffer;
   try {
     bajtet = await fetch(skedari.uri).then((r) => r.arrayBuffer());
@@ -302,12 +315,12 @@ export async function ngarkoCV(skedari: SkedariPDF): Promise<CvRresht> {
   const koka = String.fromCharCode(...new Uint8Array(bajtet, 0, Math.min(5, bajtet.byteLength)));
   if (koka !== "%PDF-") throw new Error("Skedari nuk është PDF i vlefshëm.");
 
-  // Dosja e parë = id-ja ime: policy-ja e Storage-it lejon vetëm këtë.
-  const rruga = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.pdf`;
-  const { error: gabimiNgarkimit } = await supabase.storage
-    .from("cv")
-    .upload(rruga, bajtet, { contentType: "application/pdf", upsert: false });
-  if (gabimiNgarkimit) throw new Error(mesazhiIGabimit(gabimiNgarkimit));
+  const bucket = supabase.storage.from("cv");
+  const { error: gabimiNgarkimit } = await bucket.upload(rruga, bajtet, { contentType: "application/pdf", upsert: false });
+  if (gabimiNgarkimit) {
+    const { data: ekziston } = await bucket.exists(rruga);
+    if (!ekziston) throw new Error(mesazhiIGabimit(gabimiNgarkimit));
+  }
 
   const { data, error } = await supabase
     .from("cvs")
@@ -315,8 +328,8 @@ export async function ngarkoCV(skedari: SkedariPDF): Promise<CvRresht> {
     .select(FUSHAT_CV)
     .single();
   if (error) {
-    // Rreshti s'u krijua: fshij PDF-në që të mos mbetet skedar pa pronar në listë.
-    await supabase.storage.from("cv").remove([rruga]);
+    const pajtuar = await kerkoRreshtin();
+    if (pajtuar.data) return { ...(pajtuar.data as RreshtiCV), nota: null };
     throw new Error(mesazhiIGabimit(error));
   }
   ngjarje("cv_ngarkuar");

@@ -8,6 +8,7 @@ import { AppState, StyleSheet, TextInput, View, type ScrollViewInstance } from "
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { Pulsi, Vije } from "@/components/Skeleti";
+import { type CelesiIMesazhit } from "@/lib/bisedat-historia";
 import { kaKontakt, mesazhiIKontaktit } from "@/lib/bisedat-kontakti";
 import {
   bashkoMesazhet,
@@ -20,7 +21,7 @@ import {
 } from "@/lib/ftesat";
 import type { Ana } from "@/lib/pipeline";
 import { prekja } from "@/lib/prekja";
-import { useRrjeti } from "@/lib/rrjeti";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { SHKRONJAT, useTema } from "@/lib/tema";
 import { uuidIRi } from "@/lib/uuid";
 
@@ -35,17 +36,44 @@ export function useBiseda(ftesaId: string, kurVjenSistemi?: () => void) {
   const [mesazhet, setMesazhet] = useState<Mesazhi[] | null>(null);
   const [neDergim, setNeDergim] = useState<NeDergim[]>([]);
   const [gabimiILeximit, setGabimiILeximit] = useState<string | null>(null);
+  const [gabimiIFaqes, setGabimiIFaqes] = useState(false);
+  const [para, setPara] = useState<CelesiIMesazhit | null>(null);
+  const [ngarkonMeHeret, setNgarkonMeHeret] = useState(false);
+  const radha = useRef(0);
+  const poLexonMeHeret = useRef(false);
 
   const lexo = useCallback(async () => {
+    const kerkesa = ++radha.current;
     try {
-      const m = await mesazhetEFteses(ftesaId);
-      setMesazhet((v) => bashkoMesazhet(v ?? [], m));
+      const m = await meKohe(mesazhetEFteses(ftesaId), KOHA_E_LEXIMIT);
+      if (kerkesa !== radha.current) return;
+      setMesazhet((v) => bashkoMesazhet(v ?? [], m.mesazhet));
+      setPara(m.para);
+      setNeDergim((d) => d.filter((x) => !m.mesazhet.some((r) => r.klienti_id === x.klienti_id)));
       setGabimiILeximit(null);
       shenojeLexuar(ftesaId).catch(() => {});
     } catch (e) {
-      setGabimiILeximit(e instanceof Error ? e.message : "S'u lexuan mesazhet");
+      if (kerkesa === radha.current) setGabimiILeximit(e instanceof Error ? e.message : "S'u lexuan mesazhet");
     }
   }, [ftesaId]);
+
+  async function lexoMeHeret() {
+    if (!para || poLexonMeHeret.current) return;
+    poLexonMeHeret.current = true;
+    const kerkesa = radha.current;
+    setNgarkonMeHeret(true);
+    setGabimiIFaqes(false);
+    try {
+      const faqe = await meKohe(mesazhetEFteses(ftesaId, para), KOHA_E_LEXIMIT);
+      setMesazhet((v) => bashkoMesazhet(v ?? [], faqe.mesazhet));
+      if (kerkesa === radha.current) setPara(faqe.para);
+    } catch {
+      setGabimiIFaqes(true);
+    } finally {
+      poLexonMeHeret.current = false;
+      setNgarkonMeHeret(false);
+    }
+  }
 
   // Leximi: kur hapet ekrani (dhe kur kthehet), kur app-i vjen në plan të parë dhe kur kthehet interneti.
   useFocusEffect(
@@ -74,7 +102,7 @@ export function useBiseda(ftesaId: string, kurVjenSistemi?: () => void) {
     lexo();
   });
 
-  return { mesazhet, neDergim, setNeDergim, setMesazhet, gabimiILeximit, lexo };
+  return { mesazhet, neDergim, setNeDergim, setMesazhet, gabimiILeximit, lexo, lexoMeHeret, kaMeHeret: para !== null, ngarkonMeHeret, gabimiIFaqes };
 }
 
 export function Flluska({ mesazhi, imi }: { mesazhi: Mesazhi; imi: boolean }) {

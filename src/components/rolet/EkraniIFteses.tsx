@@ -39,9 +39,13 @@ import {
 import { GabimPaAktivizim } from "@/lib/organizata";
 import { EMRAT_E_FAZAVE, emriIHapit, FAZAT_AKTIVE, pershkrimiIFazes, type Faza } from "@/lib/pipeline";
 import { prekja } from "@/lib/prekja";
-import { useTema } from "@/lib/tema";
+import { MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function EkraniIFteses({ id }: { id: string }) {
+  return <Ftesa key={id} id={id} />;
+}
+
+function Ftesa({ id }: { id: string }) {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
@@ -52,6 +56,7 @@ export default function EkraniIFteses({ id }: { id: string }) {
   const [dukeNdryshuar, setDukeNdryshuar] = useState<Faza | null>(null);
   const [fleta, setFleta] = useState<"cka_shohin" | "zbulo" | "raporto" | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const iFunditIKapur = useRef<string | null>(null);
   const ngarko = useCallback(async () => {
     try {
       setFtesa(await ftesaEDetajuar(id));
@@ -194,7 +199,11 @@ export default function EkraniIFteses({ id }: { id: string }) {
         style={styles.flex}
         contentContainerStyle={styles.permbajtja}
         keyboardDismissMode="interactive"
-        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() => {
+          const iFundit = biseda.mesazhet?.at(-1)?.id ?? null;
+          if (iFundit && iFunditIKapur.current !== iFundit) scrollRef.current?.scrollToEnd({ animated: false });
+          iFunditIKapur.current = iFundit;
+        }}
       >
         {ftesa === null ? (
           <Karta>
@@ -227,6 +236,19 @@ export default function EkraniIFteses({ id }: { id: string }) {
         )}
 
         <View style={styles.mesazhet}>
+          {biseda.kaMeHeret && (
+            <Prekshme
+              accessibilityRole="button"
+              accessibilityState={{ busy: biseda.ngarkonMeHeret }}
+              disabled={biseda.ngarkonMeHeret}
+              onPress={() => void biseda.lexoMeHeret()}
+              style={{ minHeight: MIN_PREKJA, justifyContent: "center" }}
+            >
+              <T zbehur madhesia={SHKALLA_TEKSTIT.body} style={styles.qender}>
+                {biseda.ngarkonMeHeret ? "Po lexohen mesazhet…" : biseda.gabimiIFaqes ? "S’u lexuan mesazhet. Provo përsëri" : "Shfaq mesazhet e mëparshme"}
+              </T>
+            </Prekshme>
+          )}
           {biseda.mesazhet === null ? (
             biseda.gabimiILeximit ? (
               <T zbehur madhesia={13} style={styles.qender}>
@@ -405,6 +427,7 @@ function KokaEFteses({
 /** Punëdhënësi pas zbulimit: vetëm çka zgjodhi kandidati, me veprimet e sistemit (email, telefon). */
 function KartaEIdentitetit({ ftesa }: { ftesa: FtesaEDetajuar }) {
   const t = useTema();
+  const njofto = useNjoftim();
   const i = ftesa.identiteti;
   if (!i) return null;
   const kandidati = ftesa.ana === "kandidati";
@@ -414,25 +437,30 @@ function KartaEIdentitetit({ ftesa }: { ftesa: FtesaEDetajuar }) {
         {kandidati ? `Çka ndave me ${ftesa.kompania}` : "Identiteti i ndarë"}
       </T>
       {i.emri && <T madhesia={15}>{i.emri}</T>}
-      {i.email && (
-        <Prekshme onPress={() => Linking.openURL(`mailto:${i.email}`)} accessibilityRole="link" style={styles.kontakti} disabled={kandidati}>
-          <Ikona emri={IKONAT.email} madhesia={15} ngjyra={t.zbehur} />
-          <T madhesia={15}>{i.email}</T>
-        </Prekshme>
-      )}
-      {i.telefoni && (
-        <Prekshme
-          onPress={() => Linking.openURL(`tel:${i.telefoni?.replace(/[^0-9+]/g, "")}`)}
-          accessibilityRole="link"
-          style={styles.kontakti}
-          disabled={kandidati}
-        >
-          <Ikona emri={{ ios: "phone.fill", android: "call" }} madhesia={15} ngjyra={t.zbehur} />
-          <T madhesia={15}>{i.telefoni}</T>
-        </Prekshme>
-      )}
+      {[
+        { vlera: i.email, linku: "mailto:" + (i.email ?? ""), etiketa: "Hap emailin", ikona: IKONAT.email },
+        { vlera: i.telefoni, linku: "tel:" + (i.telefoni ?? "").replace(/[^0-9+]/g, ""), etiketa: "Hap telefonin", ikona: { ios: "phone.fill", android: "call" } },
+      ].map(({ vlera, linku, etiketa, ikona }) => vlera && (
+        <View key={etiketa} style={styles.kontakti}>
+          {!kandidati && (
+            <Prekshme
+              onPress={() => void Linking.openURL(linku).catch(() =>
+                njofto("Kontakti s’u hap. Mbaje shtypur tekstin për ta kopjuar.", "gabim"),
+              )}
+              accessibilityRole="link"
+              accessibilityLabel={etiketa}
+              style={{ minWidth: MIN_PREKJA, minHeight: MIN_PREKJA, alignItems: "center", justifyContent: "center" }}
+            >
+              <Ikona emri={ikona} madhesia={17} ngjyra={t.zbehur} />
+            </Prekshme>
+          )}
+          <T madhesia={SHKALLA_TEKSTIT.body} style={styles.flex} selectable>
+            {vlera}
+          </T>
+        </View>
+      ))}
       <T zbehur madhesia={12.5}>
-        {kandidati ? "Kompania i sheh këto. Mund ta fshish bisedën, por çka panë, e panë." : "Kandidati i ndau vetë këto. Përdorini vetëm për këtë proces."}
+        {kandidati ? "Kompania i sheh këto. Mund ta fshish bisedën, por çka panë, e panë." : "Kandidati i ndau vetë këto. Përdori vetëm për këtë proces."}
       </T>
     </Karta>
   );

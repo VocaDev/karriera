@@ -1,5 +1,5 @@
 // Drejtimi D (Gjurmimi) nga design/karriera-ui.html: vlerat e sakta të bordit, e çelët dhe e errët.
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 
 export type Tema = {
   sfondi: string;
@@ -22,6 +22,8 @@ export type Tema = {
   kujdesButë: string;
   keq: string;
   keqButë: string;
+  sfondiShenjes: string;
+  tekstiShenjes: string;
   hija: string;
   errët: boolean;
 };
@@ -43,6 +45,8 @@ const ECELET: Tema = {
   kujdesButë: "#FCEFD6",
   keq: "#C22F1F",
   keqButë: "#FCE5E2",
+  sfondiShenjes: "#C22F1F",
+  tekstiShenjes: "#FFFFFF",
   hija: "#141414",
   errët: false,
 };
@@ -64,6 +68,8 @@ const EERRET: Tema = {
   kujdesButë: "#2B2210",
   keq: "#FF7B70",
   keqButë: "#2E1714",
+  sfondiShenjes: "#FF7B70",
+  tekstiShenjes: "#0E0E0F",
   hija: "#000000",
   errët: true,
 };
@@ -80,6 +86,8 @@ export const SHKRONJAT = {
   trashe: "PlusJakartaSans_700Bold",
   shumeTrashe: "PlusJakartaSans_800ExtraBold",
 } as const;
+
+export const MIN_PREKJA = Platform.OS === "android" ? 48 : 44;
 
 export const SHKALLA_TEKSTIT = {
   display: 30,

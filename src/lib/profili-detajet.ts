@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI } from "@/lib/mesazhet";
+import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 import { supabase } from "@/lib/supabase";
 
 import { vetemFushat, gabimetEProfilit, ngaRreshti, pastroProfilin, type ProfiliDetajet } from "./profili-detajet-logjika";
@@ -39,6 +40,7 @@ export class GabimRuajtjeje extends Error {
   constructor(
     message: string,
     readonly lloji: "rrjeti" | "pa_server",
+    readonly profiliIRuajtur?: ProfiliDetajet,
   ) {
     super(message);
     this.name = "GabimRuajtjeje";
@@ -78,7 +80,9 @@ export async function ruajProfiliDetajet(d: ProfiliDetajet, fushat?: readonly (k
     throw new GabimRuajtjeje(MESAZHI_PA_RUAJTJE, "rrjeti");
   }
   const { data, error } = pergjigja;
-  if (!error && paFusheTjeter) throw new GabimRuajtjeje(MESAZHI_PA_FUSHE_TJETER, "pa_server");
+  if (!error && paFusheTjeter) {
+    throw new GabimRuajtjeje(MESAZHI_PA_FUSHE_TJETER, "pa_server", ngaRreshti(data as unknown as Record<string, unknown>));
+  }
   if (error) {
     // Migrimi s'është aplikuar ende: s'është faji i përdoruesit, drafti mbetet në telefon.
     if (error.code === "42P01" || error.code === "PGRST205") throw new GabimRuajtjeje(MESAZHI_PA_SERVER, "pa_server");
@@ -168,7 +172,7 @@ export function useProfiliDetajet(uid: string | null): {
   const [deshtoi, setDeshtoi] = useState<string | null>(null); // uid-ja për të cilën leximi dështoi
   const rilexo = useCallback(() => {
     if (!uid) return;
-    lexoProfiliDetajet()
+    meKohe(lexoProfiliDetajet(), KOHA_E_LEXIMIT)
       .then((p) => vendosProfilinNeKujtese(uid, p))
       .catch(() => {
         // pa internet: filtri dhe përputhja thjesht s'personalizohen; "gati" që ekrani të mos presë
@@ -223,16 +227,8 @@ export async function shenoNjohjenTeMbyllur(uid: string): Promise<void> {
   await AsyncStorage.setItem(celesiIMbarimit(uid), "1").catch(() => {});
 }
 
-/**
- * A duhet hapur Njohja vetë (roja te _layout.tsx): vetëm kur s'është mbyllur më parë DHE serveri thotë qartë që s'ka
- * rresht. Tabela që mungon (migrimi i paaplikuar), pa internet ose çdo gabim: jo (kurrë s'e bllokon app-in).
- */
+/** Vendimi ruhet për llogari në telefon, edhe kur serveri ka vetëm fushën e parambushur. */
 export async function duhetHapurNjohja(uid: string): Promise<boolean> {
-  if (await njohjaUMbyll(uid)) return false;
-  try {
-    const { data, error } = await supabase.from("profili_detajet").select("user_id").maybeSingle();
-    return !error && data === null;
-  } catch {
-    return false;
-  }
+  const [mbyllur, hapi] = await Promise.all([njohjaUMbyll(uid), lexoHapinENjohjes(uid)]);
+  return !mbyllur && hapi < 4;
 }

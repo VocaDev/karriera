@@ -10,7 +10,7 @@ import { FILTRI_BOSH, numriIFiltrave, type BurimiIFiltrit, type FiltriIPuneve } 
 import { prekja } from "@/lib/prekja";
 import { LLOJET } from "@/lib/profili-detajet-logjika";
 import { KOMUNAT_PER_ZGJEDHJE } from "@/lib/qytetet";
-import { useTema } from "@/lib/tema";
+import { MIN_PREKJA, useTema } from "@/lib/tema";
 
 const BURIMET: { kodi: BurimiIFiltrit; emri: string }[] = [
   { kodi: "portal", emri: "Portalet (KosovaJob…)" },
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   permbajtja: { padding: 18, gap: 22, paddingBottom: 40 },
   seksioni: { gap: 10 },
   chipat: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: "center" },
+  chip: { minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, paddingHorizontal: 14, borderRadius: 999, justifyContent: "center" },
   grupi: { borderRadius: 16, overflow: "hidden" },
   rreshti: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16 },
   fundi: { padding: 16, paddingBottom: 30, borderTopWidth: StyleSheet.hairlineWidth },

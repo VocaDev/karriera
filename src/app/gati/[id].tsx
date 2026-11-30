@@ -128,11 +128,15 @@ async function rezultatiNgaKeshi(punaId: string): Promise<GjendjaERezultatit | n
 const eProva = (r: Gatishmeria): Prova => ({ id: r.id, perqindja: r.perqindja, burimi: r.burimi, krijuar_me: r.krijuar_me });
 
 export default function GatiEkrani() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <GatiPerPune key={id} id={id} />;
+}
+
+function GatiPerPune({ id }: { id: string }) {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
   const { kaInternet, sapuKthye } = useRrjeti();
-  const { id } = useLocalSearchParams<{ id: string }>();
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke_lexuar" });
   const [historia, setHistoria] = useState<Prova[]>([]); // kontrollet e kësaj pune, më i riu i pari
   // Numri i mëparshëm kur një kontroll i ri sapo mbaroi: unaza numëron lart prej tij (vetëm për këtë rezultat).
@@ -143,6 +147,7 @@ export default function GatiEkrani() {
   // "Te punët" kthehet te tab-i ekzistues (dismissTo), s'e monton një tab bar të dytë me replace (crash-i A2 i QA-së).
   const kthehuTePunet = () => router.dismissTo("/pune");
   const aktiv = useRef(true);
+  const radhaELeximit = useRef(0);
   const gjendjaRef = useRef(gjendja);
   // Një thirrje e AI-së në të njëjtën kohë: prekja e dyfishtë ose efekti i dyfishtë s'e harxhojnë kufirin dy herë.
   const dukeLlogaritur = useRef(false);
@@ -169,6 +174,7 @@ export default function GatiEkrani() {
       return;
     }
     dukeLlogaritur.current = true;
+    radhaELeximit.current++;
     setGjendja({ lloji: "llogarit", puna, cv });
     try {
       // Ruajtësi i kohës: një lidhje që varet bëhet gabim me "Provo përsëri", jo rrotë pa fund.
@@ -207,20 +213,23 @@ export default function GatiEkrani() {
 
   // Lexon punën, rezultatin e fundit, historinë dhe CV-në (pa AI). Pa rezultat dhe me CV: pyet para se ta nisë AI-në.
   const lexo = useCallback(() => {
+    const radha = ++radhaELeximit.current;
+    const aktual = () => aktiv.current && radhaELeximit.current === radha;
+    void meKohe(historiaEPunes(id), KOHA_E_LEXIMIT).then(
+      (h) => { if (aktual()) setHistoria(h); },
+      () => {},
+    );
     meKohe(
       Promise.all([
         gjePunen(id),
         gatishmeriaEFundit(id),
         cvEFundit(),
-        // historia është shtesë: nëse dështon, rezultati shfaqet pa të
-        historiaEPunes(id).catch((): Prova[] => []),
       ]),
       KOHA_E_LEXIMIT,
       VONON.gati,
     )
-      .then(([puna, rezultati, cv, kaluara]) => {
-        if (!aktiv.current) return;
-        setHistoria(kaluara);
+      .then(([puna, rezultati, cv]) => {
+        if (!aktual()) return;
         if (!puna) setGjendja({ lloji: "pa_pune" });
         else if (rezultati) setGjendja({ lloji: "rezultati", puna, cv, rezultati });
         else if (!cv) setGjendja({ lloji: "pa_cv", puna });
@@ -230,14 +239,14 @@ export default function GatiEkrani() {
         // Pa internet ose pa përgjigje në kohë: rezultati i fundit i ruajtur në telefon, nëse e kemi.
         if (eshteGabimRrjeti(e) || eshteGabimKohe(e)) {
           const kesh = await rezultatiNgaKeshi(id);
-          if (!aktiv.current) return;
+          if (!aktual()) return;
           if (kesh) {
             setHistoria([]);
             setGjendja(kesh);
             return;
           }
         }
-        if (!aktiv.current) return;
+        if (!aktual()) return;
         setGjendja({ lloji: "gabim_leximi", mesazhi: e instanceof Error ? e.message : "Gabim i panjohur." });
       });
   }, [id]);
@@ -281,18 +290,41 @@ export default function GatiEkrani() {
       const g = gjendjaRef.current;
       if (g.lloji === "pa_cv" || g.lloji === "pa_kerkesa") {
         lexo(); // CV-ja e re, ose teksti i shpalljes që sapo u shtua
-      } else if (g.lloji === "rezultati") {
-        Promise.all([gatishmeriaEFundit(g.puna.id), cvEFundit(), historiaEPunes(g.puna.id)])
-          .then(([rezultati, cv, kaluara]) => {
-            if (!aktiv.current || gjendjaRef.current.lloji !== "rezultati") return;
-            setHistoria(kaluara);
-            setGjendja({ lloji: "rezultati", puna: g.puna, cv, rezultati: rezultati ?? g.rezultati });
-          })
-          .catch(() => {
-            // rifreskim në heshtje: rezultati që shihet mbetet i vlefshëm
-          });
+        return;
       }
-    }, [lexo]),
+      if (g.lloji !== "rezultati") return;
+      const radha = ++radhaELeximit.current;
+      let neFokus = true;
+      const aktual = () => neFokus && aktiv.current && radhaELeximit.current === radha;
+
+      void meKohe(historiaEPunes(id), KOHA_E_LEXIMIT).then(
+        (h) => { if (aktual()) setHistoria(h); },
+        () => {},
+      );
+      void meKohe(cvEFundit(), KOHA_E_LEXIMIT).then(
+        (cv) => {
+          if (!aktual()) return;
+          setGjendja((m) => {
+            if (m.lloji === "rezultati") return { ...m, cv };
+            if (m.lloji !== "pa_cv" && m.lloji !== "pyet") return m;
+            return cv ? { lloji: "pyet", puna: m.puna, cv } : { lloji: "pa_cv", puna: m.puna };
+          });
+        },
+        () => {},
+      );
+      void meKohe(gatishmeriaEFundit(id), KOHA_E_LEXIMIT).then(
+        (rezultati) => {
+          if (!aktual()) return;
+          setGjendja((m) => {
+            if (m.lloji !== "rezultati") return m;
+            if (rezultati) return { lloji: "rezultati", puna: m.puna, cv: m.cv, rezultati };
+            return m.cv ? { lloji: "pyet", puna: m.puna, cv: m.cv } : { lloji: "pa_cv", puna: m.puna };
+          });
+        },
+        () => {},
+      );
+      return () => { neFokus = false; };
+    }, [id, lexo]),
   );
 
   switch (gjendja.lloji) {

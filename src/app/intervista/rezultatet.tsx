@@ -46,7 +46,8 @@ const MAKS_PRITJE = 12;
 async function ngarkoRezultatet(id: string, iGjalle: () => boolean, vendos: (g: Gjendja) => void): Promise<void> {
   try {
     const lexuar = await lexoIntervisten(id);
-    if (!lexuar) return vendos({ lloji: "nuk_u_gjet" });
+    if (!iGjalle()) return;
+    if (!lexuar || lexuar.info.id !== id) return vendos({ lloji: "nuk_u_gjet" });
     if (lexuar.raporti) {
       return vendos({ lloji: "gati", raporti: lexuar.raporti, info: lexuar.info, biseda: lexuar.biseda });
     }
@@ -87,11 +88,12 @@ export default function RezultatetEkrani() {
   const t = useTema();
   const router = useRouter();
   const { id: idNgaRruga } = useLocalSearchParams<{ id?: string }>();
-  const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "ngarkon" });
+  const [pergjigjja, setPergjigjja] = useState<{ id: string | null; gjendja: Gjendja } | null>(null);
   // Pa ?id (kafja "Rezultatet" nga ballina): lista e intervistave të përfunduara, e para e hapur.
   const [lista, setLista] = useState<PerMbledhjeIntervistes[]>([]);
   const [zgjedhur, setZgjedhur] = useState<string | null>(null);
   const id = idNgaRruga ?? zgjedhur;
+  const gjendja: Gjendja = pergjigjja?.id === id ? pergjigjja.gjendja : { lloji: "ngarkon" };
 
   const [rilexo, setRilexo] = useState(0);
   const [rilexoListen, setRilexoListen] = useState(0); // vetëm kur vetë lista dështoi
@@ -102,17 +104,17 @@ export default function RezultatetEkrani() {
       .then((rreshtat) => {
         if (!aktiv) return;
         setLista(rreshtat);
-        if (rreshtat.length === 0) setGjendja({ lloji: "bosh" });
+        if (rreshtat.length === 0) setPergjigjja({ id: null, gjendja: { lloji: "bosh" } });
         else setZgjedhur((p) => p ?? rreshtat[0].id);
       })
       .catch((e: unknown) => {
         if (!aktiv) return;
         prekja.gabim();
-        setGjendja({
+        setPergjigjja({ id: null, gjendja: {
           lloji: "gabim",
           mesazhi: e instanceof Error ? e.message : "Rezultatet s'u lexuan. Provo përsëri.",
           riprovohet: true,
-        });
+        } });
       });
     return () => {
       aktiv = false;
@@ -126,7 +128,7 @@ export default function RezultatetEkrani() {
       id,
       () => aktiv,
       (g) => {
-        if (aktiv) setGjendja(g);
+        if (aktiv) setPergjigjja({ id, gjendja: g });
       },
     );
     return () => {
@@ -136,10 +138,11 @@ export default function RezultatetEkrani() {
 
   // Rezultati i lexuar me sukses ruhet në telefon (Përmbledhja ime). Një intervistë e vjetër e zgjedhur nga lista s'e zëvendëson "të fundit".
   useEffect(() => {
-    if (gjendja.lloji !== "gati" || !id) return;
+    if (pergjigjja?.id !== id || !id || pergjigjja.gjendja.lloji !== "gati") return;
     if (!idNgaRruga && id !== lista[0]?.id) return;
-    void ruajIntervisten(id, gjendja.raporti, gjendja.biseda);
-  }, [gjendja, id, idNgaRruga, lista]);
+    const { raporti, biseda } = pergjigjja.gjendja;
+    void ruajIntervisten(id, raporti, biseda);
+  }, [pergjigjja, id, idNgaRruga, lista]);
 
   const zgjedhesi =
   !idNgaRruga && lista.length > 1 ? (
@@ -152,7 +155,6 @@ export default function RezultatetEkrani() {
             onPress={() => {
               if (i.id === id) return;
               prekja.zgjedhje();
-              setGjendja({ lloji: "ngarkon" });
               setZgjedhur(i.id);
             }}
             style={[styles.listaRresht, { backgroundColor: i.id === id ? t.karta2 : "transparent", borderColor: t.vija }]}
@@ -182,7 +184,7 @@ export default function RezultatetEkrani() {
             S&apos;ke bërë ende intervistë
           </T>
           <T zbehur madhesia={14} style={styles.rreshtat}>
-            Pas intervistës së parë, këtu shihni notën, feedback-un për çdo përgjigje dhe gatishmërinë e re.
+            Pas intervistës së parë, këtu shihni notën, vlerësimin për çdo përgjigje dhe gatishmërinë e re.
           </T>
         </Karta>
         <Butoni teksti="Fillo një intervistë" onPress={() => router.push("/intervista")} />
@@ -201,7 +203,7 @@ export default function RezultatetEkrani() {
             riprovo={
               gjendja.riprovohet
                 ? () => {
-                    setGjendja({ lloji: "ngarkon" });
+                    setPergjigjja(null);
                     if (!idNgaRruga && !zgjedhur) setRilexoListen((n) => n + 1);
                     else setRilexo((n) => n + 1);
                   }
@@ -290,7 +292,7 @@ export default function RezultatetEkrani() {
       ) : (
         <Karta style={styles.karta}>
           <T zbehur madhesia={13.5}>
-            Gatishmëria për këtë punë s&apos;u përditësua këtë herë. Feedback-u më poshtë vlen gjithsesi.
+            Gatishmëria për këtë punë s&apos;u përditësua këtë herë. Vlerësimin e përgjigjeve e ke më poshtë.
           </T>
         </Karta>
       )}
@@ -462,7 +464,7 @@ function RreshtiIPergjigjes({
         accessibilityRole="button"
         accessibilityState={{ expanded: hapur }}
         accessibilityLabel={`Pyetja ${p.nr}${p.lloji === "vazhdim" ? ", vazhduese" : ""}: ${p.pyetja}`}
-        accessibilityHint={hapur ? "Mbyll feedback-un" : "Hap feedback-un për këtë përgjigje"}
+        accessibilityHint={hapur ? "Mbyll vlerësimin" : "Hap vlerësimin për këtë përgjigje"}
         onPress={() => {
           prekja.zgjedhje();
           setHapur((v) => !v);

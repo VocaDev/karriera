@@ -9,7 +9,7 @@ import { Chip, T } from "@/components/ui";
 import type { KandidatIPozites } from "@/lib/ftesat";
 import { EMRAT_E_FAZAVE } from "@/lib/pipeline";
 import { arsyejaERenditjes } from "@/lib/renditja";
-import { useTema } from "@/lib/tema";
+import { MIN_PREKJA, useTema } from "@/lib/tema";
 
 export function pershkrimiICV(k: KandidatIPozites): string | null {
   if (!k.cv) return null;
@@ -117,6 +117,6 @@ const styles = StyleSheet.create({
   renditja: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   aftesite: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   poshte: { flexDirection: "row", justifyContent: "flex-end" },
-  faza: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
-  fto: { borderRadius: 999, paddingHorizontal: 22, minHeight: 40, minWidth: 88, alignItems: "center", justifyContent: "center" },
+  faza: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: MIN_PREKJA },
+  fto: { borderRadius: 999, paddingHorizontal: 22, minHeight: MIN_PREKJA, minWidth: 88, alignItems: "center", justifyContent: "center" },
 });

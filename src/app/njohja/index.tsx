@@ -40,7 +40,7 @@ import {
 import { listoPunet, type Puna } from "@/lib/punet";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 import { useSesioni } from "@/lib/sesioni";
-import { useTema } from "@/lib/tema";
+import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const HAPAT = ["profili", "cv", "gati", "njoftimet"] as const;
 type Hapi = (typeof HAPAT)[number];
@@ -90,23 +90,20 @@ export default function Njohja() {
     if (uid && draftiPer === uid) void ruajDraftin(uid, ndryshimet);
   }, [uid, draftiPer, ndryshimet]);
 
-  // Ku mbeti: hapi i parë bosh. Pa fushë/qytet/lloj → 1; përndryshe hapi i ruajtur (min. 2); me CV, kapërce CV-në.
   useEffect(() => {
-    if (!uid || !profiliGati || i !== null) return;
+    if (!uid) return;
     let aktiv = true;
-    Promise.all([lexoHapinENjohjes(uid), cvEFundit().catch(() => null)]).then(([iRuajtur, cv]) => {
-      if (!aktiv) return;
-      setKaCv(cv !== null);
-      const p = profili ?? PROFILI_BOSH;
-      const profiliBosh = p.fushat.length === 0 && !p.qyteti && p.llojet.length === 0 && !p.remote;
-      let fillimi = profiliBosh ? 0 : Math.max(iRuajtur, 1);
-      if (fillimi === 1 && cv) fillimi = 2;
-      setI(Math.min(fillimi, HAPAT.length - 1));
+    void lexoHapinENjohjes(uid).then((hapi) => {
+      if (aktiv) setI(Math.min(hapi, HAPAT.length - 1));
     });
+    void meKohe(cvEFundit(), KOHA_E_LEXIMIT).then(
+      (cv) => { if (aktiv) setKaCv(cv !== null); },
+      () => { if (aktiv) setKaCv(false); },
+    );
     return () => {
       aktiv = false;
     };
-  }, [uid, profiliGati, profili, i]);
+  }, [uid]);
 
   const ndrysho = (p: Partial<ProfiliDetajet>) => {
     setGabimIRuajtjes(null);
@@ -150,13 +147,13 @@ export default function Njohja() {
       await fshiDraftin(uid);
       setNdryshimet({});
       prekja.zgjedhje();
-      await shkoTe(kaCv ? 2 : 1);
+      await shkoTe(1);
     } catch (e) {
       if (e instanceof GabimRuajtjeje && e.lloji === "pa_server") {
         // Serveri s'e ka ende tabelën: zgjedhjet mbeten në telefon (drafti) dhe Njohja vazhdon pa të bllokuar.
         void ruajDraftin(uid, ndryshimet);
         njofto(e.message);
-        await shkoTe(kaCv ? 2 : 1);
+        await shkoTe(1);
       } else if (e instanceof GabimRuajtjeje) {
         prekja.gabim();
         void ruajDraftin(uid, ndryshimet);
@@ -170,7 +167,7 @@ export default function Njohja() {
     }
   }
 
-  if (i === null) {
+  if (i === null || (i === 0 && (!profiliGati || draftiPer !== uid))) {
     return (
       <View style={[styles.flex, styles.qendra, { backgroundColor: t.sfondi }]}>
         <Pulsi>
@@ -209,7 +206,7 @@ export default function Njohja() {
           ) : (
             <View style={styles.butoniIKokes} />
           )}
-          <T zbehur pesha="gjysme" madhesia={13.5} accessibilityLiveRegion="polite">
+          <T zbehur pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} accessibilityLiveRegion="polite">
             {i + 1} nga {HAPAT.length}
           </T>
           <Prekshme accessibilityRole="button" accessibilityLabel="Mbyll" hitSlop={8} shkalla={0.9} onPress={() => void mbyll()} style={styles.butoniIKokes}>
@@ -220,7 +217,7 @@ export default function Njohja() {
       </View>
 
       <ScrollView contentContainerStyle={styles.permbajtja} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-        <T pesha="trashe" madhesia={26} style={styles.pyetja} accessibilityRole="header">
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.title} style={styles.pyetja} accessibilityRole="header">
           {pyetja}
         </T>
         <T zbehur madhesia={15}>

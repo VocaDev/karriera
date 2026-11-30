@@ -19,7 +19,7 @@ import { gatishmeriaEFundit, historiaEPunes, kontrolletEFundit, type Gatishmeria
 import { lexoProgresinMeso, mesoPerPunen, rrugaMesoMe } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
 import { bashkoPunetEMia } from "@/components/punetPerGatishmeri";
-import { lexoHistorikun } from "@/lib/intervista/klienti";
+import { intervistaEFunditPerPune, lexoHistorikun } from "@/lib/intervista/klienti";
 import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
@@ -32,13 +32,13 @@ import StreakKarta from "@/components/StreakKarta";
 import { ditaLokale, javaJote } from "@/lib/streak";
 import { lexoDitet } from "@/lib/streak-ruajtja";
 import { riplanifikoAfatet } from "@/lib/kujtesat";
-import { lexoCilesiminEPushit, mbeshtetetPush } from "@/lib/push";
+import { NE_EXPO_GO, useGjendjaEPushit } from "@/lib/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { afatiIPunes } from "@/components/afati";
 import { UnazaEGatishmerise } from "@/components/GatiPjeset";
 import { perputhja } from "@/lib/filtri-punet";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
-import { ndryshimiIJaves, pershendetja, qeHereEFundit, tekstiIJaves } from "@/lib/kreu-logjika";
+import { kaIntervistePerPune, ndryshimiIJaves, pershendetja, qeHereEFundit, tekstiIJaves } from "@/lib/kreu-logjika";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { eshteAferMeje } from "@/lib/qytetet";
@@ -86,6 +86,7 @@ function SotIKerkuesit() {
   const [rifreskim, setRifreskim] = useState(false);
   const [iPunes, setIPunes] = useState(0);
   const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null; historia: Prova[] } | null>(null);
+  const [intervistatSipasPunes, setIntervistatSipasPunes] = useState<Map<string, string | null>>(() => new Map());
   const { profili: detajet } = useProfiliDetajet(uid);
   // "Si funksionon Karriera?" (UX #14): 7 ditët e para të llogarisë, derisa ta mbyllësh me ×.
   const [siFunksiononMbyllur, setSiFunksiononMbyllur] = useState(true);
@@ -215,6 +216,8 @@ function SotIKerkuesit() {
   const idEPunes = punaNeProces && punaNeProces.perqindja !== null ? punaNeProces.puna_id : null;
   const rezultatiNePritje = idEPunes !== null && rezultati?.puna_id !== idEPunes;
   const rezultatiIPunes = idEPunes !== null && rezultati?.puna_id === idEPunes ? rezultati.r : null;
+  const dataEIntervistes = idEPunes ? intervistatSipasPunes.get(idEPunes) ?? null : null;
+  const kaIntervistePerPunen = kaIntervistePerPune(dataEIntervistes, rezultatiIPunes?.burimi);
   const meso = mesoPerPunen(rezultatiIPunes?.mungon ?? [], progresiMeso.teDhenat ?? new Map());
 
   // Hapi i rrugës për punën e zgjedhur, dhe "Hapi tjetër" që e ndjek gjithmonë atë hap (s'ka më "Mëso" në rrugë
@@ -244,7 +247,7 @@ function SotIKerkuesit() {
         href: { pathname: "/gati/[id]", params: { id: punaNeProces.puna_id } },
         butoni: "",
       };
-    } else if (rezultatiIPunes?.burimi !== "intervista") {
+    } else if (!kaIntervistePerPunen) {
       hapiIRruges = 2;
       tjeter = {
         titulli: `Praktiko intervistën për ${punaNeProces.titulli}`,
@@ -257,7 +260,9 @@ function SotIKerkuesit() {
       const ePara = rezultatiIPunes?.mungon[0]?.aftesia ?? "";
       tjeter = {
         titulli: `Mëso: ${ePara}`,
-        pershkrimi: `Burime falas për ${punaNeProces.titulli}`,
+        pershkrimi: dataEIntervistes && rezultatiIPunes?.burimi === "cv" && Date.parse(rezultatiIPunes.krijuar_me) > Date.parse(dataEIntervistes)
+          ? "Ke një vlerësim më të ri nga CV-ja. Praktiko sërish pas ushtrimit."
+          : `Burime falas për ${punaNeProces.titulli}`,
         href: rrugaMesoMe({ aftesi: ePara, puna: punaNeProces.puna_id }),
         butoni: "",
       };
@@ -308,36 +313,31 @@ function SotIKerkuesit() {
       perqindja: kontrolletOk.find((k) => k.puna_id === p.id)?.perqindja ?? null,
     }));
   const celesiIAfateve = JSON.stringify(punetMeAfat);
+  const push = useGjendjaEPushit(uid);
+  const afatetGati = listaEPuneve !== null && teRuajturat?.ok === true;
+  const afatetNgaServeri = !NE_EXPO_GO && push.konfirmuar;
   useEffect(() => {
-    if (listaEPuneve === null || !teRuajturat?.ok) return;
-    let aktiv = true;
-    // Kur push-i nga serveri është ndezur në këtë telefon, serveri i dërgon afatet (me të njëjtin kufi): lokalet
-    // anulohen, që të mos vijnë dy herë. Përndryshe (p.sh. Expo Go) i planifikon telefoni.
-    void (async () => {
-      const ngaServeri = !!uid && mbeshtetetPush() && (await lexoCilesiminEPushit(uid)) === "ndezur";
-      if (aktiv) await riplanifikoAfatet(ngaServeri ? [] : (JSON.parse(celesiIAfateve) as typeof punetMeAfat));
-    })();
-    return () => {
-      aktiv = false;
-    };
-    // celesiIAfateve mbart gjithë listën: riplanifikohet vetëm kur ndryshon diçka e vërtetë.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [celesiIAfateve]);
+    if (!afatetGati) return;
+    void riplanifikoAfatet(afatetNgaServeri ? [] : (JSON.parse(celesiIAfateve) as typeof punetMeAfat)).catch(() => {});
+  }, [afatetGati, afatetNgaServeri, celesiIAfateve]);
 
   useEffect(() => {
     if (!idEPunes) return;
     let aktiv = true;
-    Promise.all([
-      meKohe(gatishmeriaEFundit(idEPunes), KOHA_E_LEXIMIT),
-      meKohe(historiaEPunes(idEPunes, 8), KOHA_E_LEXIMIT).catch(() => [] as Prova[]),
-    ])
-      .then(([r, historia]) => aktiv && setRezultati({ puna_id: idEPunes, r, historia }))
-      // Pa rezultat të lexuar: karta mbetet te hapi "Intervista" për këtë punë, s'ngec në ngarkim.
-      .catch(() => aktiv && setRezultati({ puna_id: idEPunes, r: null, historia: [] }));
-    return () => {
-      aktiv = false;
-    };
-  }, [idEPunes]);
+    void meKohe(gatishmeriaEFundit(idEPunes), KOHA_E_LEXIMIT).then(
+      (r) => { if (aktiv) setRezultati((m) => ({ puna_id: idEPunes, r, historia: m?.puna_id === idEPunes ? m.historia : [] })); },
+      () => { if (aktiv) setRezultati((m) => m?.puna_id === idEPunes ? m : { puna_id: idEPunes, r: null, historia: [] }); },
+    );
+    void meKohe(historiaEPunes(idEPunes, 8), KOHA_E_LEXIMIT).then(
+      (historia) => { if (aktiv) setRezultati((m) => ({ puna_id: idEPunes, historia, r: m?.puna_id === idEPunes ? m.r : null })); },
+      () => {},
+    );
+    void meKohe(intervistaEFunditPerPune(idEPunes), KOHA_E_LEXIMIT).then(
+      (data) => { if (aktiv) setIntervistatSipasPunes((m) => new Map(m).set(idEPunes, data)); },
+      () => {},
+    );
+    return () => { aktiv = false; };
+  }, [idEPunes, kontrollet, intervistat]);
 
   return (
     <TabScroll onRefresh={rifresko} refreshing={rifreskim}>

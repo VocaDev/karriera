@@ -42,13 +42,13 @@ import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { eshteAferMeje, vendiIPunes } from "@/lib/qytetet";
 import { degjoPunetERe, listoPunet, merrPunenERe, type Puna } from "@/lib/punet";
 import { lexoListenEPunes, ruajListenEPunes } from "@/lib/punet-kesh";
-import { hiqeNgaTeRuajturat, listoTeRuajturat, ruajPunen } from "@/lib/ruajtura";
+import { listoTeRuajturat, ndryshoYllin, useYjet } from "@/lib/ruajtura";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { aftesiteNeTekst, fushaTjeterNeTekst, kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { useSesioni } from "@/lib/sesioni";
 import { celes, normalizoAftesine } from "@/data/aftesite";
-import { SHKALLA_TEKSTIT, SHKRONJAT, useTema } from "@/lib/tema";
+import { MIN_PREKJA, SHKALLA_TEKSTIT, SHKRONJAT, useTema } from "@/lib/tema";
 
 // Kur lista ndryshon (p.sh. erdhi një punë e re lart), kartat e tjera rrëshqasin poshtë në vend që të kërcejnë.
 const LEVIZJA_E_LISTES = LinearTransition.duration(KOHA.mesme).easing(LEHTESIMI.levizje);
@@ -99,7 +99,8 @@ export default function Punet() {
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [rifreskim, setRifreskim] = useState(false);
   const [ePunesSeRe, setEPunesSeRe] = useState<string | null>(null);
-  const [teRuajturat, setTeRuajturat] = useState<Set<string>>(() => new Set());
+  const uid = sesioni?.user.id ?? null;
+  const { ids: teRuajturat } = useYjet(uid);
   const [kerkimi, setKerkimi] = useState("");
   const [filtri, setFiltri] = useState<FiltriIPuneve>(FILTRI_BOSH);
   const [filtriNgaProfiliU, setFiltriNgaProfiliU] = useState(false); // profili e plotëson filtrin vetëm një herë
@@ -201,13 +202,12 @@ export default function Punet() {
   const ngarko = useCallback(async (ngaPerdoruesi: boolean): Promise<"ok" | "rrjeti" | "vonese" | "gabim"> => {
     try {
       // Mysafiri s'ka ⭐ (tabela e të ruajturave s'lejon anon): bashkësi bosh, pa thirrje.
-      const [teReja, yjet] = await meKohe(
-        Promise.all([listoPunet(mysafir), mysafir ? Promise.resolve(new Set<string>()) : listoTeRuajturat()]),
+      const [teReja] = await meKohe(
+        Promise.all([listoPunet(mysafir), uid ? listoTeRuajturat(uid) : null]),
         KOHA_E_LEXIMIT,
       );
       const iRi = merrPunenERe();
       setPunet(teReja);
-      setTeRuajturat(yjet);
       setGabimi(null);
       if (iRi) setEPunesSeRe(iRi);
       ruajListenEPunes(teReja); // pa sesion s'ruan asgjë: lista e mysafirit s'përzihet me atë të një llogarie
@@ -237,7 +237,7 @@ export default function Punet() {
       }
       return rrjeti ? "rrjeti" : vonese ? "vonese" : "gabim";
     }
-  }, [mysafir]);
+  }, [mysafir, uid]);
 
   // Rilexon sa herë që ekrani shfaqet (p.sh. pasi kthehesh nga "Shto punë").
   useFocusEffect(
@@ -260,25 +260,14 @@ export default function Punet() {
     });
   }, [mysafir]);
 
-  // ⭐ ndryshon menjëherë në ekran; nëse serveri refuzon, kthehet si ishte dhe del njoftimi.
   async function ndryshoRuajtjen(id: string, ruaje: boolean) {
-    const ndrysho = (vendos: boolean) =>
-      setTeRuajturat((yjet) => {
-        const tjetra = new Set(yjet);
-        if (vendos) tjetra.add(id);
-        else tjetra.delete(id);
-        return tjetra;
-      });
-    ndrysho(ruaje);
+    if (!uid) return;
     try {
-      if (ruaje) await ruajPunen(id);
-      else {
-        await hiqeNgaTeRuajturat(id);
-        // Zhbërje në vend të konfirmimit (UX "Also"): 5 s për ta kthyer.
+      const aktual = await ndryshoYllin(uid, id, ruaje);
+      if (aktual && !ruaje) {
         njofto("U hoq nga të ruajturat", "info", { teksti: "Zhbëje", onPress: () => void ndryshoRuajtjen(id, true) });
       }
     } catch (e) {
-      ndrysho(!ruaje);
       prekja.gabim();
       njofto(e instanceof Error ? e.message : "S'u ruajt.", "gabim");
     }
@@ -417,7 +406,6 @@ export default function Punet() {
           accessibilityState={{ selected: aferMeje, busy: dukeGjeturQytetin }}
           accessibilityLabel={aferMeje ? `Afër meje, ${qytetiIm}, ndezur` : "Afër meje"}
           accessibilityHint={aferMeje ? "Fik filtrin" : "Shfaq punët në qytetin tënd dhe ato nga distanca"}
-          hitSlop={{ top: 5, bottom: 5 }}
           style={[
             styles.chip,
             { backgroundColor: aferMeje ? t.teksti : t.karta, shadowColor: t.hija },
@@ -445,7 +433,6 @@ export default function Punet() {
             onPress={() => router.push("/pune/qyteti")}
             accessibilityRole="button"
             accessibilityLabel={`Qyteti: ${qytetiIm}, bashkë me punët nga distanca. Ndrysho`}
-            hitSlop={{ top: 5, bottom: 5 }}
             style={styles.ndrysho}
           >
             <T zbehur madhesia={SHKALLA_TEKSTIT.caption} numberOfLines={1}>
@@ -589,7 +576,6 @@ function ChipIFushes({ teksti, aktiv, onPress }: { teksti: string; aktiv: boolea
       accessibilityRole="checkbox"
       accessibilityState={{ checked: aktiv }}
       accessibilityLabel={teksti}
-      hitSlop={{ top: 5, bottom: 5 }}
       onPress={() => {
         prekja.zgjedhje();
         onPress();
@@ -624,12 +610,12 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   fusha: { flex: 1, fontFamily: SHKRONJAT.normal, fontSize: SHKALLA_TEKSTIT.body, paddingVertical: 10 },
-  // Chip-i i bordit (drejtimi D): 34 pt i lartë, i rrumbullakët, hije shumë e lehtë në temën e çelët.
+  // Chip-at neutralë të Gjurmimit, me hapësirë të prekshme sipas platformës.
   chipet: { flexDirection: "row", alignItems: "center", gap: 10 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 999 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_PREKJA, minWidth: MIN_PREKJA, paddingHorizontal: 14, borderRadius: 999 },
   chipHija: { shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   numri: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  ndrysho: { flexShrink: 1, minHeight: 34, justifyContent: "center" },
+  ndrysho: { flexShrink: 1, minHeight: MIN_PREKJA, justifyContent: "center" },
   lista: { padding: 18, gap: 10, paddingBottom: 120 },
   skeletet: { gap: 10 },
   gabimi: { alignItems: "center", gap: 8, paddingTop: 40, paddingHorizontal: 12 },

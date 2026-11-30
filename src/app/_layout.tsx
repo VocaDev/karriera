@@ -96,23 +96,34 @@ function Navigimi({ t }: { t: Tema }) {
   useEffect(() => {
     if (PUSH_NGA_SERVERI && uid && kerkues) void regjistroNeHeshtje(uid);
   }, [uid, kerkues]);
-  // "Na trego për veten" (Njohja): një herë, për kërkuesin pa profil të detajuar që s'e ka mbyllur ende. Zëvendëson
-  // shtyrjen me vonesë pas Fillimit; leximi që dështon ose tabela që mungon s'e hapin kurrë (s'bllokon, s'përsëritet).
+  // Njohja pret kthimin nga hyrja e mysafirit, që mbyllja e hyrjes të mos heqë modalin e sapohapur.
+  // Më pas hapet për kërkuesin derisa ta mbyllë ose ta përfundojë në këtë telefon.
+  const segmentet = useSegments();
+  const neNjohje = segmentet[0] === "njohja";
   const njohjaUKontrollua = useRef<string | null>(null);
   useEffect(() => {
-    if (!kerkues || !uid || !hapja_mbaroi || njohjaUKontrollua.current === uid) return;
-    njohjaUKontrollua.current = uid;
+    if (!uid) {
+      njohjaUKontrollua.current = null;
+      return;
+    }
+    if (!kerkues || !hapja_mbaroi || kthimi || njohjaUKontrollua.current === uid) return;
+    if (neNjohje) {
+      njohjaUKontrollua.current = uid;
+      return;
+    }
     let aktiv = true;
     duhetHapurNjohja(uid).then((po) => {
-      if (aktiv && po) router.push("/njohja" as Href);
+      if (!aktiv) return;
+      njohjaUKontrollua.current = uid;
+      if (po) router.push("/njohja" as Href);
     });
     return () => {
       aktiv = false;
     };
-  }, [kerkues, uid, hapja_mbaroi]);
+  }, [kerkues, uid, hapja_mbaroi, neNjohje, kthimi]);
   // Analitika (WP19): vetëm me llogari; mysafiri s'regjistrohet. Ekrani = rruga pa id (/pune/:id).
   const uidAnalitike = mysafir ? null : uid;
-  const ekrani = rrugaNgaSegmentet(useSegments());
+  const ekrani = rrugaNgaSegmentet(segmentet);
   useEffect(() => {
     vendosPerdoruesin(uidAnalitike);
   }, [uidAnalitike]);

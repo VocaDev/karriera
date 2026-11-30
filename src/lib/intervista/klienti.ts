@@ -649,6 +649,20 @@ export async function lexoHistorikun(kufiri = 50): Promise<RreshtiIHistorikut[]>
   });
 }
 
+/** Data e intervistës së fundit të mbaruar për këtë punë, pavarësisht burimit të rezultatit aktual. */
+export async function intervistaEFunditPerPune(punaId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("intervistat")
+    .select("perfunduar_me, krijuar_me")
+    .eq("puna_id", punaId)
+    .in("gjendja", ["mbaroi", "po_vleresohet", "perfunduar"])
+    .order("perfunduar_me", { ascending: false, nullsFirst: false })
+    .order("krijuar_me", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new GabimIIntervistes(mesazhiIGabimit(error), "rrjeti");
+  return data?.perfunduar_me ?? data?.krijuar_me ?? null;
+}
+
 export type PerMbledhjeIntervistes = { id: string; nota: number | null; data: string; puna: string | null };
 
 /** Intervistat e mia që kanë mbaruar (raporti gati ose ende pa u shkruar), më e reja e para. RLS: vetëm të miat. */

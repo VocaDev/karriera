@@ -1,10 +1,14 @@
 // Ftesat, pipeline-i dhe biseda anonime për çdo ftesë (PP11 + plani 3). Ekranet thërrasin vetëm këto.
 // Serveri: supabase/migrations/20261129110000_ftesat.sql. Asnjë përgjigje s'ka id-në e kërkuesit; biseda s'ka id
 // të dërguesit, vetëm "ana". Kontaktet para zbulimit i refuzon serveri (kaKontakt këtu vetëm e tregon më shpejt).
+import { faqjaEMesazheve, MADHESIA_E_FAQES, type CelesiIMesazhit } from "@/lib/bisedat-historia";
+import { emriUnikIKanalit } from "@/lib/kanalet";
 import { hidhGabimin } from "@/lib/organizata";
 import { eshteFaze, type Ana, type Faza } from "@/lib/pipeline";
 import type { KovaEKohes } from "@/lib/renditja";
 import { supabase } from "@/lib/supabase";
+
+export { bashkoMesazhet } from "@/lib/bisedat-historia";
 
 // ---------- Kandidatët e një pozite (punëdhënësi) ----------
 
@@ -277,16 +281,24 @@ function lexoMesazhin(r: unknown): Mesazhi | null {
   return { id: r.id, ftesa_id: String(r.ftesa_id ?? ""), ana, teksti: r.teksti, klienti_id: tekstOseNull(r.klienti_id), krijuar_me: String(r.krijuar_me ?? "") };
 }
 
-/** Mesazhet e një ftese (RLS: vetëm të dy anët e saj), nga më i vjetri. */
-export async function mesazhetEFteses(id: string): Promise<Mesazhi[]> {
-  const { data, error } = await supabase
-    .from("ftesa_mesazhet")
+/** Faqja më e re, ose mesazhet para një çelësi të përbërë nga data dhe ID-ja. */
+export async function mesazhetEFteses(id: string, para?: CelesiIMesazhit) {
+  const kerkesa = supabase.from("ftesa_mesazhet")
     .select("id, ftesa_id, ana, teksti, klienti_id, krijuar_me")
-    .eq("ftesa_id", id)
-    .order("krijuar_me", { ascending: true })
-    .limit(500);
+    .eq("ftesa_id", id);
+  if (para) {
+    const { id: mesazhi, krijuar_me: data } = para;
+    if (!/^[0-9a-f-]{36}$/i.test(mesazhi) || !/^[0-9T:.+Z-]+$/.test(data) || !Number.isFinite(Date.parse(data))) {
+      throw new Error("S’u lexua faqja e mëparshme e bisedës.");
+    }
+    kerkesa.or("krijuar_me.lt." + data + ",and(krijuar_me.eq." + data + ",id.lt." + mesazhi + ")");
+  }
+  const { data, error } = await kerkesa
+    .order("krijuar_me", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(MADHESIA_E_FAQES + 1);
   if (error) hidhGabimin(error);
-  return (data ?? []).map(lexoMesazhin).filter((m): m is Mesazhi => m !== null);
+  return faqjaEMesazheve((data ?? []).map(lexoMesazhin).filter((m): m is Mesazhi => m !== null));
 }
 
 export type GabimiIDergimit = "kontakt" | "pauze" | "kufiri" | "pret" | "mbyllur";
@@ -314,7 +326,7 @@ export async function dergoMesazhin(id: string, teksti: string, klientiId: strin
 /** Mesazhet e reja në kohë reale (RLS: vetëm të dy anët). Kthen funksionin për t'u shkëputur. Vetëm INSERT. */
 export function degjoMesazhet(id: string, kurVjen: (m: Mesazhi) => void): () => void {
   const kanali = supabase
-    .channel(`ftesa:${id}`)
+    .channel(emriUnikIKanalit("ftesa:" + id))
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "ftesa_mesazhet", filter: `ftesa_id=eq.${id}` }, (ngjarja) => {
       const m = lexoMesazhin(ngjarja.new);
       if (m) kurVjen(m);
@@ -323,11 +335,4 @@ export function degjoMesazhet(id: string, kurVjen: (m: Mesazhi) => void): () => 
   return () => {
     supabase.removeChannel(kanali);
   };
-}
-
-/** Bashkon mesazhet pa dyfishime (Realtime + rileximi + dërgimi im), sipas orës së serverit. */
-export function bashkoMesazhet(te_vjetrat: readonly Mesazhi[], te_rejat: readonly Mesazhi[]): Mesazhi[] {
-  const harta = new Map<string, Mesazhi>();
-  for (const m of [...te_vjetrat, ...te_rejat]) harta.set(m.id, m);
-  return [...harta.values()].sort((a, b) => (a.krijuar_me < b.krijuar_me ? -1 : a.krijuar_me > b.krijuar_me ? 1 : 0));
 }

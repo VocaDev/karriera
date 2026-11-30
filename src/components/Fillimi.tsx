@@ -19,7 +19,8 @@ import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { EMRAT_E_KATEGORIVE, KATEGORITE, type Kategoria } from "@/lib/kategorite";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
-import { lexoProfiliDetajet, PROFILI_BOSH, ruajProfiliDetajet, vendosProfilinNeKujtese } from "@/lib/profili-detajet";
+import { lexoDraftin, lexoProfiliDetajet, PROFILI_BOSH, ruajDraftin, ruajProfiliDetajet, vendosProfilinNeKujtese } from "@/lib/profili-detajet";
+import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -67,18 +68,20 @@ export default function Fillimi({ profili }: { profili: Profili }) {
       const uid = sesioni?.user.id;
       if (uid) {
         try {
-          const ekziston = (await lexoProfiliDetajet()) ?? PROFILI_BOSH;
+          const ekziston = (await meKohe(lexoProfiliDetajet(), KOHA_E_LEXIMIT)) ?? PROFILI_BOSH;
           const fushat = [fusha, ...ekziston.fushat.filter((f) => f !== fusha)].slice(0, 3);
-          vendosProfilinNeKujtese(uid, await ruajProfiliDetajet({ ...ekziston, fushat }, ["fushat"]));
+          const ruajtur = await meKohe(ruajProfiliDetajet({ ...ekziston, fushat }, ["fushat"]), KOHA_E_LEXIMIT);
+          vendosProfilinNeKujtese(uid, ruajtur);
         } catch {
-          // fusha zgjidhet sërish te "Na trego për veten"; roli më poshtë mjafton për të vazhduar
+          const drafti = await lexoDraftin(uid);
+          if (!drafti?.fushat) await ruajDraftin(uid, { ...drafti, fushat: [fusha] });
         }
       }
       const i_ri = await ndryshoProfilin({ roli_synuar: roliPerFushen(fusha), gjuha });
       prekja.sukses();
       // Profili tani është i gatshëm: rojet te _layout.tsx e çojnë kërkuesin te tab-at.
       rifreskoProfilin(i_ri);
-      // "Na trego për veten" e hap roja te _layout.tsx (një herë, kur s'ka profil të detajuar), pa vonesë të sajuar.
+      // "Na trego për veten" e hap roja te _layout.tsx (derisa të mbyllet), pa vonesë të sajuar.
     } catch (e) {
       prekja.gabim();
       dridhu();

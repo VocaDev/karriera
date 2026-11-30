@@ -2,6 +2,7 @@
 // së pastër (meso-logjika.ts) me katalogun e paketuar. Migrimi: supabase/migrations/20261128233000_meso.sql.
 // Pa filtër për përdoruesin në kod: RLS-i kthen dhe lejon vetëm rreshtat e mi, dhe user_id e vendos baza.
 // Asgjë nga këto s'ruhet në telefon: progresi dhe certifikatat lexohen nga serveri.
+import { certifikataENjejte } from "@/lib/meso-logjika";
 import type { Href } from "expo-router";
 
 import { KATALOGU } from "@/data/meso/katalogu";
@@ -161,9 +162,22 @@ export async function listoCertifikatat(): Promise<Certifikata[]> {
 }
 
 /** `id` e krijon app-i (uuidIRi) një herë për formular: një provë e dytë pas "s'mbaroi në kohë" s'krijon kopje. */
-export async function shtoCertifikaten(id: string, c: CertifikataERe): Promise<void> {
+export async function shtoCertifikaten(id: string, c: CertifikataERe): Promise<"ruajtur" | "perplasje"> {
   const { error } = await supabase.from("certifikatat").insert({ id, ...c });
-  if (error && error.code !== "23505") throw gabimi(error);
+  if (!error) return "ruajtur";
+  if (error.code !== "23505") throw gabimi(error);
+
+  const { data, error: leximi } = await supabase.from("certifikatat")
+    .select(FUSHAT_E_CERTIFIKATES).eq("id", id).maybeSingle();
+  if (leximi) throw gabimi(leximi);
+  if (!data) throw gabimi(error);
+  return certifikataENjejte(data as Certifikata, c) ? "ruajtur" : "perplasje";
+}
+
+export async function ndryshoCertifikaten(id: string, c: CertifikataERe): Promise<void> {
+  const { data, error } = await supabase.from("certifikatat").update(c).eq("id", id).select("id").maybeSingle();
+  if (error) throw gabimi(error);
+  if (!data) throw new Error("Certifikata nuk u gjet. Hape listën dhe provo përsëri.");
 }
 
 export async function fshiCertifikaten(id: string): Promise<void> {
