@@ -20,6 +20,7 @@ import { duhetHapurNjohja } from "@/lib/profili-detajet";
 import { regjistroNeHeshtje } from "@/lib/push";
 import { SesioniProvider, useSesioni } from "@/lib/sesioni";
 import { SHKRONJAT, useTema, type Tema } from "@/lib/tema";
+import { GjuhaProvider } from "@/i18n";
 import { CV_PAS_DEMO_DAY_HAPUR, PUSH_NGA_SERVERI } from "@/lib/vecorite";
 
 // Splash-i i telefonit mbetet derisa të ngarkohen fontet dhe ekrani i hapjes (Ngarkimi) të vizatohet
@@ -58,7 +59,9 @@ export default function RootLayout() {
     <ThemeProvider value={temaENavigimit}>
       <NjoftimetProvider>
         <SesioniProvider>
-          <Navigimi t={t} />
+          <GjuhaProvider>
+            <Navigimi t={t} />
+          </GjuhaProvider>
         </SesioniProvider>
       </NjoftimetProvider>
     </ThemeProvider>
@@ -173,6 +176,8 @@ function Navigimi({ t }: { t: Tema }) {
           </Stack.Protected>
           {/* Vetëm mysafiri: "Krijo llogari që të …", kur prek një veçori që kërkon llogari. */}
           <Stack.Protected guard={mysafir} redirectTo={kreu}>
+            {/* Mirëseardhja (bordi 01): hapja e parë pa llogari, para punëve. */}
+            <Stack.Screen name="mirese-vjen" options={{ headerShown: false, gestureEnabled: false }} />
             {/* "Shiko një shembull": rezultati shembull për mysafirin, pa AI (UX #2). */}
             <Stack.Screen name="shembull" options={{ title: "Shembull" }} />
             <Stack.Screen

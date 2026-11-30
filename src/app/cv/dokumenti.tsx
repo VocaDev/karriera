@@ -3,6 +3,8 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import * as Print from "expo-print";
 import { useLocalSearchParams, useRouter } from "expo-router";
+
+import { useGjuha } from "@/i18n";
 import * as Sharing from "expo-sharing";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
@@ -128,6 +130,7 @@ type Gjendja = { lloji: "duke" } | { lloji: "gati"; cv: CvStrukturuar | null } |
 export default function DokumentiCV() {
   const t = useTema();
   const router = useRouter();
+  const { t: tr } = useGjuha();
   const njofto = useNjoftim();
   const { id } = useLocalSearchParams<{ id?: string }>();
 
@@ -483,7 +486,7 @@ export default function DokumentiCV() {
       )}
 
       {/* Fundi i rrugës së CV-së (analiza → përmirëso → CV-ja e re): dalja e qartë (Flutura, 30.11). */}
-      <Butoni teksti="Kthehu në Kreu" lloji="ghost" ikona={{ ios: "house", android: "home" }} onPress={() => router.navigate("/")} />
+      <Butoni teksti={tr("cv.kthehuNeKreu")} lloji="ghost" ikona={{ ios: "house", android: "home" }} onPress={() => router.navigate("/")} />
 
       <View style={styles.hapesira} />
     </Faqja>

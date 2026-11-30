@@ -1,4 +1,5 @@
-import { usePathname, useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { usePathname, useRouter, type Href } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useEffect, useState } from "react";
 
@@ -9,6 +10,7 @@ import { prekja } from "@/lib/prekja";
 import { HYR_PERSERI, tekstiIPlote } from "@/lib/mesazhet";
 import { useNjoftimiIFtesaveTeReja, useNjoftimiIPuneveTeReja } from "@/lib/kujtesat";
 import { degjoPunetERe } from "@/lib/punet";
+import { CELESI_I_MIRESEARDHJES } from "@/lib/mireseardhja";
 import { useSesioni } from "@/lib/sesioni";
 import { useSesioniSkaduar } from "@/lib/sesioni-skaduar";
 import { useTema } from "@/lib/tema";
@@ -37,8 +39,21 @@ export default function TabLayout() {
   }
 
   // Mysafiri hapet te Punët (hapja e parë pa llogari, ose pas daljes nga llogaria): ato janë çka mund të shohë menjëherë.
+  // Hapja e parë pa llogari: mirëseardhja (bordi 01) para punëve; pastaj gjithmonë drejt te Punët.
   useEffect(() => {
-    if (mysafir) router.navigate("/pune");
+    if (!mysafir) return;
+    let aktiv = true;
+    AsyncStorage.getItem(CELESI_I_MIRESEARDHJES)
+      .then((v) => {
+        if (!aktiv) return;
+        // Punët poshtë, mirëseardhja sipër: "Shiko punët" thjesht e mbyll.
+        router.navigate("/pune");
+        if (v !== "1") router.push("/mirese-vjen" as Href);
+      })
+      .catch(() => aktiv && router.navigate("/pune"));
+    return () => {
+      aktiv = false;
+    };
   }, [mysafir, router]);
 
   // Sesioni mbaroi vetë (jo "Dil"): app-i mbetet i hapur si mysafir, dhe e themi një herë.

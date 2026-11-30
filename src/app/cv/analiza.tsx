@@ -34,18 +34,19 @@ import {
 import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
 import { useTema } from "@/lib/tema";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
+import { useGjuha, type CelesiITekstit } from "@/i18n";
 import { useZgjedhjet } from "@/lib/zgjedhjet";
 
 // Çka bën AI-ja gjatë analizës (tregohet si listë, që pritja të mos jetë një rrotë pa shpjegim). Analiza zgjat deri
 // rreth 1 minutë (Flutura, 30.11: "pritja s'thotë çka po ndodh"): hapat ndahen në kohë, hapi aktiv rrotullohet dhe
 // sekondat numërohen. Hapi i fundit pret përgjigjen e vërtetë; s'shënohet "gati" para saj.
-const HAPAT: { teksti: string; pas: number }[] = [
-  { teksti: "Po e lexoj CV-në", pas: 0 },
-  { teksti: "Po i gjej aftësitë dhe përvojën", pas: 5 },
-  { teksti: "Po i vlerësoj seksionet një nga një", pas: 12 },
-  { teksti: "Po i krahasoj me çka kërkojnë punëdhënësit", pas: 22 },
-  { teksti: "Po i shkruaj sugjerimet", pas: 34 },
-  { teksti: "Po kontrolloj që sugjerimet i përshtaten CV-së", pas: 48 },
+const HAPAT: { teksti: CelesiITekstit; pas: number }[] = [
+  { teksti: "cv.analiza.hapi1", pas: 0 },
+  { teksti: "cv.analiza.hapi2", pas: 5 },
+  { teksti: "cv.analiza.hapi3", pas: 12 },
+  { teksti: "cv.analiza.hapi4", pas: 22 },
+  { teksti: "cv.analiza.hapi5", pas: 34 },
+  { teksti: "cv.analiza.hapi6", pas: 48 },
 ];
 
 /** Hapi aktiv sipas sekondave të kaluara (i fundit mbetet aktiv derisa vjen përgjigjja). */
@@ -72,6 +73,7 @@ export default function Analiza() {
 
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke", ePare: false });
   const [sekondat, setSekondat] = useState(0);
+  const { t: tr } = useGjuha();
   const hapiAktual = hapiPerSekondat(sekondat);
   const [emriSkedarit, setEmriSkedarit] = useState("CV-ja jote");
   const [roast, setRoast] = useState(false);
@@ -310,7 +312,8 @@ export default function Analiza() {
           {ePare && (
             <>
               <Karta style={styles.hapat}>
-                {HAPAT.map(({ teksti: hapi }, index) => {
+                {HAPAT.map(({ teksti: celesi }, index) => {
+                  const hapi = tr(celesi);
                   const perfunduar = index < hapiAktual;
                   const aktiv = index === hapiAktual;
                   return (
@@ -334,7 +337,7 @@ export default function Analiza() {
                 })}
               </Karta>
               <T zbehur madhesia={12}>
-                {sekondat} s · zakonisht deri në 1 minutë. Mos e mbyll ekranin.
+                {tr("cv.analiza.koha", { s: sekondat })}
               </T>
             </>
           )}

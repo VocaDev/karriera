@@ -35,6 +35,7 @@ import { eshteGabimKohe, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjet
 import { useSesioni } from "@/lib/sesioni";
 import { PUSH_NGA_SERVERI } from "@/lib/vecorite";
 import { useTema } from "@/lib/tema";
+import { useGjuha, type Gjuha as GjuhaEAppit } from "@/i18n";
 
 type EmriIkones = { ios: string; android: string };
 
@@ -160,9 +161,12 @@ export default function CilesimetEkrani() {
         </View>
       </Grupi>
 
+      {/* Gjuha e app-it (Genti, 30.11): English / Shqip; parazgjedhja nga telefoni. Ruhet vetëm në telefon. */}
+      <GjuhaEApp />
+
       {/* Me një gjuhë të vetme s'ka çka të zgjidhet (VETEM_ANGLISHT te lib/intervista/tipet.ts). */}
       {!VETEM_ANGLISHT && (
-        <Grupi titulli="Gjuha e intervistës" shenimi="Intervista bëhet në këtë gjuhë. App-i mbetet në shqip.">
+        <Grupi titulli="Gjuha e intervistës" shenimi="Intervista bëhet në këtë gjuhë, e pavarur nga gjuha e app-it.">
           <View style={styles.kontrolli}>
             <SegmentedControl
               values={GJUHET.map((g) => EMRAT_E_GJUHEVE[g])}
@@ -249,6 +253,35 @@ export default function CilesimetEkrani() {
       <ButoniDil />
       <FshiLlogarine lloji="kerkues" />
     </Faqja>
+  );
+}
+
+const GJUHET_E_APP: { kodi: GjuhaEAppit; emri: string }[] = [
+  { kodi: "en", emri: "English" },
+  { kodi: "sq", emri: "Shqip" },
+];
+
+/** Zgjedhësi i gjuhës së app-it: English e para, pastaj Shqip (Genti, 30.11). */
+function GjuhaEApp() {
+  const t = useTema();
+  const { gjuha, vendos, t: tr } = useGjuha();
+  return (
+    <Grupi titulli={tr("cilesimet.gjuhaEApp")} shenimi={tr("cilesimet.gjuhaShenim")}>
+      <View style={styles.kontrolli}>
+        <SegmentedControl
+          values={GJUHET_E_APP.map((g) => g.emri)}
+          selectedIndex={GJUHET_E_APP.findIndex((g) => g.kodi === gjuha)}
+          onValueChange={(v) => {
+            const e_re = GJUHET_E_APP.find((g) => g.emri === v);
+            if (!e_re || e_re.kodi === gjuha) return;
+            prekja.zgjedhje();
+            vendos(e_re.kodi);
+          }}
+          tintColor={ngjyraESegmentit(t)}
+          style={styles.segmenti}
+        />
+      </View>
+    </Grupi>
   );
 }
 
