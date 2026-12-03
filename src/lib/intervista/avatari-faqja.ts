@@ -79,10 +79,12 @@ function ctx() {
   }
   return c;
 }
-function sesioni() {
-  // "play-and-record" si app-i (sesioni-audio.ts): "playback" këtu e ndërronte kategorinë e iOS-it mes regjistrimit dhe
-  // mikrofoni kapte vetëm 0,2–0,4 s heshtje (30.11). Edhe kjo luan në Silent dhe nga altoparlanti.
-  try { if (navigator.audioSession && navigator.audioSession.type !== "play-and-record") navigator.audioSession.type = "play-and-record"; } catch (e) { /* s'ka gjë */ }
+function sesioni(tipi) {
+  // WebKit e vendos menjëherë këtë kategori te sesioni i app-it (sesioni-audio.ts). Kur Arta flet: "playback" (altoparlanti
+  // poshtë, edhe në Silent); "play-and-record" këtu zgjidhte modin e thirrjes dhe zëri dilte nga receptori (30.11).
+  // Para regjistrimit app-i kërkon "play-and-record", që WebKit të mos e heqë mikrofonin gjatë përgjigjes.
+  try { if (navigator.audioSession && navigator.audioSession.type !== tipi) navigator.audioSession.type = tipi; } catch (e) { /* s'ka gjë */ }
+  return navigator.audioSession ? navigator.audioSession.type : "";
 }
 function prekje() {
   return new Promise((r) => {
@@ -92,7 +94,7 @@ function prekje() {
   });
 }
 async function gatiPerTeFolur() {
-  sesioni();
+  sesioni("playback");
   try { await ctx().resume(); } catch (e) { /* provojmë me prekje */ }
   if (ctx().state !== "running") await prekje();
 }
@@ -591,6 +593,9 @@ function ngaApp(e) {
   else if (m.lloji === "ndalo") ndalo();
   else if (m.lloji === "degjon") degjon(m.po === true);
   else if (m.lloji === "mendon") mendon();
+  else if (m.lloji === "sesioni" && (m.tipi === "playback" || m.tipi === "play-and-record")) {
+    teApp({ lloji: "sesioni_gati", tipi: m.tipi, aktual: sesioni(m.tipi) });
+  }
 }
 window.addEventListener("message", ngaApp);
 document.addEventListener("message", ngaApp);

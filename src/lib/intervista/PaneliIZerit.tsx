@@ -55,6 +55,7 @@ export function PaneliIZerit({
   njofto,
   onRaportiGati,
   poshte,
+  kompakt = false,
   children,
 }: {
   intervistaId: string;
@@ -68,6 +69,8 @@ export function PaneliIZerit({
   onRaportiGati: () => void;
   /** Hapësira poshtë (safe area). */
   poshte: number;
+  /** Biseda e hapur (bordi 14b): avatari zvogëlohet që pyetjet dhe përgjigjet të kenë vend; mikrofoni mbetet. */
+  kompakt?: boolean;
   children: ReactNode;
 }) {
   const { height } = useWindowDimensions();
@@ -92,7 +95,7 @@ export function PaneliIZerit({
   return (
     <View style={styles.flex}>
       {/* Bordi 14: avatari zë pjesën kryesore të ekranit; poshtë vetëm pyetja aktuale. */}
-      <View style={[styles.avatari, { height: Math.round(height * 0.4) }]}>
+      <View style={[styles.avatari, { height: Math.round(height * (kompakt ? 0.22 : 0.4)) }]}>
         <Avatari
           ref={avatari}
           intervistuesi={intervistuesi}

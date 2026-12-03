@@ -5,7 +5,8 @@
 // në Android dhe iOS (docs v58).
 // Kërkojmë 16 kHz mono int16 (iOS e konverton vetë); nëse pajisja jep tjetër shkallë, serveri e rimostron.
 //
-// iOS: AudioStream e vendos sesionin në "record"; pas ndalimit e kthejmë te "playback", ndryshe avatari s'dëgjohet.
+// Ky skedar është për Android. iPhone-i përdor useRegjistruesi.ios.ts (AVAudioRecorder): AudioStream atje ndalej sa
+// herë faqja e avatarit ndërronte sesionin e audios (sesioni-audio.ts).
 // Skedari WAV fshihet pasi dërgohet (ose kur anulohet): audio s'mbetet në telefon.
 import {
   getRecordingPermissionsAsync,
@@ -21,7 +22,7 @@ import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import { diagnozoZerin } from "./diagnostika";
 import { rmsEPcm } from "./heshtja";
 import { MODI_I_INTERVISTES, MODI_PAS_INTERVISTES } from "./sesioni-audio";
-import { majaEMatur, vendimiPasNdalimit } from "./regjistrimi-logjika";
+import { majaEMatur, sekondatNgaMadhesia, vendimiPasNdalimit } from "./regjistrimi-logjika";
 
 export const MAKS_SEKONDA_ZERI = 90;
 
@@ -58,7 +59,8 @@ async function kthePlayback() {
 }
 
 /** `maja`: RMS-ja më e lartë (0–1) gjatë regjistrimit, për paralajmërimin e heshtjes; null = s'u mat. */
-export type Regjistrimi = { uri: string; sekonda: number; maja: number | null };
+/** `sekondaOra`: sa zgjati regjistrimi sipas orës; `sekondaSkedari`: sa zë ka skedari (null = s'dihet). */
+export type Regjistrimi = { uri: string; sekonda: number; maja: number | null; sekondaOra: number; sekondaSkedari: number | null };
 
 export type Regjistruesi = {
   regjistron: boolean;
@@ -162,7 +164,13 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
       }
       return null;
     }
-    return { uri: r.uri, sekonda: vendimi.sekonda, maja: majaEMatur(maja.current, bufera.current) };
+    return {
+      uri: r.uri,
+      sekonda: vendimi.sekonda,
+      maja: majaEMatur(maja.current, bufera.current),
+      sekondaOra: sekondatNgaOra,
+      sekondaSkedari: sekondatNgaMadhesia(r),
+    };
   }, [ndalOren, niveli, stream]);
 
   const anulo = useCallback(() => {

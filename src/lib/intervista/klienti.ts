@@ -19,6 +19,7 @@ import { supabase } from "@/lib/supabase";
 
 import { lexoIntervistuesinPer, ruajIntervistuesinPer } from "./intervistuesi";
 import type { FjaliaMeZe } from "./mesazhet";
+import { intervistaPerTeVazhduar, type IntervistaEPambaruar, type IntervistaPerVazhdim } from "./vazhdimi";
 import {
   eshteGjuhe,
   eshteIntervistues,
@@ -178,16 +179,26 @@ const PERGJIGJE_E_PAPLOTE = "Përgjigjja erdhi e paplotë. Provo përsëri.";
 
 export type Nisja = { intervista: IntervistaInfo; kthesa: Kthesa; rifilluar: boolean };
 
-/** Nis një intervistë për punën; nëse ka një të nisur (24 orët e fundit, e njëjta gjuhë e gjatësi), e vazhdon atë. */
+/**
+ * Nis një intervistë për punën; nëse ka një të nisur (24 orët e fundit, e njëjta gjuhë e gjatësi), e vazhdon atë.
+ * `eRe`: kandidati zgjodhi "Fillo një të re" (bordi 34b): serveri s'e vazhdon të nisurën.
+ */
 export async function nisIntervisten(opts: {
   punaId: string;
   gjuha: Gjuha;
   gjatesia: Gjatesia;
   intervistuesi: Intervistuesi;
+  eRe?: boolean;
 }): Promise<Nisja> {
   const data = await thirr(
     "intervista-nis",
-    { puna_id: opts.punaId, gjuha: opts.gjuha, gjatesia: opts.gjatesia, intervistuesi: opts.intervistuesi },
+    {
+      puna_id: opts.punaId,
+      gjuha: opts.gjuha,
+      gjatesia: opts.gjatesia,
+      intervistuesi: opts.intervistuesi,
+      ...(opts.eRe ? { e_re: true } : {}),
+    },
     "Intervista s'u nis. Provo përsëri.",
   );
   const intervista = eshteObjekt(data) ? lexoInfon(data.intervista) : null;
@@ -611,6 +622,8 @@ export type RreshtiIHistorikut = {
   nrPyetjeve: number;
   /** Ndryshimi i gatishmërisë nga kjo intervistë (pas − para); null kur s'matet. */
   ndryshimi: number | null;
+  /** Tri hapat e radhës nga raporti; bosh kur s'ka ende raport. */
+  hapat: string[];
 };
 
 /** Historiku (bordi, ekrani 31): intervistat e mia që kanë mbaruar, më e reja e para. RLS: vetëm të miat. */
@@ -642,6 +655,7 @@ export async function lexoHistorikun(kufiri = 50): Promise<RreshtiIHistorikut[]>
         gjuha: rreshti.gjuha,
         nrPyetjeve: typeof rreshti.nr_pyetjeve === "number" ? rreshti.nr_pyetjeve : 0,
         ndryshimi: g && g.para !== null && g.pas !== null ? g.pas - g.para : null,
+        hapat: raporti?.tri_hapat_e_radhes ?? [],
       },
     ];
   });
@@ -659,6 +673,33 @@ export async function intervistaEFunditPerPune(punaId: string): Promise<string |
     .maybeSingle();
   if (error) throw new GabimIIntervistes(mesazhiIGabimit(error), "rrjeti");
   return data?.perfunduar_me ?? data?.krijuar_me ?? null;
+}
+
+/**
+ * Intervista e fundit e pambaruar për këtë punë, nëse ka çka të vazhdohet (vazhdimi.ts); null = nis një të re.
+ * RLS: vetëm të miat.
+ */
+export async function lexoIntervistenEPambaruar(punaId: string): Promise<IntervistaEPambaruar | null> {
+  const { data: iv, error } = await supabase
+    .from("intervistat")
+    .select("id, gjendja, gjuha, gjatesia, krijuar_me")
+    .eq("puna_id", punaId)
+    .order("krijuar_me", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new GabimIIntervistes(mesazhiIGabimit(error), "rrjeti");
+  if (!iv || iv.gjendja !== "aktive") return null;
+  const { data: kthesat, error: gabimiKthesave } = await supabase
+    .from("intervista_kthesat")
+    .select("nr, lloji, pergjigja")
+    .eq("intervista_id", iv.id)
+    .order("nr", { ascending: true });
+  if (gabimiKthesave) throw new GabimIIntervistes(mesazhiIGabimit(gabimiKthesave), "rrjeti");
+  return intervistaPerTeVazhduar(
+    iv as IntervistaPerVazhdim,
+    // Si ekrani i intervistës (seancaNgaDB): "përgjigjur" = pergjigja s'është null.
+    (kthesat ?? []).map((k) => ({ nr: k.nr as number, lloji: k.lloji as string, pergjigja: (k.pergjigja as string | null) ?? null })),
+  );
 }
 
 export type PerMbledhjeIntervistes = { id: string; nota: number | null; data: string; puna: string | null };

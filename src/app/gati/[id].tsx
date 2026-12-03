@@ -20,6 +20,7 @@ import {
   SkeletiILeximit,
   type VeprimiNeRresht,
 } from "@/components/GatiPjeset";
+import EtiketaEAftesise from "@/components/EtiketaEAftesise";
 import { useNjoftim } from "@/components/Njoftimet";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import Prekshme from "@/components/Prekshme";
@@ -1047,29 +1048,6 @@ function Rezultati({
   );
 }
 
-/** Etiketë aftësie (bordi 12): "ke" e gjelbër e butë me ✓, "mungon" e kuqe e butë me ✕; gjithmonë me ikonë dhe fjalë. */
-function EtiketaEAftesise({ teksti, lloji }: { teksti: string; lloji: "ke" | "mungon" }) {
-  const t = useTema();
-  const ke = lloji === "ke";
-  const ngjyra = ke ? t.okTekst : t.keq;
-  return (
-    <View
-      style={[styles.etiketa, { backgroundColor: ke ? t.okButë : t.keqButë }]}
-      accessible
-      accessibilityLabel={`${ke ? "E ke" : "Të mungon"}: ${teksti}`}
-    >
-      {ke ? (
-        <Ikona emri={IKONAT.check} madhesia={12} ngjyra={ngjyra} />
-      ) : (
-        <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={12} ngjyra={ngjyra} />
-      )}
-      <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={ngjyra} style={styles.etiketaTeksti}>
-        {teksti}
-      </T>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   shiriti: { paddingHorizontal: 18 },
@@ -1086,16 +1064,6 @@ const styles = StyleSheet.create({
   kartaPaHapesire: { paddingVertical: 4 },
   titulliIDyte: { marginTop: 6 },
   etiketat: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  etiketa: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    minHeight: 32,
-    maxWidth: "100%",
-  },
-  etiketaTeksti: { flexShrink: 1 },
   hapesiraEFundit: { height: 60 },
   rreshtiIHapjes: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   kokaEDetajeve: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },

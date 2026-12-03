@@ -22,7 +22,14 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Butoni, Chip, IKONAT, Ikona, T } from "@/components/ui";
-import { kushEkaRadhen, type Gjendja, type Mesazhi, type Paraqitja } from "@/lib/intervista/gjendja";
+import {
+  bisedaEDukshme,
+  kushEkaRadhen,
+  numriIPergjigjeve,
+  type Gjendja,
+  type Mesazhi,
+  type Paraqitja,
+} from "@/lib/intervista/gjendja";
 import { FletIntervistuesiKontekst, PaneliIZerit } from "@/lib/intervista/PaneliIZerit";
 import {
   INTERVISTUESI_FILLESTAR,
@@ -178,6 +185,10 @@ function Intervista() {
       ? `${pamja.emri} · Mbaroi · ${pergjigjet} përgjigje`
       : `${pamja.emri} · Pyetja ${pyetjaNr} nga ${info.min === info.max ? info.max : `${info.min}–${info.max}`}`;
 
+  // Me zë: "Shiko bisedën" (bordi 14b) hap pyetjet dhe përgjigjet e mëparshme nën avatar; lista rrëshqet te më e reja.
+  const [bisedaHapur, setBisedaHapur] = useState(false);
+  const nrPergjigjeve = numriIPergjigjeve(seanca?.biseda ?? []);
+
   // Biseda (transkripti i të dyve): e njëjta me shkrim dhe me zë.
   const biseda = (
     <ScrollView
@@ -189,7 +200,7 @@ function Intervista() {
       onContentSizeChange={() => lista.current?.scrollToEnd({ animated: !paLevizje })}
     >
       {gjendja.faza === "gati" && <SkeletiIBisedes />}
-      {(meZe ? (seanca?.biseda.filter((m, i, l) => m.kush !== "ti" && i === l.length - 1) ?? []) : (seanca?.biseda ?? [])).map((m, i, lista) => (
+      {bisedaEDukshme(seanca?.biseda ?? [], meZe, bisedaHapur).map((m, i, lista) => (
         <Flluska
           key={m.id}
           mesazhi={m}
@@ -325,8 +336,21 @@ function Intervista() {
           njofto={njofto}
           onRaportiGati={hapRezultatet}
           poshte={Math.max(kufijte.bottom, 10)}
+          kompakt={bisedaHapur}
         >
-          {biseda}
+          <View style={styles.flex}>
+            {nrPergjigjeve > 0 && (
+              <ButoniIBisedes
+                hapur={bisedaHapur}
+                nr={nrPergjigjeve}
+                onPress={() => {
+                  prekja.zgjedhje();
+                  setBisedaHapur((h) => !h);
+                }}
+              />
+            )}
+            {biseda}
+          </View>
         </PaneliIZerit>
       ) : (
         biseda
@@ -521,6 +545,30 @@ function Flluska({
   );
 }
 
+/** Bordi 14b: hap ose fsheh bisedën gjatë intervistës me zë. */
+function ButoniIBisedes({ hapur, nr, onPress }: { hapur: boolean; nr: number; onPress: () => void }) {
+  const t = useTema();
+  const teksti = hapur ? "Fshih bisedën" : `Shiko bisedën · ${nr} përgjigje`;
+  return (
+    <Prekshme
+      accessibilityRole="button"
+      accessibilityLabel={teksti}
+      accessibilityHint={hapur ? "Kthehet te pyetja aktuale" : "Tregon pyetjet dhe përgjigjet e mëparshme"}
+      accessibilityState={{ expanded: hapur }}
+      onPress={onPress}
+      style={[styles.butoniIBisedes, { backgroundColor: t.karta2 }]}
+    >
+      <Ikona
+        emri={hapur ? { ios: "chevron.down", android: "expand_more" } : { ios: "chevron.up", android: "expand_less" }}
+        madhesia={13}
+      />
+      <T pesha="gjysme" madhesia={13}>
+        {teksti}
+      </T>
+    </Prekshme>
+  );
+}
+
 function Mendon({ intervistuesi }: { intervistuesi: Intervistuesi }) {
   const t = useTema();
   return (
@@ -581,6 +629,16 @@ const styles = StyleSheet.create({
   shiritiIPyetjes: { width: 18, height: 4, borderRadius: 2 },
   koha: { width: 52, alignItems: "flex-end" },
   flex: { flex: 1 },
+  butoniIBisedes: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    marginTop: 4,
+  },
   qendroj: { textAlign: "center" },
   koka: { paddingHorizontal: 16, paddingBottom: 10, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   kokaRresht: { flexDirection: "row", alignItems: "center" },

@@ -7,6 +7,7 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { useTema } from "@/lib/tema";
 
 import { FAQJA_E_AVATARIT } from "./avatari-faqja";
+import { PRITJA_E_FAQES_MS, type SesioniIFaqes } from "./sesioni-audio";
 import { koduoPerFaqen, lexoMesazhinNgaFaqja, type FjaliaMeZe, type MesazhNgaFaqja, type MesazhPerFaqen } from "./mesazhet";
 import { PAMJA_E_INTERVISTUESIT, type Intervistuesi, type Shprehja } from "./tipet";
 
@@ -26,6 +27,11 @@ export type AvatariRef = {
   mendon: () => void;
   /** Ndez ose fik kamerën brenda faqes (pasi leja u dha). */
   kamera: (po: boolean) => void;
+  /**
+   * iPhone: faqja i kërkon WebKit-it këtë sesion audioje (sesioni-audio.ts). Mbaron kur faqja konfirmon, ose pas
+   * PRITJA_E_FAQES_MS (faqja po rihapet): mikrofoni s'mbetet kurrë duke pritur faqen.
+   */
+  sesioni: (tipi: SesioniIFaqes) => Promise<void>;
 };
 
 export function Avatari({
@@ -62,6 +68,7 @@ export function Avatari({
   };
   const webview = useRef<WebView<object>>(null);
   const dergo = (m: MesazhPerFaqen) => webview.current?.postMessage(koduoPerFaqen(m));
+  const sesioniNePritje = useRef<(() => void) | null>(null);
 
   useImperativeHandle(ref, () => ({
     fol: (id, fjalite, shprehja, pershendetje, shto = false) => dergo({ lloji: "fol", id, fjalite, shprehja, pershendetje, shto }),
@@ -72,6 +79,18 @@ export function Avatari({
     degjon: (po) => dergo({ lloji: "degjon", po }),
     mendon: () => dergo({ lloji: "mendon" }),
     kamera: (po) => dergo({ lloji: "kamera", po }),
+    sesioni: (tipi) =>
+      new Promise<void>((zgjidh) => {
+        sesioniNePritje.current?.();
+        const koha = setTimeout(mbaro, PRITJA_E_FAQES_MS);
+        function mbaro() {
+          clearTimeout(koha);
+          if (sesioniNePritje.current === mbaro) sesioniNePritje.current = null;
+          zgjidh();
+        }
+        sesioniNePritje.current = mbaro;
+        dergo({ lloji: "sesioni", tipi });
+      }),
   }));
 
   function merr(e: WebViewMessageEvent) {
@@ -105,6 +124,9 @@ export function Avatari({
       case "kamera_gjendje":
       case "kamera_vemendja":
         onKamera?.(m);
+        break;
+      case "sesioni_gati":
+        sesioniNePritje.current?.();
         break;
       case "gabim":
         // Gabimet e faqes s'e ndalin intervistën (zëri ose unaza vazhdojnë); pa tekst të intervistës në log.

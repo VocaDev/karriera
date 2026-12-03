@@ -206,7 +206,7 @@ function Navigimi({ t }: { t: Tema }) {
             {/* "A jam gati?" për punët e ruajtura (Genti, 28.11). */}
             <Stack.Screen name="gati/index" options={{ title: "A jam gati?" }} />
             <Stack.Screen name="gati/[id]" options={{ title: "A jam gati?" }} />
-            <Stack.Screen name="intervista/index" options={{ title: "Intervista" }} />
+            <Stack.Screen name="intervista/index" options={{ title: "" }} />
             <Stack.Screen name="intervista/[id]" options={{ title: "Intervista" }} />
             <Stack.Screen name="intervista/rezultatet" options={{ title: "Rezultatet" }} />
             <Stack.Screen name="intervista/historiku" options={{ title: "" }} />

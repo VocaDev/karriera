@@ -14,7 +14,8 @@ import { TabScroll } from "@/components/TabEkrani";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
 import KartaPunes from "@/components/KartaPunes";
 import { titujtEPare } from "@/components/titujtEPuneve";
-import { Butoni, GatiVogel, IKONAT, Ikona, Karta, T } from "@/components/ui";
+import VijaETrendit, { GJERESIA_E_VIJES, LARTESIA_E_TRENDIT } from "@/components/VijaETrendit";
+import { Butoni, IKONAT, Ikona, Karta, NumriIGatishmerise, T } from "@/components/ui";
 import { listoVersionet, type CvRresht } from "@/lib/cv";
 import { gatishmeriaEFundit, historiaEPunes, kontrolletEFundit, type Gatishmeria, type KontrollEFundit, type Prova } from "@/lib/gati";
 import { lexoProgresinMeso, mesoPerPunen, rrugaMesoMe } from "@/lib/meso";
@@ -34,10 +35,10 @@ import { lexoDitet } from "@/lib/streak-ruajtja";
 import { riplanifikoAfatet } from "@/lib/kujtesat";
 import { NE_EXPO_GO, useGjendjaEPushit } from "@/lib/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { afatiIPunes } from "@/components/afati";
+import { afatiIPunes, etiketaEAfatit } from "@/components/afati";
 import { perputhja } from "@/lib/filtri-punet";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
-import { kaIntervistePerPune, pershendetja, qeHereEFundit } from "@/lib/kreu-logjika";
+import { kaIntervistePerPune, mungesatNeRresht, pershendetja, qeHereEFundit } from "@/lib/kreu-logjika";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { eshteAferMeje } from "@/lib/qytetet";
@@ -85,7 +86,8 @@ function SotIKerkuesit() {
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
   const [iPunes] = useState(0); // puna e parë në proces (bordi 08 tregon një "Hap të radhës")
-  const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null; historia: Prova[] } | null>(null);
+  // Rezultati i punës kryesore: r/historia undefined = ende po vjen (skeleti mban vendin), null/[] = s'ka ose s'u lexua.
+  const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null | undefined; historia: Prova[] | undefined } | null>(null);
   const [intervistatSipasPunes, setIntervistatSipasPunes] = useState<Map<string, string | null>>(() => new Map());
   const { profili: detajet } = useProfiliDetajet(uid);
   // "Si funksionon Karriera?" (UX #14): 7 ditët e para të llogarisë, derisa ta mbyllësh me ×.
@@ -205,8 +207,12 @@ function SotIKerkuesit() {
   const punaNeProces = punetNeProces[iPuneseZgjedhur] ?? null;
   // Rezultati i fundit i punës së zgjedhur (për hapin Mëso: çka mungon, dhe a erdhi nga intervista).
   const idEPunes = punaNeProces && punaNeProces.perqindja !== null ? punaNeProces.puna_id : null;
-  const rezultatiNePritje = idEPunes !== null && rezultati?.puna_id !== idEPunes;
-  const rezultatiIPunes = idEPunes !== null && rezultati?.puna_id === idEPunes ? rezultati.r : null;
+  // Hapi i radhës pret rezultatin dhe intervistën e fundit të kësaj pune (përndryshe hapi do të ndërronte pas pak).
+  const rezultatiNePritje =
+    idEPunes !== null && (rezultati?.puna_id !== idEPunes || rezultati?.r === undefined || !intervistatSipasPunes.has(idEPunes));
+  const rezultatiIPunes = idEPunes !== null && rezultati?.puna_id === idEPunes ? rezultati.r ?? null : null;
+  // Historia e kontrolleve (vija e trendit): undefined = po vjen.
+  const historiaEHeroit = idEPunes !== null && rezultati?.puna_id === idEPunes ? rezultati.historia : undefined;
   const dataEIntervistes = idEPunes ? intervistatSipasPunes.get(idEPunes) ?? null : null;
   const kaIntervistePerPunen = kaIntervistePerPune(dataEIntervistes, rezultatiIPunes?.burimi);
   const meso = mesoPerPunen(rezultatiIPunes?.mungon ?? [], progresiMeso.teDhenat ?? new Map());
@@ -233,7 +239,7 @@ function SotIKerkuesit() {
     } else if (punaNeProces.perqindja === null) {
       hapiIRruges = 1;
       tjeter = {
-        titulli: `Shih sa je gati për ${punaNeProces.titulli}`,
+        titulli: "Shih sa je gati",
         pershkrimi: "A jam gati?",
         href: { pathname: "/gati/[id]", params: { id: punaNeProces.puna_id } },
         butoni: "",
@@ -241,7 +247,7 @@ function SotIKerkuesit() {
     } else if (!kaIntervistePerPunen) {
       hapiIRruges = 2;
       tjeter = {
-        titulli: `Praktiko intervistën për ${punaNeProces.titulli}`,
+        titulli: "Praktiko intervistën",
         pershkrimi: "Intervista",
         href: { pathname: "/intervista", params: { puna: punaNeProces.puna_id } } as unknown as Href,
         butoni: "",
@@ -260,7 +266,7 @@ function SotIKerkuesit() {
     } else {
       hapiIRruges = 4;
       tjeter = {
-        titulli: `Je gati: apliko për ${punaNeProces.titulli}`,
+        titulli: "Je gati: apliko",
         pershkrimi: "Gati",
         href: { pathname: "/pune/[id]", params: { id: punaNeProces.puna_id } },
         butoni: "",
@@ -312,31 +318,43 @@ function SotIKerkuesit() {
 
   useEffect(() => {
     if (!idEPunes) return;
+    const id = idEPunes;
     let aktiv = true;
-    void meKohe(gatishmeriaEFundit(idEPunes), KOHA_E_LEXIMIT).then(
-      (r) => { if (aktiv) setRezultati((m) => ({ puna_id: idEPunes, r, historia: m?.puna_id === idEPunes ? m.historia : [] })); },
-      () => { if (aktiv) setRezultati((m) => m?.puna_id === idEPunes ? m : { puna_id: idEPunes, r: null, historia: [] }); },
+    // Çdo pjesë vendoset veç; një lexim që dështon e lë atë që kishim (ose "s'ka") dhe nuk e mban skeletin pa fund.
+    const vendos = (ndryshimi: { r?: Gatishmeria | null; historia?: Prova[] }) =>
+      setRezultati((m) => ({ ...(m?.puna_id === id ? m : { puna_id: id, r: undefined, historia: undefined }), ...ndryshimi }));
+    const ndrysho = (f: (m: NonNullable<typeof rezultati>) => NonNullable<typeof rezultati>) =>
+      setRezultati((m) => f(m?.puna_id === id ? m : { puna_id: id, r: undefined, historia: undefined }));
+    void meKohe(gatishmeriaEFundit(id), KOHA_E_LEXIMIT).then(
+      (r) => { if (aktiv) vendos({ r }); },
+      () => { if (aktiv) ndrysho((m) => ({ ...m, r: m.r === undefined ? null : m.r })); },
     );
-    void meKohe(historiaEPunes(idEPunes, 8), KOHA_E_LEXIMIT).then(
-      (historia) => { if (aktiv) setRezultati((m) => ({ puna_id: idEPunes, historia, r: m?.puna_id === idEPunes ? m.r : null })); },
-      () => {},
+    void meKohe(historiaEPunes(id, 8), KOHA_E_LEXIMIT).then(
+      (historia) => { if (aktiv) vendos({ historia }); },
+      () => { if (aktiv) ndrysho((m) => ({ ...m, historia: m.historia === undefined ? [] : m.historia })); },
     );
-    void meKohe(intervistaEFunditPerPune(idEPunes), KOHA_E_LEXIMIT).then(
-      (data) => { if (aktiv) setIntervistatSipasPunes((m) => new Map(m).set(idEPunes, data)); },
-      () => {},
+    void meKohe(intervistaEFunditPerPune(id), KOHA_E_LEXIMIT).then(
+      (data) => { if (aktiv) setIntervistatSipasPunes((m) => new Map(m).set(id, data)); },
+      () => { if (aktiv) setIntervistatSipasPunes((m) => (m.has(id) ? m : new Map(m).set(id, null))); },
     );
     return () => { aktiv = false; };
   }, [idEPunes, kontrollet, intervistat]);
 
   // "Punët për ty" (bordi 08): së pari punët në proces (me %), pastaj të rejat që i përshtaten profilit; 3 gjithsej.
   const sipasId = new Map((listaEPuneve ?? []).map((p) => [p.id, p]));
+  // Puna që po del te "Hapi i radhës" s'përsëritet poshtë (e njëjta punë, e njëjta rrugë, e njëjta %). Derisa hapi po lexohet
+  // (CV-ja s'dihet), supozohet se do ta tregojë punën, që lista të mos ndryshojë pas pak.
+  const heroiTregonPunen = !!punaNeProces && (cvt === null || (cvt.ok && cvt.v.length > 0));
+  const idEHeroit = heroiTregonPunen && punaNeProces ? punaNeProces.puna_id : null;
   const neProcesKarta = punetNeProces
+    .filter((p) => p.puna_id !== idEHeroit)
     .map((p) => ({ puna: sipasId.get(p.puna_id), perqindja: p.perqindja }))
     .filter((x): x is { puna: Puna; perqindja: number | null } => !!x.puna && x.puna.aktive);
   const perTy = (listaEPuneve ?? [])
     .filter(
       (p) =>
         p.aktive &&
+        p.id !== idEHeroit &&
         !idteERuajtura.has(p.id) &&
         !!kontekstiIProfilit &&
         !kontekstiIProfilit.bosh &&
@@ -353,6 +371,12 @@ function SotIKerkuesit() {
   ].slice(0, 3);
   const java = ditetEPraktikes !== null ? javaJote(ditetEPraktikes, new Date()) : null;
   const punaEHapit = punaNeProces ? sipasId.get(punaNeProces.puna_id) ?? null : null;
+  // "Hapi i radhës" (bordi 08): afati i punës, numri me ndryshimin nga kontrolli i kaluar (nga kontrollet që lexohen tashmë),
+  // dhe çka mungon nga rezultati i fundit. Numri del vetëm kur puna ka kontroll dhe je të paktën te Intervista.
+  const afatiIHapit = punaEHapit && hapiIRruges > 0 ? etiketaEAfatit(punaEHapit) : null;
+  const dukNumrin = !!punaNeProces && punaNeProces.perqindja !== null && hapiIRruges >= 2;
+  const ndryshimiIHeroit = idEPunes ? kontrolletOk.find((k) => k.puna_id === idEPunes)?.delta ?? null : null;
+  const mungesatERreshtit = hapiIRruges === 2 || hapiIRruges === 3 ? mungesatNeRresht(rezultatiIPunes?.mungon ?? []) : null;
 
   return (
     <TabScroll onRefresh={rifresko} refreshing={rifreskim}>
@@ -413,11 +437,24 @@ function SotIKerkuesit() {
         </Link>
       )}
 
-      {/* "Hapi i radhës" (bordi 08): hapi tjetër për punën në proces, % me shiritin e vogël, rruga dhe një buton. */}
+      {/* "Hapi i radhës" (bordi 08): hapi tjetër për punën, me afatin; numri me ndryshimin, vija e kontrolleve dhe çka mungon;
+          rruga dhe një buton. Gjithçka vjen nga kontrollet e vërteta të "A jam gati?" (pa numra të shpikur). */}
       <Karta style={styles.hapi}>
-        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
-          Hapi i radhës
-        </T>
+        <View style={styles.hapiSiper}>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.flex}>
+            Hapi i radhës
+          </T>
+          {tjeter !== null && afatiIHapit && (
+            <View style={styles.afati} accessible accessibilityLabel={afatiIHapit.pershkrimi}>
+              {(afatiIHapit.kaloi || afatiIHapit.afer) && (
+                <Ikona emri={afatiIHapit.kaloi ? IKONAT.mbyll : IKONAT.alarm} madhesia={12} ngjyra={afatiIHapit.kaloi ? t.keq : t.kujdes} />
+              )}
+              <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={afatiIHapit.kaloi ? t.keq : afatiIHapit.afer ? t.kujdes : t.teksti}>
+                {afatiIHapit.teksti}
+              </T>
+            </View>
+          )}
+        </View>
         {tjeter === null ? (
           cvt === null || teRuajturat === null || kontrollet === null || intervistat === null || rezultatiNePritje ? (
             <Pulsi>
@@ -433,26 +470,64 @@ function SotIKerkuesit() {
           )
         ) : (
           <>
-            <View style={styles.hapiKoka}>
-              <View style={styles.flex}>
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.hM} style={{ letterSpacing: gjurma(SHKALLA_TEKSTIT.hM), lineHeight: 26 }}>
-                  {tjeter.titulli}
+            <View>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.hM} style={{ letterSpacing: gjurma(SHKALLA_TEKSTIT.hM), lineHeight: 26 }}>
+                {tjeter.titulli}
+              </T>
+              {punaNeProces && hapiIRruges > 0 && (
+                <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.kompania} numberOfLines={1}>
+                  {punaNeProces.titulli} · {punaNeProces.kompania}
                 </T>
-                {punaNeProces && hapiIRruges > 0 && (
-                  <T zbehur madhesia={SHKALLA_TEKSTIT.vogel} style={styles.kompania} numberOfLines={1}>
-                    {punaNeProces.kompania}
-                    {punaEHapit?.qyteti ? `, ${punaEHapit.qyteti}` : ""}
-                  </T>
-                )}
-              </View>
-              {punaNeProces?.perqindja != null && (
-                <Link href={{ pathname: "/gati/[id]", params: { id: punaNeProces.puna_id } }} asChild>
-                  <Prekshme accessibilityRole="button" accessibilityLabel={`${punaNeProces.perqindja} për qind gati. Hap rezultatin`} hitSlop={8}>
-                    <GatiVogel perqindja={punaNeProces.perqindja} />
-                  </Prekshme>
-                </Link>
               )}
             </View>
+            {dukNumrin && punaNeProces && punaNeProces.perqindja !== null && (
+              <Link href={{ pathname: "/gati/[id]", params: { id: punaNeProces.puna_id } }} asChild>
+                <Prekshme
+                  accessibilityRole="button"
+                  accessibilityLabel={`${punaNeProces.perqindja} për qind gati${
+                    ndryshimiIHeroit !== null && ndryshimiIHeroit > 0 ? `, plus ${ndryshimiIHeroit} nga kontrolli i kaluar` : ""
+                  }. Hap rezultatin`}
+                  style={styles.numriDheVija}
+                >
+                  <View style={styles.numri}>
+                    <NumriIGatishmerise perqindja={punaNeProces.perqindja} madhesia={48} />
+                    <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.vogel}>
+                      gati
+                    </T>
+                    {ndryshimiIHeroit !== null && ndryshimiIHeroit > 0 && (
+                      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.okTekst}>
+                        +{ndryshimiIHeroit} nga kontrolli i kaluar
+                      </T>
+                    )}
+                    {ndryshimiIHeroit === 0 && (
+                      <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+                        Njësoj si kontrolli i kaluar
+                      </T>
+                    )}
+                  </View>
+                  {historiaEHeroit === undefined ? (
+                    // Historia vjen pas numrit: vendi i vijës rezervohet, që karta të mos kërcejë.
+                    <Pulsi>
+                      <View style={{ width: GJERESIA_E_VIJES, height: LARTESIA_E_TRENDIT, justifyContent: "center" }}>
+                        <Vije gjeresia="100%" lartesia={40} rrezja={10} />
+                      </View>
+                    </Pulsi>
+                  ) : (
+                    <VijaETrendit pikat={historiaEHeroit} />
+                  )}
+                </Prekshme>
+              </Link>
+            )}
+            {mungesatERreshtit && (
+              <T madhesia={SHKALLA_TEKSTIT.vogel} accessibilityLabel={`Të mungojnë: ${mungesatERreshtit}`}>
+                <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+                  Të mungojnë:{" "}
+                </T>
+                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.vogel}>
+                  {mungesatERreshtit}
+                </T>
+              </T>
+            )}
             <RrugaEVogel tani={hapiIRruges} paEtikete />
             {tjeter.href !== null ? (
               <Butoni
@@ -578,9 +653,12 @@ const styles = StyleSheet.create({
   koka: { gap: 2, marginTop: 4 },
   datLinja: { flexDirection: "row", alignItems: "center", minHeight: 30 },
   flaka: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 12, height: 34 },
-  hapi: { gap: 10 },
-  hapiKoka: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: 4 },
+  hapi: { gap: 12 },
+  hapiSiper: { flexDirection: "row", alignItems: "center", gap: 8 },
+  afati: { flexDirection: "row", alignItems: "center", gap: 4 },
   kompania: { marginTop: 4 },
+  numriDheVija: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
+  numri: { flex: 1, gap: 2 },
   butoniIHapit: { marginTop: 6 },
   seksioni: { flexDirection: "row", alignItems: "center", marginTop: 4 },
   siFunksionon: { flexDirection: "row", alignItems: "center", borderRadius: 22, paddingLeft: 14 },

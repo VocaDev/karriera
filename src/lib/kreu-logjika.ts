@@ -70,3 +70,18 @@ export function qeHereEFundit(p: {
 export function kaIntervistePerPune(intervista: string | null, burimi?: "cv" | "intervista"): boolean {
   return !!intervista || burimi === "intervista";
 }
+
+/**
+ * "Testimi (Jest), REST API": mungesat e punës në një rresht (karta "Hapi i radhës"). Deri në `maks` emra, pastaj
+ * "+N"; emrat e përsëritur dhe të zbrazët hidhen. null kur s'ka asnjë (rreshti s'shfaqet).
+ */
+export function mungesatNeRresht(mungon: readonly { aftesia: string }[], maks = 3): string | null {
+  const emrat: string[] = [];
+  for (const m of mungon) {
+    const emri = m.aftesia.trim();
+    if (emri && !emrat.some((x) => x.toLowerCase() === emri.toLowerCase())) emrat.push(emri);
+  }
+  if (emrat.length === 0) return null;
+  const dukshme = emrat.slice(0, Math.max(1, maks)).join(", ");
+  return emrat.length > maks ? `${dukshme} +${emrat.length - Math.max(1, maks)}` : dukshme;
+}

@@ -61,6 +61,49 @@ export function vendimiPasNdalimit(sekondatNgaOra: number, r: RezultatiISkedarit
   return { lloji: "dergo", sekonda };
 }
 
+/** Sa bajte lexohen nga fillimi i WAV-it për kokën: iOS (AVAudioRecorder) shton copën "FLLR" (~4 KB) para "data". */
+export const BAJTE_PER_KOKEN = 8192;
+
+const ascii4 = (b: Uint8Array, i: number) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+
+/**
+ * Koka e një WAV-i (fillimi i skedarit) → rezultati i skedarit si e kthen AudioStream-i: `size` = 44 + bajtet e vërteta
+ * të audios, që `sekondatNgaMadhesia` dhe `eshteSkedarBosh` të punojnë njësoj edhe me copa shtesë. null = s'është WAV.
+ * `madhesiaESkedarit` kufizon "data"-n kur koka s'u përditësua (regjistrim i ndërprerë).
+ */
+export function rezultatiNgaKokaWav(koka: Uint8Array, madhesiaESkedarit: number): RezultatiISkedarit | null {
+  if (koka.length < 12 || ascii4(koka, 0) !== "RIFF" || ascii4(koka, 8) !== "WAVE") return null;
+  const v = new DataView(koka.buffer, koka.byteOffset, koka.byteLength);
+  let shkalla = 0;
+  let kanalet = 0;
+  let bitet = 0;
+  let formati = 0;
+  let i = 12;
+  while (i + 8 <= koka.length) {
+    const id = ascii4(koka, i);
+    const madhesia = v.getUint32(i + 4, true);
+    const fillimi = i + 8;
+    if (id === "fmt " && fillimi + 16 <= koka.length) {
+      formati = v.getUint16(fillimi, true);
+      kanalet = v.getUint16(fillimi + 2, true);
+      shkalla = v.getUint32(fillimi + 4, true);
+      bitet = v.getUint16(fillimi + 14, true);
+    } else if (id === "data") {
+      if (!shkalla || !kanalet) return null;
+      const mbetur = Math.max(0, madhesiaESkedarit - fillimi);
+      const audio = madhesia === 0 || madhesia === 0xffffffff ? mbetur : Math.min(madhesia, mbetur);
+      return {
+        size: KOKA_WAV + audio,
+        sampleRate: shkalla,
+        channels: kanalet,
+        encoding: formati === 3 ? "float32" : bitet === 16 ? "int16" : `pcm${bitet}`,
+      };
+    }
+    i = fillimi + madhesia + (madhesia % 2);
+  }
+  return null;
+}
+
 /**
  * Maja e zërit për paralajmërimin "s'të dëgjova": null (= e panjohur, s'paralajmërojmë) kur s'erdhi asnjë bufer ose
  * vlera s'është numër 0–1. Kurrë "heshtje" nga një matje që mungon.
