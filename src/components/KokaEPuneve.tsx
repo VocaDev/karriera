@@ -2,6 +2,7 @@
 // "Hyr" për mysafirin, zilja dhe bisedat; "Filtro" (me numrin e filtrave aktivë) vetëm kur jepet `kurHapetFiltri`.
 // "Sill linkun tënd" s'është më "+" pa fjalë këtu (UX #15): është rreshti "Ke parë punë diku tjetër?" në fund të
 // listës. "Vetëm të ruajturat" është te fleta.
+import { useRouter, type Href } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import ButoniHyr from "@/components/ButoniHyr";
@@ -10,22 +11,51 @@ import ButoniINjoftimeve from "@/components/njoftimet/ButoniINjoftimeve";
 import Prekshme from "@/components/Prekshme";
 import { Ikona, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
+import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
 type Props = {
   /** Sa filtra janë ndezur te fleta "Filtro" (numri del te butoni). Pa `kurHapetFiltri`, butoni s'shfaqet. */
   numriIFiltrave?: number;
   kurHapetFiltri?: () => void;
+  /** Ingranazhi i Cilësimeve pas bisedave (Profili, bordi 18): vetëm kërkuesi me llogari. */
+  cilesimet?: boolean;
 };
 
-export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFiltri }: Props) {
+export default function ButonatEKokesSePuneve({ numriIFiltrave = 0, kurHapetFiltri, cilesimet = false }: Props) {
   return (
     <View style={styles.rreshti}>
       <ButoniHyr />
       <ButoniINjoftimeve />
       <ButoniIBisedave />
       {kurHapetFiltri && <ButoniIFiltrave numri={numriIFiltrave} kurPrek={kurHapetFiltri} />}
+      {cilesimet && <ButoniICilesimeve />}
     </View>
+  );
+}
+
+const IKONA_CILESIMET = { ios: "gearshape", android: "settings" } as const;
+
+/** Ingranazhi i Cilësimeve: e njëjta peshë si zilja dhe bisedat; vetëm ikona (fjala te accessibilityLabel). */
+function ButoniICilesimeve() {
+  const t = useTema();
+  const router = useRouter();
+  const { mysafir, profili } = useSesioni();
+  if (mysafir || profili?.lloji !== "kerkues") return null;
+  return (
+    <Prekshme
+      accessibilityRole="button"
+      accessibilityLabel="Cilësimet"
+      hitSlop={8}
+      shkalla={0.9}
+      onPress={() => {
+        prekja.zgjedhje();
+        router.push("/cilesimet" as Href);
+      }}
+      style={styles.butoni}
+    >
+      <Ikona emri={IKONA_CILESIMET} madhesia={22} ngjyra={t.teksti} />
+    </Prekshme>
   );
 }
 

@@ -52,3 +52,32 @@ export function fjaliaENumritTePare(p: { perqindja: number; titulli: string; ke:
 export function eshteNumriIPare(p: { iRi: boolean; punetMeRezultat: number; historiaEPunes: number; shfaqurMeParë: boolean }): boolean {
   return p.iRi && !p.shfaqurMeParë && p.punetMeRezultat <= 1 && p.historiaEPunes <= 1;
 }
+
+export type VeprimiKryesor =
+  | { lloji: "cv"; teksti: string }
+  | { lloji: "gati"; teksti: string }
+  | { lloji: "intervista"; teksti: string }
+  | { lloji: "meso"; teksti: string; aftesia: string }
+  | { lloji: "apliko"; teksti: string };
+
+/**
+ * Butoni i zi i detajeve të punës = hapi tjetër i rrugës (CV → A jam gati? → Intervista → Mëso → Gati), i njëjti rregull
+ * si te Kreu: 0 pa CV, 1 pa kontroll për këtë punë, 2 pa intervistë, 3 intervistë me mungesa pa mbuluar, 4 gati.
+ * `aftesiaEPare` = mungesa e parë e rezultatit; pa të, hapi 3 bie te intervista.
+ */
+export function veprimiKryesorIPunes(p: { hapi: 0 | 1 | 2 | 3 | 4; aftesiaEPare: string | null }): VeprimiKryesor {
+  switch (p.hapi) {
+    case 0:
+      return { lloji: "cv", teksti: "Ngarko CV-në" };
+    case 1:
+      return { lloji: "gati", teksti: "A jam gati për këtë?" };
+    case 3: {
+      const aftesia = p.aftesiaEPare?.trim();
+      return aftesia ? { lloji: "meso", teksti: `Mëso: ${aftesia}`, aftesia } : { lloji: "intervista", teksti: "Praktiko intervistën" };
+    }
+    case 4:
+      return { lloji: "apliko", teksti: "Apliko" };
+    default:
+      return { lloji: "intervista", teksti: "Praktiko intervistën" };
+  }
+}

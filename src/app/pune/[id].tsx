@@ -9,10 +9,14 @@ import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
+import TiPerKetePune, { TiPerKetePuneSkeleti } from "@/components/TiPerKetePune";
 import { HAPAT, hapatDeriTeGati } from "@/components/RrugaEGatishmerise";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
 import { Butoni, Chip, Faqja, IKONAT, Ikona, Lista, PillGjendjeje, Rreshti, T } from "@/components/ui";
-import { cvEFundit, gatishmeriaEFundit } from "@/lib/gati";
+import { cvEFundit } from "@/lib/gati";
+import { veprimiKryesorIPunes } from "@/lib/gati-momentet";
+import { lexoKartenEPunes, type KartaEPunes } from "@/lib/karta-e-punes";
+import { rrugaMesoMe } from "@/lib/meso";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
@@ -53,8 +57,9 @@ export default function DetajetEPunes() {
 
   const [ngaKesh, setNgaKesh] = useState(false); // puna u hap nga lista e ruajtur në telefon (pa internet)
   const [dukeFshire, setDukeFshire] = useState(false);
-  // Ku je me këtë punë (pa AI): përqindja e fundit të "A jam gati?" dhe a ke CV. null = s'dihet (pa internet).
-  const [gatiPerqindja, setGatiPerqindja] = useState<number | null>(null);
+  // Ku je me këtë punë (pa AI): rezultati i fundit i "A jam gati?" me ndryshimin dhe hapin, dhe a ke CV.
+  // karta: undefined = duke u lexuar (skeleti mban vendin), null = pa kontroll për këtë punë (ose s'u lexua).
+  const [karta, setKarta] = useState<KartaEPunes | null | undefined>(undefined);
   const [kaCv, setKaCv] = useState<boolean | null>(null);
 
   const lexo = useCallback(() => {
@@ -100,15 +105,23 @@ export default function DetajetEPunes() {
     useCallback(() => {
       if (!mundRuan) return;
       let gjalle = true;
-      Promise.all([gatishmeriaEFundit(id), cvEFundit()])
-        .then(([gati, cv]) => {
-          if (!gjalle) return;
-          setGatiPerqindja(gati ? gati.perqindja : null);
-          setKaCv(cv !== null);
-        })
-        .catch(() => {
-          // pa internet: mbetet çka dihej
-        });
+      // Rezultati kthehet në fokus pa e fshehur atë që e kemi (s'rikthehet te skeleti); një lexim që dështon e lë "pa kartë".
+      meKohe(lexoKartenEPunes(id), KOHA_E_LEXIMIT).then(
+        (k) => {
+          if (gjalle) setKarta(k);
+        },
+        () => {
+          if (gjalle) setKarta((m) => m ?? null);
+        },
+      );
+      cvEFundit().then(
+        (cv) => {
+          if (gjalle) setKaCv(cv !== null);
+        },
+        () => {
+          // s'dihet: kaCv mbetet siç ishte
+        },
+      );
       return () => {
         gjalle = false;
       };
@@ -270,7 +283,36 @@ export default function DetajetEPunes() {
     }
   }
 
-  const hapi = gatiPerqindja !== null ? 2 : kaCv ? 1 : 0;
+  // Pa kartë (s'ka kontroll për këtë punë): pill-i "Tani: …" si më parë. Me kartë, rruga e madhe e zëvendëson.
+  const hapiPaKarte = kaCv ? 1 : 0;
+  const dukeLexuar = mundRuan && karta === undefined;
+  // Butoni i zi = hapi tjetër i rrugës (i njëjti rregull si te Kreu). Pa internet s'dihet: "A jam gati për këtë?" si më parë.
+  const hapiIPunes: 0 | 1 | 2 | 3 | 4 = karta ? karta.hapi : kaCv === false ? 0 : 1;
+  const mundApliko = !!linku && !afati?.kaloi;
+  let veprimi = veprimiKryesorIPunes({ hapi: hapiIPunes, aftesiaEPare: karta?.rezultati.mungon[0]?.aftesia ?? null });
+  // "Apliko" kërkon shpallje të hapur me lidhje; përndryshe praktikohet intervista (shpallja e mbyllur është për praktikë).
+  if (veprimi.lloji === "apliko" && !mundApliko) veprimi = veprimiKryesorIPunes({ hapi: 2, aftesiaEPare: null });
+  const punaId = puna.id; // funksioni poshtë s'e trashëgon ngushtimin e `puna`
+  function kryejVeprimin() {
+    prekja.zgjedhje();
+    switch (veprimi.lloji) {
+      case "cv":
+        router.push("/cv");
+        break;
+      case "gati":
+        router.push({ pathname: "/gati/[id]", params: { id: punaId } });
+        break;
+      case "intervista":
+        router.push({ pathname: "/intervista", params: { puna: punaId } });
+        break;
+      case "meso":
+        router.push(rrugaMesoMe({ aftesi: veprimi.aftesia, puna: punaId }));
+        break;
+      case "apliko":
+        if (linku) void hapeNeShfletues(linku);
+        break;
+    }
+  }
   const ngjyraEAfatit = afati?.kaloi ? t.keq : afati?.afer ? t.kujdes : t.teksti;
 
   // Bordi 11: Ndaje dhe Ruaje si ikona në kokë (kapsula e xhamit); butoni kryesor dhe aplikimi të ngulur poshtë.
@@ -326,15 +368,28 @@ export default function DetajetEPunes() {
           />
         </Animated.View>
       )}
-      {mundRuan && (
-        <Butoni
-          teksti={gatiPerqindja !== null ? `Shiko gatishmërinë · ${gatiPerqindja}%` : "A jam gati për këtë?"}
-          hint={gatiPerqindja !== null ? "Hapet rezultati i fundit, pa e kontrolluar përsëri" : "AI-ja e krahason CV-në tënde me këtë shpallje"}
-          onPress={() => router.push({ pathname: "/gati/[id]", params: { id: puna.id } })}
-        />
-      )}
-      {/* Shpallja origjinale: dytësore (bordi 11), sepse hapi i parë është "A jam gati?". E mbyllur: s'thërret të aplikosh. */}
-      {linku && !afati?.kaloi && (
+      {mundRuan &&
+        (dukeLexuar ? (
+          // Etiketa vjen me rezultatin: një buton që ndërron fjalë s'duhet të "rrëshqasë" nën gishtin.
+          <Butoni teksti="Po lexohet gatishmëria jote" duke_punuar />
+        ) : (
+          <Butoni
+            teksti={veprimi.lloji === "apliko" ? butoniKryesor : veprimi.teksti}
+            ikona={veprimi.lloji === "intervista" ? IKONAT.mikrofoni : undefined}
+            hint={
+              veprimi.lloji === "gati"
+                ? "AI-ja e krahason CV-në tënde me këtë shpallje"
+                : veprimi.lloji === "apliko"
+                  ? "Hapet shpallja origjinale në shfletuesin brenda app-it"
+                  : veprimi.lloji === "meso"
+                    ? "Hapen burimet falas për këtë mungesë"
+                    : undefined
+            }
+            onPress={kryejVeprimin}
+          />
+        ))}
+      {/* Shpallja origjinale: dytësore (bordi 11). E mbyllur: s'thërret të aplikosh. Kur "Apliko" është vetë butoni i zi, s'përsëritet. */}
+      {linku && !afati?.kaloi && !(mundRuan && veprimi.lloji === "apliko") && (
         <Butoni lloji="ghost" teksti={butoniKryesor} hint="Hapet shpallja origjinale në shfletuesin brenda app-it" onPress={() => hapeNeShfletues(linku)} />
       )}
     </>
@@ -377,22 +432,37 @@ export default function DetajetEPunes() {
         >
           {puna.titulli}
         </T>
+        {/* Kërkuesi: kompania poshtë titullit (si bordi 11), që faqja të ketë të njëjtën formë me kartë a pa kartë. */}
+        {mundRuan && (
+          <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
+            {puna.kompania} · {puna.qyteti}
+          </T>
+        )}
       </View>
 
-      {/* Ku je me këtë punë: vetëm për kërkuesin (punëdhënësi s'ka CV). */}
-      {mundRuan && !afati?.kaloi && (
-        <PillGjendjeje teksti={`Tani: ${HAPAT[hapi]}`} djathtas={hapatDeriTeGati(hapi)} />
+      {/* Ku je me këtë punë: vetëm për kërkuesin (punëdhënësi s'ka CV). Me rezultat: karta "Ti për këtë punë"; pa të: pill-i. */}
+      {dukeLexuar && <TiPerKetePuneSkeleti />}
+      {mundRuan && karta && (
+        <TiPerKetePune karta={karta} onHap={() => router.push({ pathname: "/gati/[id]", params: { id: puna.id } })} />
+      )}
+      {mundRuan && karta === null && !afati?.kaloi && (
+        <PillGjendjeje teksti={`Tani: ${HAPAT[hapiPaKarte]}`} djathtas={hapatDeriTeGati(hapiPaKarte)} />
       )}
 
       <Lista>
-        <Rreshti
-          ikona={IKONAT.canta}
-          titulli={`${puna.kompania}, ${puna.qyteti}`}
-          nentitulli={orari ?? (emriIPortalit ? `Nga ${emriIPortalit}` : undefined)}
-        />
+        {mundRuan ? (
+          // Kompania është poshtë titullit: këtu mbetet vetëm orari (kur e ka shpallja).
+          orari ? <Rreshti ikona={IKONAT.canta} titulli={orari} /> : null
+        ) : (
+          <Rreshti
+            ikona={IKONAT.canta}
+            titulli={`${puna.kompania}, ${puna.qyteti}`}
+            nentitulli={orari ?? (emriIPortalit ? `Nga ${emriIPortalit}` : undefined)}
+          />
+        )}
         {afati && (
           <Rreshti
-            ndares
+            ndares={!!orari || !mundRuan}
             ikona={afati.kaloi ? IKONAT.mbyll : IKONA_AFATI}
             titulli={
               <T madhesia={SHKALLA_TEKSTIT.body} ngjyra={ngjyraEAfatit} accessibilityLabel={afati.pershkrimi}>
@@ -404,14 +474,15 @@ export default function DetajetEPunes() {
         {/* "Përgatit dokumentet" (bordi 11 → 52): çka kërkon shpallja kundrejt Dosjes sime. Vetëm kërkuesi. */}
         {mundRuan && (
           <Rreshti
-            ndares
+            ndares={!!afati || !!orari}
             ikona={IKONAT.dokumenti}
             titulli="Përgatit dokumentet"
             etiketa="Përgatit dokumentet për këtë punë"
             onPress={() => router.push({ pathname: "/dosja/pakoja", params: { puna: puna.id } })}
           />
         )}
-        {linku && (
+        {/* Shpallja e hapur hapet nga butoni "Apliko" poshtë; ky rresht mbetet vetëm kur është mbyllur (për ta parë). */}
+        {linku && afati?.kaloi && (
           <Rreshti
             ndares
             ikona={IKONAT.linku}

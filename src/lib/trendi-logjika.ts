@@ -57,3 +57,20 @@ export function piketEGrafikut(xs: readonly PikaETrendit[], w: number, h: number
     return { x: p + fx * (w - 2 * p), y: h - p - fy * (h - 2 * p), perqindja: x.perqindja };
   });
 }
+
+const dyShifra = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Datat nën vijën e trendit: e para, e fundit dhe (me tri pika a më shumë) ajo e mesit, si "21.10", në orën e telefonit.
+ * `index` është vendi i pikës te `renditKohore(xs)`, që etiketa të ulet nën pikën e vet.
+ */
+export function etiketatEDatave(xs: readonly PikaETrendit[]): { index: number; etiketa: string }[] {
+  const r = renditKohore(xs);
+  if (r.length === 0) return [];
+  const dita = (iso: string) => {
+    const d = new Date(iso);
+    return `${dyShifra(d.getDate())}.${dyShifra(d.getMonth() + 1)}`;
+  };
+  const indekset = r.length === 1 ? [0] : r.length === 2 ? [0, 1] : [0, Math.floor((r.length - 1) / 2), r.length - 1];
+  return indekset.map((index) => ({ index, etiketa: dita(r[index].krijuar_me) }));
+}

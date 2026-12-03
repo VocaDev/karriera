@@ -341,3 +341,23 @@ export function vetemFushat(d: ProfiliDetajet, fushat: readonly (keyof ProfiliDe
   for (const k of fushat) (r as Record<string, unknown>)[k] = d[k];
   return r;
 }
+
+/** Çka thotë "Shto …" për hapin që mungon te Profili (rasa kallëzore: "Shto pikat e forta"). */
+export const SHTO_HAPIN: Record<HapiINjohjes, string> = {
+  fushat: "fushat e punës",
+  niveli: "nivelin",
+  studimet: "studimet",
+  qyteti: "qytetin",
+  llojet: "llojet e punës",
+  aftesite: "aftësitë",
+  pikat: "pikat e forta",
+  gjuhet: "gjuhët",
+  prioritetet: "prioritetet",
+  paga: "pagën",
+};
+
+/** Matësi i Profilit: sa hapa të Njohjes kanë përgjigje, dhe i pari që mungon (sipas radhës së Njohjes). */
+export function plotesimiIProfilit(d: ProfiliDetajet): { plotesuar: number; gjithsej: number; tjetri: HapiINjohjes | null } {
+  const mungon = HAPAT_E_NJOHJES.filter((h) => !hapiKaPergjigje(h, d));
+  return { plotesuar: HAPAT_E_NJOHJES.length - mungon.length, gjithsej: HAPAT_E_NJOHJES.length, tjetri: mungon[0] ?? null };
+}
