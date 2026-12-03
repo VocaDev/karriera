@@ -92,6 +92,22 @@ export function seancaNgaDB(info: IntervistaInfo, rreshtat: RreshtiIBisedes[]): 
   return { info, biseda, kthesa, nrPyetjeve: info.nr_pyetjeve };
 }
 
+/**
+ * Flluskat që shihen në ekran. Me shkrim: e gjithë biseda. Me zë (bordi 14): vetëm pyetja aktuale e intervistuesit,
+ * përveç kur kandidati e hap bisedën (bordi 14b): atëherë çdo pyetje dhe përgjigje, më e reja e fundit. Kur vazhdon një
+ * intervistë (bordi 34b), seancaNgaDB i sjell edhe kthesat e mëparshme, ndaj biseda i ka të gjitha.
+ */
+export function bisedaEDukshme(biseda: readonly Mesazhi[], meZe: boolean, bisedaHapur: boolean): Mesazhi[] {
+  if (!meZe || bisedaHapur) return [...biseda];
+  const eFundit = biseda[biseda.length - 1];
+  return eFundit && eFundit.kush !== "ti" ? [eFundit] : [];
+}
+
+/** Sa përgjigje të kandidatit ka biseda (për butonin "Shiko bisedën · N përgjigje"). */
+export function numriIPergjigjeve(biseda: readonly Mesazhi[]): number {
+  return biseda.filter((m) => m.kush === "ti").length;
+}
+
 /** Faza pasi vjen një pyetje: me tekst, radha e kandidatit fillon menjëherë. */
 const pasPyetjes = (paraqitja: Paraqitja) => (paraqitja === "tekst" ? "pret_pergjigjen" : "pyet");
 

@@ -55,3 +55,17 @@ test("koduoPerFaqen : ndalo → JSON string", () => {
   const r = koduoPerFaqen({ lloji: "ndalo" });
   assert.strictEqual(r, '{"lloji":"ndalo"}');
 });
+
+test("lexoMesazhinNgaFaqja : sesioni_gati → tipi dhe tipi aktual; tip i panjohur → null", () => {
+  assert.deepEqual(lexoMesazhinNgaFaqja(JSON.stringify({ lloji: "sesioni_gati", tipi: "play-and-record", aktual: "play-and-record" })), {
+    lloji: "sesioni_gati",
+    tipi: "play-and-record",
+    aktual: "play-and-record",
+  });
+  assert.deepEqual(lexoMesazhinNgaFaqja(JSON.stringify({ lloji: "sesioni_gati", tipi: "playback" })), { lloji: "sesioni_gati", tipi: "playback", aktual: "" });
+  assert.equal(lexoMesazhinNgaFaqja(JSON.stringify({ lloji: "sesioni_gati", tipi: "record" })), null);
+});
+
+test("koduoPerFaqen : sesioni → JSON string", () => {
+  assert.deepEqual(JSON.parse(koduoPerFaqen({ lloji: "sesioni", tipi: "play-and-record" })), { lloji: "sesioni", tipi: "play-and-record" });
+});

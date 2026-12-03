@@ -18,6 +18,7 @@ export function Butoni({
   duke_punuar = false,
   joaktiv = false,
   pershkrimi,
+  ikona,
   style,
 }: {
   teksti: string;
@@ -26,6 +27,7 @@ export function Butoni({
   duke_punuar?: boolean;
   joaktiv?: boolean;
   pershkrimi?: string;
+  ikona?: { ios: string; android: string };
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTema();
@@ -47,6 +49,7 @@ export function Butoni({
       ]}
     >
       {duke_punuar && <ActivityIndicator color={ngjyra} />}
+      {ikona && !duke_punuar && <Ikona emri={ikona} madhesia={18} ngjyra={ngjyra} />}
       <T pesha="trashe" madhesia={16} ngjyra={ngjyra}>
         {teksti}
       </T>

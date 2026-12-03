@@ -22,6 +22,7 @@ import { Ikona, T } from "@/components/ui";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 import { Avatari, type AvatariRef } from "./Avatari";
+import { useDebug } from "./zeri-debug";
 import { LejaModal } from "./LejaModal";
 import { useKamera } from "./useKamera";
 import type { Gjendja } from "./gjendja";
@@ -55,6 +56,7 @@ export function PaneliIZerit({
   njofto,
   onRaportiGati,
   poshte,
+  kompakt = false,
   children,
 }: {
   intervistaId: string;
@@ -68,6 +70,8 @@ export function PaneliIZerit({
   onRaportiGati: () => void;
   /** Hapësira poshtë (safe area). */
   poshte: number;
+  /** Biseda e hapur (bordi 14b): avatari zvogëlohet që pyetjet dhe përgjigjet të kenë vend; mikrofoni mbetet. */
+  kompakt?: boolean;
   children: ReactNode;
 }) {
   const { height } = useWindowDimensions();
@@ -85,6 +89,7 @@ export function PaneliIZerit({
     onRaportiGati,
   });
   const t = useTema();
+  const debug = useDebug();
   const k = useKamera({ avatari, intervistaId, faqjaGati: z.faqjaGati, njofto });
   const emri = PAMJA_E_INTERVISTUESIT[intervistuesi].emri;
   const mbaroi = gjendja.faza === "perfundon" || gjendja.faza === "raporti";
@@ -92,7 +97,7 @@ export function PaneliIZerit({
   return (
     <View style={styles.flex}>
       {/* Bordi 14: avatari zë pjesën kryesore të ekranit; poshtë vetëm pyetja aktuale. */}
-      <View style={[styles.avatari, { height: Math.round(height * 0.4) }]}>
+      <View style={[styles.avatari, { height: Math.round(height * (kompakt ? 0.22 : 0.4)) }]}>
         <Avatari
           ref={avatari}
           intervistuesi={intervistuesi}
@@ -163,6 +168,11 @@ export function PaneliIZerit({
       />
       {k.aktive && k.menyra === "faqja" && k.analiza && !mbaroi && <ShiritiIVemendjes perqind={k.vemendja} larg={k.larg} />}
       <Statusi teksti={z.statusi} radha={z.radha} mendon={z.mendon} />
+      {__DEV__ && debug !== "" && (
+        <T madhesia={11} zbehur style={{ paddingHorizontal: 20 }}>
+          {debug}
+        </T>
+      )}
       {/* Një shënim i qetë në vend të njoftimeve të grumbulluara; i riu zëvendëson të vjetrin. */}
       {z.shenimi && (
         <View style={styles.shenimi} accessibilityLiveRegion="polite" accessible accessibilityLabel={z.shenimi.teksti}>

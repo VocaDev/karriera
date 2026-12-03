@@ -42,15 +42,20 @@ export function RrugaEMadhe({ tani, gati = false }: { tani: number; gati?: boole
         const kjo = k === i;
         return (
           <View key={emri} style={styles.hapiIMadh}>
-            {k < I_FUNDIT && (
-              <View
-                style={[
-                  styles.vijaEMadhe,
-                  bere
-                    ? { borderColor: ngjyraEBere, borderStyle: "solid" }
-                    : { borderColor: t.vija, borderStyle: "dashed" },
-                ]}
-              />
+            {/* Vija si dy gjysma (nga hapi i mëparshëm dhe drejt tjetrit), që kolonat të mund të kenë gjerësi të ndryshme. */}
+            {[k > 0 ? "majtas" : null, k < I_FUNDIT ? "djathtas" : null].map((ana) =>
+              ana === null ? null : (
+                <View
+                  key={ana}
+                  style={[
+                    styles.vijaEMadhe,
+                    ana === "majtas" ? styles.gjysmaMajtas : styles.gjysmaDjathtas,
+                    (ana === "majtas" ? k - 1 < i : bere)
+                      ? { borderColor: ngjyraEBere, borderStyle: "solid" }
+                      : { borderColor: t.vija, borderStyle: "dashed" },
+                  ]}
+                />
+              ),
             )}
             <View
               style={[
@@ -143,9 +148,13 @@ export function RrugaEVogel({ tani, gati = false, paEtikete = false }: { tani: n
 
 const styles = StyleSheet.create({
   madhe: { flexDirection: "row", alignItems: "flex-start", marginTop: 6 },
-  hapiIMadh: { flex: 1, alignItems: "center" },
-  // Vija nga qendra e këtij hapi te qendra e tjetrit; rrathët (me sfond) e mbulojnë në skaje.
-  vijaEMadhe: { position: "absolute", top: 10, left: "50%", width: "100%", borderTopWidth: 2 },
+  // Kolona merr gjerësinë e emrit të vet dhe pjesë të barabartë të vendit të lirë: emrat e gjatë ("Përputhja") s'priten
+  // edhe në 375 pt ose me shkronja 130%.
+  hapiIMadh: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", alignItems: "center" },
+  // Gjysmat e vijës nga skaji i kolonës te qendra; rrathët (me sfond) i mbulojnë te qendra.
+  vijaEMadhe: { position: "absolute", top: 10, width: "50%", borderTopWidth: 2 },
+  gjysmaMajtas: { left: 0 },
+  gjysmaDjathtas: { left: "50%" },
   rrethiIMadh: {
     width: 22,
     height: 22,
