@@ -1102,6 +1102,23 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
 .dh-notat > div:last-child i { background:var(--accent); }
 .dh-notat small { font-size:11.5px; font-weight:600; color:var(--muted); }
 
+
+/* ===== Shkëndija (Genti 03.12): trendi, matësi i profilit, rreshtat me vlerë ===== */
+.nk-num { font-family:var(--font-head); font-weight:800; font-size:48px; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; }
+.nk-num small { font-size:.45em; letter-spacing:-.02em; }
+.nk-num.xl { font-size:64px; }
+.nk-up { color:var(--ok); font-weight:700; font-size:12.5px; }
+.nk-hr { height:1px; background:color-mix(in oklab, var(--text) 9%, transparent); }
+.nk-meter { height:6px; border-radius:3px; background:color-mix(in oklab, var(--text) 9%, transparent); overflow:hidden; }
+.nk-meter i { display:block; height:100%; background:var(--accent); border-radius:3px; }
+.nk-val { margin-left:auto; color:var(--muted); font-size:14.5px; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+.nk-val b { color:var(--text); font-weight:800; font-variant-numeric:tabular-nums; }
+.nk-lbl { font-size:12.5px; font-weight:700; color:var(--muted); padding:0 4px; margin:2px 0 -6px; }
+.nk-spark text { font-family:inherit; font-size:10.5px; font-weight:600; fill:var(--muted); text-anchor:middle; }
+.nk-later { font-size:11px; font-weight:700; color:#B45309; background:#FEF3C7; padding:1px 7px; border-radius:6px; margin-left:8px; vertical-align:middle; }
+.nk-card > * { min-width:0; }
+.nk-one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nk-ftese { display:flex; align-items:center; gap:12px; background:var(--surface); border-radius:var(--r); border:var(--card-border); box-shadow:var(--card-shadow); padding:12px 16px; min-height:56px; }
 </style>
 </head>
 <body class="dir-d">
@@ -1555,12 +1572,12 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
         <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
         <div class="content">
           <div class="between"><div><div class="small muted">E enjte, 22 tetor</div><h1 class="h-l">Mirëmbrëma, Genti</h1></div><span class="streak" data-go="s29"><svg class="ico sm"><use href="#i-flame"/></svg>5</span></div>
-          <div class="card" style="display:grid;gap:14px">
-            <div class="small muted">Hapi i radhës</div>
-            <div class="row-x" style="align-items:flex-start;gap:14px">
-              <div class="grow"><h2 class="h-m">Praktiko intervistën për <span data-bind="iv-job">Junior React Native Developer</span></h2><div class="small muted" style="margin-top:4px" data-bind="iv-co">Dardania Soft, Prishtinë</div><div class="trk d-only" data-s="2"></div></div>
-              <div class="rd" style="--v:62"><span class="rd-num">62<small>%</small></span><span class="rd-lbl">gati</span><span class="rd-bar"><i></i></span></div>
-            </div>
+          <div class="card nk-card" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)">
+            <div class="between"><span class="small muted">Hapi i radhës</span><span class="xs" style="font-weight:700;white-space:nowrap">Edhe 14 ditë · 05.11</span></div>
+            <div><h2 class="h-m">Praktiko intervistën</h2><div class="small muted nk-one"><span data-bind="iv-job">Junior React Native Developer</span> · <span data-bind="iv-co">Dardania Soft</span></div></div>
+            <div class="between" style="align-items:flex-end"><div style="display:grid;gap:3px"><div class="nk-num">62<small>%</small></div><div class="small" style="font-weight:700">gati</div><div class="nk-up">+8 nga kontrolli i kaluar</div></div><svg class="nk-spark" viewBox="0 0 176 70" width="176" height="70" role="img" aria-label="Gatishmëria: 48% më 21.10, 54% më 28.10, 62% më 03.11"><text x="14" y="68">21.10</text><text x="88" y="68">28.10</text><text x="162" y="68">03.11</text><path d="M14 44 L88 31 L162 12 L162 55 L14 55 Z" fill="var(--accent)" opacity=".1"/><path d="M14 44 L88 31 L162 12" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="44" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><circle cx="88" cy="31" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><circle cx="162" cy="12" r="6" fill="var(--accent)"/></svg></div>
+            <div class="small"><span class="muted">Të mungojnë:</span> <b>Testimi (Jest), REST API</b></div>
+            <div class="trk d-only" data-s="2"></div>
             <button class="btn sm" data-go="s13"><svg class="ico sm"><use href="#i-mic"/></svg>Fillo, rreth 8 minuta</button>
           </div>
           <div class="between"><h2 class="h-s">Punët për ty</h2><span class="small" style="color:var(--accent)" data-go="s9">Të gjitha</span></div>
@@ -1575,7 +1592,7 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
         </div>
         <div class="tabbar"><div class="tab on" data-go="s41"><svg class="ico"><use href="#i-home"/></svg>Sot</div><div class="tab" data-go="s9" data-badge="2"><svg class="ico"><use href="#i-brief"/></svg>Punët</div><div class="tab" data-go="s44"><svg class="ico"><use href="#i-mic"/></svg>Stërvitja</div><div class="tab" data-go="s18"><svg class="ico"><use href="#i-user"/></svg>Profili</div></div>
       </div></div>
-      <p class="note">Gjithmonë një <b>hap i radhës</b>, i zgjedhur nga AI-ja sipas punës ku je më afër. Streak-u lart djathtas. Ndërro rolin lart dhe ndryshon edhe kjo kartë.</p>
+      <p class="note">Gjithmonë një <b>hap i radhës</b>, për punën ku je më afër, me afatin. Vija tregon kontrollet e vërteta të "A jam gati?" (dy kontrolle ose më shumë) dhe "Të mungojnë" vjen nga rezultati i fundit; pa to, kartat s'tregojnë numër. Puna kryesore s'përsëritet poshtë. Streak-u lart djathtas.</p>
     </section>
 
     <section class="frame" id="s9">
@@ -1664,19 +1681,26 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
           <div class="between"><span class="back" data-go="s9"><svg class="ico"><use href="#i-back"/></svg>Punët</span><span class="row-x"><span class="iconbtn" data-act="native" data-val="Hapet fleta e ndarjes e iPhone-it" style="color:var(--text)" aria-label="Ndaje"><svg class="ico"><use href="#i-share"/></svg></span><span class="iconbtn" data-act="save" style="color:var(--text)" aria-label="Ruaje"><svg class="ico"><use href="#i-bookmark"/></svg></span></span></div>
           <div class="jc-top"><span class="tag">SWE</span><span class="code">KJ-2604</span></div>
           <h1 class="h-l">Junior React Native Developer</h1>
-          <div class="pill-live d-only"><span class="pulse"></span><span class="grow">Tani: intervista praktike</span><span class="xs muted">2 hapa deri te gati</span></div>
+          <div class="small muted">Dardania Soft · Prishtinë</div>
+          <div class="card" style="display:grid;gap:10px">
+            <div class="row-x" style="gap:14px;align-items:center"><div class="nk-num xl">62<small>%</small></div><div class="grow"><b>gati për këtë punë</b><div class="nk-up">+8 nga kontrolli i kaluar</div><div class="xs muted">Nga CV-ja · 22.10.2026</div></div></div>
+            <div class="trk lg d-only" data-s="2" data-lg="1"></div>
+            <div class="nk-hr"></div>
+            <div style="display:grid;gap:7px"><b class="small">Çka ke · 3</b><div class="wrap"><span class="skill have"><svg class="ico sm"><use href="#i-check"/></svg>React Native</span><span class="skill have"><svg class="ico sm"><use href="#i-check"/></svg>TypeScript</span><span class="skill have"><svg class="ico sm"><use href="#i-check"/></svg>Git</span></div></div>
+            <div style="display:grid;gap:7px"><b class="small">2 gjëra për t'i mbyllur</b><div class="wrap"><span class="skill miss"><svg class="ico sm"><use href="#i-x"/></svg>Testimi (Jest)</span><span class="skill miss"><svg class="ico sm"><use href="#i-x"/></svg>REST API</span></div></div>
+            <div class="between small" data-go="s12" style="border-top:1px solid color-mix(in oklab, var(--text) 9%, transparent);padding-top:11px"><b>Pse ky numër dhe si ta mbyllësh</b><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+          </div>
           <div class="list">
-            <div class="li" data-go="s81"><svg class="ico sm muted"><use href="#i-brief"/></svg><div class="grow">Dardania Soft, Prishtinë · ★ 4,6 · përgjigjet në 2 ditë</div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li"><svg class="ico sm muted"><use href="#i-clock"/></svg><div class="grow">Afati: 05.11.2026</div></div>
-            <div class="li" data-act="native" data-val="Hapet shfletuesi brenda app-it (KosovaJob)"><svg class="ico sm muted"><use href="#i-link"/></svg><div class="grow">Hape në KosovaJob</div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+            <div class="li"><svg class="ico sm muted"><use href="#i-clock"/></svg><div class="grow">Afati: Edhe 14 ditë · 05.11</div></div>
+            <div class="li" data-go="s52"><svg class="ico sm muted"><use href="#i-file"/></svg><div class="grow">Përgatit dokumentet</div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
           </div>
           <p>Zhvillim i aplikacioneve mobile për klientë jashtë vendit. Mentorim nga një zhvillues senior gjatë 6 muajve të parë.</p>
           <h2 class="h-s">Aftësitë që kërkohen</h2>
           <div class="wrap"><span class="skill">React Native</span><span class="skill">TypeScript</span><span class="skill">Git</span><span class="skill">Testimi (Jest)</span><span class="skill">REST API</span></div>
         </div>
-        <div class="cta"><button class="btn" data-go="s12">A jam gati për këtë?</button><button class="btn ghost" data-go="s52">Përgatit dokumentet</button></div>
+        <div class="cta"><button class="btn" data-go="s13"><svg class="ico sm"><use href="#i-mic"/></svg>Praktiko intervistën</button><button class="btn ghost" data-act="native" data-val="Hapet shfletuesi brenda app-it (KosovaJob)">Apliko te KosovaJob</button></div>
       </div></div>
-      <p class="note">Lart djathtas: Ndaje (fleta e ndarjes e sistemit) dhe Ruaje. "Hape në KosovaJob" e hap shpalljen në shfletuesin brenda app-it. Ruajmë vetëm titullin, përmbledhjen dhe linkun: teksti i plotë mbetet te portali.</p>
+      <p class="note">Karta <b>"Ti për këtë punë"</b> del kur ka rezultat nga "A jam gati?": %, ndryshimi, rruga, çka ke dhe çka të mungon (kjo e fundit pa dalë nga faqja). Butoni i zi është <b>hapi tjetër i rrugës</b>: pa CV "Ngarko CV-në", pa kontroll "A jam gati për këtë?", pas kontrollit "Praktiko intervistën", pas intervistës "Mëso: …", kur je gati "Apliko". "Apliko te KosovaJob" e hap shpalljen në shfletuesin brenda app-it. Përshkrimi dhe kërkesat mbeten poshtë kartës. Pa rezultat: pa kartë, pa numër (skeleti mban vendin derisa të vijë).</p>
     </section>
 
     <section class="frame" id="s12">
@@ -1898,33 +1922,45 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
       <div class="frame-label">18 · Profili <em>tab 4</em></div>
       <div class="phone"><div class="screen has-tabs">
         <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
-        <div class="content" style="gap:12px">
-          <div class="between"><h1 class="h-l">Profili</h1><span class="row-x" style="gap:8px"><span class="iconbtn" style="background:var(--surface);color:var(--text)" data-go="s19"><svg class="ico"><use href="#i-bell"/></svg></span><span class="iconbtn" style="background:var(--surface);color:var(--text)" data-go="s69"><svg class="ico"><use href="#i-chat"/></svg></span></span></div>
-          <div class="row-x" style="gap:14px"><div class="av" style="width:56px;height:56px;font-size:20px;background:var(--accent-soft);color:var(--accent)">GV</div><div><h1 class="h-m">Genti</h1><div class="small muted"><span data-bind="role">Zhvillues/e softueri</span>, intervista në <span data-bind="lang">Shqip</span></div></div></div>
-          <div class="card" style="display:grid;gap:12px">
-            <div class="between"><b>Kjo javë</b><span class="streak"><svg class="ico sm"><use href="#i-flame"/></svg>5 ditë</span></div>
-            <div class="week"><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>H</div><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>M</div><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>M</div><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>E</div><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>P</div><div class="day"><i></i>Sh</div><div class="day"><i></i>D</div></div>
+        <div class="content" style="gap:11px">
+          <div class="between"><h1 class="h-l">Profili</h1><span class="row-x" style="gap:8px"><span class="iconbtn" style="background:var(--surface);color:var(--text)" data-go="s19"><svg class="ico"><use href="#i-bell"/></svg></span><span class="iconbtn" style="background:var(--surface);color:var(--text)" data-go="s69"><svg class="ico"><use href="#i-chat"/></svg></span><span class="iconbtn" style="background:var(--surface);color:var(--text)" data-go="s40" aria-label="Cilësimet"><svg class="ico"><use href="#i-settings"/></svg></span></span></div>
+          <div style="display:grid;gap:10px;padding:2px 2px 4px">
+            <div class="row-x" style="gap:14px"><div class="av" style="width:54px;height:54px;font-size:19px;background:var(--accent-soft);color:var(--accent)">GV</div><div class="grow"><h1 class="h-m">Genti Voca</h1><div class="small muted"><span data-bind="role">Zhvillues/e softueri</span> · intervista në <span data-bind="lang">Shqip</span></div><div class="small muted">2 punë në proces</div></div></div>
+            <div class="nk-meter" role="img" aria-label="Profili: 6 nga 10 hapa"><i style="width:60%"></i></div>
+            <div class="between small" style="margin-top:-3px"><span><b>Profili 6 nga 10.</b> <span class="muted">Shto pikat e forta</span></span><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
           </div>
+          <div class="nk-ftese" data-go="s69"><svg class="ico"><use href="#i-chat"/></svg><div class="grow"><b>1 mesazh i ri nga një kompani</b><div class="small muted">Ti mbetesh anonim derisa të vendosësh</div></div><span class="chip" style="height:26px;font-size:12px">1</span></div>
+          <div class="card" style="display:grid;gap:12px;padding:14px 16px">
+            <div class="between"><b>Kjo javë</b><span class="small muted">2 nga 3 ditë</span></div>
+            <div class="week"><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>H</div><div class="day"><i></i>M</div><div class="day done"><i><svg class="ico sm"><use href="#i-check"/></svg></i>M</div><div class="day"><i></i>E</div><div class="day"><i></i>P</div><div class="day"><i></i>Sh</div><div class="day"><i></i>D</div></div>
+          </div>
+          <div class="nk-lbl">Përgatitja jote</div>
           <div class="list">
-            <div class="li" data-go="s30"><svg class="ico" style="color:var(--accent)"><use href="#i-chart"/></svg><div class="grow"><b>Progresi</b><div class="small muted">78% gati, +40 në 6 javë</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s31"><svg class="ico"><use href="#i-history"/></svg><div class="grow"><b>Intervistat e mia</b><div class="small muted">4 intervista</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s68"><svg class="ico" style="color:var(--accent)"><use href="#i-chart"/></svg><div class="grow"><b>Renditja ime</b><div class="small muted">#7 nga 120 · Junior Developer · Top 10%</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s69"><svg class="ico" style="color:var(--accent)"><use href="#i-bell"/></svg><div class="grow"><b>Ftesat</b><div class="small muted">Dardania Soft · Ibri Tech</div></div><span class="chip" style="height:26px;font-size:12px">2</span></div>
-            <div class="li" data-go="s53"><svg class="ico"><use href="#i-send"/></svg><div class="grow"><b>Aplikimet e mia</b><div class="small muted">5 aplikime · 1 intervistë</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s75"><svg class="ico"><use href="#i-file"/></svg><div class="grow"><b>Formatet e CV-së</b><div class="small muted">Kosovë · Europass · SHBA · ATS</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s76"><svg class="ico"><use href="#i-link"/></svg><div class="grow"><b>Dëshmi të jashtme</b><div class="small muted">GitHub, LinkedIn, HackerRank</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s82"><svg class="ico" style="color:var(--accent)"><use href="#i-shield"/></svg><div class="grow"><b>Fast-track</b><div class="small muted">Dita 18 nga 30 në Top 10%</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+            <div class="li" data-go="s30"><svg class="ico"><use href="#i-chart"/></svg><div class="grow"><b>Progresi</b><div class="small muted"><span class="nk-up">+8</span> · Junior React Native Developer</div></div><span class="nk-val"><b>62%</b><svg class="ico sm muted"><use href="#i-chev"/></svg></span></div>
+            <div class="li" data-go="s33"><svg class="ico"><use href="#i-file"/></svg><div class="grow"><b>CV-ja jote</b><div class="small muted">Versioni v2</div></div><span class="nk-val"><b>71</b>/100<svg class="ico sm muted"><use href="#i-chev"/></svg></span></div>
+            <div class="li" data-go="s31"><svg class="ico"><use href="#i-history"/></svg><div class="grow"><b>Intervistat e tua</b><div class="small muted">4 intervista</div></div><span class="nk-val">e fundit <b>78</b><svg class="ico sm muted"><use href="#i-chev"/></svg></span></div>
+            <div class="li" data-go="s51"><svg class="ico"><use href="#i-file"/></svg><div class="grow"><b>Dosja ime</b><div class="small muted">Për aplikime, private</div></div><span class="nk-val"><b>3</b> dokumente<svg class="ico sm muted"><use href="#i-chev"/></svg></span></div>
+            <div class="li" data-go="s56"><svg class="ico"><use href="#i-shield"/></svg><div class="grow"><b>Certifikatat e mia</b><div class="small muted">Dëshmi që i shtove vetë</div></div><span class="nk-val"><b>1</b><svg class="ico sm muted"><use href="#i-chev"/></svg></span></div>
+          </div>
+          <div class="nk-lbl">Kompanitë</div>
+          <div class="list">
+            <div class="li"><svg class="ico"><use href="#i-search"/></svg><div class="grow"><b>Qendra e karrierës</b><div class="small muted">Me zgjedhjen tënde</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+          </div>
+          <div class="nk-lbl">Më shumë</div>
+          <div class="list">
             <div class="li" data-go="s36"><svg class="ico"><use href="#i-bookmark"/></svg><div class="grow"><b>Të ruajturat</b><div class="small muted">2 punë</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s33"><svg class="ico"><use href="#i-file"/></svg><div class="grow"><b>CV-ja ime</b><div class="small muted">Versioni 2, nota 71/100</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s51"><svg class="ico"><use href="#i-file"/></svg><div class="grow"><b>Dosja ime</b><div class="small muted">6 nga 7 dokumente</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s50"><svg class="ico"><use href="#i-shield"/></svg><div class="grow"><b>Raporti i gatishmërisë</b><div class="small muted">PDF + QR për punëdhënësin</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s56"><svg class="ico"><use href="#i-flame"/></svg><div class="grow"><b>Distinktivet</b><div class="small muted">5 nga 12</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
-            <div class="li" data-go="s40"><svg class="ico"><use href="#i-settings"/></svg><div class="grow"><b>Cilësimet</b></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+            <div class="li" data-go="s68"><svg class="ico"><use href="#i-chart"/></svg><div class="grow"><b>Renditja ime</b><div class="small muted">#7 nga 120 · Junior Developer · Top 10%</div></div><span class="nk-later">më vonë</span></div>
+            <div class="li" data-go="s53"><svg class="ico"><use href="#i-send"/></svg><div class="grow"><b>Aplikimet e mia</b><div class="small muted">5 aplikime · 1 intervistë</div></div><span class="nk-later">më vonë</span></div>
+            <div class="li" data-go="s75"><svg class="ico"><use href="#i-file"/></svg><div class="grow"><b>Formatet e CV-së</b><div class="small muted">Kosovë · Europass · SHBA · ATS</div></div><span class="nk-later">më vonë</span></div>
+            <div class="li" data-go="s76"><svg class="ico"><use href="#i-link"/></svg><div class="grow"><b>Dëshmi të jashtme</b><div class="small muted">GitHub, LinkedIn, HackerRank</div></div><span class="nk-later">më vonë</span></div>
+            <div class="li" data-go="s82"><svg class="ico"><use href="#i-shield"/></svg><div class="grow"><b>Fast-track</b><div class="small muted">Dita 18 nga 30 në Top 10%</div></div><span class="nk-later">më vonë</span></div>
+            <div class="li" data-go="s50"><svg class="ico"><use href="#i-shield"/></svg><div class="grow"><b>Raporti i gatishmërisë</b><div class="small muted">PDF + QR për punëdhënësin</div></div><span class="nk-later">më vonë</span></div>
+            <div class="li" data-go="s56"><svg class="ico"><use href="#i-flame"/></svg><div class="grow"><b>Distinktivet</b><div class="small muted">5 nga 12</div></div><span class="nk-later">më vonë</span></div>
           </div>
         </div>
         <div class="tabbar"><div class="tab" data-go="s41"><svg class="ico"><use href="#i-home"/></svg>Sot</div><div class="tab" data-go="s9" data-badge="2"><svg class="ico"><use href="#i-brief"/></svg>Punët</div><div class="tab" data-go="s44"><svg class="ico"><use href="#i-mic"/></svg>Stërvitja</div><div class="tab on" data-go="s18"><svg class="ico"><use href="#i-user"/></svg>Profili</div></div>
       </div></div>
-      <p class="note">Gatishmëria për çdo punë të ruajtur + streak-u. Roli dhe gjuha ndjekin zgjedhjet nga ekrani 02.</p>
+      <p class="note">Çdo rresht tregon vlerën tënde (vetëm të dhëna që app-i i ruan): progresi, nota e CV-së, intervistat, dokumentet, certifikatat. Matësi te koka thotë sa nga 10 hapat e profilit janë plotësuar dhe çka mungon; ftesa e palexuar ngjitet lart kur ka. Zilja, bisedat dhe Cilësimet janë lart djathtas. "Më vonë" = vizion pas Demo Day-t.</p>
     </section>
 
     <section class="frame" id="s19">
