@@ -22,7 +22,6 @@ import { Ikona, T } from "@/components/ui";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 import { Avatari, type AvatariRef } from "./Avatari";
-import { useDebug } from "./zeri-debug";
 import { LejaModal } from "./LejaModal";
 import { useKamera } from "./useKamera";
 import type { Gjendja } from "./gjendja";
@@ -89,7 +88,6 @@ export function PaneliIZerit({
     onRaportiGati,
   });
   const t = useTema();
-  const debug = useDebug();
   const k = useKamera({ avatari, intervistaId, faqjaGati: z.faqjaGati, njofto });
   const emri = PAMJA_E_INTERVISTUESIT[intervistuesi].emri;
   const mbaroi = gjendja.faza === "perfundon" || gjendja.faza === "raporti";
@@ -168,11 +166,6 @@ export function PaneliIZerit({
       />
       {k.aktive && k.menyra === "faqja" && k.analiza && !mbaroi && <ShiritiIVemendjes perqind={k.vemendja} larg={k.larg} />}
       <Statusi teksti={z.statusi} radha={z.radha} mendon={z.mendon} />
-      {__DEV__ && debug !== "" && (
-        <T madhesia={11} zbehur style={{ paddingHorizontal: 20 }}>
-          {debug}
-        </T>
-      )}
       {/* Një shënim i qetë në vend të njoftimeve të grumbulluara; i riu zëvendëson të vjetrin. */}
       {z.shenimi && (
         <View style={styles.shenimi} accessibilityLiveRegion="polite" accessible accessibilityLabel={z.shenimi.teksti}>

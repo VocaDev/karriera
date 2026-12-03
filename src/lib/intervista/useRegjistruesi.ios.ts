@@ -26,7 +26,6 @@ import {
   vendimiPasNdalimit,
   type RezultatiISkedarit,
 } from "./regjistrimi-logjika";
-import { vendosDebug } from "./zeri-debug";
 import { amplitudaNgaDb, MODI_I_INTERVISTES, MODI_PAS_INTERVISTES, OPSIONET_E_REGJISTRIMIT_IOS } from "./sesioni-audio";
 
 export const MAKS_SEKONDA_ZERI = 90;
@@ -165,13 +164,6 @@ export function useRegjistruesi(kurMbaronKoha: () => void): Regjistruesi {
     const skedari = lexoSkedarin(uri);
     const r: RezultatiISkedarit = { ...skedari, duration: kohezgjatjaMs > 0 ? kohezgjatjaMs / 1000 : null };
     const vendimi = vendimiPasNdalimit(sekondatNgaOra, r);
-    vendosDebug({
-      ora: sekondatNgaOra.toFixed(1),
-      skedari: r.size && r.sampleRate ? ((r.size - 44) / (r.sampleRate * 2)).toFixed(1) : null,
-      rec: r.duration ? r.duration.toFixed(1) : null,
-      majaDb: maja.current > 0 ? (20 * Math.log10(maja.current)).toFixed(0) : null,
-      matje: matjet.current,
-    });
     if (vendimi.lloji !== "dergo") {
       fshiRegjistrimin(uri);
       if (vendimi.lloji === "bosh") {
