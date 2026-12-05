@@ -39,6 +39,22 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   try {
     const r = await origFetch(input, init);
     if (!r.ok) console.error(`[sim] HTTP ${r.status} nga ${new URL(url).host}`);
+    // SIM_PERDORIMI=<skedar.jsonl>: stop_reason dhe tokenat e mendimit për çdo thirrje (pa rrjedhë), për kufirin e tokenave.
+    const perdorimi = Deno.env.get("SIM_PERDORIMI");
+    if (perdorimi && url.includes("api.anthropic.com") && r.ok) {
+      try {
+        const kerkesa = JSON.parse(String(init?.body ?? "{}"));
+        const p = await r.clone().json();
+        const rreshti = {
+          max_tokens: kerkesa.max_tokens,
+          thinking: kerkesa.thinking?.type ?? "parazgjedhje",
+          stop_reason: p.stop_reason,
+          output_tokens: p.usage?.output_tokens,
+          thinking_tokens: p.usage?.output_tokens_details?.thinking_tokens ?? 0,
+        };
+        await Deno.writeTextFile(perdorimi, JSON.stringify(rreshti) + String.fromCharCode(10), { append: true });
+      } catch { /* vetëm matje */ }
+    }
     return r;
   } catch (e) {
     console.error(`[sim] fetch dështoi: ${(e as Error).message}`);

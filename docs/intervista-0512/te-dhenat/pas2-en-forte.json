@@ -1,0 +1,84 @@
+{
+  "versioni": "pas",
+  "thirrje": 14,
+  "rezultatet": [
+    {
+      "persona": "en-forte",
+      "gjuha": "en",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T09:20:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Good morning, I'm Arta. Thanks for taking the time today. We'll talk about the Junior Web Developer role at Dardania Soft: first a bit about you, then the job, and at the end you can ask me your questions. So, to get started, tell me a little about yourself.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Good morning, Arta, thank you for having me. I'm a third-year Computer Engineering student at UMIB in Mitrovica, and I've been focused on web and mobile development for about two years. Last summer I did a two-month internship at a small web agency, where I worked on WordPress sites and built a contact form in React, so I got used to working on real client requests. At university I built a React Native app called Karriera with a friend using Supabase for the backend; I personally implemented the login system and the job listing screen. I'm looking for a junior role where I can keep growing, and I'm comfortable with JavaScript, React, and Git. Could you tell me how code reviews work in the team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Nice to hear about Karriera, that sounds like solid hands-on work. What drew you to Dardania Soft specifically, and this role in particular?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Thanks, Arta, I appreciate that. Dardania Soft stood out to me because you work on a mix of client projects, and I want to learn how a team delivers software at a professional level, not just in university projects. I also noticed the emphasis on React and modern front-end work, which is where I have the most hands-on experience, so I see this role as a good place to grow quickly. Before we go further, could you tell me how code reviews work in the team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Clear, thanks. Let's move on to the technical side of the role. How would you build a React component that fetches data from a REST API and handles errors?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Sure, Arta. I'd use a functional component with useEffect to call the API, and keep three pieces of state: data, loading, and error. I'd wrap the fetch in try and catch, check response.ok before parsing JSON, and throw an error if the status isn't successful so the catch block can set the error state. In the render, I'd show a loading indicator, then an error message with a retry button, and finally the data. On the Karriera app I did something similar with Supabase for the job listing screen, so I handled loading and empty states there too. I'd also add an abort controller in the effect cleanup, so we don't update state after the component unmounts. Before we go on, could you tell me how code reviews work in the team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Got it. So you handled the loading and error states yourself. Which part of the Karriera job listing did you write yourself, and what broke along the way?",
+          "meta": "vazhdim menyra=zgjedh qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Sure, Arta. I wrote the job listing screen myself, including the fetch logic from Supabase, the FlatList rendering, and the filter by category. The biggest problem was with the row-level security policies: at first the query returned an empty array with no error, so the screen just looked broken. I fixed it by checking the policy in the Supabase dashboard and adding a test user, and after that the listings loaded correctly, around 40 test jobs. Honestly, that taught me to always check the policies before blaming the frontend. Could you tell me how code reviews work in the team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Clear enough, but 'always' is a strong word to use. Can you walk me through one specific case where that policy check saved you time?",
+          "meta": "vazhdim menyra=zgjedh qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Fair point, Arta, 'always' was too strong. The specific case was the Karriera listings: I spent about an hour debugging the React Native side, checking my FlatList and the Supabase client call, before I looked at the policies. Once I opened the table's policy in the dashboard, I saw that the select policy only allowed authenticated users, and my test session wasn't logged in, so Supabase quietly returned an empty array. Adding a test user and a proper select rule fixed it in about ten minutes. Since then, my first step with any empty result is to check the auth state and the policy before touching the component. So how do code reviews work in the team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Fair enough, but one case doesn't prove a habit yet. What did you do the last time a teammate's code broke your feature?",
+          "meta": "pyetje menyra=zgjedh qasja=sfide shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Good question, Arta, and I'll be honest, I haven't had that exact situation in a team yet. The closest was on Karriera with my friend: his part of the code changed the data shape for the job objects, and my listing screen started crashing on undefined fields. I didn't just patch it on my side; I messaged him, we looked at the diff together, and we agreed on a small TypeScript-style check, so the mismatch would show up early. Honestly, I'd rather raise it directly with the person than quietly work around it. So how do code reviews work in the team, do you review every pull request, and how long does it usually take to get feedback?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Fair question, the team will walk you through the review process. Those were my questions. Now it's your turn: what would you like to know about us?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Thanks, Arta, that's helpful. I'd love to know what a typical week looks like for a junior developer here, and whether juniors usually work on client projects or internal products. Also, how does the team support someone new, like pairing or mentoring? And, to come back to my earlier question, how do code reviews work in the team: do you review every pull request, and how long does it usually take to get feedback?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Thanks, Arta. The team has five people, with a mentor for your first three months. We'll review our conversation and get back to you soon. That's all from my side, thank you for your time.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 7,
+      "thirrje": 14
+    }
+  ]
+}

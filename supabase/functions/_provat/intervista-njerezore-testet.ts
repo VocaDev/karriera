@@ -6,6 +6,12 @@ import {
   eshteKthesaEPyetjeveTeKandidatit,
   fillimetEReagimeve,
   kaloTePyetjetEKandidatit,
+  njePyetje,
+  pagaUTha,
+  paEmrinEVet,
+  paPyetjeNeReagim,
+  pastro,
+  pyetPerPagen,
   type KthesaEVendosur,
   type Konteksti,
   MBYLLJA_REZERVE,
@@ -151,4 +157,49 @@ Deno.test("fillimet e reagimeve: tri fjalët e para, pa hapjen, vetëm të fundi
     { nr: 4, reagimi: "Hmm, kjo tingëllon pak e përgjithshme." },
   ];
   assertEquals(fillimetEReagimeve(kthesat), ["E kuptoj, pra", "Hmm, kjo tingëllon"]);
+});
+
+// ---------- 06.12: kthesa të shkurtra, paga një herë, gabimet e shtypit ----------
+
+Deno.test("pastrimi: shkronja e dyfishtë në fillim (edhe e madhe) dhe 'junionin'", () => {
+  assertEquals(pastro("Mmirë, e kuptoj."), "Mirë, e kuptoj.");
+  assertEquals(pastro("Për ssqarim"), "Për sqarim");
+  assertEquals(pastro("Mentori e ndihmon junionin dhe juniorët."), "Mentori e ndihmon juniorin dhe juniorët.");
+  assertEquals(pastro("Llogaria dhe rruga"), "Llogaria dhe rruga", "ll dhe rr janë shkronja shqipe");
+});
+
+Deno.test("një pyetje për kthesë: e dyta hiqet, pyetja e vetme s'preket", () => {
+  assertEquals(njePyetje("Si e testuat? Dhe kush e shqyrtoi kodin?"), "Si e testuat? Dhe kush e shqyrtoi kodin?", "e para shumë e shkurtër");
+  assertEquals(njePyetje("Si e testuat këtë formë? Kush e shqyrtoi kodin?"), "Si e testuat këtë formë?");
+  assertEquals(njePyetje("Pse zgjodhët këtë punë?"), "Pse zgjodhët këtë punë?");
+  assertEquals(njePyetje("Na tregoni pak për veten."), "Na tregoni pak për veten.");
+});
+
+Deno.test("paga: njihet pyetja dhe nëse u tha një herë që detajet i jep ekipi", () => {
+  assert(pyetPerPagen("Sa është paga për këtë pozitë?"));
+  assert(pyetPerPagen("A punohet të shtunën?"));
+  assert(pyetPerPagen("What is the salary range?"));
+  assert(pyetPerPagen("Wie ist das Gehalt?"));
+  assertFalse(pyetPerPagen("E bëra formën e kontaktit me React."));
+  assertFalse(pagaUTha([{ reagimi: "Mirë, tani te Excel-i." }, { reagimi: null }]));
+  assert(pagaUTha([{ reagimi: "Detajet për pagën ua jep ekipi në hapin e radhës." }]));
+  assert(pagaUTha([{ reagimi: "The team will share pay details at the next step." }]));
+});
+
+Deno.test("reagimi pa pyetje: pyetja e përsëritur te reagimi hiqet", () => {
+  assertEquals(
+    paPyetjeNeReagim("Pagën e sqaron ekipi në hapin e radhës. Tani më thoni, çfarë ju tërhoqi te kjo pozitë?", "Çfarë ju tërhoqi te kjo pozitë?"),
+    "Pagën e sqaron ekipi në hapin e radhës.",
+  );
+  assertEquals(paPyetjeNeReagim("E kuptoj, pra e bëtë vetë.", "Si e testuat?"), "E kuptoj, pra e bëtë vetë.");
+  assertEquals(paPyetjeNeReagim("A keni pyetje?", ""), "A keni pyetje?", "pa pyetje (mbyllja) s'preket");
+  assertEquals(paPyetjeNeReagim("Vërtet?", "Si?"), "Vërtet?", "s'e lë bosh");
+});
+
+Deno.test("mbyllja s'e thërret intervistuesen me emrin e vet", () => {
+  assertEquals(paEmrinEVet("Thanks, Arta. The team has five people.", "Arta"), "Thanks. The team has five people.");
+  assertEquals(paEmrinEVet("Faleminderit, Arta, për pyetjet.", "Arta"), "Faleminderit, për pyetjet.");
+  assertEquals(paEmrinEVet("Arta, ekipi ka pesë veta.", "Arta"), "Ekipi ka pesë veta.");
+  assertEquals(paEmrinEVet("Unë jam Arta dhe punoj këtu.", "Arta"), "Unë jam Arta dhe punoj këtu.");
+  assertEquals(paEmrinEVet("Danke, Arbër.", "Arbër"), "Danke.");
 });

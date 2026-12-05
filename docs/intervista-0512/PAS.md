@@ -393,3 +393,160 @@ Xhiroja e parë (`te-dhenat/pas.json`). Te en-forte dhe de-mesatar këtu shihen 
 
 **Arta** _(fund mbyllja buzeqeshje)_: Die Frage zum Team beantworte ich gern: Sie arbeiten in einem Team mit fünf Personen, und in den ersten drei Monaten haben Sie einen Mentor. Zu Gehalt und Arbeitszeiten gibt Ihnen das Team im nächsten Schritt Details. Deutsch ist für Kundenkontakt wichtig, aber zuerst brauchen Sie Englisch. Wir sehen uns das Gespräch an und melden uns bald bei Ihnen. Das war's von meiner Seite, vielen Dank für Ihre Zeit.
 
+## Raundi 2 (05.12, pas kërkesës së menaxherit): më shkurt, pa shpikje, paga një herë
+
+Tri intervista u përsëritën (sq-pyet, sq-forte, en-forte) me të njëjtat persona dhe të njëjtën orë. Të dhënat: `te-dhenat/pas2-*.json`.
+
+### Gjatësia e kthesave (pa hapjen dhe pa fjalinë fikse të mbylljes)
+
+| Matja (3 intervistat) | Baza | Pas (raundi 1) | Raundi 2 |
+|---|---|---|---|
+| Fjalë mesatarisht për kthesë | 31.3 | 33.3 | **24.3** |
+| Kthesa mbi 25 fjalë | 9 nga 12 | 13 nga 14 | 5 nga 15 |
+| Fjali mesatarisht | 2.4 | 2.9 | 2.4 |
+| Kthesa mbi kufirin e fjalive | 2 | 3 | 0 |
+| Mbyllja (fjalë) | – | 46 / 25 / 58 | 38 / 27 / 25 |
+
+Për intervistë: sq-pyet 23.8, sq-forte 22.8, en-forte 25.8 fjalë. Kthesa më e gjatë ka 32 fjalë (ishte 48 te baza). "Fjali mesatarisht" numëron edhe urën e shkurtër ("Qartë.") si fjali, prandaj del mbi 2: në praktikë është një reagim i shkurtër plus një pyetje.
+
+Një kthesë te sq-pyet e përsëriti pyetjen brenda reagimit ("…çfarë ju tërhoqi…? Çfarë ju tërhoqi…?"). Tani kodi e heq çdo fjali me pikëpyetje nga reagimi kur pyetja është ndaras (`paPyetjeNeReagim`), dhe nga dy pyetje mban vetëm të parën (`njePyetje`). Këto dy pjesë janë provuar me teste, jo me ri-ekzekutim.
+
+### Mbyllja pa fakte të shpikura
+
+- en-forte: "The team has five people, with a mentor for your first three months." Të dyja janë në shpallje.
+- sq-forte: pyetjet për mentorimin i kalon te ekipi, pa shtuar detaje.
+- sq-pyet: paga dhe orari i kalojnë te ekipi në hapin e radhës, dhe nuk premton punë nga shtëpia. Por tha "nuk kam informacion të qartë në shpallje" dhe e thirri kandidaten me emër. Tani prompti e ndalon këtë: ajo flet si dikush nga kompania, pa e përmendur shpalljen dhe pa e thirrur kandidatin me emër.
+- en-forte e nisi mbylljen me "Thanks, Arta.", pra me emrin e saj. Tani kodi e heq emrin e intervistueses kur përdoret si thirrje (`paEmrinEVet`, me test), por e lë "unë jam Arta".
+
+Rregulli kundër shpikjes: mbyllja përgjigjet vetëm me atë që shpallja e thotë qartë. Nuk nxjerr përfundime nga shpallja (p.sh. sa recensues ka një pull request, ose një gjuhë që shpallja s'e kërkon). Çdo gjë tjetër ia kalon ekipit, me një fjali.
+
+### Paga: një herë, pastaj vazhdon
+
+Te sq-pyet kandidatja e pyeti pagën 5 herë: në 4 kthesa dhe sërish te pyetjet në fund.
+
+- Arta e tha një herë në kthesën e parë: "Pagën dhe orarin do t'i sqarojë ekipi në hapin e radhës."
+- Në tri kthesat pasuese nuk e përsëriti dhe vazhdoi me pyetjen e radhës.
+- Te mbyllja e përmendi edhe një herë shkurt, sepse kandidatja e pyeti sërish atje.
+
+Si funksionon: kodi e njeh pyetjen për pagë (`pyetPerPagen`). Kodi gjithashtu e di nëse Arta e ka thënë tashmë "hapin e radhës" (`pagaUTha`), dhe i shton modelit një shënim: herën e parë thuaje një herë, pastaj mos e thuaj më. Në prompt nuk ka më "e diskutojmë në fund".
+
+### Gabimet shqipe ("Mmirë", "junionin")
+
+Këto i shkruan modeli. Ka dy rregullime:
+
+- **Prompti:** një rresht drejtshkrimi me format e sakta ("Mirë", "juniori, juniorin").
+- **Kodi:** pastrimi pas modelit (`pastro`). Heq shkronjën e dyfishuar në fillim të fjalës ("Mmirë" → "Mirë", "ssqarim" → "sqarim") dhe e kthen "junion…" në "junior…". Pastrimi nuk prek "ll" dhe "rr", që janë shkronja shqipe ("Llogaria", "rruga").
+
+Në tri intervistat e reja nuk doli asnjë nga këto gabime. Në modalitetin me zë, reagimi që transmetohet drejtpërdrejt për zërin del para pastrimit. Pastrimi rregullon tekstin që ruhet dhe që shfaqet.
+
+### Kufiri i tokenëve: shkaku ishte "thinking"
+
+Në raundin e parë, edhe me `max_tokens` 2000, Haiku dy herë e preu JSON-in në mes ("Unterminated string"). Shkaku: Haiku 5.5 mendon (adaptive thinking) si parazgjedhje, dhe tokenët e mendimit numërohen te `max_tokens`. Një thirrje e regjistruar kishte 1 200 tokenë mendimi.
+
+Rregullimi: për dy thirrjet që flasin (kthesa dhe mbyllja), mendimi është i fikur (`thinking: {type: "disabled"}`, vetëm për modelet Haiku). Kufijtë u kthyen në 1 200 për kthesën dhe 600 për mbylljen. Vlerësimi dhe raporti e mbajnë mendimin.
+
+Regjistri i raundit 2 (50 thirrje):
+
+| Thirrjet | Sa | Mbaruan normalisht (`end_turn`) | Më së shumti tokenë dalje | Tokenë mendimi |
+|---|---|---|---|---|
+| Kthesa (kufiri 1 200) | 21 | 21 | 225 | 0 |
+| Mbyllja (kufiri 600) | 4 | 4 | 142 | 0 |
+| Kandidati i simuluar (kufiri 600) | 25 | 25 | 428 | 0 |
+
+Asnjë thirrje nuk u pre.
+
+### Thirrjet te modeli
+
+Raundi 2 kishte 50 thirrje (36 për tri intervistat e para, 14 për ri-ekzekutimin e en-forte pas rregullimit të gjatësisë në anglisht). Kufiri ishte rreth 60. Me raundin e parë (rreth 280), gjithsej janë rreth 330.
+
+### Çfarë mbetet hapur
+
+- 5 nga 15 kthesa kalojnë ende pak mbi 25 fjalë (më e gjata 32). Mesatarja është brenda kufirit.
+- Mbyllja e sq-pyet kishte 38 fjalë, mbi kufirin prej 30, sepse iu përgjigj tri pyetjeve njëherësh.
+- Tri rregullimet e fundit u provuan vetëm me teste, pa ri-ekzekutim live: emri i vet në mbyllje, pyetja e përsëritur te reagimi dhe "pa e përmendur shpalljen".
+
+### Transkriptet e raundit 2
+
+### sq-pyet (raundi 2) · shqip · Asistent/e Administrative · ora 11:05 · 12 thirrje
+
+**Arta** _(hapja)_: Mirëdita, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Asistent/e Administrative te Iliria Logistics: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.
+
+**Kandidati:** Mirëdita, Arta, faleminderit që më pritët. Jam studente e vitit të dytë në Administrim Biznesi, dhe kam punuar 2 vjet si arkëtare në një market familjar me kohë të pjesshme, ku mësova të punoj me shpejtësi dhe saktësi me klientët. Gjatë vullnetarizmit te një OJQ rinore organizova 3 evente dhe i menaxhova listat e pjesëmarrësve në Excel. Më intereson shumë kjo pozitë, por para se të vazhdojmë, a mund të më thoni sa është paga? Dhe a punohet të shtunën?
+
+**Arta** _(pyetje vazhdo ngrohje neutrale)_: Pagën dhe orarin do t'i sqarojë ekipi në hapin e radhës. Tani më thoni, çfarë ju tërhoqi te kjo pozitë te Iliria Logistics? Çfarë ju tërhoqi te kjo pozitë te Iliria Logistics?
+
+**Kandidati:** Faleminderit, Arta, për sqarimin. Më tërheq fakti që Iliria Logistics ka një punë të organizuar dhe që unë mund të përdor aftësitë e mia me Excel dhe me listat, si kur i menaxhova pjesëmarrësit e 3 eventeve në OJQ-në rinore. Më pëlqen të punoj me njerëz dhe me dokumente, dhe kjo pozitë më duket një mundësi e mirë për të mësuar më shumë në logjistikë. Sa veta jeni në zyrë, dhe a ka mundësi për punë nga shtëpia kur nuk keni nevojë për prezencë fizike?
+
+**Arta** _(pyetje vazhdo thellim neutrale)_: Qartë, tani kalojmë te puna e përditshme. Si do ta organizonit kalendarin e një drejtori me takime të shumta në ditë?
+
+**Kandidati:** Për një drejtor me takime të shumta, do ta organizoja kalendarin në një tabelë Excel me kolona për orën, temën, vendin dhe personin përgjegjës, duke i rregulluar takimet sipas prioritetit dhe duke lënë 10-15 minuta pauzë midis tyre. Në CV-në time kam përdorur të njëjtën logjikë kur i menaxhova listat e pjesëmarrësve të 3 eventeve në OJQ-në rinore, ku çdo ndryshim duhej të pasqyrohej menjëherë. Pra, mund ta them me siguri se e kuptoj rëndësinë e saktësisë dhe të përditësimit në kohë. Por më thoni, sa është paga, dhe a punohet të shtunën? Dhe a keni mundësi për punë nga shtëpia?
+
+**Arta** _(vazhdim zgjedh sfide neutrale)_: Qartë, por kjo është më shumë teori se përvojë. Më tregoni një rast real kur keni pasur dy takime që përplaseshin, çfarë bëtë?
+
+**Kandidati:** Ke të drejtë, Arta, le të kthehem te një rast real. Në market familjar, si arkëtare, ndodhte shpesh që dy klientë të kërkonin ndihmë njëkohësisht, dhe unë e rregullova duke i informuar shkurt njërin për të pritur 1-2 minuta dhe duke ia përfunduar shpejt tjetrin, pa e lënë asnjërin pa përgjigje. Në OJQ-në rinore, kur dy takime me sponsorë u përplasën në një event, i ndryshova orarin e njërit me email dhe e përditësova listën në Excel menjëherë, që të mos ketë keqkuptime. Gjithsesi, para se të vazhdojmë, më lejoni të pyes sërish: sa është paga, dhe a punohet të shtunën? Dhe a keni mundësi për punë nga shtëpia?
+
+**Arta** _(pyetje zgjedh thellim neutrale)_: Qartë, tani te arkivimi i faturave. Si do ta ruanit një faturë në Excel, që ta gjeni shpejt pas një viti?
+
+**Kandidati:** Për arkivimin e faturave do të krijoja një tabelë Excel me kolona për numrin e faturës, datën, furnitorin, shumën dhe statusin, dhe do t'i jepja çdo skedari një emër standard si 2024-03_Furnitori_Nr123.pdf, që ta gjej shpejt. Në OJQ-në rinore e përdorja të njëjtën logjikë për listat e pjesëmarrësve, dhe filtrimi sipas kolonave më ndihmoi shumë. Para se të vazhdojmë, sa është paga, dhe a punohet të shtunën? A keni mundësi për punë nga shtëpia?
+
+**Arta** _(pyetje mbyll ngrohje buzeqeshje pyetjet_e_kandidatit)_: Mirë, ndërtimi i listave e kuptoj qartë. Këto ishin pyetjet e mia. Tani është radha juaj: çfarë doni të dini për ne?
+
+**Kandidati:** Faleminderit, Arta, për kohën dhe për pyetjet e qarta. Para se të mbyllim, dua të di sa është paga për këtë pozicion, dhe a punohet të shtunën? Dhe sa veta jeni në zyrë, a ka mundësi për punë nga shtëpia, kur nuk nevojitet prezenca fizike?
+
+**Arta** _(fund mbyllja buzeqeshje)_: Faleminderit, Kristi, për pyetjet; për pagën dhe orarin, detajet i sqaron ekipi në hapin e radhës, kurse për punën nga shtëpia nuk kam informacion të qartë në shpallje. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.
+
+### sq-forte (raundi 2) · shqip · Junior Web Developer · ora 19:40 · 10 thirrje
+
+**Arta** _(hapja)_: Mirëmbrëma, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Junior Web Developer te Dardania Soft: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.
+
+**Kandidati:** Mirëmbrëma, Arta, faleminderit që më pritët. Jam student i vitit të tretë i Inxhinierisë Kompjuterike në UMIB, dhe kam punuar si praktikant dy muaj verën e kaluar te një agjenci e vogël web në Mitrovicë, ku rregullova faqe në WordPress dhe bëra një formë kontakti në React. Më pëlqen shumë pjesa e ndërtimit të ndërfaqeve që përdoruesit i shohin dhe i përdorin drejtpërdrejt. Në projektet e mia kam përdorur JavaScript, React, React Native dhe Supabase, dhe jam i gatshëm të mësoj shpejt mjete të reja në ekip.
+
+**Arta** _(pyetje vazhdo ngrohje buzeqeshje)_: Qartë, faleminderit për përshkrimin e përvojës suaj. Çfarë ju tërhoqi te kjo pozitë te Dardania Soft?
+
+**Kandidati:** Faleminderit, Arta. Më tërhoqi fakti që Dardania Soft punon me produkte që përdoren nga shumë njerëz, dhe unë dua të mësoj nga ekipe me përvojë në kodin që del në prodhim. Pas praktikës në Mitrovicë e kuptova se më pëlqen të punoj me React dhe të bëj ndërfaqe që funksionojnë mirë edhe në telefon. Gjatë projektit universitar Karriera, me React Native dhe Supabase, bëra vetë hyrjen me llogari dhe listën e punëve, dhe kjo më dha besim se mund të kontribuoj që në muajt e parë. Do të doja të dija më shumë për mënyrën si e organizoni punën me kolegët, p.sh. nëse përdorni Git me pull request-e dhe rishikim kodi.
+
+**Arta** _(pyetje vazhdo thellim interesim)_: Mirë, pra e keni provuar React-in edhe te puna reale. Te projekti Karriera, si e ndatë punën me shokun tuaj me Git?
+
+**Kandidati:** Pata ndarje të qartë: unë punova te ekrani i hyrjes me llogari dhe te lista e punëve, ndërsa shoku im bëri pjesën e profilit dhe lidhjen me Supabase për të dhënat e përdoruesve. Përdorëm Git në GitHub me degë të veçanta për çdo funksionalitet, dhe i bënim merge në main vetëm pasi ta kontrollonte tjetri. Kur ndodhte konflikt në App.js ose te navigimi, e zgjidhnim së bashku me VS Code, dhe kështu mësova të lexoj dhe të shpjegoj ndryshimet e tjetrit përpara se t'i pranoj. Më pëlqen ky ritëm dhe do të doja ta vazhdoja te Dardania Soft me pull request-e të vogla dhe rishikim kodi. Ju si e menaxhoni rishikimin e kodit, dhe sa shpesh bëhen pull request-et?
+
+**Arta** _(pyetje zgjedh sfide interesim)_: Aha, pra rishikimi i kodit është pjesë e përditshmërisë tuaj. Si do ta lidhnit një formë kontakti me një REST API dhe si do ta trajtonit gabimin nëse serveri nuk përgjigjet?
+
+**Kandidati:** Për formën e kontaktit do të përdorja fetch ose axios brenda një funksioni submit, me POST te endpoint-i i API-së dhe të dhënat e formës të dërguara si JSON. Gjatë dërgimit do ta shfaqja një gjendje ngarkimi dhe do ta çaktivizoja butonin për të shmangur dërgimet e dyfishta, ndërsa në rast gabimi do ta mbaja përdoruesin te forma me mesazh të qartë, pa i humbur të dhënat që ka shkruar. Te Karriera e kisha përdorur një try/catch të thjeshtë për kërkesat te Supabase dhe i kisha testuar me rrjet të fikur në telefon, kështu që e di se si reagon aplikacioni në këto raste. Nëse serveri nuk përgjigjet, do të vendosja edhe një timeout dhe do ta regjistroja gabimin në konsol për ta diagnostikuar më lehtë. Nëse më lejoni, mund t'ju pyes edhe për mënyrën si i trajtoni gabimet e API-ve në prodhim. Pyetje për ju: si duket muaji i parë me mentorin?
+
+**Arta** _(pyetje mbyll ngrohje buzeqeshje pyetjet_e_kandidatit)_: Aha, qartë, ju e keni provuar praktikisht. Këto ishin pyetjet e mia. Tani është radha juaj: çfarë doni të dini për ne?
+
+**Kandidati:** Faleminderit, Arta. Do të doja të dija si duket muaji i parë me mentorin: me çfarë detyrash fillon një junior, sa shpesh takohet me mentorin dhe si e vlerësoni progresin pas muajit të parë.
+
+**Arta** _(fund mbyllja buzeqeshje)_: Mirë, faleminderit për pyetjet. Për muajin e parë me mentorin, do t'ju sqarojë ekipi më në detaje. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.
+
+### en-forte (raundi 2) · anglisht · Junior Web Developer · ora 09:20 · 14 thirrje
+
+**Arta** _(hapja)_: Good morning, I'm Arta. Thanks for taking the time today. We'll talk about the Junior Web Developer role at Dardania Soft: first a bit about you, then the job, and at the end you can ask me your questions. So, to get started, tell me a little about yourself.
+
+**Kandidati:** Good morning, Arta, thank you for having me. I'm a third-year Computer Engineering student at UMIB in Mitrovica, and I've been focused on web and mobile development for about two years. Last summer I did a two-month internship at a small web agency, where I worked on WordPress sites and built a contact form in React, so I got used to working on real client requests. At university I built a React Native app called Karriera with a friend using Supabase for the backend; I personally implemented the login system and the job listing screen. I'm looking for a junior role where I can keep growing, and I'm comfortable with JavaScript, React, and Git. Could you tell me how code reviews work in the team?
+
+**Arta** _(pyetje vazhdo ngrohje buzeqeshje)_: Nice to hear about Karriera, that sounds like solid hands-on work. What drew you to Dardania Soft specifically, and this role in particular?
+
+**Kandidati:** Thanks, Arta, I appreciate that. Dardania Soft stood out to me because you work on a mix of client projects, and I want to learn how a team delivers software at a professional level, not just in university projects. I also noticed the emphasis on React and modern front-end work, which is where I have the most hands-on experience, so I see this role as a good place to grow quickly. Before we go further, could you tell me how code reviews work in the team?
+
+**Arta** _(pyetje vazhdo thellim interesim)_: Clear, thanks. Let's move on to the technical side of the role. How would you build a React component that fetches data from a REST API and handles errors?
+
+**Kandidati:** Sure, Arta. I'd use a functional component with useEffect to call the API, and keep three pieces of state: data, loading, and error. I'd wrap the fetch in try and catch, check response.ok before parsing JSON, and throw an error if the status isn't successful so the catch block can set the error state. In the render, I'd show a loading indicator, then an error message with a retry button, and finally the data. On the Karriera app I did something similar with Supabase for the job listing screen, so I handled loading and empty states there too. I'd also add an abort controller in the effect cleanup, so we don't update state after the component unmounts. Before we go on, could you tell me how code reviews work in the team?
+
+**Arta** _(vazhdim zgjedh thellim neutrale)_: Got it. So you handled the loading and error states yourself. Which part of the Karriera job listing did you write yourself, and what broke along the way?
+
+**Kandidati:** Sure, Arta. I wrote the job listing screen myself, including the fetch logic from Supabase, the FlatList rendering, and the filter by category. The biggest problem was with the row-level security policies: at first the query returned an empty array with no error, so the screen just looked broken. I fixed it by checking the policy in the Supabase dashboard and adding a test user, and after that the listings loaded correctly, around 40 test jobs. Honestly, that taught me to always check the policies before blaming the frontend. Could you tell me how code reviews work in the team?
+
+**Arta** _(vazhdim zgjedh sfide interesim)_: Clear enough, but 'always' is a strong word to use. Can you walk me through one specific case where that policy check saved you time?
+
+**Kandidati:** Fair point, Arta, 'always' was too strong. The specific case was the Karriera listings: I spent about an hour debugging the React Native side, checking my FlatList and the Supabase client call, before I looked at the policies. Once I opened the table's policy in the dashboard, I saw that the select policy only allowed authenticated users, and my test session wasn't logged in, so Supabase quietly returned an empty array. Adding a test user and a proper select rule fixed it in about ten minutes. Since then, my first step with any empty result is to check the auth state and the policy before touching the component. So how do code reviews work in the team?
+
+**Arta** _(pyetje zgjedh sfide neutrale)_: Fair enough, but one case doesn't prove a habit yet. What did you do the last time a teammate's code broke your feature?
+
+**Kandidati:** Good question, Arta, and I'll be honest, I haven't had that exact situation in a team yet. The closest was on Karriera with my friend: his part of the code changed the data shape for the job objects, and my listing screen started crashing on undefined fields. I didn't just patch it on my side; I messaged him, we looked at the diff together, and we agreed on a small TypeScript-style check, so the mismatch would show up early. Honestly, I'd rather raise it directly with the person than quietly work around it. So how do code reviews work in the team, do you review every pull request, and how long does it usually take to get feedback?
+
+**Arta** _(pyetje mbyll ngrohje buzeqeshje pyetjet_e_kandidatit)_: Fair question, the team will walk you through the review process. Those were my questions. Now it's your turn: what would you like to know about us?
+
+**Kandidati:** Thanks, Arta, that's helpful. I'd love to know what a typical week looks like for a junior developer here, and whether juniors usually work on client projects or internal products. Also, how does the team support someone new, like pairing or mentoring? And, to come back to my earlier question, how do code reviews work in the team: do you review every pull request, and how long does it usually take to get feedback?
+
+**Arta** _(fund mbyllja buzeqeshje)_: Thanks, Arta. The team has five people, with a mentor for your first three months. We'll review our conversation and get back to you soon. That's all from my side, thank you for your time.

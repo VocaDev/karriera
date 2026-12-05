@@ -1,0 +1,66 @@
+{
+  "versioni": "pas",
+  "thirrje": 10,
+  "rezultatet": [
+    {
+      "persona": "sq-forte",
+      "gjuha": "sq",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T19:40:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëmbrëma, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Junior Web Developer te Dardania Soft: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëmbrëma, Arta, faleminderit që më pritët. Jam student i vitit të tretë i Inxhinierisë Kompjuterike në UMIB, dhe kam punuar si praktikant dy muaj verën e kaluar te një agjenci e vogël web në Mitrovicë, ku rregullova faqe në WordPress dhe bëra një formë kontakti në React. Më pëlqen shumë pjesa e ndërtimit të ndërfaqeve që përdoruesit i shohin dhe i përdorin drejtpërdrejt. Në projektet e mia kam përdorur JavaScript, React, React Native dhe Supabase, dhe jam i gatshëm të mësoj shpejt mjete të reja në ekip."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Qartë, faleminderit për përshkrimin e përvojës suaj. Çfarë ju tërhoqi te kjo pozitë te Dardania Soft?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta. Më tërhoqi fakti që Dardania Soft punon me produkte që përdoren nga shumë njerëz, dhe unë dua të mësoj nga ekipe me përvojë në kodin që del në prodhim. Pas praktikës në Mitrovicë e kuptova se më pëlqen të punoj me React dhe të bëj ndërfaqe që funksionojnë mirë edhe në telefon. Gjatë projektit universitar Karriera, me React Native dhe Supabase, bëra vetë hyrjen me llogari dhe listën e punëve, dhe kjo më dha besim se mund të kontribuoj që në muajt e parë. Do të doja të dija më shumë për mënyrën si e organizoni punën me kolegët, p.sh. nëse përdorni Git me pull request-e dhe rishikim kodi."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, pra e keni provuar React-in edhe te puna reale. Te projekti Karriera, si e ndatë punën me shokun tuaj me Git?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Pata ndarje të qartë: unë punova te ekrani i hyrjes me llogari dhe te lista e punëve, ndërsa shoku im bëri pjesën e profilit dhe lidhjen me Supabase për të dhënat e përdoruesve. Përdorëm Git në GitHub me degë të veçanta për çdo funksionalitet, dhe i bënim merge në main vetëm pasi ta kontrollonte tjetri. Kur ndodhte konflikt në App.js ose te navigimi, e zgjidhnim së bashku me VS Code, dhe kështu mësova të lexoj dhe të shpjegoj ndryshimet e tjetrit përpara se t'i pranoj. Më pëlqen ky ritëm dhe do të doja ta vazhdoja te Dardania Soft me pull request-e të vogla dhe rishikim kodi. Ju si e menaxhoni rishikimin e kodit, dhe sa shpesh bëhen pull request-et?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Aha, pra rishikimi i kodit është pjesë e përditshmërisë tuaj. Si do ta lidhnit një formë kontakti me një REST API dhe si do ta trajtonit gabimin nëse serveri nuk përgjigjet?",
+          "meta": "pyetje menyra=zgjedh qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Për formën e kontaktit do të përdorja fetch ose axios brenda një funksioni submit, me POST te endpoint-i i API-së dhe të dhënat e formës të dërguara si JSON. Gjatë dërgimit do ta shfaqja një gjendje ngarkimi dhe do ta çaktivizoja butonin për të shmangur dërgimet e dyfishta, ndërsa në rast gabimi do ta mbaja përdoruesin te forma me mesazh të qartë, pa i humbur të dhënat që ka shkruar. Te Karriera e kisha përdorur një try/catch të thjeshtë për kërkesat te Supabase dhe i kisha testuar me rrjet të fikur në telefon, kështu që e di se si reagon aplikacioni në këto raste. Nëse serveri nuk përgjigjet, do të vendosja edhe një timeout dhe do ta regjistroja gabimin në konsol për ta diagnostikuar më lehtë. Nëse më lejoni, mund t'ju pyes edhe për mënyrën si i trajtoni gabimet e API-ve në prodhim.\n\nPyetje për ju: si duket muaji i parë me mentorin?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Aha, qartë, ju e keni provuar praktikisht. Këto ishin pyetjet e mia. Tani është radha juaj: çfarë doni të dini për ne?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta. Do të doja të dija si duket muaji i parë me mentorin: me çfarë detyrash fillon një junior, sa shpesh takohet me mentorin dhe si e vlerësoni progresin pas muajit të parë."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, faleminderit për pyetjet. Për muajin e parë me mentorin, do t'ju sqarojë ekipi më në detaje. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 5,
+      "thirrje": 10
+    }
+  ]
+}
