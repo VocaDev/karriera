@@ -107,10 +107,10 @@ export default function Kompania() {
               </View>
               <T zbehur madhesia={13}>
                 {p.gjendja === "pranuar"
-                  ? "Partner. Studentët e saj i shohin pozitat e tua dhe qendra të rekomandon te studentët."
+                  ? "Partner. Qendra mund t'ua rekomandojë pozitat e tua aktive studentëve të vet. Ata i shohin si rekomandim, me lidhjen te \"A jam gati?\"."
                   : p.gjendja === "refuzuar"
                     ? "E refuzuat ftesën."
-                    : "Të fton të bëhesh partner: qendra i tregon pozitat e tua studentëve të vet."}
+                    : "Të fton të bëhesh partner: qendra mund t'ua rekomandojë pozitat e tua aktive studentëve të vet. S'sheh kandidatët e tu."}
               </T>
               {p.gjendja === "ftuar" && (
                 <View style={styles.butonat}>

@@ -5,7 +5,7 @@ import { Link } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
-import { Aftesia, Aftesite, Renditja } from "@/components/rolet/Bordi";
+import { Aftesia, Aftesite, ChipGjendjeje, Renditja } from "@/components/rolet/Bordi";
 import { T } from "@/components/ui";
 import type { KandidatIPozites } from "@/lib/ftesat";
 import { EMRAT_E_FAZAVE } from "@/lib/pipeline";
@@ -33,10 +33,13 @@ function rreshtiIVogel(k: KandidatIPozites): string {
 export default function KartaEKandidatit({
   kandidati,
   renditja,
+  iRi = false,
   onFto,
 }: {
   kandidati: KandidatIPozites;
   renditja: number;
+  /** Bordi 61c: u shfaq te lista që nga vizita e fundit e kësaj pozite. */
+  iRi?: boolean;
   onFto: () => void;
 }) {
   const t = useTema();
@@ -48,7 +51,7 @@ export default function KartaEKandidatit({
         <Link href={{ pathname: "/kandidati/[kodi]", params: { kodi: kandidati.kodi, puna: kandidati.puna_id } }} asChild>
           <Prekshme
             accessibilityRole="button"
-            accessibilityLabel={`${renditja}. ${kandidati.etiketa}. ${arsyejaERenditjes(kandidati)}${cv ? `. ${cv}` : ""}`}
+            accessibilityLabel={`${renditja}. ${kandidati.etiketa}${iRi ? ", i ri" : ""}. ${arsyejaERenditjes(kandidati)}${cv ? `. ${cv}` : ""}`}
             accessibilityHint="Hap raportin anonim"
             style={styles.emri}
           >
@@ -61,6 +64,7 @@ export default function KartaEKandidatit({
                 {rreshtiIVogel(kandidati)}
               </T>
             </View>
+            {iRi && <ChipGjendjeje teksti="E re" lloji="neutral" />}
           </Prekshme>
         </Link>
         {iFtuar && kandidati.ftesa_id && kandidati.faza ? (

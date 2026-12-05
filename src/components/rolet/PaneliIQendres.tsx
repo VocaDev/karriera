@@ -1,6 +1,8 @@
 // PP15 · Paneli i qendrës së karrierës (bordi 97–98, 100): gatishmëria e studentëve që e ndanë vetë, e grumbulluar.
 // Kohortat (fusha, viti) dhe çdo numër vetëm me ≥ 5 studentë; përndryshe "më pak se 5". Veprimet: raporti PDF/CSV,
-// rekomando një burim nga Mëso për kohortën, fto studentët. Portokallia vetëm për gatishmërinë (progresi).
+// rekomando një burim nga Mëso ose një punë partnere për kohortën, fto studentët. Portokallia vetëm për gatishmërinë
+// (progresi). 05.12: rruga e kohortës, "Ku ngecin studentët" (bordi 97b) dhe "Rekomando një punë" (bordi 99b).
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -13,7 +15,8 @@ import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { ChipGjendjeje, KartaEVeprimit, KokaEBordit, NumratTre, ShiritiMeVlere } from "@/components/rolet/Bordi";
-import Fleta from "@/components/rolet/Fleta";
+import Fleta, { RreshtZgjedhjeje } from "@/components/rolet/Fleta";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { useOrganizata } from "@/components/rolet/Verifikimi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
@@ -22,8 +25,12 @@ import { prekja } from "@/lib/prekja";
 import {
   fshiRekomandimin,
   merrPanelin,
+  merrRrugen,
+  punetPerRekomandim,
   rekomandimetEQendres,
   rekomandoKohortes,
+  rekomandoPunen,
+  type PunaPerRekomandim,
   type Rekomandimi,
 } from "@/lib/qendra";
 import {
@@ -38,12 +45,20 @@ import {
   type Fusha as FushaE,
   type Paneli,
 } from "@/lib/raporti-qendres";
+import {
+  EMRAT_E_HAPAVE,
+  ETIKETAT_E_HAPAVE,
+  HAPAT_E_RRUGES,
+  kuNgecin,
+  REKOMANDIMI_PER_HAPIN,
+  type RrugaEKohortes,
+} from "@/lib/rolet-logjika";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const celesiIKohortes = (fusha: FushaE | null, viti: number | null) => JSON.stringify([fusha, viti]);
 
-type Prefill = { aftesia: string | null; kategoria: FushaE | null };
+type Prefill = { aftesia: string | null; kategoria: FushaE | null; lloji?: "burim" | "pune"; titulli?: string; teksti?: string };
 
 export default function PaneliIQendres() {
   const t = useTema();
@@ -54,6 +69,7 @@ export default function PaneliIQendres() {
   const { fusha, viti } = zgjedhja;
   const [pergjigjja, setPergjigjja] = useState<{ kohorta: string; paneli: Paneli } | null>(null);
   const [grupet, setGrupet] = useState<Paneli["grupet"] | null>(null);
+  const [rruga, setRruga] = useState<{ kohorta: string; rruga: RrugaEKohortes | null } | null>(null);
   const [rekomandimet, setRekomandimet] = useState<Rekomandimi[]>([]);
   const [gabimi, setGabimi] = useState<{ kohorta: string; mesazhi: string } | null>(null);
   const [gabimiIRekomandimeve, setGabimiIRekomandimeve] = useState(false);
@@ -74,6 +90,7 @@ export default function PaneliIQendres() {
     celesiAktual.current = iRi;
     radhaEPanelit.current++;
     setPergjigjja(null);
+    setRruga(null);
     setGabimi(null);
     setZgjedhja({ fusha: fushaRe, viti: vitiRi });
   }
@@ -81,6 +98,11 @@ export default function PaneliIQendres() {
   const ngarko = useCallback(async () => {
     const radha = ++radhaEPanelit.current;
     const aktual = () => radhaEPanelit.current === radha && celesiAktual.current === celesi;
+    // Rruga lexohet më vete: kur dështon (p.sh. migrimi 05.12 ende pa u aplikuar), paneli mbetet i plotë.
+    void meKohe(merrRrugen(zgjedhja.fusha, zgjedhja.viti), KOHA_E_LEXIMIT).then(
+      (r) => { if (aktual()) setRruga({ kohorta: celesi, rruga: r }); },
+      () => { if (aktual()) setRruga({ kohorta: celesi, rruga: null }); },
+    );
     try {
       const p = await meKohe(merrPanelin(zgjedhja.fusha, zgjedhja.viti), KOHA_E_LEXIMIT);
       if (!aktual()) return;
@@ -218,6 +240,9 @@ export default function PaneliIQendres() {
           <>
             <KartaEGatishmerise paneli={paneli} />
             <KartaETrendit paneli={paneli} />
+            {rruga?.kohorta === celesi && (
+              <KartaERruges rruga={rruga.rruga} onRekomando={(p) => setRekomando(p)} onProvo={ngarko} />
+            )}
             <KartaEMungesave paneli={paneli} onRekomando={(m) => setRekomando(m)} />
             <KartaEIntervistave paneli={paneli} />
           </>
@@ -246,9 +271,9 @@ export default function PaneliIQendres() {
             <Rreshti
               ndares
               ikona={IKONAT.ylli}
-              titulli="Rekomando një burim nga Mëso"
-              nentitulli="Studentët e këtij grupi e shohin te Qendra e karrierës"
-              onPress={() => setRekomando({ aftesia: null, kategoria: fusha })}
+              titulli="Rekomando një punë ose një burim"
+              nentitulli="Pozitat e partnerëve, thirrjet e tua ose Mëso"
+              onPress={() => setRekomando({ aftesia: null, kategoria: fusha, lloji: "pune" })}
             />
             <Rreshti
               ndares
@@ -274,7 +299,7 @@ export default function PaneliIQendres() {
                 <Rreshti
                   key={r.id}
                   ndares={i > 0}
-                  ikona={IKONAT.ylli}
+                  ikona={r.puna_id ? IKONAT.canta : IKONAT.ylli}
                   titulli={r.titulli}
                   nentitulli={[r.fusha ? EMRAT_E_FUSHAVE[r.fusha] : "Të gjithë", r.viti ? EMRAT_E_VITEVE[r.viti] : null, r.aftesia]
                     .filter(Boolean)
@@ -324,6 +349,7 @@ export default function PaneliIQendres() {
             setRekomando(null);
             prekja.sukses();
             njofto("Rekomandimi u dërgua", "sukses");
+            void ngarko();
             void ngarkoRekomandimet();
           }}
         />
@@ -416,6 +442,76 @@ function KartaETrendit({ paneli }: { paneli: Paneli }) {
         ))}
       </View>
       <T zbehur madhesia={12}>Mesatarja e kontrolleve të bëra atë javë; javët me më pak se 5 studentë mbeten bosh.</T>
+    </Karta>
+  );
+}
+
+/**
+ * Bordi 97b · rruga e kohortës: sa studentë kanë kaluar secilin hap (CV → Përputhja → Intervista → Mëso → Gati),
+ * dhe ku bie më shumë. Hapat nën 5 dalin "<5". Butoni hap rekomandimin e gatshëm për atë hap.
+ */
+function KartaERruges({
+  rruga,
+  onRekomando,
+  onProvo,
+}: {
+  rruga: RrugaEKohortes | null;
+  onRekomando: (p: Prefill) => void;
+  onProvo: () => void;
+}) {
+  const t = useTema();
+  if (rruga === null) {
+    return (
+      <Karta style={styles.karta}>
+        <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} accessibilityRole="header">
+          Ku ngecin studentët
+        </T>
+        <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>S&apos;u lexua rruga e kohortës.</T>
+        <Butoni lloji="soft" teksti="Provo përsëri" onPress={onProvo} />
+      </Karta>
+    );
+  }
+  if (!rruga.mjaft) return null;
+  const ngecja = kuNgecin(rruga.hapat);
+  return (
+    <Karta style={styles.karta}>
+      <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} accessibilityRole="header">
+        Ku ngecin studentët
+      </T>
+      {HAPAT_E_RRUGES.map((hapi) => {
+        const n = rruga.hapat[hapi];
+        return (
+          <ShiritiMeVlere
+            key={hapi}
+            etiketa={ETIKETAT_E_HAPAVE[hapi]}
+            vlera={n === null ? null : (n / rruga.studentet) * 100}
+            teksti={n === null ? "<5" : String(n)}
+          />
+        );
+      })}
+      <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+        {`Nga ${rruga.studentet} studentë (grupe ≥ 5). Përputhja, intervista dhe "gati": 90 ditët e fundit.`}
+      </T>
+      {ngecja && (
+        <View style={[styles.ngecja, { backgroundColor: t.karta2 }]}>
+          <T madhesia={SHKALLA_TEKSTIT.vogel}>
+            {`Shumica ngecin te hapi "${EMRAT_E_HAPAVE[ngecja.hapi]}": nga ${ngecja.nga} në ${ngecja.ne} (−${ngecja.humbja}%).`}
+          </T>
+          <Butoni
+            lloji="soft"
+            teksti={REKOMANDIMI_PER_HAPIN[ngecja.hapi].titulli}
+            onPress={() =>
+              onRekomando({
+                aftesia: null,
+                kategoria: null,
+                lloji: "burim",
+                titulli: REKOMANDIMI_PER_HAPIN[ngecja.hapi].titulli,
+                teksti: REKOMANDIMI_PER_HAPIN[ngecja.hapi].teksti,
+              })
+            }
+          />
+        </View>
+      )}
     </Karta>
   );
 }
@@ -544,13 +640,31 @@ function FletaERekomandimit({
   onMbyll: () => void;
   onDerguar: () => void;
 }) {
-  const [titulli, setTitulli] = useState(prefill.aftesia ? `Mëso: ${prefill.aftesia}` : "");
+  const t = useTema();
+  const [lloji, setLloji] = useState<"burim" | "pune">(prefill.lloji ?? "burim");
+  const [titulli, setTitulli] = useState(prefill.titulli ?? (prefill.aftesia ? `Mëso: ${prefill.aftesia}` : ""));
   const [teksti, setTeksti] = useState(
-    prefill.aftesia ? `Shumë nga ju e keni "${prefill.aftesia}" si mungesë te "A jam gati?". Hapni Mëso dhe nisni me këtë temë këtë javë.` : "",
+    prefill.teksti ??
+      (prefill.aftesia ? `Shumë nga ju e keni "${prefill.aftesia}" si mungesë te "A jam gati?". Hapni Mëso dhe nisni me këtë temë këtë javë.` : ""),
   );
+  const [punet, setPunet] = useState<PunaPerRekomandim[] | null>(null);
+  const [gabimiIPuneve, setGabimiIPuneve] = useState<string | null>(null);
+  const [puna, setPuna] = useState<string | null>(null);
   const [duke, setDuke] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
-  const valid = titulli.trim().length >= 3;
+  const valid = lloji === "pune" ? puna !== null : titulli.trim().length >= 3;
+
+  const ngarkoPunet = useCallback(async () => {
+    setGabimiIPuneve(null);
+    try {
+      setPunet(await meKohe(punetPerRekomandim(), KOHA_E_LEXIMIT));
+    } catch (e) {
+      setGabimiIPuneve(e instanceof Error ? e.message : "S'u lexuan pozitat.");
+    }
+  }, []);
+  useFocusEffect(useCallback(() => {
+    if (lloji === "pune" && punet === null) void ngarkoPunet();
+  }, [lloji, punet, ngarkoPunet]));
 
   async function dergo() {
     if (!valid) {
@@ -558,10 +672,13 @@ function FletaERekomandimit({
       return;
     }
     setDuke(true);
+    setGabimi(null);
     try {
-      await rekomandoKohortes({ fusha, viti, titulli: titulli.trim(), teksti, aftesia: prefill.aftesia, kategoria: prefill.kategoria ?? fusha });
+      if (lloji === "pune" && puna) await rekomandoPunen({ fusha, viti, punaId: puna, teksti });
+      else await rekomandoKohortes({ fusha, viti, titulli: titulli.trim(), teksti, aftesia: prefill.aftesia, kategoria: prefill.kategoria ?? fusha });
       onDerguar();
     } catch (e) {
+      prekja.gabim();
       setGabimi(e instanceof Error ? e.message : "S'u dërgua");
     } finally {
       setDuke(false);
@@ -576,12 +693,62 @@ function FletaERekomandimit({
       onMbyll={onMbyll}
       poshte={<ButoniKryesor teksti="Dërgo rekomandimin" duke_punuar={duke} joValid={!valid} onPress={dergo} />}
     >
-      <Etiketa>Titulli</Etiketa>
-      <Fusha value={titulli} onChangeText={setTitulli} maxLength={120} placeholder="p.sh. Mëso: Testimi për fillestarë" />
-      <Udhezimi shfaq={!valid && titulli.length > 0}>Titulli ka të paktën 3 shkronja.</Udhezimi>
+      <SegmentedControl
+        values={["Një punë", "Një burim"]}
+        selectedIndex={lloji === "pune" ? 0 : 1}
+        onChange={(e) => {
+          prekja.zgjedhje();
+          setLloji(e.nativeEvent.selectedSegmentIndex === 0 ? "pune" : "burim");
+          setGabimi(null);
+        }}
+        appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
+        accessibilityLabel="Çka rekomandon"
+        style={styles.segmentet}
+      />
+      {lloji === "pune" ? (
+        <>
+          <T zbehur madhesia={13}>
+            Pozitat aktive të partnerëve dhe thirrjet e tua. Studenti e hap dhe sheh menjëherë sa gati është.
+          </T>
+          {punet === null ? (
+            gabimiIPuneve ? (
+              <>
+                <Udhezimi shfaq>{gabimiIPuneve}</Udhezimi>
+                <Butoni lloji="soft" teksti="Provo përsëri" onPress={ngarkoPunet} />
+              </>
+            ) : (
+              <KartaSkelet />
+            )
+          ) : punet.length === 0 ? (
+            <T madhesia={14}>
+              Ende s&apos;ka pozita për të rekomanduar. Fto kompanitë te Partnerët, ose posto një praktikë a thirrje.
+            </T>
+          ) : (
+            punet.map((p) => (
+              <RreshtZgjedhjeje
+                key={p.id}
+                teksti={p.titulli}
+                pershkrimi={[p.e_imja ? "Thirrja jote" : p.kompania, p.qyteti].filter(Boolean).join(" · ")}
+                zgjedhur={puna === p.id}
+                onPress={() => {
+                  prekja.zgjedhje();
+                  setPuna(p.id);
+                }}
+              />
+            ))
+          )}
+        </>
+      ) : (
+        <>
+          <Etiketa>Titulli</Etiketa>
+          <Fusha value={titulli} onChangeText={setTitulli} maxLength={120} placeholder="p.sh. Mëso: Testimi për fillestarë" />
+          <Udhezimi shfaq={!valid && titulli.length > 0}>Titulli ka të paktën 3 shkronja.</Udhezimi>
+        </>
+      )}
       <Etiketa>Mesazhi (opsional)</Etiketa>
       <Fusha value={teksti} onChangeText={setTeksti} multiline maxLength={500} style={styles.gjate} />
-      {prefill.kategoria && (
+      {lloji === "burim" && prefill.kategoria && (
         <T zbehur madhesia={13}>
           {`Lidhet me fushën e Mësos: ${EMRAT_E_FUSHAVE[prefill.kategoria]}.`}
         </T>
@@ -615,4 +782,6 @@ const styles = StyleSheet.create({
   grupi: { paddingHorizontal: 6, marginTop: 6 },
   fshi: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   gjate: { minHeight: 110, textAlignVertical: "top" },
+  ngecja: { gap: 10, borderRadius: 14, padding: 12 },
+  segmentet: { minHeight: 32 },
 });
