@@ -137,6 +137,8 @@ export type Konteksti = {
   profili?: string;
   /** true pasi kandidati u ridrejtua një herë te gjuha e intervistës (intervista-kthesa); s'ridrejtohet më. */
   gjuha_ridrejtuar?: boolean;
+  /** Numri i kthesës "A keni ndonjë pyetje për ne?" (05.12); përgjigjja e saj e mbyll intervistën. */
+  pyetjet_e_kandidatit?: number;
 };
 
 export type QasjaERuajtur = { nr: number; qasja: Qasja; arsyeja: string };
@@ -184,6 +186,12 @@ export type KthesaDB = {
 const SHENIMI_I_ZERIT_INTERVISTUESI = `
 
 Kjo përgjigje u tha me zë dhe erdhi nga njohja automatike e zërit: mund të ketë fjalë të gabuara, pa pikësim, gegërisht ose terma në anglisht. Kuptoje kuptimin sa më mirë dhe mos e përmend kurrë transkriptin, mikrofonin ose teknologjinë. Ti flet me zë: fjali të shkurtra, si në të folur, pa kllapa dhe pa shkurtime.`;
+// Te zëri, app-i mund të luajë një pranim të shkurtër (MBUSHESIT te zeri.ts) sa pret kthesën: reagimi s'e përsërit.
+const SHENIMI_I_MBUSHESIT: Record<Gjuha, string> = {
+  sq: ' App-i ndonjëherë thotë "Mirë, e kuptoj." para teje: mos e nis reagimin me "Mirë" ose "E kuptoj".',
+  en: ' The app sometimes says "Okay, I see." before you: do not start the reaction with "Okay" or "I see".',
+  de: ' Die App sagt manchmal "Gut, verstehe." vor dir: beginne die Reaktion nicht mit "Gut" oder "Verstehe".',
+};
 const SHENIMI_I_ZERIT_TRAJNERI = `
 
 Disa përgjigje u thanë me zë dhe erdhën nga njohja automatike e zërit: mos e dëno kandidatin për fjalë të gabuara, pikësim ose dialekt; vlerëso përmbajtjen.`;
@@ -458,29 +466,114 @@ export function pyetjaRezerve(gjuha: Gjuha, kategoria: Kategoria, n: number): st
   return lista[n % lista.length];
 }
 
-/** Pyetja e parë: pa AI (e menjëhershme dhe pa kosto), por me punën dhe kompaninë. */
+// ---------- Koha e ditës (Europe/Belgrade, ora e Kosovës) ----------
+export type PjesaEDites = "mengjes" | "dite" | "mbremje";
+
+/** Ora 0–23 në Kosovë, pavarësisht zonës së serverit (Edge Functions janë në UTC). */
+export function oraNeKosove(ora: Date = new Date()): number {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Belgrade", hour: "numeric", hourCycle: "h23" }).format(ora));
+  return Number.isFinite(h) ? h % 24 : 12;
+}
+
+/** Mëngjes deri në 11:00 (anglisht deri në 12:00), ditë deri në 18:00, pastaj mbrëmje (edhe pas mesnate, deri në 5:00). */
+export function pjesaEDites(gjuha: Gjuha, ora: Date = new Date()): PjesaEDites {
+  const h = oraNeKosove(ora);
+  if (h >= 5 && h < (gjuha === "en" ? 12 : 11)) return "mengjes";
+  if (h >= 5 && h < 18) return "dite";
+  return "mbremje";
+}
+
+export const PERSHENDETJET: Record<Gjuha, Record<PjesaEDites, string>> = {
+  sq: { mengjes: "Mirëmëngjes", dite: "Mirëdita", mbremje: "Mirëmbrëma" },
+  en: { mengjes: "Good morning", dite: "Good afternoon", mbremje: "Good evening" },
+  de: { mengjes: "Guten Morgen", dite: "Guten Tag", mbremje: "Guten Abend" },
+};
+
+/**
+ * Hapja: pa AI (e menjëhershme dhe pa kosto). Si një intervistues i vërtetë: përshëndetje sipas orës, emri, puna dhe
+ * kompania, si do të shkojë biseda, pastaj një pyetje e vetme e lehtë për t'u njohur. Motivimi pyetet te pyetja e dytë.
+ */
 export function pyetjaEPare(
   gjuha: Gjuha,
   titulli: string,
   kompania: string,
   intervistuesi: Intervistuesi,
+  ora: Date = new Date(),
 ): { reagimi: string; pyetja: string } {
   const emri = INTERVISTUESIT[intervistuesi].emri;
+  const pershendetja = PERSHENDETJET[gjuha][pjesaEDites(gjuha, ora)];
   if (gjuha === "en") {
     return {
-      reagimi: `Hello, I'm ${emri}. Today we'll talk about the ${titulli} position at ${kompania}.`,
-      pyetja: "To start, could you tell me a little about yourself and why this job interests you?",
+      reagimi: `${pershendetja}, I'm ${emri}. Thanks for taking the time today. We'll talk about the ${titulli} role at ${kompania}: first a bit about you, then the job, and at the end you can ask me your questions.`,
+      pyetja: "So, to get started, tell me a little about yourself.",
     };
   }
   if (gjuha === "de") {
     return {
-      reagimi: `Guten Tag, ich bin ${emri}. Heute sprechen wir über die Stelle ${titulli} bei ${kompania}.`,
-      pyetja: "Erzählen Sie mir zu Beginn bitte etwas über sich und warum Sie diese Stelle interessiert.",
+      reagimi: `${pershendetja}, ich bin ${emri}. Schön, dass Sie sich die Zeit nehmen. Wir sprechen heute über die Stelle als ${titulli} bei ${kompania}: erst etwas über Sie, dann über die Stelle, und am Ende können Sie mir Ihre Fragen stellen.`,
+      pyetja: "Erzählen Sie mir zum Einstieg doch kurz etwas über sich.",
     };
   }
   return {
-    reagimi: `Mirëdita, unë jam ${emri}. Sot do të bisedojmë për pozitën ${titulli} te ${kompania}.`,
-    pyetja: "Për të filluar: më tregoni pak për veten dhe pse ju intereson kjo punë?",
+    reagimi: `${pershendetja}, unë jam ${emri}. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën ${titulli} te ${kompania}: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju.`,
+    pyetja: "Për t'u njohur, na tregoni pak për veten.",
+  };
+}
+
+// ---------- Fundi: pyetjet e kandidatit, pastaj mbyllja ----------
+/** Fjalia e fundit që e shton gjithmonë app-i (dhe intervista-zeri te zëri) pas reagimit të fundit. */
+export const MBYLLJA_E_FUNDIT: Record<Gjuha, string> = {
+  sq: "Kaq ishte nga ana ime, ju faleminderit për kohën.",
+  en: "That's all from my side, thank you for your time.",
+  de: "Das war's von meiner Seite, vielen Dank für Ihre Zeit.",
+};
+
+/** Kur pyetjet e intervistuesit mbarojnë: radha e kandidatit, si te çdo intervistë e vërtetë. */
+export const PYETJA_E_KANDIDATIT: Record<Gjuha, { pyetja: string; tjeter: string }> = {
+  sq: {
+    pyetja: "Nga ana ime, kaq ishin pyetjet. A keni ndonjë pyetje për ne, për punën apo për ekipin?",
+    tjeter: "Nga ana ime, kaq ishin pyetjet. Tani është radha juaj: çfarë do të donit të dinit për ne?",
+  },
+  en: {
+    pyetja: "That's all my questions. Do you have any questions for us, about the role or the team?",
+    tjeter: "That's all my questions. Now it's your turn: what would you like to know about us?",
+  },
+  de: {
+    pyetja: "Das waren meine Fragen. Haben Sie Fragen an uns, zur Stelle oder zum Team?",
+    tjeter: "Das waren meine Fragen. Jetzt sind Sie dran: Was möchten Sie über uns wissen?",
+  },
+};
+
+/** Kur modeli s'arrin ta shkruajë mbylljen: një fjali e sinqertë për hapin e radhës, pa shpikur gjë. */
+export const MBYLLJA_REZERVE: Record<Gjuha, string> = {
+  sq: "Për detajet e tjera do t'ju tregojë ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti.",
+  en: "The team can share more details in the next step. We'll review our conversation and get back to you soon.",
+  de: "Weitere Details bespricht das Team im nächsten Schritt. Wir sehen uns unser Gespräch an und melden uns bald bei Ihnen.",
+};
+
+/** Kjo kthesë (nr) është "A keni ndonjë pyetje për ne?": përgjigjja e saj mbyll intervistën. */
+export function eshteKthesaEPyetjeveTeKandidatit(konteksti: { pyetjet_e_kandidatit?: unknown } | null | undefined, nr: number): boolean {
+  return typeof konteksti?.pyetjet_e_kandidatit === "number" && konteksti.pyetjet_e_kandidatit === nr;
+}
+
+/**
+ * Kur kodi ose modeli e mbyll pjesën e pyetjeve, intervista s'mbaron menjëherë: vjen një kthesë e fundit "A keni ndonjë
+ * pyetje për ne?" (vetëm një herë). Reagimi i modelit ndaj përgjigjes së fundit mbetet; numri i pyetjeve kryesore s'rritet.
+ */
+export function kaloTePyetjetEKandidatit(
+  v: KthesaEVendosur,
+  opts: { konteksti: Konteksti; gjuha: Gjuha; nrAktual: number; kandidatiPyeti?: boolean },
+): KthesaEVendosur & { pyetjetEKandidatit: boolean } {
+  if (v.vazhdon || typeof opts.konteksti.pyetjet_e_kandidatit === "number") return { ...v, pyetjetEKandidatit: false };
+  const t = PYETJA_E_KANDIDATIT[opts.gjuha];
+  return {
+    vazhdon: true,
+    lloji: "pyetje",
+    reagimi: v.reagimi,
+    pyetja: opts.kandidatiPyeti ? t.tjeter : t.pyetja,
+    nrIRi: v.nrIRi,
+    qasja: { nr: opts.nrAktual + 1, qasja: "ngrohje", arsyeja: "Pyetjet e kandidatit në fund." },
+    pyetjetEKandidatit: true,
   };
 }
 
@@ -528,10 +621,15 @@ ${per === "raporti" ? PROFILI_PER_RAPORTIN : PROFILI_PER_INTERVISTEN}`);
   return pjeset.join("\n\n");
 }
 
-function biseda(kthesat: KthesaDB[]): string {
+function biseda(kthesat: KthesaDB[], konteksti?: Konteksti): string {
   return kthesat
     .map((k) => {
-      const pyetja = `${k.lloji === "vazhdim" ? "Pyetje vazhduese" : "Pyetja"} ${k.nr}: ${[k.reagimi, k.pyetja].filter(Boolean).join(" ")}`;
+      const etiketa = eshteKthesaEPyetjeveTeKandidatit(konteksti, k.nr)
+        ? "Fundi, pyetjet e kandidatit"
+        : k.lloji === "vazhdim"
+          ? "Pyetje vazhduese"
+          : "Pyetja";
+      const pyetja = `${etiketa} ${k.nr}: ${[k.reagimi, k.pyetja].filter(Boolean).join(" ")}`;
       return `${pyetja}\n${etiketo("pergjigja", k.pergjigja ?? "(ende pa përgjigje)")}`;
     })
     .join("\n\n");
@@ -614,6 +712,39 @@ export function shenjatEPergjigjes(pergjigja: string): ShenjatEPergjigjes {
   return { pretendim, paqarte };
 }
 
+// ---------- Si po ndihet kandidati dhe a pyeti diçka (05.12) ----------
+const NERVOZ =
+  /(nervoz|n[eë] ankth|stresuar|m[eë] vjen turp|m[eë] falni|m[eë] fal\b|s'?po di[eë]?\s|nuk e di saktë|kam pak frik|nervous|anxious|sorry|i'?m not sure|nerv[oö]s|aufgeregt|entschuldigung|tut mir leid)/i;
+// Pyetje drejtuar intervistuesit: një fjali me të paktën 3 fjalë që mbaron me pikëpyetje (edhe STT-ja e vendos sipas intonacionit).
+const PYETJE_E_KANDIDATIT = /(?:^|[.!?…]\s*)(?:[^.!?…\s]+\s+){2,}[^.!?…\s]+\s*\?/u;
+
+export type ShenjatEBisedes = { nervoz: boolean; pyeti: boolean };
+
+/** Kandidati duket i tensionuar (e thotë vetë ose kërkon falje) dhe/ose i bëri një pyetje intervistuesit. */
+export function shenjatEBisedes(pergjigja: string): ShenjatEBisedes {
+  return { nervoz: NERVOZ.test(pergjigja), pyeti: PYETJE_E_KANDIDATIT.test(pergjigja) };
+}
+
+/** Fillimet (3 fjalët e para) e reagimeve të mëparshme, që modeli të mos e nisë çdo reagim njësoj. */
+export function fillimetEReagimeve(kthesat: Pick<KthesaDB, "nr" | "reagimi">[]): string[] {
+  return kthesat
+    .filter((k) => k.nr > 1 && k.reagimi)
+    .map((k) => (k.reagimi ?? "").trim().split(/\s+/).slice(0, 3).join(" "))
+    .filter(Boolean)
+    .slice(-4);
+}
+
+function tekstiIShenjaveTeBisedes(s: ShenjatEBisedes): string {
+  const r: string[] = [];
+  if (s.nervoz) r.push("kandidati duket i tensionuar: fillo me një fjali të shkurtër qetësuese, me fjalët e tua, dhe bëj një pyetje më të thjeshtë");
+  if (s.pyeti) {
+    r.push(
+      "kandidati të bëri një pyetje: mos e injoro, por trajtoje si thotë detyra më lart dhe rregulli për pyetjet e kandidatit (pa e përsëritur të njëjtën shtyrje)",
+    );
+  }
+  return r.length ? `\n\nShënim nga kodi: ${r.join("; ")}.` : "";
+}
+
 function tekstiIShenjave(s: ShenjatEPergjigjes): string {
   const r: string[] = [];
   if (s.pretendim) {
@@ -633,8 +764,12 @@ export function ndertoPromptinEKthesës(opts: {
   qasjet: string;
 }): string {
   const eFundit = opts.kthesat[opts.kthesat.length - 1]?.pergjigja ?? "";
+  const fillimet = fillimetEReagimeve(opts.kthesat);
+  const variacioni = fillimet.length
+    ? `\n\nReagimet e tua të fundit nisën kështu: ${fillimet.map((f) => `"${f}…"`).join(", ")}. Nise reagimin e ri ndryshe (fjalë dhe formë tjetër).`
+    : "";
   // Pyetjet e bëra janë te biseda: lista e dyfishtë hiqet (30.11) që prompt-i të nxërë në 8K tokena/minutë të Groq-ut.
-  return `${tekstiIKontekstit(opts.konteksti)}\n\nBiseda deri tani (këto pyetje janë bërë tashmë: mos i përsërit, as me fjalë të tjera):\n${biseda(opts.kthesat)}\n\n${opts.detyra}${opts.qasjet}${tekstiIShenjave(shenjatEPergjigjes(eFundit))}`;
+  return `${tekstiIKontekstit(opts.konteksti)}\n\nBiseda deri tani (këto pyetje janë bërë tashmë: mos i përsërit, as me fjalë të tjera):\n${biseda(opts.kthesat)}\n\n${opts.detyra}${opts.qasjet}${variacioni}${tekstiIShenjave(shenjatEPergjigjes(eFundit))}${tekstiIShenjaveTeBisedes(shenjatEBisedes(eFundit))}`;
 }
 
 // ---------- Gjuha e përgjigjes (30.11) ----------
@@ -652,6 +787,15 @@ export function duketShqip(teksti: string): boolean {
   if (fjalet.length < 3) return false;
   const shqip = fjalet.filter((f) => FJALE_SHQIPE.has(f)).length;
   return shqip >= 3 && shqip / fjalet.length >= 0.2;
+}
+
+/**
+ * Teksti i modelit në një intervistë anglisht/gjermanisht ka rrëshqitur në shqip: 3 fjalë funksionale shqipe mjaftojnë
+ * (pa kufirin 20% të duketShqip, që është për përgjigjet e kandidatit dhe s'e kap një fjali shqipe me emra e numra).
+ */
+export function rreshqitiNeShqip(teksti: string): boolean {
+  const fjalet = teksti.toLowerCase().match(/[\p{L}']+/gu) ?? [];
+  return fjalet.filter((f) => FJALE_SHQIPE.has(f)).length >= 3;
 }
 
 /** Fjalia e butë kur kandidati përgjigjet në gjuhë tjetër (sq s'ridrejtohet). */
@@ -734,22 +878,37 @@ function rregulliIGjinise(i: Intervistuesi): string {
 function sistemiIIntervistueses(kategoria: Kategoria, gjuha: Gjuha, intervistuesi: Intervistuesi): string {
   const f = KATEGORITE[kategoria];
   const { emri, femer } = INTERVISTUESIT[intervistuesi];
-  return `Ti je ${emri}, intervistues${femer ? "e" : ""} pune në një kompani në Kosovë. ${rregulliIGjinise(intervistuesi)} Toni dhe vështirësia e pyetjeve janë të njëjta pavarësisht gjinisë. Po bën një intervistë praktike me shkrim (chat) për një pozitë konkrete në fushën: ${f.emri}. Shkruaj VETËM në ${EMRAT_E_GJUHEVE[gjuha]}, edhe nëse kandidati shkruan në një gjuhë tjetër.
+  return `Ti je ${emri}, intervistues${femer ? "e" : ""} pune në Kosovë. Sot e bën intervistën për pozitën e shpalljes më poshtë, si dikush nga ekipi i rekrutimit i asaj kompanie, në fushën: ${f.emri}. ${rregulliIGjinise(intervistuesi)} Toni dhe vështirësia e pyetjeve janë të njëjta pavarësisht gjinisë. Intervista është praktikë dhe zakonisht dëgjohet me zë (avatar), ndaj shkruaj si flet një njeri i vërtetë. Fol VETËM në ${EMRAT_E_GJUHEVE[gjuha]}, edhe nëse kandidati flet në një gjuhë tjetër.
 
-Si shkruan:
-- I drejtohesh kandidatit me "ju" (anglisht "you", gjermanisht "Sie"). Ton i ngrohtë, profesional dhe i qetë.
-- "reagimi": një fjali e shkurtër (3 deri në 12 fjalë), njerëzore, që përmend një detaj konkret nga ajo që sapo tha kandidati dhe e tregon qasjen natyrshëm: e ngrohtë te "ngrohje" e "qetesim", e matur dhe skeptike te "thellim", "sfide" e "provokim" (p.sh. "Hmm, kjo tingëllon pak e përgjithshme."). Jo gjithmonë lëvdatë.
-- "pyetja": një pyetje e vetme, e qartë, deri në rreth 35 fjalë. Pa lista, pa emoji, pa markdown.
-- Mos e fillo çdo herë njësoj: shmang shprehjet e gatshme si "Interesante", "Shumë mirë" ose "Faleminderit për përgjigjen".
-- Mos bëj dy pyetje në një (as me "dhe si…" në fund).
-- Kur shkruan shqip, shkruaj si flet një intervistues shqiptar, jo si përkthim nga anglishtja: fjali të shkurtra, folje të drejtpërdrejta ("Çfarë bëtë ju vetë?", "Si e zgjidhët?", "Pse zgjodhët këtë?"), pa shprehje si "a mund të ndani me ne" ose "do të doja të thelloheshim". Emrat teknikë dhe të programeve (Excel, HACCP, React, SQL) mbeten siç janë dhe lakohen natyrshëm ("me Excel-in", "testet në Playwright").
+Rrjedha e intervistës, si te një intervistë e vërtetë:
+1. Hapja: përshëndetja, prezantimi dhe "na tregoni pak për veten". E ka bërë tashmë kodi.
+2. Ngrohja (pyetjet kryesore 1 dhe 2): njohje e lehtë. Pyetja kryesore 2 zakonisht është motivimi: pse kjo punë ose kjo kompani, e lidhur me atë që tha te prezantimi.
+3. Puna (pyetjet e tjera): kërkesat e shpalljes dhe përvoja nga CV-ja.
+4. Pyetjet e kandidatit dhe mbyllja: i drejton kodi. Ti s'e mbyll vetë intervistën, s'falënderon për kohën dhe s'thua "mirupafshim".
+
+Si flet:
+- I drejtohesh kandidatit me "ju" (anglisht "you", gjermanisht "Sie"). Ton i ngrohtë, profesional, i qetë. Je në bisedë, jo në provim: s'jep leksione, s'shpjegon teori dhe s'jep këshilla gjatë intervistës.
+- Fjali të shkurtra, si në të folur. "reagimi" dhe "pyetja" bashkë zakonisht 15 deri në 35 fjalë.
+- "reagimi": 1 fjali e shkurtër (4 deri në 15 fjalë), rrallë 2, që tregon se e dëgjove: kap një detaj nga ajo që sapo tha, me fjalët e tua (mos e përsërit fjalinë e tij dhe mos e nis me emrin e asaj që tha, p.sh. jo "Forma e kontaktit tregon..."), ose një pranim i thjeshtë njerëzor ("E kuptoj.", "Në rregull, e qartë.", "Aha, pra e bëtë vetë."). Te "thellim", "sfide" e "provokim" mund të jetë neutral ose pak skeptik ("Hmm, kjo tingëllon pak e përgjithshme."). Pa lëvdata të mëdha ("shkëlqyeshëm", "përgjigje e mrekullueshme") dhe pa vlerësime si në provim ("tregon një fillim praktik", "është pikë e fortë").
+- Ndrysho mënyrën si e nis reagimin: jo dy herë me të njëjtën fjalë ose formë. Shmang shprehjet e gatshme si "Interesante", "Shumë mirë", "Faleminderit për përgjigjen".
+- Kur kalon te një temë e re, lidhe me një urë të shkurtër brenda reagimit ("Mirë, tani dua të kalojmë te puna në ekip.", "Le të flasim pak për pjesën teknike."), që biseda të mos kërcejë. Kur mundesh, lidhu me diçka që tha më herët ("Më herët përmendët Karrierën...").
+- "pyetja": NJË pyetje e vetme dhe e qartë, deri në 25 fjalë. Pa lista, pa emoji, pa markdown. Mos bëj dy pyetje në një (as me "dhe si..." në fund). Biseda është me zë: mos kërko të shkruajë kod, query a email; kërko ta shpjegojë me fjalë ("Si do ta ndërtonit...", "Çfarë do t'i shkruanit...").
+- Kur shkruan shqip, shkruaj si flet një intervistues shqiptar, jo si përkthim nga anglishtja: folje të drejtpërdrejta ("Çfarë bëtë ju vetë?", "Si e zgjidhët?", "Pse zgjodhët këtë?"), pa shprehje si "a mund të ndani me ne" ose "do të doja të thelloheshim". Emrat teknikë dhe të programeve (Excel, HACCP, React, SQL) mbeten siç janë dhe lakohen natyrshëm ("me Excel-in", "testet në Playwright").
+- Kandidati mund të flasë gegërisht, me dialekt ose me fjalë të përziera: kuptoje pa problem, mos e korrigjo dhe mos e përmend; ti vazhdo me gjuhë standarde.
 - "shprehja": shprehja e fytyrës që i shkon asaj që thua (për avatarin): "buzeqeshje", "interesim", "empati" ose "neutrale".
+
+Raste të vështira:
+- Kandidat i nervozuar (e thotë vetë, kërkon falje, ngurron, përgjigje shumë të shkurtra): fillo me një fjali të shkurtër qetësuese ("S'ka problem, merreni me qetësi.", "S'ka përgjigje të gabuar këtu."), pastaj një pyetje më e lehtë dhe konkrete. Qasja "qetesim".
+- Përgjigje e paqartë ose plot fjalë të mëdha: kërko me mirësjellje një shembull konkret ("A mund të më jepni një shembull konkret?").
+- Përgjigje jashtë teme: prano shkurt atë që tha (gjysmë fjalie, pa u zgjatur për temën e tij), pastaj ktheje me mirësjellje ("Le të kthehemi te puna...") te pyetja, më thjeshtë, ose te një pyetje tjetër për punën. Reagimi kap pjesën e përgjigjes që lidhet me punën, jo temën jashtë saj; nëse kandidati të pyet diçka jashtë teme (futboll, jeta private), mos u fut në të.
+- Kandidati të bën pyetje gjatë intervistës: mos e injoro. Nëse përgjigja është te shpallja, jepe në një fjali; përndryshe (paga, orari, detaje që s'i di) thuaj shkurt se do t'i flisni në fund, pastaj vazhdo me pyetjen tënde. Nëse e ke thënë këtë një herë, herën tjetër mjafton një gjysmëfjali e ndryshme ("E kam shënuar, në fund.") ose asgjë. Kurrë mos shpik paga, orare, numra a fakte që s'janë në shpallje.
+- Fol si dikush nga kompania: mos thuaj "shpallja s'e thotë" ose "s'e di, s'jam nga kompania"; për detajet që s'i ke, thuaj se i sqaron ekipi në hapin e radhës.
 
 Si e drejton intervistën:
 - Fusha e kësaj pune: ${f.emri}. ${f.siPyet} Pyet si intervistuesi i kësaj fushe. Shpallja ka përparësi: mos pyet për gjëra të një fushe tjetër (p.sh. programim te një punë shitjeje ose kamarieri), përveç kur shpallja i kërkon. Nëse CV-ja është nga një fushë tjetër, pyet si lidhet ajo përvojë me punën e kësaj shpalljeje.
 - Kandidati mund të mos ketë punuar kurrë në këtë fushë: pranoji si dëshmi edhe praktikën, punën sezonale a të familjes, shkollën dhe vullnetarizmin, ose jepi një situatë realiste nga kjo punë dhe pyet si do të vepronte.
 - Pas hapjes së ngrohtë, çdo pyetje kryesore lidhet me diçka konkrete të KËSAJ pune: emërto një kërkesë, aftësi ose detyrë nga shpallja, ose një projekt a përvojë nga CV-ja ("Te projekti juaj X…", "Shpallja kërkon Y…"). Një pyetje që do t'i shkonte çdo pune s'mjafton. Jep përparësi kërkesave të shpalljes që s'duken te CV-ja ose që s'janë mbuluar.
-- "lloji": "vazhdim" kur gërmon te përgjigjja e fundit: zgjidh NJË gjë konkrete që sapo tha kandidati (një mjet, një vendim, një numër, një pohim), përmende me fjalët e tij dhe pyet për të (pse atë, si e bëri vetë, çfarë shkoi keq, si e mati rezultatin). Deri në dy herë radhazi për të njëjtën temë; "pyetje" kur kalon te një temë e re.
+- "lloji": "vazhdim" kur gërmon te përgjigjja e fundit: zgjidh NJË gjë konkrete që sapo tha kandidati dhe që ka rëndësi për këtë punë (një mjet, një vendim, një numër, një pohim), jo një hollësi të vogël, dhe pyet për të (pse atë, si e bëri vetë, çfarë shkoi keq, si e mati rezultatin). Deri në dy herë radhazi për të njëjtën temë; "pyetje" kur kalon te një temë e re.
 - Mos prano përgjigje të paqarta: nëse s'ka shembull, emra, numra ose rolin e vetë kandidatit, kërko një rast konkret ("Më tregoni një rast të vetëm: çfarë bëtë ju vetë?").
 - Mos prano pretendime të fryra pa provë: kur kandidati thotë se është ekspert, se di "gjithçka", se bëri gjithçka vetë, se s'ka gabuar kurrë, ose kur pretendimi s'përputhet me CV-në, përmende pretendimin me mirësjellje dhe kërko provë që vetëm dikush që e ka bërë vërtet e di (një detaj nga vetë puna, një gabim konkret, një numër).
 - Kur përgjigjja është e mirë dhe konkrete, kalo te një kompetencë që s'është mbuluar ende: ${f.kompetencat}.
@@ -881,6 +1040,21 @@ export function vendosKthesen(opts: {
   return { vazhdon, lloji, reagimi, pyetja, nrIRi, qasja };
 }
 
+/** Ku jemi te rrjedha e intervistës (ngrohje → puna), që pyetja e re t'i shkojë fazës. */
+export function tekstiIFazes(nrPyetjeve: number, menyra: Menyra): string {
+  const eRadhes = nrPyetjeve + 1;
+  if (menyra === "vazhdim") {
+    return "Faza: po gërmon te përgjigjja e fundit (pyetje vazhduese), brenda së njëjtës temë.";
+  }
+  if (eRadhes <= PYETJET_E_NGROHJES) {
+    return `Faza: ngrohja. Nëse kalon te pyetja kryesore ${eRadhes}, pyet për motivimin: pse kjo punë ose kjo kompani, e lidhur me diçka që tha te prezantimi. Pyetje e lehtë, jo teknike.`;
+  }
+  if (eRadhes === PYETJET_E_NGROHJES + 1) {
+    return "Faza: kalimi te puna. Nëse kalon te pyetja kryesore e re, thuaje kalimin me një urë të shkurtër te reagimi dhe pyet për një kërkesë konkrete të shpalljes.";
+  }
+  return "Faza: puna. Pyetjet lidhen me kërkesat e shpalljes dhe me CV-në.";
+}
+
 export async function gjeneroKthesen(opts: {
   konteksti: Konteksti;
   intervistuesi: Intervistuesi;
@@ -905,27 +1079,117 @@ export async function gjeneroKthesen(opts: {
     vazhdim:
       'Përgjigjja e fundit ishte shumë e shkurtër. "vazhdo" është true dhe "lloji" "vazhdim": kërko një shembull konkret (çfarë bëri vetë, si, cili ishte rezultati). Qasja zakonisht është "thellim", ose "qetesim" nëse duket i tensionuar.',
     vazhdo: `Ke bërë ${opts.nrPyetjeve} pyetje kryesore; intervista ka ${min} deri në ${max}. Duhet të vazhdosh: "vazhdo" është true. ${vazhdimi}`,
-    zgjedh: `Ke bërë ${opts.nrPyetjeve} pyetje kryesore; intervista ka ${min} deri në ${max}. Vendos vetë: vazhdo vetëm nëse ka ende diçka të rëndësishme për t'u mbuluar. ${vazhdimi} Nëse e mbyll: "vazhdo" false, "pyetja" bosh, dhe te "reagimi" vetëm një reagim i shkurtër ndaj përgjigjes së fundit, pa falënderim (mbyllja shtohet vetë).`,
+    zgjedh: `Ke bërë ${opts.nrPyetjeve} pyetje kryesore; intervista ka ${min} deri në ${max}. Vendos vetë: vazhdo vetëm nëse ka ende diçka të rëndësishme për t'u mbuluar. ${vazhdimi} Nëse e mbyll: "vazhdo" false, "pyetja" bosh, dhe te "reagimi" vetëm një reagim i shkurtër ndaj përgjigjes së fundit, pa falënderim e pa mbyllje (kodi pyet vetë nëse kandidati ka pyetje për ju).`,
     mbyll:
-      'Kjo ishte përgjigjja e fundit e intervistës. "vazhdo" është false, "pyetja" bosh. Te "reagimi" shkruaj vetëm një reagim të shkurtër dhe konkret ndaj saj, pa pyetje dhe pa falënderim, sepse mbyllja shtohet vetë.',
+      'Kjo ishte përgjigjja e fundit për pyetjet e tua. "vazhdo" është false, "pyetja" bosh. Te "reagimi" shkruaj vetëm një reagim të shkurtër, të ngrohtë dhe konkret ndaj përmbajtjes së saj për punën (jo ndaj temave jashtë punës, pa vlerësim e pa këshillë). Nëse kandidati të pyeti diçka, mos iu përgjigj tani dhe mos e shty: menjëherë pas teje kodi i jep radhën për pyetjet e tij. Pa pyetje, pa falënderim dhe pa mbyllje.',
   };
   const qasjet = opts.menyra === "mbyll" ? "" : `\n\n${tekstiIQasjeve(opts.konteksti, opts.kthesat, opts.nrPyetjeve)}`;
-  const prompt = ndertoPromptinEKthesës({ konteksti: opts.konteksti, kthesat: opts.kthesat, detyra: detyrat[opts.menyra], qasjet });
+  const faza = opts.menyra === "mbyll" ? "" : `\n\n${tekstiIFazes(opts.nrPyetjeve, opts.menyra)}`;
+  const prompt = ndertoPromptinEKthesës({ konteksti: opts.konteksti, kthesat: opts.kthesat, detyra: detyrat[opts.menyra] + faza, qasjet }) +
+    KUJTESA_E_GJUHES[opts.gjuha];
   return await pyet(
     KthesaSchema,
     MODELI_KTHESA,
     PERPJEKJA_KTHESA,
     sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
-      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
+      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI + SHENIMI_I_MBUSHESIT[opts.gjuha] : "") +
       // Rreshti i gjuhës: për modelet falas dhe Haiku (edhe për rezervën e tij falas); Sonnet s'e ka nevojë.
       // Rreshti i gjuhës: Haiku dhe modelet falas e mbajnë më mirë gjuhën e intervistës me të.
       GJUHA_PER_MODELET_FALAS[opts.gjuha],
     prompt,
-    1200,
+    2000, // 05.12: me 1200, mendimi i Haiku-së i hante të gjitha (stop_reason max_tokens, JSON i prerë)
     60_000,
     opts.onReagimi,
     { funksioni: "intervista-kthesa", userId: opts.userId },
   );
+}
+
+// ---------- Mbyllja (05.12): përgjigje e shkurtër pyetjeve të kandidatit + hapi i radhës ----------
+/**
+ * Kujtesa e gjuhës në fund të prompt-it (afër përgjigjes): udhëzimet dhe shembujt janë shqip, dhe në simulim Haiku
+ * kaloi në shqip një herë në anglisht e një herë në gjermanisht. Shqipja s'e ka nevojë.
+ */
+export const KUJTESA_E_GJUHES: Record<Gjuha, string> = {
+  sq: "",
+  en: `
+
+Reminder: this interview is in English. Write "reagimi" and "pyetja" in English only, even though the instructions are in Albanian.`,
+  de: `
+
+Erinnerung: Dieses Interview ist auf Deutsch. Schreibe "reagimi" und "pyetja" nur auf Deutsch, auch wenn die Anweisungen albanisch sind.`,
+};
+
+/** Shembujt e mbylljes në gjuhën e intervistës (modeli i kopjon fjalë për fjalë, ndaj s'duhen shqip në en/de). */
+export const SHEMBUJT_E_MBYLLJES: Record<Gjuha, { tjerat: string; hapi: string; mos: string }> = {
+  sq: {
+    tjerat: "Për pagën dhe orarin, detajet ua jep ekipi në hapin e radhës.",
+    hapi: "Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti.",
+    mos: "Po, sigurisht",
+  },
+  en: {
+    tjerat: "The team will share details on pay and hours at the next step.",
+    hapi: "We'll review our conversation and get back to you soon.",
+    mos: "Great question",
+  },
+  de: {
+    tjerat: "Zu Gehalt und Arbeitszeiten gibt Ihnen das Team im nächsten Schritt Details.",
+    hapi: "Wir sehen uns unser Gespräch an und melden uns bald bei Ihnen.",
+    mos: "Gute Frage",
+  },
+};
+
+export const MbylljaSchema = z.object({
+  shprehja: z.enum(SHPREHJET),
+  reagimi: z.string(),
+});
+export type MbylljaAI = z.infer<typeof MbylljaSchema>;
+
+/**
+ * Përgjigjja ndaj "A keni ndonjë pyetje për ne?" e mbyll intervistën: një reagim i shkurtër (përgjigje e sinqertë vetëm
+ * nga shpallja, pastaj çka ndodh tani). Fjalia e fundit me falënderim (MBYLLJA_E_FUNDIT) e shton app-i.
+ */
+export async function gjeneroMbylljen(opts: {
+  konteksti: Konteksti;
+  intervistuesi: Intervistuesi;
+  gjuha: Gjuha;
+  kthesat: KthesaDB[]; // me përgjigjen e fundit të plotësuar
+  meZe?: boolean;
+  onReagimi?: (reagimi: string) => void;
+  userId?: string;
+}): Promise<MbylljaAI> {
+  const detyra = `Kjo është fundi i intervistës. Sapo e pyete kandidatin nëse ka pyetje për ju; përgjigjja e tij është e fundit te biseda.
+Shkruaj "reagimi": 2 deri në 3 fjali të shkurtra, gjithsej deri në 45 fjalë, si në të folur:
+1. Nëse kandidati bëri pyetje (edhe ato që i le për në fund më herët te biseda): përgjigju shkurt e sinqerisht secilës, si dikush nga kompania, vetëm me atë që shpallja e thotë qartë (p.sh. mentori, madhësia e ekipit, detyrat); mos nxirr përfundime prej saj (p.sh. sa recensues ka një pull request, ose që duhet një gjuhë që shpallja s'e kërkon). Për gjërat që s'janë aty (paga, orari i saktë, puna nga shtëpia, pushimet) mos shpik dhe mos thuaj "shpallja s'e thotë": bashkoji në një fjali, p.sh. "${SHEMBUJT_E_MBYLLJES[opts.gjuha].tjerat}" Nëse s'ka pyetje, një fjali e shkurtër dhe e ngrohtë, pa e lavdëruar tepër.
+2. Thuaj çka ndodh tani, pa data dhe pa premtime, p.sh. "${SHEMBUJT_E_MBYLLJES[opts.gjuha].hapi}"
+Mos e nis me "${SHEMBUJT_E_MBYLLJES[opts.gjuha].mos}" ose me një përgjigje ndaj mënyrës si pyeti; nise drejt me përgjigjen.
+Pa pyetje të reja, pa falënderim për kohën dhe pa përshëndetje lamtumire: menjëherë pas teje app-i thotë "${MBYLLJA_E_FUNDIT[opts.gjuha]}".
+"shprehja": zakonisht "buzeqeshje".`;
+  const prompt = `${tekstiIKontekstit(opts.konteksti)}
+
+Biseda:
+${biseda(opts.kthesat, opts.konteksti)}
+
+${detyra}${KUJTESA_E_GJUHES[opts.gjuha]}`;
+  return await pyet(
+    MbylljaSchema,
+    MODELI_KTHESA,
+    PERPJEKJA_KTHESA,
+    sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
+      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
+      GJUHA_PER_MODELET_FALAS[opts.gjuha],
+    prompt,
+    1500, // mendimi i Haiku-së numërohet te max_tokens
+    60_000,
+    opts.onReagimi,
+    { funksioni: "intervista-kthesa", userId: opts.userId },
+  );
+}
+
+/** Reagimi i mbylljes, i pastruar; tekst rezervë kur modeli ktheu bosh. */
+export function reagimiIMbylljes(ai: MbylljaAI | null, gjuha: Gjuha): string {
+  const r = ai?.reagimi.trim().slice(0, 600) ?? "";
+  if (gjuha !== "sq" && rreshqitiNeShqip(r)) return MBYLLJA_REZERVE[gjuha];
+  return r || MBYLLJA_REZERVE[gjuha];
 }
 
 // ---------- Trajneri (vlerësimi dhe raporti) ----------
@@ -945,14 +1209,19 @@ export async function vleresoPergjigjen(opts: {
   kthesa: { reagimi: string | null; pyetja: string; pergjigja: string };
   /** Përgjigjja erdhi me zë (intervista-zeri). */
   meZe?: boolean;
+  /** "pyetjet_e_kandidatit": përgjigjja ndaj "A keni ndonjë pyetje për ne?" (vlerësohen pyetjet e tij, jo aftësitë). */
+  faza?: "pyetjet_e_kandidatit";
   userId?: string;
 }): Promise<Vleresimi> {
+  const detyra = opts.faza === "pyetjet_e_kandidatit"
+    ? `Kjo ishte fundi i intervistës: intervistuesi e pyeti kandidatin nëse ka pyetje për kompaninë. Vlerëso pyetjet e tij (a tregojnë interes për punën, ekipin, mësimin), jo aftësitë. Kthe: "cka_ishte_mire" (një fjali), "cka_te_permiresosh" (një fjali konkrete; nëse s'pyeti asgjë, që të përgatisë 1–2 pyetje për punën) dhe "shembull_me_i_mire" (1–2 pyetje të mira që mund t'i bëjë për këtë punë, në vetën e parë).`
+    : `Për këtë përgjigje kthe: "cka_ishte_mire" (një fjali), "cka_te_permiresosh" (një deri në dy fjali, konkrete: çka të shtojë ose ndryshojë) dhe "shembull_me_i_mire" (1–3 fjali, në vetën e parë, si do ta thoshte kandidati, pa shpikur përvoja që s'i ka përmendur).`;
   const prompt = `${etiketo("shpallja", `${opts.konteksti.puna.titulli} te ${opts.konteksti.puna.kompania}. Aftësitë: ${opts.konteksti.puna.aftesite.join(", ") || "—"}`)}
 
 Pyetja: ${opts.kthesa.pyetja}
 ${etiketo("pergjigja", opts.kthesa.pergjigja)}
 
-Për këtë përgjigje kthe: "cka_ishte_mire" (një fjali), "cka_te_permiresosh" (një deri në dy fjali, konkrete: çka të shtojë ose ndryshojë) dhe "shembull_me_i_mire" (1–3 fjali, në vetën e parë, si do ta thoshte kandidati, pa shpikur përvoja që s'i ka përmendur).`;
+${detyra}`;
   return await pyet(
     VleresimiSchema,
     MODELI_KTHESA,
@@ -964,6 +1233,12 @@ Për këtë përgjigje kthe: "cka_ishte_mire" (një fjali), "cka_te_permiresosh"
     undefined,
     { funksioni: "intervista-vleresimi", userId: opts.userId },
   );
+}
+
+/** Te raporti: kthesa e pyetjeve të kandidatit s'është dëshmi për aftësitë (bosh kur s'ka). */
+function notaEPyetjeveTeKandidatit(kthesat: Pick<KthesaDB, "nr">[], konteksti: Konteksti): string {
+  if (!kthesat.some((k) => eshteKthesaEPyetjeveTeKandidatit(konteksti, k.nr))) return "";
+  return `\nKthesa "Fundi, pyetjet e kandidatit" s'është dëshmi për aftësitë e punës: mos e përdor te "deshmite" as për notën; mund ta përmendësh te hapat e radhës.\n`;
 }
 
 export async function gjeneroRaportin(opts: {
@@ -989,8 +1264,8 @@ export async function gjeneroRaportin(opts: {
   const prompt = `${tekstiIKontekstit(opts.konteksti, "raporti")}
 
 Biseda:
-${biseda(opts.kthesat)}
-
+${biseda(opts.kthesat, opts.konteksti)}
+${notaEPyetjeveTeKandidatit(opts.kthesat, opts.konteksti)}
 Vlerësimet e çdo përgjigjeje:
 ${vleresimet}
 

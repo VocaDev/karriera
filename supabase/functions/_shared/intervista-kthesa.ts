@@ -32,6 +32,12 @@ import {
   KUFIRI_I_SIGURISE,
   RIDREJTIMI_I_GJUHES,
   vleresoPergjigjen,
+  eshteKthesaEPyetjeveTeKandidatit,
+  gjeneroMbylljen,
+  kaloTePyetjetEKandidatit,
+  type MbylljaAI,
+  reagimiIMbylljes,
+  shenjatEBisedes,
 } from "./intervista-ai.ts";
 import type { Thirresi } from "./thirresi.ts";
 import { eshtePergjigjeBosh, PERSERITJA } from "./zeri-pa-ze.ts";
@@ -121,7 +127,10 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     const aktuale = kthesat[kthesat.length - 1];
     const gjatesia: Gjatesia = intervista.gjatesia === "plote" ? "plote" : "shkurter";
     const { min, max } = GJATESITE[gjatesia];
-    const nrPyetjeve = kthesat.filter((k) => k.lloji === "pyetje").length;
+    // "A keni ndonjë pyetje për ne?" s'është pyetje kryesore: s'numërohet (numëruesi i app-it dhe historiku mbeten ≤ max).
+    const nrPyetjeve = kthesat.filter(
+      (k) => k.lloji === "pyetje" && !eshteKthesaEPyetjeveTeKandidatit(intervista.konteksti as Konteksti | null, k.nr),
+    ).length;
 
     // ---------- Kandidati e mbyll vetë ----------
     if (perfundo) {
@@ -215,18 +224,11 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     const intervistuesi = intervistuesiNga(konteksti); // intervistat e vjetra pa fushën: "arta"
     const gjuha = intervista.gjuha as Gjuha;
     const meZe = hyrja.meZe === true; // përgjigjja erdhi nga njohja e zërit (intervista-zeri)
-    // Deri në MAKS_VAZHDIME pyetje vazhduese radhazi për të njëjtën pyetje kryesore.
-    const lejohetVazhdim = vazhdimetRadhazi(kthesat) < MAKS_VAZHDIME;
-    const menyra = vendosMenyren({
-      nrPyetjeve,
-      gjatesia,
-      lejohetVazhdim,
-      pergjigja,
-      pergjigjeTeVerteta: pergjigjeTeVerteta(kthesat, aktuale),
-    });
     const meKetePergjigje = kthesat.map((k) => (k.id === aktuale.id ? { ...k, pergjigja } : k));
+    // Kjo është përgjigjja ndaj "A keni ndonjë pyetje për ne?" (05.12): intervista mbyllet pas saj.
+    const ePyetjeveTeKandidatit = eshteKthesaEPyetjeveTeKandidatit(konteksti, aktuale.nr);
 
-    // Vlerësimi dhe pyetja tjetër njëherësh: kandidati pret vetëm sa më e ngadalta.
+    // Vlerësimi dhe pyetja tjetër (ose mbyllja) njëherësh: kandidati pret vetëm sa më e ngadalta.
     const vleresimiP = vleresoPergjigjen({
       userId: t.userId,
       konteksti,
@@ -234,49 +236,92 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       gjuha,
       meZe,
       kthesa: { reagimi: aktuale.reagimi, pyetja: aktuale.pyetja, pergjigja },
-    });
-    const kthesaP = gjeneroKthesen({
-      userId: t.userId,
-      konteksti,
-      intervistuesi,
-      gjuha,
-      gjatesia,
-      kthesat: meKetePergjigje,
-      nrPyetjeve,
-      menyra,
-      lejohetVazhdim,
-      meZe,
-      onReagimi: hyrja.onReagimi,
+      ...(ePyetjeveTeKandidatit ? { faza: "pyetjet_e_kandidatit" as const } : {}),
     });
     const nePlan = hyrja.nePlan;
-    const [vleresimi, kthesaAI] = nePlan
-      ? [null, (await Promise.allSettled([kthesaP]))[0]]
-      : await Promise.allSettled([vleresimiP, kthesaP]);
     if (nePlan) vleresimiP.catch(() => {}); // trajtohet te mbyllja në sfond; kjo vetëm e shënon si të trajtuar
-    if (kthesaAI.status === "rejected") {
-      await liroQirane();
-      const e = kthesaAI.reason;
-      if (e instanceof GabimIntervista) return gabimi(e.message, e.status, e.kodi);
-      throw e;
+
+    let vazhdon: boolean;
+    let lloji: "pyetje" | "vazhdim";
+    let reagimi: string | null;
+    let pyetja: string;
+    let nrIRi: number;
+    let shprehja: string;
+    let kontekstiIRi: Konteksti = konteksti;
+    let vleresimi: PromiseSettledResult<unknown> | null = null;
+
+    if (ePyetjeveTeKandidatit) {
+      // ---------- Mbyllja: përgjigje e shkurtër pyetjeve të kandidatit + hapi i radhës ----------
+      const mbylljaP = gjeneroMbylljen({ userId: t.userId, konteksti, intervistuesi, gjuha, kthesat: meKetePergjigje, meZe, onReagimi: hyrja.onReagimi });
+      const [v, m] = nePlan ? [null, (await Promise.allSettled([mbylljaP]))[0]] : await Promise.allSettled([vleresimiP, mbylljaP]);
+      vleresimi = v;
+      // Pa mbyllje nga AI-ja intervista s'ngec: një fjali e sinqertë rezervë (pa shpikur gjë) dhe raporti.
+      if (m.status === "rejected") console.error("[intervista-kthesa] Mbyllja e AI-së dështoi; u përdor teksti rezervë.");
+      const mbyllja: MbylljaAI | null = m.status === "fulfilled" ? m.value : null;
+      vazhdon = false;
+      lloji = "pyetje";
+      reagimi = reagimiIMbylljes(mbyllja, gjuha);
+      pyetja = "";
+      nrIRi = nrPyetjeve;
+      shprehja = mbyllja?.shprehja ?? "buzeqeshje";
+    } else {
+      // Deri në MAKS_VAZHDIME pyetje vazhduese radhazi për të njëjtën pyetje kryesore.
+      const lejohetVazhdim = vazhdimetRadhazi(kthesat) < MAKS_VAZHDIME;
+      const menyra = vendosMenyren({
+        nrPyetjeve,
+        gjatesia,
+        lejohetVazhdim,
+        pergjigja,
+        pergjigjeTeVerteta: pergjigjeTeVerteta(kthesat, aktuale),
+      });
+      const kthesaP = gjeneroKthesen({
+        userId: t.userId,
+        konteksti,
+        intervistuesi,
+        gjuha,
+        gjatesia,
+        kthesat: meKetePergjigje,
+        nrPyetjeve,
+        menyra,
+        lejohetVazhdim,
+        meZe,
+        onReagimi: hyrja.onReagimi,
+      });
+      const [v, kthesaAI] = nePlan ? [null, (await Promise.allSettled([kthesaP]))[0]] : await Promise.allSettled([vleresimiP, kthesaP]);
+      vleresimi = v;
+      if (kthesaAI.status === "rejected") {
+        await liroQirane();
+        const e = kthesaAI.reason;
+        if (e instanceof GabimIntervista) return gabimi(e.message, e.status, e.kodi);
+        throw e;
+      }
+
+      // ---------- Kodi vendos: vazhdon, kalon te pyetjet e kandidatit, apo mbaron ----------
+      const ai = kthesaAI.value;
+      const vendosur = kaloTePyetjetEKandidatit(
+        vendosKthesen({
+          ai,
+          menyra,
+          lejohetVazhdim,
+          konteksti,
+          gjuha,
+          nrPyetjeve,
+          nrAktual: aktuale.nr,
+          pyetjetEMeparshme: kthesat.map((k) => k.pyetja),
+          maksPyetje: max + KUFIRI_I_SIGURISE,
+        }),
+        { konteksti, gjuha, nrAktual: aktuale.nr, kandidatiPyeti: shenjatEBisedes(pergjigja).pyeti },
+      );
+      ({ vazhdon, lloji, reagimi, pyetja, nrIRi } = vendosur);
+      shprehja = vendosur.pyetjetEKandidatit ? "buzeqeshje" : ai.shprehja;
+      // Qasja e pyetjes së re ruhet te konteksti (private: app-i s'e lexon dot gjatë intervistës).
+      if (vendosur.qasja) kontekstiIRi = meQasjen(kontekstiIRi, vendosur.qasja);
+      if (vendosur.pyetjetEKandidatit) kontekstiIRi = { ...kontekstiIRi, pyetjet_e_kandidatit: aktuale.nr + 1 };
     }
     if (vleresimi?.status === "rejected") {
       // S'e ndal intervistën: raporti e vlerëson sërish këtë përgjigje.
       console.error("[intervista-kthesa] Vlerësimi i përgjigjes dështoi; do të provohet te raporti.");
     }
-
-    // ---------- Kodi vendos: vazhdon apo mbaron ----------
-    const ai = kthesaAI.value;
-    const { vazhdon, lloji, reagimi, pyetja, nrIRi, qasja } = vendosKthesen({
-      ai,
-      menyra,
-      lejohetVazhdim,
-      konteksti,
-      gjuha,
-      nrPyetjeve,
-      nrAktual: aktuale.nr,
-      pyetjetEMeparshme: kthesat.map((k) => k.pyetja),
-      maksPyetje: max + KUFIRI_I_SIGURISE,
-    });
 
     let kthesaERe: Pick<KthesaDB, "nr" | "lloji" | "reagimi" | "pyetja"> | null = null;
     if (vazhdon) {
@@ -297,7 +342,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       // Qasja e pyetjes së re ruhet te konteksti (private: app-i s'e lexon dot gjatë intervistës).
       await t.admin
         .from("intervistat")
-        .update({ nr_pyetjeve: nrIRi, ...(qasja ? { konteksti: meQasjen(konteksti, qasja) } : {}) })
+        .update({ nr_pyetjeve: nrIRi, ...(kontekstiIRi !== konteksti ? { konteksti: kontekstiIRi } : {}) })
         .eq("id", intervistaId)
         .eq("user_id", t.userId);
     } else {
@@ -338,7 +383,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     kthesaEZene = null;
 
     if (kthesaERe) {
-      return ok({ fund: false, kthesa: kthesaPerApp(kthesaERe, ai.shprehja), nr_pyetjeve: nrIRi, min, max });
+      return ok({ fund: false, kthesa: kthesaPerApp(kthesaERe, shprehja), nr_pyetjeve: nrIRi, min, max });
     }
     return ok({ fund: true, reagimi, nr_pyetjeve: nrIRi });
   } catch (e) {
