@@ -1,0 +1,66 @@
+{
+  "versioni": "pas",
+  "thirrje": 11,
+  "rezultatet": [
+    {
+      "persona": "en-forte",
+      "gjuha": "en",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T09:20:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Good morning, I'm Arta. Thanks for taking the time today. We'll talk about the Junior Web Developer role at Dardania Soft: first a bit about you, then the job, and at the end you can ask me your questions. So, to get started, tell me a little about yourself.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Good morning, Arta, thank you for having me. I'm a third-year Computer Engineering student at UMIB, and I've been building web and mobile apps for about a year now. This past summer I did a two-month internship at a small web agency in Mitrovica, where I worked on WordPress sites and built a contact form in React, so I got used to working with real clients and deadlines. My main project is Karriera, a React Native app with Supabase that I built with a friend for a university course; I personally did the login system and the job listing screens. I'm comfortable with JavaScript, React, Git and basic SQL, and I'm really keen to grow as a developer at Dardania Soft. Before we move on, could you tell me how code reviews work in your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Nice to hear about the agency work and the Karriera project, that gives me a good picture. What is it about Dardania Soft that made you apply for this role, and how does it connect to what you want to do next?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Thanks, Arta. What drew me to Dardania Soft is that you work on a wide range of client projects, and I think that's exactly the kind of environment where a junior developer learns fastest. My agency internship showed me I enjoy the full cycle, from understanding what a client needs to shipping a working feature, and I'd like to go deeper into React and maybe take on backend work with databases. Dardania Soft seems like a place where I could grow into that over the next couple of years. Before we wrap up, could you tell me how code reviews work in your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Good, that's clear. Let's move on to the work itself, since the listing mentions Git and pull requests in the team. Have you used pull requests before, for example on the Karriera project? If yes, what did you check when reviewing a teammate's code?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Yes, I've used pull requests on Karriera with my friend, and we usually opened a branch for each feature, like the login system, then asked each other to review before merging into main. When I reviewed his code, I checked that the feature actually worked on a real device, that the Supabase queries were safe and didn't expose data they shouldn't, and that the code was readable enough for someone else to pick up later. I also tried to leave small, specific comments instead of vague ones, and I learned to ask questions when I didn't understand a change rather than just approving it. Honestly, I'm still learning how to give feedback without sounding too blunt, so I'd like to see how your team handles that. Could you tell me how code reviews work in your team, how many reviewers a pull request needs and whether the author or reviewer merges it?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Noted on the review questions, we'll come back to them at the end. Let's move to REST APIs. If a request from a React component fails, how would you handle it so the user isn't left stuck?",
+          "meta": "pyetje menyra=zgjedh qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Good question, Arta. In React I'd wrap the fetch or axios call in try/catch, and keep three pieces of state: loading, error and data. While the request is pending I'd show a spinner or disable the submit button so the user doesn't click twice. If it fails, I'd show a clear message like 'Couldn't save your job, please try again', and a retry button, instead of a blank screen. On the Karriera app I did something similar for the job listings: if Supabase returned an error, the list showed a message and a reload option. I'd also log the actual error to the console during development so I can see the status code and fix the root cause. Before we move on, could you tell me how code reviews work in your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Alright, that covers the request handling well. That's all my questions. Now it's your turn: what would you like to know about us?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Thank you, Arta, that's a great question to end on. I'd love to know how code reviews work in your team: how many reviewers a pull request usually needs, and whether the author or the reviewer is the one who merges it. I'm also curious how new juniors get onboarded, and whether there's a mentor who reviews their first few pull requests more closely. Those answers would help me understand what a typical week looks like for me. Thanks again for your time today."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Good questions, and I'm glad you asked. Code reviews usually need one reviewer, and the author merges after approval. New juniors get a mentor for the first three months who looks more closely at their early pull requests. We'll review our conversation and get back to you soon. That's all from my side, thank you for your time.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 5,
+      "thirrje": 11
+    }
+  ]
+}

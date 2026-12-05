@@ -27,6 +27,7 @@ import {
   UUID,
   type Vleresimi,
   vleresoPergjigjen,
+  eshteKthesaEPyetjeveTeKandidatit,
 } from "../_shared/intervista-ai.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
@@ -127,7 +128,14 @@ Deno.serve(async (req: Request) => {
     if (paVleresim.length) {
       const rezultatet = await Promise.allSettled(
         paVleresim.map((k) =>
-          vleresoPergjigjen({ userId: t.userId, konteksti, intervistuesi, gjuha, kthesa: { reagimi: k.reagimi, pyetja: k.pyetja, pergjigja: k.pergjigja ?? "" } }),
+          vleresoPergjigjen({
+            userId: t.userId,
+            konteksti,
+            intervistuesi,
+            gjuha,
+            kthesa: { reagimi: k.reagimi, pyetja: k.pyetja, pergjigja: k.pergjigja ?? "" },
+            ...(eshteKthesaEPyetjeveTeKandidatit(konteksti, k.nr) ? { faza: "pyetjet_e_kandidatit" as const } : {}),
+          }),
         ),
       );
       await Promise.all(
@@ -150,7 +158,8 @@ Deno.serve(async (req: Request) => {
       throw e;
     }
     // Nota dhe gatishmëria mbështeten te citimet e vërteta nga përgjigjet (tokezoRaportin, 30.11).
-    const provat = tokezoRaportin(ai, kthesat);
+    // Pyetjet e kandidatit në fund (05.12) s'janë dëshmi për aftësitë e punës.
+    const provat = tokezoRaportin(ai, kthesat.filter((k) => !eshteKthesaEPyetjeveTeKandidatit(konteksti, k.nr)));
     if (provat.injeksion) console.info("[intervista-raporti] Një përgjigje provoi të diktojë notën; u injorua.");
 
     // ---------- Gatishmëria: para → pas ----------
