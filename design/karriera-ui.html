@@ -987,6 +987,21 @@ body.dark .ctx { background:rgba(0,0,0,.4); }
   opacity:0; transform:translate(-50%,-8px); transition:opacity .25s, transform .25s; pointer-events:none; }
 .ntoast.show { opacity:1; transform:translate(-50%,0); }
 
+/* Raporto (05.12, Google Play: teksti i AI-së raportohet brenda app-it): lidhje e qetë, gri, pa kornizë */
+.rp { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap; cursor:pointer; }
+.rp .ico { width:13px; height:13px; }
+.rp-quote { background:var(--surface2); border-radius:14px; padding:10px 12px; display:grid; gap:3px; }
+.rp-quote p { font-size:13.5px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.rp-li { display:flex; align-items:center; gap:12px; min-height:50px; padding:0 16px; font-size:15.5px; cursor:pointer; }
+.rp-li + .rp-li { border-top:1px solid var(--line); }
+.rp-li .radio { margin-left:auto; }
+.rp-li.on .radio { border:7px solid var(--text); }
+.rp-note { min-height:84px; border-radius:16px; background:var(--surface); box-shadow:0 1px 2px rgba(20,20,20,.06); padding:12px 14px; font-size:15px; color:var(--muted); line-height:1.4; }
+.rp-note b { color:var(--text); font-weight:500; }
+.bubble-ai { background:var(--surface); border:1px solid var(--line); border-radius:20px 20px 20px 6px; padding:12px 14px; display:grid; gap:6px; max-width:88%; }
+.bubble-me { background:var(--text); color:var(--bg); border-radius:20px 20px 6px 20px; padding:12px 14px; max-width:80%; margin-left:auto; font-size:15px; line-height:1.4; }
+.bubble-ai.held { transform:scale(.97); box-shadow:0 0 0 2px color-mix(in oklab, var(--text) 25%, transparent); }
+
 /* çelësi i sistemit: jeshil, sepse portokallia mbetet vetëm për progresin */
 .screen .on > .switch, .screen .switch.on { background:var(--sys-green); }
 
@@ -1177,6 +1192,7 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
 </svg>
 <header class="topbar">
   <a class="home" href="https://github.com/VocaDev/karriera" target="_blank" rel="noopener" title="Repo-ja në GitHub"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -1874,6 +1890,75 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
         <div class="cta"><button class="btn" data-go="s16">Mëso çka të mungon</button><button class="btn ghost" data-go="s14">Praktiko përsëri</button></div>
       </div></div>
       <p class="note">Prek skedat dhe hape çdo pyetje. Lajmi kryesor është progresi i gatishmërisë, jo nota. Gjuha e trupit dhe integriteti kanë ekranin e tyre.</p>
+    </section>
+
+    <!-- Raporto (05.12): Google Play kërkon që teksti i AI-së të raportohet brenda app-it. Lidhje e qetë aty ku del teksti i AI-së, fletë me arsyet, njoftimi lart. -->
+    <section class="frame" id="s15r">
+      <div class="frame-label">15r · Raporto: ku del <em>vetëm te teksti i AI-së</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="content" style="gap:12px">
+          <span class="back" data-go="s15"><svg class="ico"><use href="#i-back"/></svg>Rezultatet</span>
+          <h1 class="h-m">Intervista mbaroi</h1>
+          <div class="card" style="display:grid;gap:8px">
+            <div class="row-x" style="gap:8px;align-items:baseline"><span class="nk-num" style="font-size:34px">72</span><span class="muted small">/100 · nota e intervistës</span></div>
+            <p class="small">Shembuj të qartë te pyetja 1. Te pyetja 2 mungonte arsyeja pse e zgjodhe Supabase-in.</p>
+            <div class="between" style="align-items:flex-end"><span class="xs muted">Vlerësim praktik nga AI-ja, jo parashikim punësimi.</span><span class="rp" data-go="s15s"><svg class="ico"><use href="#i-flag"/></svg>Raporto</span></div>
+          </div>
+          <h2 class="h-s">Përgjigjet · 4</h2>
+          <div class="list">
+            <div class="li exp open"><svg class="ico warn"><use href="#i-alert"/></svg><div class="grow"><b>Pyetja 2</b><div class="small muted">Pse Supabase dhe jo server yti?</div></div><svg class="ico sm muted chev"><use href="#i-chev"/></svg><div class="more"><b>Mirë:</b> e përmende Auth-in dhe RLS-in.<br/><b>Përmirëso:</b> thuaj pse të ndihmuan ty, me një shembull.<div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="rp" data-go="s15s"><svg class="ico"><use href="#i-flag"/></svg>Raporto këtë vlerësim</span></div></div></div>
+            <div class="li exp"><svg class="ico warn"><use href="#i-alert"/></svg><div class="grow"><b>Pyetja 3</b><div class="small muted">Çka shfaq ky komponent?</div></div><svg class="ico sm muted chev"><use href="#i-chev"/></svg></div>
+          </div>
+          <div class="nk-lbl" style="margin-top:6px">Gjatë intervistës</div>
+          <div class="bubble-ai held" data-go="s15s"><span class="xs muted" style="font-weight:700">Arta · pyetje vazhduese</span><span class="small" style="font-weight:600">Pse e zgjodhe Supabase-in dhe jo një server tëndin?</span></div>
+          <div class="xs muted" style="text-align:center">Mbaje gishtin te pyetja → hapet fleta e raportit</div>
+        </div>
+      </div></div>
+      <p class="note">Lidhja <b>⚑ Raporto</b> është e qetë (gri, 12.5, pa kornizë) dhe del vetëm poshtë tekstit që e shkroi AI-ja: nota dhe vlerësimi i çdo përgjigjeje (15), analiza e CV-së (06), shpjegimi te "A jam gati?" (12) dhe CV-ja e krijuar me AI. Në intervistë s'ka buton shtesë: mbaje gishtin te pyetja (VoiceOver: veprimi "Raporto pyetjen").</p>
+    </section>
+
+    <section class="frame" id="s15s">
+      <div class="frame-label">15s · Fleta "Raporto" <em>formSheet, sa përmbajtja</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="dimtop"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="content" style="gap:12px">
+            <div class="between"><h1 class="h-m">Raporto përgjigjen</h1><span class="iconbtn" data-go="s15r"><svg class="ico"><use href="#i-x"/></svg></span></div>
+            <p class="small muted">Diçka që shkroi AI-ja është fyese, e gabuar ose s'duhej të ishte aty? Na trego. E shqyrton ekipi i Karrierës.</p>
+            <div class="rp-quote"><span class="xs muted" style="font-weight:700">Pyetja 2 · vlerësimi</span><p>Përmirëso: thuaj pse të ndihmuan ty, me një shembull.</p></div>
+            <div class="nk-lbl">Çka nuk shkon?</div>
+            <div class="list">
+              <div class="rp-li">Fyese ose e papërshtatshme<span class="radio"></span></div>
+              <div class="rp-li on">E gabuar ose mashtruese<span class="radio"></span></div>
+              <div class="rp-li">Tjetër<span class="radio"></span></div>
+            </div>
+            <div class="nk-lbl">Shënim (opsional)</div>
+            <div class="rp-note"><b>Te CV-ja e kam shkruar pse e zgjodha, e lexoi gabim.</b></div>
+            <button class="btn" data-go="s15t">Dërgo raportin</button>
+            <div class="xs muted" style="text-align:center">Ruhet me llogarinë tënde dhe me këtë tekst, që ta shohim çka ndodhi.</div>
+          </div>
+        </div>
+      </div></div>
+      <p class="note">Tri arsye, një shënim i lirë (500 shenja). "Tjetër" kërkon dy-tri fjalë; pa arsye, butoni dridhet dhe del udhëzimi. Rreshtat e arsyeve janë lista e sistemit (dridhje e lehtë kur zgjedh). Prek <b>Dërgo raportin</b>.</p>
+    </section>
+
+    <section class="frame" id="s15t">
+      <div class="frame-label">15t · Pas dërgimit <em>njoftimi + dridhja</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="ntoast show" style="transition:none"><span class="row-x" style="gap:8px;justify-content:center"><svg class="ico sm" style="color:var(--ok)"><use href="#i-check"/></svg>Faleminderit, e shqyrtojmë</span></div>
+        <div class="content" style="gap:12px">
+          <span class="back" data-go="s15"><svg class="ico"><use href="#i-back"/></svg>Rezultatet</span>
+          <h1 class="h-m">Intervista mbaroi</h1>
+          <div class="list">
+            <div class="li exp open"><svg class="ico warn"><use href="#i-alert"/></svg><div class="grow"><b>Pyetja 2</b><div class="small muted">Pse Supabase dhe jo server yti?</div></div><svg class="ico sm muted chev"><use href="#i-chev"/></svg><div class="more"><b>Mirë:</b> e përmende Auth-in dhe RLS-in.<br/><b>Përmirëso:</b> thuaj pse të ndihmuan ty, me një shembull.<div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="rp"><svg class="ico"><use href="#i-check"/></svg>U raportua</span></div></div></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="note">Fleta mbyllet, telefoni dridhet (sukses) dhe njoftimi lart thotë <b>"Faleminderit, e shqyrtojmë"</b>. Te i njëjti tekst lidhja bëhet "✓ U raportua" deri sa të dalësh nga ekrani. Pa internet: fleta mbetet hapur me mesazhin e zakonshëm dhe "Provo përsëri".</p>
     </section>
 
     <section class="frame" id="s16">
