@@ -987,6 +987,36 @@ body.dark .ctx { background:rgba(0,0,0,.4); }
   opacity:0; transform:translate(-50%,-8px); transition:opacity .25s, transform .25s; pointer-events:none; }
 .ntoast.show { opacity:1; transform:translate(-50%,0); }
 
+/* Raporto (05.12, Google Play: teksti i AI-së raportohet brenda app-it): lidhje e qetë, gri, pa kornizë */
+.rp { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap; cursor:pointer; }
+.rp .ico { width:13px; height:13px; }
+.rp-quote { background:var(--surface2); border-radius:14px; padding:10px 12px; display:grid; gap:3px; }
+.rp-quote p { font-size:13.5px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.rp-li { display:flex; align-items:center; gap:12px; min-height:50px; padding:0 16px; font-size:15.5px; cursor:pointer; }
+.rp-li + .rp-li { border-top:1px solid var(--line); }
+.rp-li .radio { margin-left:auto; }
+.rp-li.on .radio { border:7px solid var(--text); }
+.rp-note { min-height:84px; border-radius:16px; background:var(--surface); box-shadow:0 1px 2px rgba(20,20,20,.06); padding:12px 14px; font-size:15px; color:var(--muted); line-height:1.4; }
+.rp-note b { color:var(--text); font-weight:500; }
+.bubble-ai { background:var(--surface); border:1px solid var(--line); border-radius:20px 20px 20px 6px; padding:12px 14px; display:grid; gap:6px; max-width:88%; }
+.bubble-me { background:var(--text); color:var(--bg); border-radius:20px 20px 6px 20px; padding:12px 14px; max-width:80%; margin-left:auto; font-size:15px; line-height:1.4; }
+.bubble-ai.held { transform:scale(.97); box-shadow:0 0 0 2px color-mix(in oklab, var(--text) 25%, transparent); }
+/* Kreu A/B (05.12, vetëm maketë) */
+.ka-gap { display:grid; gap:0; }
+.ka-row { display:flex; align-items:center; gap:12px; min-height:48px; padding:0 2px; }
+.ka-row + .ka-row { border-top:1px solid var(--line); }
+.ka-st { width:22px; height:22px; border-radius:50%; flex:none; display:grid; place-items:center; border:2px solid var(--line); }
+.ka-st.half { border-color:var(--accent); background:conic-gradient(var(--accent) 0 50%, transparent 50% 100%); }
+.ka-st.done { border-color:var(--ok); background:var(--ok); color:#fff; }
+.ka-st.done .ico { width:12px; height:12px; stroke-width:3; }
+.ka-st.none { border-style:dashed; }
+.kb-lane { display:grid; gap:6px; padding:12px 0; }
+.kb-lane + .kb-lane { border-top:1px solid var(--line); }
+.kb-lane .trk { margin-top:0; }
+.kb-dots { display:flex; gap:6px; }
+.kb-dots i { width:12px; height:12px; border-radius:50%; background:var(--surface2); border:1.5px solid var(--line); }
+.kb-dots i.on { background:var(--accent); border-color:var(--accent); }
+
 /* çelësi i sistemit: jeshil, sepse portokallia mbetet vetëm për progresin */
 .screen .on > .switch, .screen .switch.on { background:var(--sys-green); }
 
@@ -1164,6 +1194,7 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
 </svg>
 <header class="topbar">
   <a class="home" href="https://github.com/VocaDev/karriera" target="_blank" rel="noopener" title="Repo-ja në GitHub"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -1595,6 +1626,66 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
       <p class="note">Gjithmonë një <b>hap i radhës</b>, për punën ku je më afër, me afatin. Vija tregon kontrollet e vërteta të "A jam gati?" (dy kontrolle ose më shumë) dhe "Të mungojnë" vjen nga rezultati i fundit; pa to, kartat s'tregojnë numër. Puna kryesore s'përsëritet poshtë. Streak-u lart djathtas.</p>
     </section>
 
+    <!-- Kreu A dhe B (05.12): VETËM MAKETË, për zgjedhjen e Gentit. Asgjë s'është ndërtuar. Çdo numër ka burim të vërtetë (shënuar te shënimi). -->
+    <section class="frame" id="s8a">
+      <div class="frame-label">08a · Kreu, varianti A <em>"Çka të ndan nga gati"</em></div>
+      <div class="phone"><div class="screen has-tabs">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="content">
+          <div class="between"><div><div class="small muted">E shtunë, 5 dhjetor</div><h1 class="h-l">Mirëdita, Genti</h1></div><span class="streak"><svg class="ico sm"><use href="#i-flame"/></svg>2</span></div>
+          <div class="card" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)">
+            <div class="between"><span class="small muted">Më afër je te</span><span class="xs" style="font-weight:700;white-space:nowrap">Edhe 9 ditë · 14.12</span></div>
+            <div><h2 class="h-m">Praktikant Backend (Node.js)</h2><div class="small muted nk-one">Ibri Tech · Mitrovicë</div></div>
+            <div class="between" style="align-items:flex-end"><div style="display:grid;gap:3px"><div class="nk-num">71<small>%</small></div><div class="small" style="font-weight:700">gati</div><div class="nk-up">+6 nga kontrolli i kaluar</div></div><svg class="nk-spark" viewBox="0 0 176 70" width="150" height="60" role="img" aria-label="Gatishmëria: 58%, 65%, 71%"><text x="14" y="68">24.11</text><text x="88" y="68">30.11</text><text x="162" y="68">04.12</text><path d="M14 40 L88 26 L162 12 L162 55 L14 55 Z" fill="var(--accent)" opacity=".1"/><path d="M14 40 L88 26 L162 12" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="40" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><circle cx="88" cy="26" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><circle cx="162" cy="12" r="6" fill="var(--accent)"/></svg></div>
+            <div class="nk-hr"></div>
+            <div class="between"><b class="small">Çka të ndan nga gati</b><span class="xs muted">1 nga 3 gati</span></div>
+            <div class="ka-gap">
+              <div class="ka-row"><span class="ka-st done"><svg class="ico"><use href="#i-check"/></svg></span><div class="grow small"><b>REST API</b><div class="xs muted">E mbarove burimin · përqindja ndryshon te kontrolli i radhës</div></div></div>
+              <div class="ka-row"><span class="ka-st half"></span><div class="grow small"><b>Testimi (Jest)</b><div class="xs muted">Ke nisur 1 burim</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+              <div class="ka-row"><span class="ka-st none"></span><div class="grow small"><b>Docker</b><div class="xs muted">S'ke nisur ende</div></div><svg class="ico sm muted"><use href="#i-chev"/></svg></div>
+            </div>
+            <button class="btn sm">Vazhdo: Testimi (Jest)</button>
+          </div>
+          <div class="small muted">Që herën e fundit: 2 punë të reja për ty</div>
+          <div class="between"><h2 class="h-s">Punët për ty</h2><span class="small" style="color:var(--accent)">Të gjitha</span></div>
+          <div class="jc" data-role="pr"><span class="ribbon p d-only">NË PROCES</span>
+            <div class="jc-main"><div class="jc-top"><span class="tag">ZYRË</span><span class="code">KJ-2620</span></div><div class="jc-title">Asistent/e administrative</div><div class="jc-meta">Studio Mitrovica, Mitrovicë</div></div>
+            <div class="jc-stub"><div class="rd" style="--v:55"><span class="rd-num">55<small>%</small></span><span class="rd-lbl">gati</span><span class="rd-bar"><i></i></span></div></div>
+          </div>
+        </div>
+        <div class="tabbar"><div class="tab on"><svg class="ico"><use href="#i-home"/></svg>Sot</div><div class="tab"><svg class="ico"><use href="#i-brief"/></svg>Punët</div><div class="tab"><svg class="ico"><use href="#i-mic"/></svg>Stërvitja</div><div class="tab"><svg class="ico"><use href="#i-user"/></svg>Profili</div></div>
+      </div></div>
+      <p class="note"><b>Shton:</b> mungesat e punës bëhen listë pune: çdo aftësi me gjendjen e saj te Mëso (mbaruar / nisur / s'ke nisur), dhe butoni të çon te e para që s'ka mbaruar. <b>Heq:</b> rreshtin "Të mungojnë: …" dhe rrugën e vogël (lista e tregon vetë hapin). <b>Të dhënat:</b> kontrolletEFundit (71%, +6), historiaEPunes (vija), gatishmeriaEFundit.mungon + mesoPerPunen().kerkesat[].gjendja, afati i punës, qeHereEFundit. Asgjë e re në server.</p>
+    </section>
+
+    <section class="frame" id="s8b">
+      <div class="frame-label">08b · Kreu, varianti B <em>"Të gjitha punët e tua"</em></div>
+      <div class="phone"><div class="screen has-tabs">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="content">
+          <div class="between"><div><div class="small muted">E shtunë, 5 dhjetor</div><h1 class="h-l">Mirëdita, Genti</h1></div><span class="streak"><svg class="ico sm"><use href="#i-flame"/></svg>2</span></div>
+          <div class="card" style="display:grid;gap:10px">
+            <div class="between"><span class="small muted">Hapi i radhës</span><span class="xs" style="font-weight:700;white-space:nowrap">Edhe 9 ditë · 14.12</span></div>
+            <div class="between" style="align-items:center"><div><h2 class="h-m">Mëso: Testimi (Jest)</h2><div class="small muted nk-one">Praktikant Backend · Ibri Tech</div></div><div style="text-align:right"><div class="nk-num" style="font-size:34px">71<small>%</small></div><div class="nk-up">+6</div></div></div>
+            <button class="btn sm">Hap mësimin</button>
+          </div>
+          <div class="card" style="padding:4px 16px">
+            <div class="between" style="padding-top:12px"><b class="small">Punët e tua · 3</b><span class="xs muted">sipas gatishmërisë</span></div>
+            <div class="kb-lane"><div class="between"><span class="small" style="font-weight:700">Praktikant Backend</span><span class="small"><b>71%</b> <span class="nk-up">+6</span></span></div><div class="trk" data-s="3"></div></div>
+            <div class="kb-lane"><div class="between"><span class="small" style="font-weight:700">Asistent/e administrative</span><span class="small"><b>55%</b></span></div><div class="trk" data-s="2"></div></div>
+            <div class="kb-lane"><div class="between"><span class="small" style="font-weight:700">Junior QA Engineer</span><span class="xs muted">pa kontroll</span></div><div class="trk" data-s="1"></div></div>
+          </div>
+          <div class="card row-x" style="gap:14px"><div class="kb-dots"><i class="on"></i><i class="on"></i><i></i></div><div class="grow"><b class="small">Java jote · 2 nga 3 ditë</b><div class="xs muted">Edhe 1 ditë praktikë këtë javë. 5 minuta mjaftojnë.</div></div></div>
+          <div class="between"><h2 class="h-s">Të reja për ty · 2</h2><span class="small" style="color:var(--accent)">Të gjitha</span></div>
+          <div class="jc" data-role="swe">
+            <div class="jc-main"><div class="jc-top"><span class="tag">SWE</span><span class="code">PP-0412</span></div><div class="jc-title">Junior Frontend (React)</div><div class="jc-meta">Kodi Studio, Prishtinë · sot</div></div>
+          </div>
+        </div>
+        <div class="tabbar"><div class="tab on"><svg class="ico"><use href="#i-home"/></svg>Sot</div><div class="tab"><svg class="ico"><use href="#i-brief"/></svg>Punët</div><div class="tab"><svg class="ico"><use href="#i-mic"/></svg>Stërvitja</div><div class="tab"><svg class="ico"><use href="#i-user"/></svg>Profili</div></div>
+      </div></div>
+      <p class="note"><b>Shton:</b> të gjitha punët në proces me një shikim (rruga + % + ndryshimi), renditur nga më e afërta te gati; "Java jote" rikthehet (StreakKarta, ditët e vërteta). <b>Heq:</b> vijën e trendit dhe "Të mungojnë" nga karta e hapit (mbeten te "A jam gati?"); punët e reja janë vetëm ato për ty. <b>Të dhënat:</b> bashkoPunetEMia (të ruajturat + kontrollet), kontrolletEFundit (% dhe delta), hapi i rrugës nga burimi i kontrollit të fundit (cv/intervista) dhe mesoPerPunen, javaJote(ditët), qeHereEFundit.</p>
+    </section>
+
     <section class="frame" id="s9">
       <div class="frame-label">09 · Punët <em>tab 2 · filtrat</em></div>
       <div class="phone"><div class="screen has-tabs" data-jobs>
@@ -1861,6 +1952,75 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
         <div class="cta"><button class="btn" data-go="s16">Mëso çka të mungon</button><button class="btn ghost" data-go="s14">Praktiko përsëri</button></div>
       </div></div>
       <p class="note">Prek skedat dhe hape çdo pyetje. Lajmi kryesor është progresi i gatishmërisë, jo nota. Gjuha e trupit dhe integriteti kanë ekranin e tyre.</p>
+    </section>
+
+    <!-- Raporto (05.12): Google Play kërkon që teksti i AI-së të raportohet brenda app-it. Lidhje e qetë aty ku del teksti i AI-së, fletë me arsyet, njoftimi lart. -->
+    <section class="frame" id="s15r">
+      <div class="frame-label">15r · Raporto: ku del <em>vetëm te teksti i AI-së</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="content" style="gap:12px">
+          <span class="back" data-go="s15"><svg class="ico"><use href="#i-back"/></svg>Rezultatet</span>
+          <h1 class="h-m">Intervista mbaroi</h1>
+          <div class="card" style="display:grid;gap:8px">
+            <div class="row-x" style="gap:8px;align-items:baseline"><span class="nk-num" style="font-size:34px">72</span><span class="muted small">/100 · nota e intervistës</span></div>
+            <p class="small">Shembuj të qartë te pyetja 1. Te pyetja 2 mungonte arsyeja pse e zgjodhe Supabase-in.</p>
+            <div class="between" style="align-items:flex-end"><span class="xs muted">Vlerësim praktik nga AI-ja, jo parashikim punësimi.</span><span class="rp" data-go="s15s"><svg class="ico"><use href="#i-flag"/></svg>Raporto</span></div>
+          </div>
+          <h2 class="h-s">Përgjigjet · 4</h2>
+          <div class="list">
+            <div class="li exp open"><svg class="ico warn"><use href="#i-alert"/></svg><div class="grow"><b>Pyetja 2</b><div class="small muted">Pse Supabase dhe jo server yti?</div></div><svg class="ico sm muted chev"><use href="#i-chev"/></svg><div class="more"><b>Mirë:</b> e përmende Auth-in dhe RLS-in.<br/><b>Përmirëso:</b> thuaj pse të ndihmuan ty, me një shembull.<div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="rp" data-go="s15s"><svg class="ico"><use href="#i-flag"/></svg>Raporto këtë vlerësim</span></div></div></div>
+            <div class="li exp"><svg class="ico warn"><use href="#i-alert"/></svg><div class="grow"><b>Pyetja 3</b><div class="small muted">Çka shfaq ky komponent?</div></div><svg class="ico sm muted chev"><use href="#i-chev"/></svg></div>
+          </div>
+          <div class="nk-lbl" style="margin-top:6px">Gjatë intervistës</div>
+          <div class="bubble-ai held" data-go="s15s"><span class="xs muted" style="font-weight:700">Arta · pyetje vazhduese</span><span class="small" style="font-weight:600">Pse e zgjodhe Supabase-in dhe jo një server tëndin?</span></div>
+          <div class="xs muted" style="text-align:center">Mbaje gishtin te pyetja → hapet fleta e raportit</div>
+        </div>
+      </div></div>
+      <p class="note">Lidhja <b>⚑ Raporto</b> është e qetë (gri, 12.5, pa kornizë) dhe del vetëm poshtë tekstit që e shkroi AI-ja: nota dhe vlerësimi i çdo përgjigjeje (15), analiza e CV-së (06), shpjegimi te "A jam gati?" (12) dhe CV-ja e krijuar me AI. Në intervistë s'ka buton shtesë: mbaje gishtin te pyetja (VoiceOver: veprimi "Raporto pyetjen").</p>
+    </section>
+
+    <section class="frame" id="s15s">
+      <div class="frame-label">15s · Fleta "Raporto" <em>formSheet, sa përmbajtja</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="dimtop"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="content" style="gap:12px">
+            <div class="between"><h1 class="h-m">Raporto përgjigjen</h1><span class="iconbtn" data-go="s15r"><svg class="ico"><use href="#i-x"/></svg></span></div>
+            <p class="small muted">Diçka që shkroi AI-ja është fyese, e gabuar ose s'duhej të ishte aty? Na trego. E shqyrton ekipi i Karrierës.</p>
+            <div class="rp-quote"><span class="xs muted" style="font-weight:700">Pyetja 2 · vlerësimi</span><p>Përmirëso: thuaj pse të ndihmuan ty, me një shembull.</p></div>
+            <div class="nk-lbl">Çka nuk shkon?</div>
+            <div class="list">
+              <div class="rp-li">Fyese ose e papërshtatshme<span class="radio"></span></div>
+              <div class="rp-li on">E gabuar ose mashtruese<span class="radio"></span></div>
+              <div class="rp-li">Tjetër<span class="radio"></span></div>
+            </div>
+            <div class="nk-lbl">Shënim (opsional)</div>
+            <div class="rp-note"><b>Te CV-ja e kam shkruar pse e zgjodha, e lexoi gabim.</b></div>
+            <button class="btn" data-go="s15t">Dërgo raportin</button>
+            <div class="xs muted" style="text-align:center">Ruhet me llogarinë tënde dhe me këtë tekst, që ta shohim çka ndodhi.</div>
+          </div>
+        </div>
+      </div></div>
+      <p class="note">Tri arsye, një shënim i lirë (500 shenja). "Tjetër" kërkon dy-tri fjalë; pa arsye, butoni dridhet dhe del udhëzimi. Rreshtat e arsyeve janë lista e sistemit (dridhje e lehtë kur zgjedh). Prek <b>Dërgo raportin</b>.</p>
+    </section>
+
+    <section class="frame" id="s15t">
+      <div class="frame-label">15t · Pas dërgimit <em>njoftimi + dridhja</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="ntoast show" style="transition:none"><span class="row-x" style="gap:8px;justify-content:center"><svg class="ico sm" style="color:var(--ok)"><use href="#i-check"/></svg>Faleminderit, e shqyrtojmë</span></div>
+        <div class="content" style="gap:12px">
+          <span class="back" data-go="s15"><svg class="ico"><use href="#i-back"/></svg>Rezultatet</span>
+          <h1 class="h-m">Intervista mbaroi</h1>
+          <div class="list">
+            <div class="li exp open"><svg class="ico warn"><use href="#i-alert"/></svg><div class="grow"><b>Pyetja 2</b><div class="small muted">Pse Supabase dhe jo server yti?</div></div><svg class="ico sm muted chev"><use href="#i-chev"/></svg><div class="more"><b>Mirë:</b> e përmende Auth-in dhe RLS-in.<br/><b>Përmirëso:</b> thuaj pse të ndihmuan ty, me një shembull.<div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="rp"><svg class="ico"><use href="#i-check"/></svg>U raportua</span></div></div></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="note">Fleta mbyllet, telefoni dridhet (sukses) dhe njoftimi lart thotë <b>"Faleminderit, e shqyrtojmë"</b>. Te i njëjti tekst lidhja bëhet "✓ U raportua" deri sa të dalësh nga ekrani. Pa internet: fleta mbetet hapur me mesazhin e zakonshëm dhe "Provo përsëri".</p>
     </section>
 
     <section class="frame" id="s16">
