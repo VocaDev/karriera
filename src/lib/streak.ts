@@ -1,6 +1,10 @@
 // Streak-u i vërtetë (WP15): sa ditë rresht ka pasur praktikë reale (një kartë praktike e shënuar ose një intervistë
 // e mbyllur). Pa pikë dhe pa numra të shpikur. Një ditë e humbur e kthen në 0.
-// Dita = "YYYY-MM-DD" sipas orës së telefonit. Ky skedar s'ka importe, që ta testojmë me node (tests/streak.test.mjs).
+// Dita = "YYYY-MM-DD" sipas orës së telefonit.
+
+import { OBJEKTIVI_JAVOR } from "./objektivi.ts";
+
+export { OBJEKTIVI_JAVOR };
 
 export type Dita = string;
 
@@ -53,8 +57,6 @@ export function shtoDiten(ditet: readonly Dita[], dita: Dita, maks = 60): Dita[]
 // Zëvendëson serinë ditore në Kre. Përdor të njëjtat ditë të ruajtura (streak-ruajtja + historiku i intervistave), prandaj
 // s'ka asgjë për të migruar: ditët e vjetra numërohen menjëherë në javët e tyre. Java nis të hënën.
 
-export const OBJEKTIVI_JAVOR = 3;
-
 /** E hëna e javës së një date, si "YYYY-MM-DD". */
 export function eHenaEJaves(data: Date): Dita {
   const d = new Date(data.getFullYear(), data.getMonth(), data.getDate());
@@ -106,7 +108,7 @@ export function tekstiIJaves(j: JavaJote, sot: Date): { titulli: string; shenimi
   const titulli = `Java jote · ${Math.min(j.bere, OBJEKTIVI_JAVOR)} nga ${OBJEKTIVI_JAVOR} ditë`;
   const rresht = j.javeRresht > 1 ? ` ${j.javeRresht} javë rresht.` : "";
   if (j.mbyllur) return { titulli, shenimi: `E mbylle javën. Shihemi të hënën.${rresht}` };
-  if (j.bere === 0 && j.diteTeMbetura >= 4) return { titulli, shenimi: "Fillo javën: 3 ditë praktikë, 5 minuta secila." };
+  if (j.bere === 0 && j.diteTeMbetura >= 4) return { titulli, shenimi: `Fillo javën: ${OBJEKTIVI_JAVOR} ditë praktikë, 5 minuta secila.` };
   const mbeten = OBJEKTIVI_JAVOR - j.bere;
   const ditaEJaves = (sot.getDay() + 6) % 7; // 3 = e enjte
   if (ditaEJaves >= 3 && mbeten <= j.diteTeMbetura) {

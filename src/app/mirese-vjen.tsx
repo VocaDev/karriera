@@ -51,7 +51,12 @@ export default function MireSeVjen() {
       </View>
 
       <View style={styles.mesi}>
-        <GatiMadhe perqindja={78} etiketa={tr("mireseardhja.gati")} />
+        <View>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
+            {tr("mireseardhja.shembull")}
+          </T>
+          <GatiMadhe perqindja={78} etiketa={tr("mireseardhja.gati")} />
+        </View>
         <T
           pesha="trashe"
           madhesia={SHKALLA_TEKSTIT.title}
