@@ -47,6 +47,10 @@ export function boshlleqetEPozites(kandidatet: readonly { mungon: readonly strin
 
 // ---------- Pozita: kandidatët e rinj që nga vizita e fundit ----------
 
+/** Prefiksi i çelësave lokalë të "Të rinj" (një për pozitë). Fshihen te dalja dhe fshirja e llogarisë. */
+export const PREFIKSI_I_TE_PARAVE = "karriera.pozita.teparet.";
+export const eshteCelesITeParave = (celesi: string): boolean => celesi.startsWith(PREFIKSI_I_TE_PARAVE);
+
 /**
  * Kodet e reja: ato që s'ishin te lista herën e kaluar. Në vizitën e parë (s'ka listë të ruajtur) asnjë s'është
  * "i ri", që të mos shënohen të gjithë.

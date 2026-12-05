@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import FshiLlogarine from "@/components/FshiLlogarine";
 import { gjendjaEGabimit, PA_INTERNET_KANDIDATET, useKandidatet } from "@/components/Kandidatet";
 import { useNjoftim } from "@/components/Njoftimet";
 import { Aftesia, Aftesite, Inicialet, NumratTre } from "@/components/rolet/Bordi";
@@ -196,6 +197,8 @@ export default function Kompania() {
       )}
 
       <ButoniDil />
+      {/* Punëdhënësi s'ka tab Profili: fshirja e llogarisë (kërkesë e Google Play) jeton këtu, poshtë "Dil". */}
+      <FshiLlogarine lloji="punedhenes" />
       {fletaOrg && (
         <FletaEOrganizates
           hapur
