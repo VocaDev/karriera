@@ -1,5 +1,5 @@
 // "Raporto" për tekstin e AI-së (Google Play, bordi 15r–15t): kontrolli para dërgimit, parametrat e fletës dhe
-// përputhja me kufijtë dhe RLS-in e migrimit 20261205100000_raportimet_ai.sql.
+// përputhja me kufijtë dhe RLS-in e migrimit 20261205110000_raportimet_ai.sql.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -83,7 +83,7 @@ test("gabimet e bazës: kufiri ditor (RLS) dhe sesioni; të tjerat i lë për me
 });
 
 test("migrimi: të njëjtat arsye, burime dhe kufij; RLS vetëm të miat, pa update/delete", () => {
-  const sql = readFileSync(new URL("../supabase/migrations/20261205100000_raportimet_ai.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../supabase/migrations/20261205110000_raportimet_ai.sql", import.meta.url), "utf8");
   assert.match(sql, new RegExp(`arsyeja in \\(${ARSYET.map((a) => `'${a.id}'`).join(", ")}\\)`));
   assert.match(sql, /burimi in \('intervista', 'raporti', 'cv', 'cv_krijuar', 'gati'\)/);
   assert.match(sql, new RegExp(`char_length\\(shenimi\\) <= ${KUFIJTE_E_RAPORTIT.shenimi}`));

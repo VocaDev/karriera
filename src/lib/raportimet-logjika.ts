@@ -1,5 +1,5 @@
 // "Raporto" për tekstin e AI-së (Google Play, bordi 15r–15t): pjesa pa import, që testet ta provojnë.
-// Kufijtë janë të njëjtët si te migrimi 20261205100000_raportimet_ai.sql: gabimi del në telefon para se të dërgohet.
+// Kufijtë janë të njëjtët si te migrimi 20261205110000_raportimet_ai.sql: gabimi del në telefon para se të dërgohet.
 
 export type BurimiIRaportit = "intervista" | "raporti" | "cv" | "cv_krijuar" | "gati";
 export type ArsyejaERaportit = "fyese" | "e_gabuar" | "tjeter";
