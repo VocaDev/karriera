@@ -23,6 +23,7 @@ import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
 import { KOHA_E_AI, KOHA_E_LEXIMIT, KOHA_E_NGARKIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { useTema } from "@/lib/tema";
+import RaportoAI from "@/components/RaportoAI";
 
 const FORMATET: { id: FormatiCV; emri: string }[] = [
   { id: "ks", emri: "Kosovë" },
@@ -392,6 +393,7 @@ export default function DokumentiCV() {
           </T>
         </View>
       ) : null}
+      {cvId ? <RaportoAI burimi="cv_krijuar" objektId={cvId} pjesa="CV-ja e krijuar me AI" teksti={cv.profili} /> : null}
 
       {formati === "ats" ? (
         <T zbehur madhesia={12} style={styles.shenimATS}>

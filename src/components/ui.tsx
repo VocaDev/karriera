@@ -199,6 +199,7 @@ export const IKONAT = {
   email: { ios: "envelope.fill", android: "mail" },
   kerko: { ios: "magnifyingglass", android: "search" },
   mbyll: { ios: "xmark.circle.fill", android: "cancel" },
+  flamuri: { ios: "flag", android: "flag" },
 } satisfies Record<string, EmriIkones>;
 
 /** Tag-u i bordit (12/600, rreze 6, surface2), p.sh. "SWE", "ZYRË" ose "Gati". */

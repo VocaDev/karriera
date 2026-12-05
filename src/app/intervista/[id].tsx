@@ -1,11 +1,12 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
   BackHandler,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -18,6 +19,7 @@ import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useNjoftim } from "@/components/Njoftimet";
+import { rrugaERaportit } from "@/components/RaportoAI";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
@@ -150,9 +152,12 @@ function Intervista() {
     );
   }
 
-  // Android: butoni "mbrapa" i sistemit kalon nga i njëjti konfirmim.
+  // Android: butoni "mbrapa" i sistemit kalon nga i njëjti konfirmim. Kur sipër është një fletë (Raporto),
+  // "mbrapa" i takon asaj: e mbyll fletën, jo intervistën.
+  const navigimi = useNavigation();
   useEffect(() => {
     const abonimi = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!navigimi.isFocused()) return false;
       dil();
       return true;
     });
@@ -203,6 +208,7 @@ function Intervista() {
       {bisedaEDukshme(seanca?.biseda ?? [], meZe, bisedaHapur).map((m, i, lista) => (
         <Flluska
           key={m.id}
+          intervistaId={id}
           mesazhi={m}
           gjuha={info?.gjuha ?? "sq"}
           intervistuesi={intervistuesi}
@@ -462,11 +468,13 @@ function Statusi({
 }
 
 function Flluska({
+  intervistaId,
   mesazhi,
   gjuha,
   intervistuesi,
   eFundit = false,
 }: {
+  intervistaId: string;
   mesazhi: Mesazhi;
   gjuha: Gjuha;
   intervistuesi: Intervistuesi;
@@ -474,6 +482,7 @@ function Flluska({
   eFundit?: boolean;
 }) {
   const t = useTema();
+  const router = useRouter();
   const flet = useContext(FletIntervistuesiKontekst);
   const qetesi = useReducedMotion();
   const hyrja = qetesi ? undefined : FadeIn.duration(KOHA.mesme).easing(LEHTESIMI.hyrje);
@@ -519,28 +528,50 @@ function Flluska({
   }
   const reagimi = mesazhi.kush === "arta" ? mesazhi.reagimi : mesazhi.teksti;
   const pyetja = mesazhi.kush === "arta" ? mesazhi.pyetja : MBYLLJA[gjuha];
+  // Raporto (Google Play, bordi 15r): mbaje gishtin te pyetja e AI-së, ose veprimi "Raporto pyetjen" i VoiceOver-it.
+  // Mbyllja fikse s'është tekst i AI-së, prandaj s'raportohet.
+  const raporto =
+    mesazhi.kush === "arta"
+      ? () => {
+          prekja.lehte();
+          router.push(
+            rrugaERaportit({
+              burimi: "intervista",
+              objektId: intervistaId,
+              pjesa: `Pyetja ${mesazhi.nr}${mesazhi.lloji === "vazhdim" ? " · vazhduese" : ""}`,
+              teksti: [reagimi, pyetja].filter(Boolean).join("\n"),
+            }),
+          );
+        }
+      : undefined;
   return (
     <Animated.View
       entering={hyrja}
       style={[styles.flluska, styles.eArtes, { backgroundColor: t.karta, borderColor: t.vija }]}
       accessible
       accessibilityLabel={`${emri}: ${[reagimi, pyetja].filter(Boolean).join(" ")}`}
+      accessibilityActions={raporto ? [{ name: "raporto", label: "Raporto pyetjen" }] : undefined}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "raporto") raporto?.();
+      }}
     >
-      <View style={styles.emriRresht}>
-        <AvatariIntervistuesit intervistuesi={intervistuesi} madhesia={22} />
-        <T pesha="trashe" madhesia={12.5} zbehur>
-          {emri}
+      <Pressable onLongPress={raporto} delayLongPress={450} disabled={!raporto} accessible={false} style={styles.flluskaBrenda}>
+        <View style={styles.emriRresht}>
+          <AvatariIntervistuesit intervistuesi={intervistuesi} madhesia={22} />
+          <T pesha="trashe" madhesia={12.5} zbehur>
+            {emri}
+          </T>
+          {mesazhi.kush === "arta" && mesazhi.lloji === "vazhdim" && <Chip teksti="Pyetje vazhduese" />}
+        </View>
+        {reagimi ? (
+          <T madhesia={15} style={styles.rreshtat}>
+            {reagimi}
+          </T>
+        ) : null}
+        <T pesha={mesazhi.kush === "arta" ? "gjysme" : "normal"} madhesia={15.5} style={styles.rreshtat}>
+          {pyetja}
         </T>
-        {mesazhi.kush === "arta" && mesazhi.lloji === "vazhdim" && <Chip teksti="Pyetje vazhduese" />}
-      </View>
-      {reagimi ? (
-        <T madhesia={15} style={styles.rreshtat}>
-          {reagimi}
-        </T>
-      ) : null}
-      <T pesha={mesazhi.kush === "arta" ? "gjysme" : "normal"} madhesia={15.5} style={styles.rreshtat}>
-        {pyetja}
-      </T>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -650,6 +681,7 @@ const styles = StyleSheet.create({
   pika: { width: 9, height: 9, borderRadius: 5 },
   biseda: { padding: 16, gap: 12, paddingBottom: 24 },
   flluska: { maxWidth: "88%", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 11, gap: 4 },
+  flluskaBrenda: { gap: 4 },
   eArtes: { alignSelf: "flex-start", borderTopLeftRadius: 6, borderWidth: StyleSheet.hairlineWidth },
   eJotja: { alignSelf: "flex-end", borderTopRightRadius: 6 },
   emriRresht: { flexDirection: "row", alignItems: "center", gap: 8 },

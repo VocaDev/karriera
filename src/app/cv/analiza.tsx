@@ -36,6 +36,7 @@ import { useTema } from "@/lib/tema";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { useGjuha, type CelesiITekstit } from "@/i18n";
 import { useZgjedhjet } from "@/lib/zgjedhjet";
+import RaportoAI from "@/components/RaportoAI";
 
 // Çka bën AI-ja gjatë analizës (tregohet si listë, që pritja të mos jetë një rrotë pa shpjegim). Analiza zgjat deri
 // rreth 1 minutë (Flutura, 30.11: "pritja s'thotë çka po ndodh"): hapat ndahen në kohë, hapi aktiv rrotullohet dhe
@@ -391,6 +392,7 @@ export default function Analiza() {
               Vlerësim i AI-së për cilësinë e CV-së (profili, rezultatet, projektet, formati), jo garanci punësimi. Mund të gabojë.
             </T>
           </View>
+          {ruajtur && <RaportoAI burimi="cv" objektId={ruajtur.reviewId} pjesa="Analiza e CV-së" teksti={analiza.permbledhja} />}
         </Karta>
 
         {/* ---------- Sugjerimet me një prekje ---------- */}

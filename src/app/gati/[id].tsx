@@ -61,6 +61,7 @@ import { paInternet as mesazhiPaInternet, PA_INTERNET_SHKURT, tekstiIPlote, VONO
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { eshteNumriIPare, fjaliaENdryshimit as fjaliaENdryshimitPer, fjaliaENumritTePare } from "@/lib/gati-momentet";
 import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
+import RaportoAI from "@/components/RaportoAI";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { HAPESIRA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
@@ -1028,6 +1029,13 @@ function Rezultati({
         <T zbehur madhesia={12} style={styles.qendroj}>
           Vlerësim i AI-së nga CV-ja dhe shpallja, jo garanci punësimi. AI-ja mund të gabojë: krahasoje me shpalljen.
         </T>
+        <RaportoAI
+          burimi="gati"
+          objektId={rezultati.id}
+          pjesa={`A jam gati? · ${puna.titulli}`.slice(0, 60)}
+          teksti={rezultati.arsyeja}
+          style={styles.raporto}
+        />
         {/* Hapësirë për butonin e dytë të shiritit poshtë, që teksti i fundit të mos mbetet nën të. */}
         {meso.gjithsej > 0 && <View style={styles.hapesiraEFundit} />}
       </Faqja>
@@ -1065,6 +1073,7 @@ const styles = StyleSheet.create({
   titulliIDyte: { marginTop: 6 },
   etiketat: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   hapesiraEFundit: { height: 60 },
+  raporto: { alignSelf: "center" },
   rreshtiIHapjes: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   kokaEDetajeve: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
   detajet: { gap: 12, paddingBottom: 12 },
