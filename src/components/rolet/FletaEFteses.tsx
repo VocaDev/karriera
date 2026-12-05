@@ -1,4 +1,4 @@
-// PP11 ekrani 63 + plani 3.9 E3 · "Fto kandidatin": lloji (apliko / bisedë), mesazhi i parë me 3 shabllone dhe rregulli
+// PP11 ekrani 63 + plani 3.9 E3 + bordi 64b · "Fto kandidatin": lloji (bisedë / apliko / praktiko intervistën), mesazhi i parë me 3 shabllone dhe rregulli
 // i anonimitetit. Kontaktet në mesazh i refuzon serveri (KRK01); këtu e tregojmë para se të dërgohet.
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -19,6 +19,8 @@ const SHABLLONET = [
   "Na pëlqeu gatishmëria juaj për këtë rol. Do të donim t'ju ftonim të aplikoni.",
   "Kemi disa pyetje për përvojën tuaj me aftësitë e kësaj pozite. Kur keni kohë për një bisedë të shkurtër këtu?",
 ];
+const SHABLLONI_PRAKTIKE =
+  "Përshëndetje! Para një bisede, a do ta praktikonit intervistën për këtë pozitë te Karriera? Ne shohim vetëm notën.";
 
 export default function FletaEFteses({
   punaId,
@@ -89,6 +91,16 @@ export default function FletaEFteses({
         onPress={() => {
           prekja.zgjedhje();
           setLloji("apliko");
+        }}
+      />
+      <RreshtZgjedhjeje
+        teksti="Praktiko intervistën"
+        pershkrimi="Kandidati praktikon intervistën për këtë pozitë. Ti sheh vetëm notën, jo përgjigjet."
+        zgjedhur={lloji === "praktike"}
+        onPress={() => {
+          prekja.zgjedhje();
+          setLloji("praktike");
+          if (mesazhi === SHABLLONET[0]) setMesazhi(SHABLLONI_PRAKTIKE);
         }}
       />
       <Etiketa>Mesazhi i parë</Etiketa>

@@ -1,7 +1,9 @@
 // Qendra e karrierës (PP15): paneli i grumbulluar, rekomandimet, partnerët; dhe ana e studentit (bashkohu, largohu,
-// rekomandimet për mua). Serveri: supabase/migrations/20261129120000_qendra.sql. Asnjë funksion s'kthen një student.
+// rekomandimet për mua). Serveri: supabase/migrations/20261129120000_qendra.sql dhe 20261205100000_rolet_0512.sql
+// (rruga e kohortës, rekomando një punë). Asnjë funksion s'kthen një student.
 import { hidhGabimin } from "@/lib/organizata";
 import { eshteFushe, lexoPanelin, type Fusha, type Paneli } from "@/lib/raporti-qendres";
+import { lexoRrugen, type RrugaEKohortes } from "@/lib/rolet-logjika";
 import { supabase } from "@/lib/supabase";
 
 const objekt = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -16,6 +18,42 @@ export async function merrPanelin(fusha: Fusha | null, viti: number | null): Pro
   return lexoPanelin(data);
 }
 
+/** Bordi 97b · sa studentë të kohortës kanë kaluar secilin hap (vetëm agregate, k ≥ 5). */
+export async function merrRrugen(fusha: Fusha | null, viti: number | null): Promise<RrugaEKohortes> {
+  const { data, error } = await supabase.rpc("rruga_e_kohortes", { p_fusha: fusha, p_viti: viti });
+  if (error) hidhGabimin(error);
+  return lexoRrugen(data);
+}
+
+export type PunaPerRekomandim = { id: string; titulli: string; kompania: string; qyteti: string; afati: string | null; e_imja: boolean };
+
+/** Bordi 99b · pozitat aktive të partnerëve (partneriteti i pranuar) dhe thirrjet e qendrës. */
+export async function punetPerRekomandim(): Promise<PunaPerRekomandim[]> {
+  const { data, error } = await supabase.rpc("punet_per_rekomandim");
+  if (error) hidhGabimin(error);
+  return rreshtat(data)
+    .filter((r) => typeof r.id === "string")
+    .map((r) => ({
+      id: String(r.id),
+      titulli: String(r.titulli ?? ""),
+      kompania: String(r.kompania ?? ""),
+      qyteti: String(r.qyteti ?? ""),
+      afati: tekstOseNull(r.afati),
+      e_imja: r.e_imja === true,
+    }));
+}
+
+export async function rekomandoPunen(r: { fusha: Fusha | null; viti: number | null; punaId: string; teksti: string }): Promise<string> {
+  const { data, error } = await supabase.rpc("rekomando_punen", {
+    p_fusha: r.fusha,
+    p_viti: r.viti,
+    p_puna_id: r.punaId,
+    p_teksti: r.teksti.trim() || null,
+  });
+  if (error) hidhGabimin(error);
+  return String(data);
+}
+
 export type Rekomandimi = {
   id: string;
   fusha: Fusha | null;
@@ -24,6 +62,7 @@ export type Rekomandimi = {
   teksti: string | null;
   aftesia: string | null;
   kategoria: Fusha | null;
+  puna_id: string | null;
   krijuar_me: string;
 };
 
@@ -36,6 +75,7 @@ function lexoRekomandimin(r: Record<string, unknown>): Rekomandimi {
     teksti: tekstOseNull(r.teksti),
     aftesia: tekstOseNull(r.aftesia),
     kategoria: eshteFushe(r.kategoria) ? r.kategoria : null,
+    puna_id: tekstOseNull(r.puna_id),
     krijuar_me: String(r.krijuar_me ?? ""),
   };
 }
@@ -137,7 +177,17 @@ export async function largohuNgaQendra(): Promise<void> {
   if (error) hidhGabimin(error);
 }
 
-export type RekomandimPerMua = { id: string; qendra: string; titulli: string; teksti: string | null; aftesia: string | null; kategoria: Fusha | null; krijuar_me: string };
+export type RekomandimPerMua = {
+  id: string;
+  qendra: string;
+  titulli: string;
+  teksti: string | null;
+  aftesia: string | null;
+  kategoria: Fusha | null;
+  krijuar_me: string;
+  /** Rekomandim pune (bordi 102b): vetëm kur pozita është ende aktive dhe publike. */
+  puna: { id: string; kompania: string; afati: string | null } | null;
+};
 
 export async function rekomandimetPerMua(): Promise<RekomandimPerMua[]> {
   const { data, error } = await supabase.rpc("rekomandimet_per_mua");
@@ -150,5 +200,6 @@ export async function rekomandimetPerMua(): Promise<RekomandimPerMua[]> {
     aftesia: tekstOseNull(r.aftesia),
     kategoria: eshteFushe(r.kategoria) ? r.kategoria : null,
     krijuar_me: String(r.krijuar_me ?? ""),
+    puna: typeof r.puna_id === "string" ? { id: r.puna_id, kompania: String(r.kompania ?? ""), afati: tekstOseNull(r.afati) } : null,
   }));
 }

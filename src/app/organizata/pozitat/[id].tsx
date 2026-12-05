@@ -1,6 +1,7 @@
 // Lista e ngushtë për një pozitë (bordi 61, PP11): numrat, veprimet e pozitës (ndrysho, mbyll / rihap, shpallja),
 // kandidatët anonimë të renditur (renditKandidatet) me filtrat, "Fto" dhe faza e ftesës për secilin.
 // Pa verifikim: pozita ndryshohet dhe mbyllet, por kandidatët s'shfaqen (serveri: KRV01).
+// Bordi 61c (05.12): "Çka u mungon kandidatëve" (nga kandidatët e shfaqur) dhe "Të rinj" që nga vizita e fundit.
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
@@ -14,14 +15,16 @@ import KartaEKandidatit from "@/components/rolet/KartaEKandidatit";
 import { FletaEOrganizates, KartaEOrganizates, useOrganizata } from "@/components/rolet/Verifikimi";
 import { TabScroll } from "@/components/TabEkrani";
 import { dataEShkurter } from "@/components/GatiPjeset";
-import { ChipFiltri, IKONAT, Ikona, T } from "@/components/ui";
+import { ChipFiltri, IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { merrKandidatetEPozites, type KandidatIPozites } from "@/lib/ftesat";
 import { merrNumratEPozitave, type NumratEPozites } from "@/lib/kandidatet";
 import { GabimVerifikimi, mbyllPoziten } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import { listoPunetEMia, type Puna } from "@/lib/punet";
 import { renditKandidatet, type FiltratEKandidateve } from "@/lib/renditja";
+import { boshlleqetEPozites, teRinjte, type BoshllekIPozites } from "@/lib/rolet-logjika";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { lexoTeParet, ruajTeParet } from "@/lib/te-parat";
 import { hijaELehte, MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const IKONA_ORA = { ios: "clock", android: "schedule" };
@@ -54,6 +57,9 @@ function DetajetEPozites({ id }: { id: string }) {
   const [rifreskim, setRifreskim] = useState(false);
   const [fto, setFto] = useState<KandidatIPozites | null>(null);
   const [fletaOrg, setFletaOrg] = useState(false);
+  // Kodet e para në hyrje të kësaj vizite (lexohen një herë): rifreskimi s'i heq shenjat "E re" gjatë vizitës.
+  const teParet = useRef<Promise<string[] | null> | null>(null);
+  const [teRi, setTeRi] = useState<Set<string>>(() => new Set());
 
   const ngarko = useCallback(async () => {
     const radha = ++leximi.current;
@@ -83,6 +89,13 @@ function DetajetEPozites({ id }: { id: string }) {
           setKandidatet(k);
           setNeVerifikim(false);
           setGabimi(null);
+          teParet.current ??= lexoTeParet(id);
+          const kodet = k.map((x) => x.kodi);
+          void teParet.current.then((pare) => {
+            if (!aktual()) return;
+            setTeRi(teRinjte(kodet, pare));
+            void ruajTeParet(id, pare, kodet);
+          });
         },
         (e: unknown) => {
           if (!aktual()) return;
@@ -100,7 +113,14 @@ function DetajetEPozites({ id }: { id: string }) {
     }, [ngarko]),
   );
 
-  const lista = useMemo(() => (kandidatet ? renditKandidatet(kandidatet, FILTRAT[iFiltrit].filtrat) : null), [kandidatet, iFiltrit]);
+  // Filtri i fundit (indeksi FILTRAT.length) është "Të rinj": shfaqet vetëm kur ka të tillë.
+  const vetemTeRinjte = iFiltrit === FILTRAT.length;
+  const lista = useMemo(() => {
+    if (!kandidatet) return null;
+    const renditur = renditKandidatet(kandidatet, vetemTeRinjte ? {} : FILTRAT[iFiltrit].filtrat);
+    return vetemTeRinjte ? renditur.filter((k) => teRi.has(k.kodi)) : renditur;
+  }, [kandidatet, iFiltrit, vetemTeRinjte, teRi]);
+  const boshlleqet = useMemo(() => (kandidatet ? boshlleqetEPozites(kandidatet, 3) : []), [kandidatet]);
 
   function mbyllOseRihap() {
     if (!puna) return;
@@ -224,7 +244,21 @@ function DetajetEPozites({ id }: { id: string }) {
                   }}
                 />
               ))}
+              {teRi.size > 0 && (
+                <ChipFiltri
+                  teksti="Të rinj"
+                  aktiv={vetemTeRinjte}
+                  numri={teRi.size}
+                  onPress={() => {
+                    prekja.zgjedhje();
+                    setIFiltrit(FILTRAT.length);
+                  }}
+                />
+              )}
             </ScrollView>
+            {kandidatet && kandidatet.length > 0 && boshlleqet.length > 0 && (
+              <KartaEBoshlleqeve boshlleqet={boshlleqet} gjithsej={kandidatet.length} />
+            )}
             {lista === null ? (
               gabimi ? (
                 <MesazhiNeQender titulli="S'u lexuan kandidatët" teksti={gabimi} butoni="Provo përsëri" onPress={ngarko} />
@@ -240,7 +274,7 @@ function DetajetEPozites({ id }: { id: string }) {
             ) : (
               <View style={styles.lista}>
                 {lista.map((k, i) => (
-                  <KartaEKandidatit key={k.kodi} kandidati={k} renditja={i + 1} onFto={() => {
+                  <KartaEKandidatit key={k.kodi} kandidati={k} renditja={i + 1} iRi={teRi.has(k.kodi)} onFto={() => {
                     if (!puna) {
                       njofto("Rilexo pozitën para se të dërgosh ftesën.", "gabim");
                     } else if (puna.aktive) setFto(k);
@@ -284,8 +318,50 @@ function DetajetEPozites({ id }: { id: string }) {
   );
 }
 
+/**
+ * Bordi 61c · çka u mungon më shpesh kandidatëve të kësaj pozite. Shiritat janë neutralë (portokallia vetëm për
+ * progres). Vetëm numra nga kandidatët që punëdhënësi i sheh tashmë: asgjë e re për ndonjë person.
+ */
+function KartaEBoshlleqeve({ boshlleqet, gjithsej }: { boshlleqet: BoshllekIPozites[]; gjithsej: number }) {
+  const t = useTema();
+  return (
+    <Karta style={styles.boshlleqet}>
+      <T pesha="trashe">Çka u mungon kandidatëve</T>
+      {boshlleqet.map((b) => (
+        <View
+          key={b.aftesia}
+          style={styles.boshlleku}
+          accessible
+          accessibilityLabel={`${b.aftesia}: u mungon ${b.numri} nga ${gjithsej} kandidatë`}
+        >
+          <View style={styles.rreshti}>
+            <T madhesia={SHKALLA_TEKSTIT.vogel} style={styles.flex} numberOfLines={1}>
+              {b.aftesia}
+            </T>
+            <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>{`${b.numri} nga ${gjithsej}`}</T>
+          </View>
+          <View style={[styles.shiriti, { backgroundColor: t.karta2 }]}>
+            <View style={[styles.mbushja, { backgroundColor: t.zbehur, width: `${Math.round((b.numri / gjithsej) * 100)}%` }]} />
+          </View>
+        </View>
+      ))}
+      <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
+        {boshlleqet[0].numri / gjithsej >= 0.75
+          ? `Shumica s'e kanë ${boshlleqet[0].aftesia}. Nëse mësohet në punë, kaloje te "Të mirëseardhurat" (Ndrysho).`
+          : "Kandidatët që i kanë këto dalin më lart te lista."}
+      </T>
+    </Karta>
+  );
+}
+
 const styles = StyleSheet.create({
   qendra: { textAlign: "center" },
+  flex: { flex: 1 },
+  boshlleqet: { gap: 10 },
+  boshlleku: { gap: 6 },
+  rreshti: { flexDirection: "row", alignItems: "center", gap: 8 },
+  shiriti: { height: 6, borderRadius: 3, overflow: "hidden" },
+  mbushja: { height: 6, borderRadius: 3 },
   veprimet: { flexDirection: "row", gap: 8 },
   veprimi: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 999, minHeight: MIN_PREKJA },
   chipet: { gap: 8, paddingVertical: 4, paddingHorizontal: 2 },

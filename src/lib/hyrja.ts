@@ -16,6 +16,7 @@ import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
 import { pastroStreakun } from "@/lib/streak-ruajtja";
 import { pastroSnapshot } from "@/lib/snapshot";
+import { pastroTeParet } from "@/lib/te-parat";
 import { shenoDaljenVullnetare } from "@/lib/sesioni-skaduar";
 import { supabase } from "@/lib/supabase";
 import { pasRegjistrimit, type PasRegjistrimit } from "@/lib/regjistrimi";
@@ -114,6 +115,7 @@ export async function pastroTeDhenatELokale(): Promise<void> {
     pastroShenjat(),
     pastroQytetin(),
     pastroZgjedhjenEIntervistuesit(),
+    pastroTeParet(),
   ]);
 }
 

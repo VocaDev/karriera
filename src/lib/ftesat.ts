@@ -6,6 +6,7 @@ import { emriUnikIKanalit } from "@/lib/kanalet";
 import { hidhGabimin } from "@/lib/organizata";
 import { eshteFaze, type Ana, type Faza } from "@/lib/pipeline";
 import type { KovaEKohes } from "@/lib/renditja";
+import { lexoLlojinEFteses, type LlojiIFteses } from "@/lib/rolet-logjika";
 import { supabase } from "@/lib/supabase";
 
 export { bashkoMesazhet } from "@/lib/bisedat-historia";
@@ -80,7 +81,7 @@ export async function merrKandidatetEPozites(punaId: string): Promise<KandidatIP
   return (Array.isArray(data) ? data : []).map(lexoKandidatin).filter((k): k is KandidatIPozites => k !== null);
 }
 
-export type LlojiIFteses = "apliko" | "bisede";
+export type { LlojiIFteses } from "@/lib/rolet-logjika";
 
 /** Fton një kandidat anonim (nga kodi i listës). Kthen id-në e ftesës. */
 export async function ftoKandidatin(punaId: string, kodi: string, lloji: LlojiIFteses, mesazhi: string): Promise<string> {
@@ -122,7 +123,7 @@ function lexoFtesen(r: unknown): FushatEPerbashketa | null {
     puna_id: String(r.puna_id ?? ""),
     titulli: String(r.titulli ?? "Pozita"),
     pseudonimi: String(r.pseudonimi ?? "Kandidati"),
-    lloji: r.lloji === "apliko" ? "apliko" : "bisede",
+    lloji: lexoLlojinEFteses(r.lloji),
     faza: r.faza,
     refuzoi: r.refuzoi === "kandidati" || r.refuzoi === "punedhenesi" ? r.refuzoi : null,
     zbuluar: r.zbuluar === true,
@@ -209,7 +210,7 @@ export async function ftesaEDetajuar(id: string): Promise<FtesaEDetajuar> {
     pozita_aktive: r.pozita_aktive !== false,
     pseudonimi: String(r.pseudonimi ?? "Kandidati"),
     kodi: tekstOseNull(r.kodi),
-    lloji: r.lloji === "apliko" ? "apliko" : "bisede",
+    lloji: lexoLlojinEFteses(r.lloji),
     faza: eshteFaze(r.faza) ? r.faza : "ftuar",
     refuzoi: r.refuzoi === "kandidati" || r.refuzoi === "punedhenesi" ? r.refuzoi : null,
     zbuluar: r.zbuluar === true,
