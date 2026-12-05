@@ -1,7 +1,7 @@
 // Vlerat që rreshtat e Profilit tregojnë për ty (Shkëndija, Genti 03.12): CV, progresi, intervistat, dosja, certifikatat
 // dhe "Kjo javë". I pastër (testet e node-it). Vetëm të dhëna që app-i i ruan; kur s'ka, rreshti mban përshkrimin e vet.
 
-export const OBJEKTIVI_JAVOR = 3; // i njëjti me streak.ts (OBJEKTIVI_JAVOR); s'importohet që ky skedar të mbetet pa importe
+import { OBJEKTIVI_JAVOR } from "./objektivi.ts";
 
 /** "1 dokument", "3 dokumente". */
 export function numriMeEmer(n: number, njejes: string, shumes: string): string {

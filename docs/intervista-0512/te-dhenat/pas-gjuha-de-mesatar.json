@@ -1,0 +1,66 @@
+{
+  "versioni": "pas",
+  "thirrje": 11,
+  "rezultatet": [
+    {
+      "persona": "de-mesatar",
+      "gjuha": "de",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T16:45:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Guten Tag, ich bin Arta. Schön, dass Sie sich die Zeit nehmen. Wir sprechen heute über die Stelle als Junior Web Developer bei Dardania Soft: erst etwas über Sie, dann über die Stelle, und am Ende können Sie mir Ihre Fragen stellen. Erzählen Sie mir zum Einstieg doch kurz etwas über sich.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Guten Tag, danke für die Einladung. Ich bin im dritten Jahr Informatik, also Computertechnik, an der UMIB in Mitrovica. Im Sommer habe ich zwei Monate bei einer kleinen Webagentur gearbeitet, dort habe ich WordPress-Seiten repariert und ein Kontaktformular mit React gemacht. Braucht man in dem Job auch Deutsch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Ja, Deutsch ist für Kunden aus Deutschland wichtig, aber für diese Stelle zuerst Englisch. Die Details klären wir am Ende. Was hat Sie gerade an dieser Stelle bei Dardania Soft gereizt, und wie passt das zu Ihrer Arbeit in der Webagentur?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Danke. Mich hat die Stelle gereizt, weil ich gern mit React arbeite. In der Webagentur habe ich das Kontaktformular gebaut, und das hat mir Spaß gemacht. Bei Dardania Soft möchte ich mehr lernen, besonders bei größeren Projekten. Brauche ich im Job auch Deutsch, oder nur Englisch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Das klären wir am Ende, versprochen. Lassen Sie uns jetzt über die Arbeit im Team sprechen. Die Stelle verlangt React-Komponenten nach Design. Haben Sie schon einmal eine Oberfläche nach einer Vorlage gebaut, und wie sind Sie dabei vorgegangen?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ja, in der Webagentur habe ich ein Kontaktformular nach einem Bild vom Kunden gebaut. Zuerst habe ich geschaut, welche Teile es gibt, und dann kleine Komponenten gemacht, zum Beispiel für die Felder. Brauche ich im Job wirklich Deutsch, oder reicht Englisch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Gut, die Frage nach Deutsch notiere ich mir für den Schluss. Jetzt zur Technik: Sie kennen React, aber wie steht es mit REST-APIs? Wie würden Sie Daten aus einer REST-API in einer React-Komponente laden, und wie zeigen Sie dem Nutzer einen Fehler, wenn die Anfrage scheitert?",
+          "meta": "pyetje menyra=zgjedh qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ich würde useEffect benutzen und mit fetch die Daten laden, und die Antwort in einem State speichern. Außerdem habe ich einen extra State für Fehler, dann zeige ich eine kleine Nachricht, wenn die Anfrage nicht klappt, so wie bei meiner Liste im Karriere-Projekt. Ach, und muss ich im Job wirklich Deutsch sprechen?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Das ist eine Frage für das Gespräch am Ende, dazu sage ich dann etwas. Das waren meine Fragen. Jetzt sind Sie dran: Was möchten Sie über uns wissen?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ja, gern. Wie groß ist das Team bei Dardania Soft, und arbeite ich dann mit erfahrenen Kollegen zusammen? Und brauche ich im Job wirklich Deutsch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Die Frage zum Team beantworte ich gern: Sie arbeiten in einem Team mit fünf Personen, und in den ersten drei Monaten haben Sie einen Mentor. Zu Gehalt und Arbeitszeiten gibt Ihnen das Team im nächsten Schritt Details. Deutsch ist für Kundenkontakt wichtig, aber zuerst brauchen Sie Englisch. Wir sehen uns das Gespräch an und melden uns bald bei Ihnen. Das war's von meiner Seite, vielen Dank für Ihre Zeit.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 5,
+      "thirrje": 11
+    }
+  ]
+}

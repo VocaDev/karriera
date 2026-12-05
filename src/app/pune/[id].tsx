@@ -520,6 +520,11 @@ export default function DetajetEPunes() {
         </>
       )}
 
+      {!puna.kerkesat && !puna.pershkrimi && (
+        <T zbehur madhesia={SHKALLA_TEKSTIT.body}>
+          Kjo shpallje s&apos;ka përshkrim. Hape origjinalin për detaje.
+        </T>
+      )}
       <KerkesatEPunes puna={puna} emriIPortalit={emriIPortalit} />
     </Faqja>
   );

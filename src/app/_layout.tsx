@@ -231,6 +231,11 @@ function Navigimi({ t }: { t: Tema }) {
               options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
             />
             <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
+            {/* "Raporto përgjigjen" (Google Play, bordi 15s): fletë me dorezë për tekstin e AI-së. */}
+            <Stack.Screen
+              name="raporto"
+              options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: [0.75, 1], sheetCornerRadius: 24 }}
+            />
             {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
             <Stack.Screen
               name="pune/sill-linkun"

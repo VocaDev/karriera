@@ -1,0 +1,75 @@
+{
+  "versioni": "pas",
+  "thirrje": 12,
+  "rezultatet": [
+    {
+      "persona": "sq-pyet",
+      "gjuha": "sq",
+      "puna": "Asistent/e Administrative",
+      "ora": "2026-12-05T11:05:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëdita, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Asistent/e Administrative te Iliria Logistics: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëdita, Arta, faleminderit që më pritët. Jam studente e vitit të dytë në Administrim Biznesi, dhe kam punuar 2 vjet si arkëtare në një market familjar me kohë të pjesshme, ku mësova të punoj me shpejtësi dhe saktësi me klientët. Gjatë vullnetarizmit te një OJQ rinore organizova 3 evente dhe i menaxhova listat e pjesëmarrësve në Excel. Më intereson shumë kjo pozitë, por para se të vazhdojmë, a mund të më thoni sa është paga? Dhe a punohet të shtunën?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Pagën dhe orarin do t'i sqarojë ekipi në hapin e radhës. Tani më thoni, çfarë ju tërhoqi te kjo pozitë te Iliria Logistics? Çfarë ju tërhoqi te kjo pozitë te Iliria Logistics?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta, për sqarimin. Më tërheq fakti që Iliria Logistics ka një punë të organizuar dhe që unë mund të përdor aftësitë e mia me Excel dhe me listat, si kur i menaxhova pjesëmarrësit e 3 eventeve në OJQ-në rinore. Më pëlqen të punoj me njerëz dhe me dokumente, dhe kjo pozitë më duket një mundësi e mirë për të mësuar më shumë në logjistikë. Sa veta jeni në zyrë, dhe a ka mundësi për punë nga shtëpia kur nuk keni nevojë për prezencë fizike?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Qartë, tani kalojmë te puna e përditshme. Si do ta organizonit kalendarin e një drejtori me takime të shumta në ditë?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Për një drejtor me takime të shumta, do ta organizoja kalendarin në një tabelë Excel me kolona për orën, temën, vendin dhe personin përgjegjës, duke i rregulluar takimet sipas prioritetit dhe duke lënë 10-15 minuta pauzë midis tyre. Në CV-në time kam përdorur të njëjtën logjikë kur i menaxhova listat e pjesëmarrësve të 3 eventeve në OJQ-në rinore, ku çdo ndryshim duhej të pasqyrohej menjëherë. Pra, mund ta them me siguri se e kuptoj rëndësinë e saktësisë dhe të përditësimit në kohë. Por më thoni, sa është paga, dhe a punohet të shtunën? Dhe a keni mundësi për punë nga shtëpia?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Qartë, por kjo është më shumë teori se përvojë. Më tregoni një rast real kur keni pasur dy takime që përplaseshin, çfarë bëtë?",
+          "meta": "vazhdim menyra=zgjedh qasja=sfide shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ke të drejtë, Arta, le të kthehem te një rast real. Në market familjar, si arkëtare, ndodhte shpesh që dy klientë të kërkonin ndihmë njëkohësisht, dhe unë e rregullova duke i informuar shkurt njërin për të pritur 1-2 minuta dhe duke ia përfunduar shpejt tjetrin, pa e lënë asnjërin pa përgjigje. Në OJQ-në rinore, kur dy takime me sponsorë u përplasën në një event, i ndryshova orarin e njërit me email dhe e përditësova listën në Excel menjëherë, që të mos ketë keqkuptime. Gjithsesi, para se të vazhdojmë, më lejoni të pyes sërish: sa është paga, dhe a punohet të shtunën? Dhe a keni mundësi për punë nga shtëpia?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Qartë, tani te arkivimi i faturave. Si do ta ruanit një faturë në Excel, që ta gjeni shpejt pas një viti?",
+          "meta": "pyetje menyra=zgjedh qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Për arkivimin e faturave do të krijoja një tabelë Excel me kolona për numrin e faturës, datën, furnitorin, shumën dhe statusin, dhe do t'i jepja çdo skedari një emër standard si 2024-03_Furnitori_Nr123.pdf, që ta gjej shpejt. Në OJQ-në rinore e përdorja të njëjtën logjikë për listat e pjesëmarrësve, dhe filtrimi sipas kolonave më ndihmoi shumë. Para se të vazhdojmë, sa është paga, dhe a punohet të shtunën? A keni mundësi për punë nga shtëpia?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, ndërtimi i listave e kuptoj qartë. Këto ishin pyetjet e mia. Tani është radha juaj: çfarë doni të dini për ne?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta, për kohën dhe për pyetjet e qarta. Para se të mbyllim, dua të di sa është paga për këtë pozicion, dhe a punohet të shtunën? Dhe sa veta jeni në zyrë, a ka mundësi për punë nga shtëpia, kur nuk nevojitet prezenca fizike?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Faleminderit, Kristi, për pyetjet; për pagën dhe orarin, detajet i sqaron ekipi në hapin e radhës, kurse për punën nga shtëpia nuk kam informacion të qartë në shpallje. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 6,
+      "thirrje": 12
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
+import FshiLlogarine from "@/components/FshiLlogarine";
 import { gjendjaEGabimit, PA_INTERNET_KANDIDATET, useKandidatet } from "@/components/Kandidatet";
 import { useNjoftim } from "@/components/Njoftimet";
 import { Aftesia, Aftesite, Inicialet, NumratTre } from "@/components/rolet/Bordi";
@@ -107,10 +108,10 @@ export default function Kompania() {
               </View>
               <T zbehur madhesia={13}>
                 {p.gjendja === "pranuar"
-                  ? "Partner. Studentët e saj i shohin pozitat e tua dhe qendra të rekomandon te studentët."
+                  ? "Partner. Qendra mund t'ua rekomandojë pozitat e tua aktive studentëve të vet. Ata i shohin si rekomandim, me lidhjen te \"A jam gati?\"."
                   : p.gjendja === "refuzuar"
                     ? "E refuzuat ftesën."
-                    : "Të fton të bëhesh partner: qendra i tregon pozitat e tua studentëve të vet."}
+                    : "Të fton të bëhesh partner: qendra mund t'ua rekomandojë pozitat e tua aktive studentëve të vet. S'sheh kandidatët e tu."}
               </T>
               {p.gjendja === "ftuar" && (
                 <View style={styles.butonat}>
@@ -196,6 +197,8 @@ export default function Kompania() {
       )}
 
       <ButoniDil />
+      {/* Punëdhënësi s'ka tab Profili: fshirja e llogarisë (kërkesë e Google Play) jeton këtu, poshtë "Dil". */}
+      <FshiLlogarine lloji="punedhenes" />
       {fletaOrg && (
         <FletaEOrganizates
           hapur

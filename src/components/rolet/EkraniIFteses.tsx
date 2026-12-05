@@ -1,7 +1,7 @@
 // Një ftesë, për të dyja anët (PP11 + plani 3.9: C2/C3/C4/C5/C6 për kërkuesin, E2 për punëdhënësin):
 // koka me fazën dhe hapat e lejuar, kërkesa (pranoje / jo tani), identiteti pas zbulimit, biseda, dhe menyja ⋯
 // (Çka shohin · Ndaj identitetin · Raporto · Blloko). Çdo vendim e merr serveri; këtu vetëm e tregojmë.
-import { Link, Stack, useFocusEffect, useRouter } from "expo-router";
+import { Link, Stack, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
   ActionSheetIOS,
@@ -233,6 +233,18 @@ function Ftesa({ id }: { id: string }) {
               </Prekshme>
             )}
             {ftesa.identiteti && <KartaEIdentitetit ftesa={ftesa} />}
+            {ftesa.ana === "kandidati" && ftesa.lloji === "praktike" && ftesa.faza !== "refuzuar" && ftesa.pozita_aktive && (
+              <Karta style={styles.praktika}>
+                <T pesha="trashe">Ftesë për intervistë praktike</T>
+                <T zbehur madhesia={13}>
+                  Kompania sheh vetëm notën e intervistës për këtë pozitë, jo përgjigjet. Mund ta praktikosh sa herë të duash.
+                </T>
+                <Butoni
+                  teksti="Praktiko intervistën"
+                  onPress={() => router.push({ pathname: "/intervista", params: { puna: ftesa.puna_id } } as unknown as Href)}
+                />
+              </Karta>
+            )}
           </>
         )}
 
@@ -633,6 +645,7 @@ export function LidhjaERaportit({ kodi, puna }: { kodi: string; puna: string }) 
 }
 
 const styles = StyleSheet.create({
+  praktika: { gap: 10 },
   flex: { flex: 1 },
   permbajtja: { padding: 16, gap: 10, paddingBottom: 24 },
   skeleti: { gap: 10 },

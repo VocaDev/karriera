@@ -1,7 +1,7 @@
 // PP15 · Studenti zgjedh vetë të ndajë gatishmërinë e grumbulluar me qendrën e karrierës së universitetit të tij.
 // Qendra s'e sheh kurrë një student: vetëm grupe me të paktën 5. Largimi e heq menjëherë nga çdo numër.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { Stack, useFocusEffect } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
@@ -13,7 +13,9 @@ import Fleta, { RreshtZgjedhjeje } from "@/components/rolet/Fleta";
 import VetemKerkuesi from "@/components/rolet/VetemKerkuesi";
 import { KartaSkelet } from "@/components/Skeleti";
 import { TabScroll } from "@/components/TabEkrani";
-import { IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { Butoni, IKONAT, Ikona, Karta, T } from "@/components/ui";
+import { dataEShkurter } from "@/components/GatiPjeset";
+import { rrugaMeso, rrugaMesoMe } from "@/lib/meso";
 import { GabimPaAktivizim } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import {
@@ -150,15 +152,7 @@ function QendraIme() {
             Rekomandimet e qendrës
           </T>
           {rekomandimet.map((r) => (
-            <Karta key={r.id} style={styles.rek}>
-              <T pesha="trashe" madhesia={15.5}>
-                {r.titulli}
-              </T>
-              {r.teksti ? <T madhesia={14}>{r.teksti}</T> : null}
-              <T zbehur madhesia={12.5}>
-                {[r.qendra, r.aftesia ? `për: ${r.aftesia}` : null, r.kategoria ? EMRAT_E_FUSHAVE[r.kategoria] : null].filter(Boolean).join(" · ")}
-              </T>
-            </Karta>
+            <KartaERekomandimit key={r.id} r={r} />
           ))}
         </>
       )}
@@ -281,7 +275,46 @@ function FletaEQendres({
   );
 }
 
+/**
+ * Bordi 102b · një rekomandim i qendrës me veprimin e vet: puna hap "A jam gati?" për atë punë, burimi hap Mëso
+ * (me aftësinë, kur ka). Puna shfaqet vetëm sa është aktive (serveri e filtron).
+ */
+function KartaERekomandimit({ r }: { r: RekomandimPerMua }) {
+  const router = useRouter();
+  const meta = r.puna
+    ? [r.qendra, r.puna.kompania, r.puna.afati ? `afati ${dataEShkurter(r.puna.afati)}` : null]
+    : [r.qendra, r.aftesia ? `për: ${r.aftesia}` : null, r.kategoria ? EMRAT_E_FUSHAVE[r.kategoria] : null];
+  return (
+    <Karta style={styles.rek}>
+      <View style={styles.rreshtiRek}>
+        <Ikona emri={r.puna ? IKONAT.canta : IKONAT.ylli} madhesia={16} />
+        <T pesha="trashe" madhesia={15.5} style={styles.flex}>
+          {r.titulli}
+        </T>
+      </View>
+      {r.teksti ? <T madhesia={14}>{r.teksti}</T> : null}
+      <T zbehur madhesia={12.5}>
+        {meta.filter(Boolean).join(" · ")}
+      </T>
+      {r.puna ? (
+        <Butoni
+          lloji="soft"
+          teksti="Shiko sa gati je"
+          onPress={() => r.puna && router.push({ pathname: "/gati/[id]", params: { id: r.puna.id } })}
+        />
+      ) : (
+        <Butoni
+          lloji="soft"
+          teksti="Hap Mëso"
+          onPress={() => router.push(r.aftesia ? rrugaMesoMe({ aftesi: r.aftesia }) : rrugaMeso("/stervitja/meso"))}
+        />
+      )}
+    </Karta>
+  );
+}
+
 const styles = StyleSheet.create({
+  rreshtiRek: { flexDirection: "row", alignItems: "center", gap: 8 },
   flex: { flex: 1 },
   karta: { gap: 12 },
   rreshti: { flexDirection: "row", alignItems: "center", gap: 14 },

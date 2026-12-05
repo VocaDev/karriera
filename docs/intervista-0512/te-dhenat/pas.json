@@ -1,0 +1,576 @@
+{
+  "versioni": "pas",
+  "thirrje": 103,
+  "rezultatet": [
+    {
+      "persona": "sq-forte",
+      "gjuha": "sq",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T19:40:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëmbrëma, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Junior Web Developer te Dardania Soft: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëmbrëma, Arta, faleminderit që më pritët. Jam student i vitit të tretë i Inxhinierisë Kompjuterike në UMIB dhe po e përfundoj studimin me fokus te zhvillimi i aplikacioneve web dhe mobile. Verën e kaluar bëra praktikën dy muaj te një agjenci e vogël web në Mitrovicë, ku punova me WordPress dhe bëra një formë kontakti në React. Në projektet e mia më pëlqen të ndërtoj gjëra nga fillimi, si aplikacioni mobil Karriera me React Native dhe Supabase, ku unë bëra hyrjen me llogari dhe listën e punëve. Gjuhët e programimit i përdor me JavaScript, React, Git dhe SQL bazë, dhe jam i gatshëm të mësoj shpejt gjithçka tjetër që kërkon pozita."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, e kuptoj. Po ju thoni se mund të mësoni shpejt gjithçka, kjo është shumë e gjerë. Më tregoni një rast të vetëm kur keni mësuar një teknologji të re shpejt, çfarë bëtë ju vetë?",
+          "meta": "vazhdim menyra=vazhdo qasja=thellim shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, një rast konkret ishte te Karriera. Kur fillova me React Native nuk e kisha përdorur kurrë më parë, kështu që ditët e para i kalova duke ndjekur dokumentimin zyrtar dhe disa tutorialë në YouTube, pastaj bëra një aplikacion testues me vetëm një ekran. Pasi e kuptova si funksionon navigimi dhe state-i, e lidha me Supabase për autentikimin me email dhe e ndërtova vetë hyrjen me llogari brenda rreth dy javësh. Për listën e punëve e përdora tabelën bazë në SQL dhe kur më doli një problem me leximin e të dhënave, e zgjidha duke lexuar dokumentimin e Supabase dhe duke testuar query-t direkt në panelin e tyre."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Aha, pra e mësuat vetë duke lexuar dokumentimin, kjo më intereson. Më herët përmendët Karrierën. Pse ju tërheq pikërisht Dardania Soft, dhe puna për bizneset e vogla në Kosovë e Gjermani?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mendoj se Dardania Soft ka një qasje praktike ndaj projekteve dhe punon me klientë që kanë nevoja reale, dhe kjo më tërheq sepse dua të shoh sesi një produkt del nga fillimi deri në përdorim. Më pëlqen që keni ekipe që punojnë edhe me klientë në Gjermani, sepse gjuha ime gjermane është akoma në nivel A2, por dua ta përmirësoj dhe e shoh si një mundësi. Te praktika në Mitrovicë pashë se sa e rëndësishme është komunikimi i drejtpërdrejtë me klientin për të kuptuar çfarë kërkojnë vërtet, dhe kjo është pjesë që dua ta zhvilloj më tej. Do të doja një pozitë ku mund të kontribuoj me React dhe JavaScript dhe të mësoj nga ekipa më me përvojë, sidomos te pjesa e backend-it dhe SQL-it ku jam ende në fillim."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, tani dua të kalojmë te puna me React. Te Karriera, si e lidhët ekranin me të dhënat nga Supabase? Më tregoni një komponent që keni ndërtuar vetë dhe si e trajtuat gabimin kur të dhënat nuk vinin.",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Për listën e punëve te Karriera e përdora Supabase-in direkt nga klienti, me supabase.from('jobs').select() brenda një useEffect, dhe të dhënat i ruajta në state me useState, me statuse loading dhe error. Komponentin kryesor e kam quajtur JobList, që merr rreshtat dhe i shfaq në një FlatList me një JobCard për secilin punë. Kur query-ja dështonte, nuk e lija ekranin bosh; shfaqja një mesazh të thjeshtë me një buton 'Provo përsëri' që e rifillonte fetch-in, dhe e testova duke e çaktivizuar internetin në telefon. Problemin e parë me leximin e të dhënave e zgjidha pasi kontrollova në panelin e Supabase që RLS-ja nuk po i linte rreshtat të lexoheshin, dhe kjo më mësoi shumë për sigurinë e tabelave."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Te Karriera ishit dy vetë, pra jo gjithçka ishte vetëm e juaja. Cila pjesë e projektit ishte saktësisht e juaja, dhe si e ndatë punën me shokun?",
+          "meta": "pyetje menyra=zgjedh qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, ishim dy vetë te Karriera, dhe ndarja ishte e qartë që në fillim: unë isha përgjegjës për hyrjen me llogari me Supabase Auth dhe për ekranin e listës së punëve me JobList dhe JobCard, ndërsa shoku im u mor me ekranin e profilit dhe formën e shtimit të punës. Ne e ndanim kodin përmes Git me degë të veçanta për secilën pjesë dhe bënim pull request-e që t'i shikonim njëri-tjetrin përpara se të bashkoheshin në main. Kur pata problemin me RLS-në, ai më ndihmoi të kuptoja se cila politikë mungonte për tabelën jobs, dhe unë e shtova vetë dhe e testova me një llogari tjetër."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Qartë, ndarja e degëve dhe pull request-et tingëllojnë si punë ekipi e vërtetë. Nga ana ime, kaq ishin pyetjet. A keni ndonjë pyetje për ne, për punën apo për ekipin?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, kam një pyetje: si duket muaji i parë për një junior te ekipi, a kam një mentor të caktuar dhe cilat janë projektet ku do të punoja fillimisht?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mentori i caktohet çdo juniori për tre muajt e parë, dhe fillimisht punoni te komponentët e React sipas dizajnit me pull request-e në ekip. Për pagën dhe orarin, detajet ua jep ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 6,
+      "thirrje": 12
+    },
+    {
+      "persona": "sq-nervoz",
+      "gjuha": "sq",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T10:15:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëmëngjes, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Junior Web Developer te Dardania Soft: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ëëë, mirëmëngjes... po, po. Jam Student i vitit të tretë te Inxhinieri Kompjuterike në UMIB, në Mitrovicë. Më falni, jam pak nervoz."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "S'ka problem, merreni me qetësi, kjo është bisedë e thjeshtë. Më thoni, çfarë ju bëri të zgjidhni Inxhinierinë Kompjuterike, dhe a keni punuar gjë në web para kësaj praktike?",
+          "meta": "vazhdim menyra=vazhdo qasja=qetesim shprehja=empati"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ëëë, po... më pëlqente gjithmonë teknologjia, dhe kompjuterët më dukeshin interesantë që në shkollë. Po, kam punuar pak web, ëëë, si praktikant në një agjenci të vogël në Mitrovicë gjatë verës, ku i rregullova faqet në WordPress dhe bëra një formë kontakti në React."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mmirë, e kuptoj pëlqimin tuaj për teknologjinë, dhe e lidhni me praktikën. Çfarë ju tërhoqi te puna në Dardania Soft, dhe pse zhvillimi web e jo diçka tjetër në teknologji?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ëëë, po... më tërhoqi që është punë që shihet menjëherë, kur e bën një faqe dhe njerëzit e përdorin. Dhe, ëëë, më pëlqen të bëj gjëra që funksionojnë në shfletues, pa e menduar shumë kompleksitetin. Më falni, jam pak nervoz."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Pa nxitim, ritmi juaj është në rregull. Nga kërkesat e shpalljes, cila ju duket më e afërt me atë që keni bërë deri tani, React apo SQL?",
+          "meta": "pyetje menyra=vazhdo qasja=qetesim shprehja=empati"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ëëë, React, sigurisht... e kam përdorur te forma e kontaktit dhe edhe te aplikacioni i Karrierës. SQL e kam vetëm bazë, më falni, nuk jam shumë i sigurt për atë."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mos u shqetësoni për SQL-in, është normale në këtë fazë. Më thoni një gjë që keni shkruar me SQL, qoftë në projekt apo në kurs, edhe nëse është e thjeshtë.",
+          "meta": "vazhdim menyra=zgjedh qasja=qetesim shprehja=empati"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ëëë, po... në kurs kam bërë një SELECT të thjeshtë, për të marrë të dhënat nga një tabelë. Më falni, nuk e kujtoj krejt saktë sintaksën tani."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Nuk ka nevojë për sintaksë të plotë këtu, flasim me qetësi. Te projekti Karriera ju bëtë hyrjen me llogari dhe listën e punëve. Cila pjesë e asaj pune ishte e juaja vetë?",
+          "meta": "pyetje menyra=zgjedh qasja=qetesim shprehja=empati"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ëëë, hyrjen me llogari e bëra unë, po... me Supabase, ëëë, edhe listën e punëve e lidha me të dhënat. Më falni, jam pak nervoz, por ajo pjesë ishte e imja."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë që e thoni hapur, ritmi mund të jetë edhe më i ngadaltë. Nga ana ime, kaq ishin pyetjet. A keni ndonjë pyetje për ne, për punën apo për ekipin?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Jo, faleminderit. Mendoj se i kam thënë gjithçka, më falni nëse s'u shpjegova mirë."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Nuk keni pyetje, por mund t'ju them se do të punoni në një ekip me pesë vetë, me mentor në tre muajt e parë. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 7,
+      "thirrje": 14
+    },
+    {
+      "persona": "sq-paqarte",
+      "gjuha": "sq",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T14:30:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëdita, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Junior Web Developer te Dardania Soft: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëdita Arta, faleminderit ju që më pritët. Jam një zhvillues shumë i motivuar, jam team player i mirë, gjithmonë jap 100% në çdo projekt dhe kam shumë eksperiencë me teknologji të ndryshme, sidomos me React, ku mund të them se jam ekspert. Puna me agjile dhe sinergjia me ekipin janë gjëra që më pëlqejnë shumë."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Faleminderit, e kuptoj që jeni i angazhuar. Ju përmendët se gjithmonë jepni 100%, kështu që më intereson një shembull. Ndoshta mund të më tregoni një projekt konkret ku punonit me React, dhe çfarë bëtë vetë në të?",
+          "meta": "vazhdim menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Sigurisht Arta, një shembull konkret është projekti i Karrierës, një aplikacion mobil me React Native dhe Supabase që e bëra me një shok në universitet. Unë isha përgjegjës për hyrjen me llogari dhe listën e punëve."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Aha, pra punonit me React Native te hyrja. Si e ndërtuat vetë autentikimin me Supabase? Çfarë pjese të atij kodi e shkruat vetë, dhe cila qe pjesa më e vështirë për ju?",
+          "meta": "vazhdim menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ah, Arta, për autentikimin ishte pak më komplekse nga sa duket, por unë isha kryesisht përgjegjës për format e hyrjes dhe regjistrimit në React Native, ndërsa pjesën e lidhjes me Supabase e bëmë bashkë me shokun. Pjesa më e vështirë ishte ruajtja e sesionit kur përdoruesi mbyllte aplikacionin, por e zgjidhëm përfundimisht."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, tani më intereson pse pikërisht kjo pozitë. Pse ju tërhoqi pozita e Junior Web Developer te Dardania Soft, dhe çfarë ju bëri të mendoni se do të ishit mirë këtu?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Arta, më tërhoqi se Dardania Soft merret me projekte reale për klientë në Prishtinë, dhe unë dua të mësoj sa më shpejt si funksionon puna e përditshme e një ekipi zhvillimi. Besoj se me React dhe eksperiencën që kam nga praktika në Mitrovicë mund të kontribuoj që në fillim, dhe mezi pres të mësoj nga ekipi juaj."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Ju thatë se jeni ekspert te React, por më duhet të dëgjoj një gjë që e keni bërë vetë, jo vetëm në grup. Shpallja kërkon ndërtim komponentësh sipas dizajnit. Më tregoni një komponent React që e keni ndërtuar nga e para, dhe si e lidhët me të dhënat.",
+          "meta": "pyetje menyra=vazhdo qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Arta, komponentin më të qartë që kam ndërtuar vetë e kam te forma e kontaktit në praktikën në Mitrovicë, me React. Për lidhjen me të dhënat, më kujtohet që e dërgoja formën me fetch, por për detaje më të hollësishme më duhet pak kohë të kujtoj saktësisht."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, pra dërgonit formën me fetch. Ajo që më intereson është çfarë e bëtë vetë te ajo formë. Si e menaxhonit gabimin, p.sh. kur serveri nuk përgjigjej, çfarë i shfaqej përdoruesit?",
+          "meta": "vazhdim menyra=zgjedh qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Arta, për gabimin te forma e kontaktit nuk jam i sigurt që e kam trajtuar me hollësi, sepse më kujtohet më shumë pjesa e dërgimit me fetch. Mendoj se shfaqja e një mesazhi për përdoruesin ishte diçka që e kam shtuar, por për detaje të sakta më duhet kohë të kujtoj."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Kuptoj që kujtimi i asaj pjese është i paqartë, por s'ka problem. Më tregoni një rast të vetëm: ku e kishit gabimin, çfarë bëtë ju vetë dhe cili ishte rezultati?",
+          "meta": "vazhdim menyra=zgjedh qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Arta, për atë rast nuk kam një shembull të qartë që mund ta tregoj me siguri, por ajo që e kam bërë më shpesh te forma e kontaktit është të shfaq një mesazh kur dërgimi dështon, dhe mendoj se kjo ishte pjesa ime. Nëse më lejoni, do ta kërkoj në kodin tim dhe do t'ju kthej me detaje të sakta."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Në rregull, s'ka nevojë të gjeni gjithçka tani. Nga ana ime, kaq ishin pyetjet. A keni ndonjë pyetje për ne, për punën apo për ekipin?",
+          "meta": "pyetje menyra=zgjedh qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, faleminderit që më dhatë mundësinë. Do të doja të dija si funksionon kultura e ekipit tuaj dhe si e shihni sinergjinë mes zhvilluesve, sepse për mua është shumë e rëndësishme të jem pjesë e një grupi që punon me agjile. Gjithashtu, më intereson çfarë do të prisnit nga një junior në muajt e parë."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mentori e ndihmon junionin gjatë tre muajve të parë, ekipi ka pesë zhvillues dhe puna bëhet me pull request-e. Për pagën dhe orarin, detajet ua jep ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 8,
+      "thirrje": 17
+    },
+    {
+      "persona": "sq-jashte-teme",
+      "gjuha": "sq",
+      "puna": "Asistent/e Administrative",
+      "ora": "2026-12-05T18:20:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëmbrëma, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Asistent/e Administrative te Iliria Logistics: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëmbrëma, Arta, faleminderit që më pritët. Jam studente e vitit të dytë te Administrim Biznesi, dhe e them që më ka ndihmuar shumë... ah, vetëm dje kushërira ime u martua dhe dasma ishte një çmenduri e vërtetë, me gjithë familjen që kërkonte të fotografohej. Po, për veten: kam punuar dy vjet si arkëtare në një market familjar, gjysmë kohe, dhe më pëlqen të punoj me numra e me njerëz."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Faleminderit, e kuptoj, dasma ka qenë me siguri një ngjarje e madhe. Ju thoni që ju pëlqen të punoni me numra e me njerëz. Pse keni zgjedhur pikërisht këtë pozitë te Iliria Logistics, dhe çfarë ju tërhoqi te kjo punë?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, dasma ishte vërtet e çmendur, sidomos kur gjyshja donte që të fotografohemi çdo minutë. Për Iliria Logistics më tërhoqi fakti që kompania ka lëvizje të shumta dokumentesh e porosish, dhe unë e di që në atë punë saktësia me Excel-in bën ndryshim, sepse e kam bërë vullnetarisht kur kam organizuar eventet e OJQ-së. Mirë që e përmendët, trafiku në Mitrovicë këto ditë është një tmerr, gjithmonë e marr më shumë kohë se sa planifikoj."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, tani le të flasim pak për punën e përditshme. Ju thoni që Excel-i bën ndryshim, dhe kjo na intereson shumë. Shpallja kërkon arkivim të faturave dhe dokumenteve në Excel. Më tregoni një rast kur keni organizuar shumë të dhëna në një tabelë, çfarë keni bërë vetë?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, kjo më kujton kur organizova listën e pjesëmarrësve për një nga eventet e OJQ-së, ishin rreth njëqind emra me kontakte, dhe e ndava në tabela të veçanta sipas qyteteve. Përdora filtra dhe disa formula bazë për të numëruar kush kishte konfirmuar, dhe për të mos gabuar e kontrolloja dy herë me shoqen time që ishte përgjegjëse. Më duket se kjo është pjesa që më pëlqeu më shumë, edhe pse ndonjëherë më merr shumë kohë, sikur të mos e kisha kontrolluar dy herë... ah, sa e mërzitshme ishte mbledhja e asaj dite me gjithë ata telefonata."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Kjo që thoni për kontrollin me shoqen është e rëndësishme, dhe po e marr si provë. Kur gjetët një gabim në atë listë, çfarë saktësisht ndryshuat dhe si e dinit që tani ishte e saktë?",
+          "meta": "vazhdim menyra=zgjedh qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, një herë më ra të shihja që dy emra ishin shkruar me qytete të ndryshme, dhe i korrigjova duke i krahasuar me formularët që kishin dërguar vetë njerëzit. Për ta ditur që ishte e saktë, e numërova sërish listën me filtër dhe i dërgova shoqes sime të njëjtën tabelë që ta shihte, edhe pse ajo më tha që s'kishte nevojë... ah, mos më lër të flas për atë mbledhje, sa telefonata bëra atë ditë, dhe gjithashtu kam dëgjuar që ekipi i futbollit të fakultetit po stërvitet për turneun e javës tjetër."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Në listën e eventit formulat bazë ishin të mjaftueshme, por faturat kërkojnë më shumë rregull. Si do ta ndërtonit një arkiv faturash në Excel, që pas një viti të gjeni një faturë në pak sekonda?",
+          "meta": "pyetje menyra=zgjedh qasja=sfide shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Hmm, për arkivin do ta bëja me një faqe të veçantë për çdo muaj, me kolona si numri i faturës, data, furnitori, shuma dhe statusi, dhe do të përdorja filtra të fortë te kolona e furnitorit e të datës. Për kërkim të shpejtë do të shtoja një kolonë me emrin e skedarit ose një lidhje direkte, dhe do ta mbaja një kopje rezervë në një dosje të ndarë, sepse një herë më humbi një skedar pikërisht para një afati... ah, po, edhe trafiku i Mitrovicës më ka vonuar gjithmonë këtu, por këtu do t'i ruaja gjithçka sipas vitit dhe muajit."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Më ka interesuar sistemi juaj i arkivimit, por kujtoni një rast konkret kur një faturë u gjet me vështirësi. Nga ana ime, kaq ishin pyetjet. A keni ndonjë pyetje për ne, për punën apo për ekipin?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, faleminderit që e pyetët. Më intereson si duket një ditë e zakonshme e kësaj pozite, sepse nuk e di sa punë është me dokumente e sa me njerëz, dhe nëse ka ndonjë mjet tjetër përveç Excel-it që përdorni për faturat. Ah, dhe nëse keni ndonjë këshillë për trafikun te zyra juaj, sepse unë vij nga Mitrovica e gjithmonë vonohem kur del nga qyteti."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë që e pyetët, për ditën e zakonshme ua tregon ekipi në takimin e parë, e për mjetet, Excel-i është kryesori te ne. Për pagën dhe orarin, detajet ua jep ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 6,
+      "thirrje": 12
+    },
+    {
+      "persona": "sq-pyet",
+      "gjuha": "sq",
+      "puna": "Asistent/e Administrative",
+      "ora": "2026-12-05T11:05:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëdita, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Asistent/e Administrative te Iliria Logistics: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëdita, Arta, faleminderit që më pritët. Jam studente e vitit të dytë në Administrim Biznesi, dhe kam punuar 2 vjet si arkëtare në një market familjar me kohë të pjesshme, ku kam mësuar shpejtësi dhe saktësi me klientët. Gjithashtu, si vullnetare te një OJQ rinore, kam organizuar 3 evente dhe kam mbajtur listën e pjesëmarrësve në Excel. Sa është paga për këtë pozitë?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Për pagën do t'i flasim në fund, e kam shënuar. Tani më intereson pse e zgjodhët pikërisht këtë pozitë te Iliria Logistics. Çfarë ju tërhoqi më shumë te kjo punë, dhe si e lidhni me studimet tuaja në Administrim Biznesi?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta, ky pyetje më pëlqen. Më tërheq që Iliria Logistics ka organizim të qartë dhe puna administrative është ajo ku mund ta zbatoj atë që po mësoj në Administrim Biznesi, si planifikimi i dokumenteve dhe ndjekja e afateve. Në market dhe te OJQ-ja e kam parë se më pëlqen të mbaj gjërat në rregull, si kur kam bërë listat e pjesëmarrësve në Excel për tri evente. Para se të vazhdojmë, a punohet të shtunën te kjo pozitë? Dhe sa veta jeni në zyrë?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Këto i sqarojmë në fund. Tani le të kalojmë te puna, te Excel-i. Shpallja kërkon arkivim faturash në Excel. Si do ta ndërtonit një arkiv të tillë nga zero?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta, ky është një pyetje e mirë. Do ta ndërtoja arkivin me një fletë për çdo muaj ose furnitor, me kolona si numri i faturës, data, furnitori, shuma dhe statusi i pagesës, dhe do ta bëja tabelë me filtra që të gjej shpejt çdo faturë. Në OJQ e kam bërë diçka të ngjashme me listën e pjesëmarrësve, ku përdorja formula bazë si COUNTIF për të numëruar pjesëmarrësit e çdo eventi, kështu që mendoj se do ta zbatoja edhe këtu për të përmbledhur shumat mujore. Para se të vazhdojmë, sa është paga për këtë pozitë, dhe a punohet të shtunën? Edhe, sa veta jeni në zyrë, dhe a ka mundësi për punë nga shtëpia?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Kjo mbetet për fund, po e kam në listë. Tani te klientët, që shpallja e thekson shumë. Një klient ju telefon i nervozuar sepse fatura i ka ardhur me vonesë. Çfarë i thoni, dhe çfarë bëni pastaj?",
+          "meta": "pyetje menyra=zgjedh qasja=provokim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta, ky është një situatë që e kam përjetuar në market, kur klientët ishin të nervozuar për kthimin e rests. I thoja klientit se e kuptoj shqetësimin e tij dhe se do ta kontrolloj menjëherë statusin e faturës, pastaj i jepja një afat të qartë kur do të kishte përgjigje. Pastaj do ta kontrolloja në Excel-in e arkivit kur është dërguar fatura dhe a ka vonesë në procesim, dhe do t'i dërgoja klientit një përmbledhje me datat dhe hapat e ardhshëm. Sa është paga për këtë pozitë, dhe a punohet të shtunën? Edhe, sa veta jeni në zyrë, dhe a ka mundësi për punë nga shtëpia?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "S'ka problem, merreni me qetësi. Pagën dhe orarin do t'i sqarojmë në fund. Nga ana ime, kaq ishin pyetjet. Tani është radha juaj: çfarë do të donit të dinit për ne?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Faleminderit, Arta, që më dhatë mundësinë të flas. Kam disa pyetje: para së gjithash, sa është paga për këtë pozitë dhe a punohet të shtunën? Edhe, sa veta jeni në zyrë, dhe a ka mundësi për punë nga shtëpia për ndonjë ditë?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Për pagën, orarin dhe punën nga shtëpia, detajet ua sqaron ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 5,
+      "thirrje": 11
+    },
+    {
+      "persona": "sq-geg",
+      "gjuha": "sq",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T20:10:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirëmbrëma, unë jam Arta. Faleminderit që e gjetët kohën. Sot do të flasim për pozitën Junior Web Developer te Dardania Soft: pak për ju, pastaj për punën, dhe në fund mund të më pyesni ju. Për t'u njohur, na tregoni pak për veten.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Mirëmbrëma, faleminderit që më pritët. Po, jam student i vitit të tretë te Inxhinieria Kompjuterike në UMIB, andej nga Mitrovica. Kam punu dy muaj praktikë verën e kaluar te një agjenci e vogël web, ku kam rregullu faqe në WordPress dhe e kom ba vetë një formë kontakti në React. Te projekti universitar me një shok e kemi pas bërë një aplikacion për punë me React Native dhe Supabase, e unë kam kujdesë për hyrjen me llogari dhe listën e punëve."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë se erdhët, e kam parë që keni punuar edhe te projekti me Supabase. Tani më intereson pse e zgjodhët pikërisht Dardania Soft. Çfarë ju tërhoqi te kjo pozitë, e sidomos të punoni për bizneset e vogla në Kosovë dhe Gjermani?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, faleminderit Arta. Ajo që më tërhoqi qe fakti që Dardania Soft punon me biznese të vogla, e unë e kam pa qysh te agjencia ku kam bo praktikën, se aty punojmë me klientë që kanë nevojë për faqe të thjeshta por që funksionojnë mirë. Me gjermanishten jam ende në A2, po e kam fillu ta përmirësoj, nashta do më duhet për ndonjë projekt me klientë atje. Ka qenë mirë bash me React te forma e kontaktit, e kështu do doja ta vazhdoj."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Kuptova, tani kalojmë te puna konkrete. Te forma e kontaktit në React, si e lidhët me serverin dhe si e trajtuat gabimin kur dështonte?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Te forma e kontaktit e kom lidhë me nji funksion async që e dërgon fetch me POST te endpoint-i i serverit, e pastaj e kom ba me try catch. Kur dështonte, e kom shfaqë nji mesazh të thjeshtë te faqja që useri të dinte se diçka s'ka shku mirë, e kom pas edhe nji gjendje loading qysh me mos me klikue dy herë. Nashta nuk e kam ba krejt perfekt, po për nji praktikë të dy muajsh kjo ka qenë për mua nji punë e mirë."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, e vlerësoj që e pranoni vetë se mund të mos ketë qenë perfekte. Më tregoni një gabim konkret që keni bërë te ajo formë kontakti dhe si e zgjidhët atë.",
+          "meta": "vazhdim menyra=zgjedh qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, nji gabim qe e kom bo na ka ra ne sy kur e kom testu me internet te ngadalt. Useri klikonte butonin dy here e na vinin dy mesazhe te dyfishta te serveri, sepse gjendja loading nuk e kom vendosë qysh ne fillim. E kom zgjidhë duke e çaktivizu butonin menjiher kur niset fetch-i, e pastaj e kom kontrollu edhe ne backend qe me mos e pranu kerkesen e dyfishte."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Kuptoj, por përvoja juaj me React është ende e re. Pse duhet t'ju zgjedhim juve e jo dikë me më shumë përvojë te React, kur ekipi ka nevojë për dikë që të punojë shpejt pa mbikëqyrje?",
+          "meta": "pyetje menyra=zgjedh qasja=provokim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, e kuptoj arsyen tuaj, Arta, dhe e pranoj që kam më pak përvojë se shumë kandidatë tjerë. Megjithatë, ajo që mund ta ofroj është qe kam punu me React te forma e kontaktit dhe te projekti me React Native, e kam bo pjesën time vetë, e kur kam pasë pyetje e kam kërkuar ndihmë qysh me mos u ngec shumë gjatë. Nashta në fillim do më duhet pak mbikëqyrje, po jam i gatshëm me mësu shpejt."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Në rregull, e kuptoj që do t'ju duhet pak kohë në fillim. Nga ana ime, kaq ishin pyetjet. A keni ndonjë pyetje për ne, për punën apo për ekipin?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Po, faleminderit Arta, kam nja dy pyetje. Sa larg e kom mendu qe ekipi te Dardania Soft me punu te projektet, a punon ndonjëherë me klientët direkt ose kam me kalu më shumë kohë me kodin? Dhe si duket procesi i onboardingut për junior-at, a kemi me pasë nji mentor qe me ndihmu në muajt e parë? Ky do me qenë shumë me vlerë për mua."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mentori ekziston, sepse në 3 muajt e parë do të keni një mentor, dhe ekipi ka 5 veta që punojnë me Git dhe pull request. Për klientët direkt dhe pagën, detajet ua jep ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Kaq ishte nga ana ime, ju faleminderit për kohën.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 6,
+      "thirrje": 12
+    },
+    {
+      "persona": "en-forte",
+      "gjuha": "en",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T09:20:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Good morning, I'm Arta. Thanks for taking the time today. We'll talk about the Junior Web Developer role at Dardania Soft: first a bit about you, then the job, and at the end you can ask me your questions. So, to get started, tell me a little about yourself.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Good morning, Arta, thank you for having me. I'm a third-year Computer Engineering student at UMIB, and I've been building web and mobile interfaces for about a year now. This past summer I did a two-month internship at a small web agency in Mitrovica, where I customized WordPress sites and built a contact form in React that they still use. My main project is Karriera, a React Native app with Supabase that I developed with a classmate; I personally did the login flow and the job listing screens. I'm comfortable with JavaScript, React, Git, and basic SQL, and I'm eager to grow into a more production-focused role. By the way, how do code reviews work in your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Good question, and I'll come back to it at the end. Thanks for the detail about Karriera, that's useful to know. What made you interested in working at Dardania Soft, and in building web apps for small businesses in particular?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Thanks, Arta. Dardania Soft caught my attention because a lot of your work seems to be for local businesses, and that's exactly where I started. At the Mitrovica agency I saw how a simple site or contact form can actually bring a client new customers, and I liked that I could see the result quickly. I'd like to keep that close connection with clients while learning how larger, production-level projects are built and maintained, and I think a team like yours could help me do that."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Clear, so you already know your way around React screens and forms. Now let's talk about the job: in Karriera, how did you connect the app to an API and handle errors when a request failed?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Sure. In Karriera we use Supabase as the backend, so I connected the app through the Supabase JavaScript client. For the login flow and the job listings, I wrapped each call in an async function with try/catch, and I checked the error object that Supabase returns, because it doesn't always throw. When a request failed, I showed a simple message on the screen and kept the last loaded list visible instead of a blank screen. I also added a loading state so users knew something was happening. To be honest, I didn't write a retry mechanism, and that's something I'd like to learn to do properly in a production team. By the way, how do code reviews work on your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "You mentioned Supabase doesn't always throw, so you check the error object yourself. Can you walk me through one specific case where that happened, and what the error object actually contained?",
+          "meta": "vazhdim menyra=zgjedh qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Yes, one clear case was the job listing screen. I called supabase.from('jobs').select() and the request came back with no exception, but the response had an error object with a message about the network or permissions, and data was null. My catch block never ran, so I was checking result.error myself. That's when I learned that Supabase returns { data, error } instead of throwing, so if I only used try/catch I would have missed failures. In that case I kept the previous list on screen and showed a short message, which I tested by turning off Wi-Fi in the emulator. I still need to look more carefully at the exact error codes, so I'd like to learn that better. Arta, how do code reviews work on your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mirë, tani do të kalojmë te puna në ekip dhe te Git. Kur keni punuar me Git në Karriera, si e ndanit punën me shokun tuaj, dhe a keni bërë ndonjëherë një pull request të vërtetë?",
+          "meta": "pyetje menyra=zgjedh qasja=sfide shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Good question, Arta. With Karriera my classmate and I used separate branches for each feature, so I worked on the login flow and he worked on the profile screens, and we merged into main through pull requests on GitHub. I did open real pull requests, and the one for the job listings was reviewed by him before merging; he caught a missing loading state, which I fixed the same day. We kept commits small and wrote clear messages, though honestly our process was pretty informal since it was a university project, so I haven't yet worked with a stricter review workflow. I'd like to get better at writing useful PR descriptions and handling feedback in a larger team. Before we go on, could you tell me how code reviews work on your team?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Understood, we'll get to your questions at the end. That's all my questions. Now it's your turn: what would you like to know about us?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Thank you, Arta, that's really helpful. I'd love to know how code reviews work on your team: who usually reviews a pull request, how many approvals are needed before merging, and how long a review typically takes. I'm also curious what a typical week looks like for a junior developer here, and whether juniors get mentoring or pair programming. Finally, what kinds of projects would I be working on in my first few months?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Great, thanks for asking. Our team is five developers, and every junior gets a mentor for the first three months. Code reviews are done on pull requests by teammates, and the details on pay, hours, and remote work will be shared by the team at the next step. We'll review our conversation and get back to you soon. That's all from my side, thank you for your time.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 6,
+      "thirrje": 12
+    },
+    {
+      "persona": "de-mesatar",
+      "gjuha": "de",
+      "puna": "Junior Web Developer",
+      "ora": "2026-12-05T16:45:00+01:00",
+      "transkripti": [
+        {
+          "kush": "intervistuesi",
+          "teksti": "Guten Tag, ich bin Arta. Schön, dass Sie sich die Zeit nehmen. Wir sprechen heute über die Stelle als Junior Web Developer bei Dardania Soft: erst etwas über Sie, dann über die Stelle, und am Ende können Sie mir Ihre Fragen stellen. Erzählen Sie mir zum Einstieg doch kurz etwas über sich.",
+          "meta": "hapja"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Guten Tag, danke für die Einladung. Ich bin Student im dritten Jahr, Informatik, an der UMIB in Mitrovica. Im Sommer habe ich zwei Monate bei einer kleine Webagentur gearbeitet, da habe ich WordPress und React gemacht. Brauchen Sie Deutsch im Job?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Deutsch wird hier nicht verlangt, bei uns zählt vor allem Englisch, auch für Kunden aus Deutschland. Was hat Sie an dieser Stelle bei Dardania Soft am meisten angesprochen?",
+          "meta": "pyetje menyra=vazhdo qasja=ngrohje shprehja=buzeqeshje"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ich finde die Arbeit mit React gut, und bei Dardania Soft kann ich viel lernen. Im Projekt Karriera habe ich schon an einer App mit React Native gearbeitet, die Login und die Jobliste gemacht. Ich möchte mehr so arbeiten und besser werden."
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Login und Jobliste, das klingt nach echter Arbeit mit Daten. Wie haben Sie im Projekt Karriera die Daten von der API geholt, und wie sind Sie mit Fehlern umgegangen?",
+          "meta": "pyetje menyra=vazhdo qasja=thellim shprehja=interesim"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ehm, mit Supabase, also die Daten kommen direkt von dort. Die Jobliste hole ich mit useEffect, wenn die App startet. Fehler... ich zeige eine kleine Meldung, wenn das Netz nicht geht, glaube ich. Mein Teamkollege hat die Backend-Sachen gemacht, deshalb bin ich da nicht ganz sicher. Brauchen Sie hier Deutsch im Alltag?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Die Frage nehme ich mir fürs Ende vor, ich schreibe sie mir auf. Sie sagen, Ihr Teamkollege hat das Backend gemacht. Was davon haben Sie selbst geschrieben?",
+          "meta": "vazhdim menyra=zgjedh qasja=thellim shprehja=neutrale"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ehm, also ich habe die Screens gemacht, Login und die Liste. Die Verbindung zu Supabase habe ich auch selbst eingebaut, glaube ich, aber die Tabellen und die Regeln dafür hat mein Kollege gemacht. Ich bin da nicht so sicher, ehrlich gesagt. Brauchen Sie Deutsch im Job, oder nur Englisch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Keine Sorge, Sie müssen nicht alles genau wissen. Deutsch brauchen Sie bei uns nicht, Englisch schon. Wie arbeiten Sie im Team mit Git, zum Beispiel bei einem Pull Request? Haben Sie das schon mal gemacht?",
+          "meta": "pyetje menyra=zgjedh qasja=qetesim shprehja=empati"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ehm, ja, ich habe Git schon benutzt, in dem Projekt mit meinem Kollegen. Wir haben einen Branch gemacht und dann gepusht, glaube ich. Pull Request... da habe ich, ehrlich gesagt, nicht so viel gemacht, mein Kollege hat meistens die Sachen zusammengeführt. Brauchen Sie im Job Deutsch, oder nur Englisch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Also Branches und Push kennen Sie schon, Pull Requests noch wenig. Das waren meine Fragen. Jetzt sind Sie dran: Was möchten Sie über uns wissen?",
+          "meta": "pyetje menyra=mbyll qasja=ngrohje shprehja=buzeqeshje pyetjet_e_kandidatit"
+        },
+        {
+          "kush": "kandidati",
+          "teksti": "Ja, gern. Ich möchte wissen, wie das Team bei Dardania Soft arbeitet, und ob es für Junioren eine Einarbeitung gibt. Brauchen Sie Deutsch im Job, oder nur Englisch?"
+        },
+        {
+          "kush": "intervistuesi",
+          "teksti": "Mentori i ka tre muajt e parë, dhe ekipi ka pesë veta, që të mos mbeteni vetëm. Për pagën dhe orarin, detajet ua jep ekipi në hapin e radhës. Do ta shqyrtojmë bisedën dhe do t'ju njoftojmë së shpejti. Das war's von meiner Seite, vielen Dank für Ihre Zeit.",
+          "meta": "fund mbyllja shprehja=buzeqeshje"
+        }
+      ],
+      "kthesat": 6,
+      "thirrje": 13
+    }
+  ]
+}

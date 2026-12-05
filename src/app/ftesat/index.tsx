@@ -18,6 +18,7 @@ import Vizatimi from "@/components/Vizatimi";
 import { ftesatEMia, ndryshoFazen, type FtesaIme } from "@/lib/ftesat";
 import { GabimPaAktivizim } from "@/lib/organizata";
 import { pershkrimiIFazes } from "@/lib/pipeline";
+import { EMRI_I_LLOJIT } from "@/lib/rolet-logjika";
 import { prekja } from "@/lib/prekja";
 import { useRrjeti } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
@@ -152,13 +153,18 @@ function KartaEKerkeses({ ftesa, onNdryshuar }: { ftesa: FtesaIme; onNdryshuar: 
   const router = useRouter();
   const njofto = useNjoftim();
   const [duke, setDuke] = useState<"pranuar" | "refuzuar" | null>(null);
+  const praktike = ftesa.lloji === "praktike";
 
   async function pergjigju(faza: "pranuar" | "refuzuar") {
     setDuke(faza);
     try {
       await ndryshoFazen(ftesa.id, faza);
       prekja.sukses();
-      if (faza === "pranuar") {
+      if (faza === "pranuar" && praktike && ftesa.puna_id) {
+        // Bordi 69c: pranimi hap intervistën praktike për këtë punë; nota i shfaqet kompanisë te lista.
+        njofto("Ftesa u pranua. Nis intervista.", "sukses");
+        router.push({ pathname: "/intervista", params: { puna: ftesa.puna_id } } as unknown as Href);
+      } else if (faza === "pranuar") {
         njofto("Ftesa u pranua", "sukses");
         router.push({ pathname: "/ftesat/[id]", params: { id: ftesa.id } });
       } else {
@@ -193,15 +199,22 @@ function KartaEKerkeses({ ftesa, onNdryshuar }: { ftesa: FtesaIme; onNdryshuar: 
         {ftesa.te_palexuara && <ChipGjendjeje teksti="E re" lloji="neutral" />}
       </Prekshme>
       <Aftesite>
-        <Aftesia teksti={ftesa.lloji === "apliko" ? "Ftesë për të aplikuar" : "Ftesë për bisedë"} />
+        <Aftesia teksti={EMRI_I_LLOJIT[ftesa.lloji]} />
         {ftesa.qyteti ? <Aftesia teksti={ftesa.qyteti} /> : null}
       </Aftesite>
       {ftesa.mesazhi_fundit ? <T madhesia={SHKALLA_TEKSTIT.vogel}>{`"${ftesa.mesazhi_fundit}"`}</T> : null}
       <T zbehur madhesia={SHKALLA_TEKSTIT.vogel}>
-        Nëse pranon, bisedoni këtu dhe mbetesh anonim. Emrin dhe kontaktin i ndan vetëm ti, kur ta zgjedhësh.
+        {praktike
+          ? "Praktiko intervistën për këtë pozitë. Kompania sheh vetëm notën, jo përgjigjet, dhe ti mbetesh anonim."
+          : "Nëse pranon, bisedoni këtu dhe mbetesh anonim. Emrin dhe kontaktin i ndan vetëm ti, kur ta zgjedhësh."}
       </T>
       <View style={styles.butonat}>
-        <Butoni teksti="Më intereson" duke_punuar={duke === "pranuar"} onPress={() => pergjigju("pranuar")} style={styles.flex} />
+        <Butoni
+          teksti={praktike ? "Praktiko tani" : "Më intereson"}
+          duke_punuar={duke === "pranuar"}
+          onPress={() => pergjigju("pranuar")}
+          style={styles.flex}
+        />
         <Butoni teksti="Jo tani" lloji="soft" duke_punuar={duke === "refuzuar"} onPress={() => pergjigju("refuzuar")} style={styles.flex} />
       </View>
     </Karta>

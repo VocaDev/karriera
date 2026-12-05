@@ -23,6 +23,7 @@ import { rrugaMesoMe } from "@/lib/meso";
 import ShpjegimiINumrit from "@/components/ShpjegimiINumrit";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { fjaliaENdryshimit } from "@/lib/gati-momentet";
+import RaportoAI from "@/components/RaportoAI";
 import { prekja } from "@/lib/prekja";
 import { useTema } from "@/lib/tema";
 
@@ -332,6 +333,7 @@ export default function RezultatetEkrani() {
             <T zbehur madhesia={12}>
               Vlerësim praktik nga AI-ja, jo parashikim punësimi.
             </T>
+            <RaportoAI burimi="raporti" objektId={info.id} pjesa="Përmbledhja e raportit" teksti={raporti.permbledhja} />
           </Karta>
 
           {/* 3 · Çdo përgjigje: rreshta të mbyllur (pyetja), që hapen me prekje (bordi 15). Pa "mur teksti". */}
@@ -342,6 +344,7 @@ export default function RezultatetEkrani() {
             {raporti.pergjigjet.map((p, i) => (
               <RreshtiIPergjigjes
                 key={p.nr}
+                intervistaId={info.id}
                 pergjigja={p}
                 ePerdoruesit={pergjigjet.get(p.nr) ?? null}
                 iFundit={i === raporti.pergjigjet.length - 1}
@@ -462,10 +465,12 @@ type Pergjigja = Raporti["pergjigjet"][number];
 
 /** Një pyetje: e mbyllur tregon pyetjen; e hapur, përgjigjen tënde, "Mirë", "Përmirëso" dhe shembullin. */
 function RreshtiIPergjigjes({
+  intervistaId,
   pergjigja: p,
   ePerdoruesit,
   iFundit,
 }: {
+  intervistaId: string;
   pergjigja: Pergjigja;
   ePerdoruesit: string | null;
   iFundit: boolean;
@@ -522,6 +527,13 @@ function RreshtiIPergjigjes({
               </T>
             </View>
           )}
+          <RaportoAI
+            etiketa="Raporto këtë vlerësim"
+            burimi="raporti"
+            objektId={intervistaId}
+            pjesa={`Pyetja ${p.nr} · vlerësimi`}
+            teksti={[`Mirë: ${p.cka_ishte_mire}`, `Përmirëso: ${p.cka_te_permiresosh}`, p.shembull_me_i_mire !== "—" ? `Shembull: ${p.shembull_me_i_mire}` : ""].filter(Boolean).join("\n")}
+          />
         </Animated.View>
       )}
     </View>

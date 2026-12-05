@@ -12,7 +12,7 @@
 // 3. Kufiri: KUFIRI_DITOR_INTERVISTAVE intervista të reja në 24 orë (numërohen te intervistat).
 // 4. Konteksti: puna, CV-ja e fundit (pa emër, email, telefon) dhe gatishmëria e fundit për këtë punë.
 //    Ngrihet te intervistat.konteksti, që intervista të mbetet e njëjtë edhe nëse CV-ja ndryshon në mes.
-// 5. Pyetja e parë s'kërkon AI: është e menjëhershme, falas, dhe përmend punën e kompaninë.
+// 5. Pyetja e parë s'kërkon AI: është e menjëhershme, falas; përshëndet sipas orës, përmend punën e kompaninë.
 import {
   ETIKETA_E_THIRRESIT,
   eshteGjuhe,
@@ -294,7 +294,8 @@ Deno.serve(async (req: Request) => {
       return gabim("Intervista s'u krijua. Provo përsëri.", 500);
     }
 
-    const ePara = pyetjaEPare(gjuha, konteksti.puna.titulli, konteksti.puna.kompania, intervistuesi);
+    // Përshëndetja ndjek orën në Kosovë ("Mirëmbrëma" në mbrëmje), si te një intervistues i vërtetë.
+    const ePara = pyetjaEPare(gjuha, konteksti.puna.titulli, konteksti.puna.kompania, intervistuesi, new Date());
     const { data: kthesa, error: gabimiKthesesSe } = await t.admin
       .from("intervista_kthesat")
       .insert({

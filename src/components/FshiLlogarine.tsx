@@ -17,8 +17,10 @@ import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 const CKA_FSHIHET: Record<Lloji, string> = {
   kerkues:
     "Fshihen përgjithmonë: llogaria, CV-të (edhe PDF-të), analizat, rezultatet e “A jam gati?”, intervistat dhe punët e ruajtura.",
-  punedhenes: "Fshihen përgjithmonë: llogaria dhe të gjitha shpalljet që ke postuar.",
-  qender: "Fshihen përgjithmonë: llogaria dhe të gjitha shpalljet që ke postuar.",
+  punedhenes:
+    "Fshihen përgjithmonë: llogaria, profili i kompanisë, pozitat që ke postuar, ftesat dhe bisedat me kandidatët, dhe partneritetet me qendrat.",
+  qender:
+    "Fshihen përgjithmonë: llogaria, profili i qendrës, thirrjet që ke postuar, rekomandimet dhe partneritetet. Studentët dalin nga qendra, por llogaritë e tyre mbeten.",
 };
 
 export default function FshiLlogarine({ lloji }: { lloji: Lloji }) {
