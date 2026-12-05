@@ -69,7 +69,7 @@ export default function KartaEKandidatit({
               accessibilityRole="button"
               accessibilityLabel={`Ftesa: ${EMRAT_E_FAZAVE[kandidati.faza]}. Hap bisedën`}
               hitSlop={6}
-              style={[styles.butoniVogel, { backgroundColor: t.karta2 }]}
+              style={StyleSheet.flatten([styles.butoniVogel, { backgroundColor: t.karta2 }])}
             >
               <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={kandidati.faza === "punesuar" ? t.okTekst : t.teksti}>
                 {EMRAT_E_FAZAVE[kandidati.faza]}
