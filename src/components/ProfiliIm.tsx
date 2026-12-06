@@ -2,7 +2,7 @@
 // vlerën tënde, jo përshkrime), kompanitë dhe "Dil". Për kërkuesin edhe ⭐ të ruajturat: lista private që e kthen RLS-i,
 // pa asnjë filtër në kod (dëshmia e J6 "secili sheh të vetat"). Shkëndija (Genti, 03.12): vetëm të dhëna që app-i i ruan.
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -17,7 +17,6 @@ import FotoEProfilit from "@/components/FotoEProfilit";
 import JavaEProfilit from "@/components/JavaEProfilit";
 import { IKONA_E_RUAJTUR } from "@/components/ikonatERuajtjes";
 import { IKONAT_E_MESOS } from "@/components/meso/RreshtiBurimit";
-import Monograma from "@/components/Monograma";
 import { IKONAT, Ikona, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { listoVersionet } from "@/lib/cv";
 import { listoDokumentet } from "@/lib/dokumentet";
@@ -28,10 +27,9 @@ import { lexoHistorikun } from "@/lib/intervista/klienti";
 import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { GabimMesoIMbyllur, listoCertifikatat } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
-import { paInternet } from "@/lib/mesazhet";
 import { PROFILI_BOSH, plotesimiIProfilit, SHTO_HAPIN, useProfiliDetajet } from "@/lib/profili-detajet";
 import { intervistatNeProfil, ndryshimiITekstit, numriMeEmer } from "@/lib/profili-rreshtat";
-import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune, useYjet, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
@@ -130,20 +128,9 @@ function EtiketaEGrupit({ children }: { children: string }) {
 }
 
 /** Skeleti i listës së ruajtur: i njëjti formë si rreshtat e vërtetë (titulli + kompania, qyteti). */
-function SkeletiITeRuajturave() {
-  return (
-    <Pulsi>
-      <View style={styles.skeleti} accessibilityLabel="Po lexohen punët e ruajtura" accessible>
-        {[0, 1].map((i) => (
-          <View key={i} style={styles.skeletiRreshti}>
-            <Vije gjeresia={i === 0 ? "62%" : "48%"} lartesia={15} />
-            <Vije gjeresia={i === 0 ? "40%" : "34%"} lartesia={12} />
-          </View>
-        ))}
-      </View>
-    </Pulsi>
-  );
-}
+
+
+
 
 export default function ProfiliIm() {
   const t = useTema();
@@ -168,7 +155,6 @@ export default function ProfiliIm() {
   const teRuajturat = teRuajturatELexuara?.uid === uid
     ? teRuajturatELexuara?.lista.filter((p) => yjet.has(p.puna_id)) ?? null
     : null;
-  const [gabimi, setGabimi] = useState<string | null>(null);
   // Lexon të ruajturat; kthen funksionin që e injoron përgjigjen nëse ekrani u largua.
   const lexo = useCallback(() => {
     if (!kerkues || !uid) return undefined;
@@ -177,9 +163,9 @@ export default function ProfiliIm() {
       .then((lista) => {
         if (!aktiv) return;
         setTeRuajturat((m) => m?.uid === uid && m.versioni > ndryshimi ? m : { uid, versioni: ndryshimi, lista });
-        setGabimi(null);
       })
-      .catch((e: unknown) => aktiv && setGabimi(e instanceof Error ? e.message : "Gabim i panjohur"));
+      // Këtu duhet vetëm numri; gabimin e leximit e tregon ekrani "Punët e ruajtura".
+      .catch(() => {});
     return () => {
       aktiv = false;
     };
@@ -190,6 +176,7 @@ export default function ProfiliIm() {
   useRrjeti(() => {
     lexo();
   });
+
 
   if (!profili) return null;
   const ikona = profili.lloji === "kerkues" ? IKONAT.personi : profili.lloji === "qender" ? IKONAT.shkolla : IKONAT.canta;
@@ -211,7 +198,7 @@ export default function ProfiliIm() {
       contentInsetAdjustmentBehavior="automatic"
     >
       <LinearGradient colors={[t.theksiButë, t.sfondi]} locations={[0, 1]} style={styles.gradienti} pointerEvents="none" />
-      {teRuajturat !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët e ruajtura që i pe herën e fundit").cfare} />}
+      <ShiritiPaInternet />
       {/* Punëdhënësi dhe qendra s'kanë kokë të sistemit (tab-at e tyre janë pa Stack): titulli mbetet në faqe. */}
       {!kerkues && <Titulli>Profili</Titulli>}
 
@@ -420,56 +407,16 @@ export default function ProfiliIm() {
       )}
 
       {kerkues && (
-        <Karta style={styles.teRuajturat}>
-          <View style={styles.rreshti}>
-            <Ikona emri={IKONA_E_RUAJTUR} madhesia={18} ngjyra={t.theksi} />
-            <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
-              Të ruajturat{teRuajturat ? ` (${teRuajturat.length})` : ""}
-            </T>
+        <Karta style={styles.lista}>
+          <View style={styles.listaBrenda}>
+            <RreshtiLista
+              ikona={IKONA_E_RUAJTUR}
+              titulli="Punët e ruajtura"
+              nentitulli="Shiko punët që ke ruajtur"
+              vlera={teRuajturat !== null && teRuajturat.length > 0 ? <Vlera trashe={`${teRuajturat.length}`} /> : undefined}
+              onPress={() => router.push("/pune/ruajtura" as Href)}
+            />
           </View>
-          {gabimi && teRuajturat === null ? (
-            <>
-              <T madhesia={SHKALLA_TEKSTIT.caption} accessibilityLiveRegion="polite">
-                {pamjaEGabimit(gabimi, "S'u lexuan të ruajturat", "s'kemi ende punë të ruajtura për t'i shfaqur").teksti}
-              </T>
-              <Prekshme
-                accessibilityRole="button"
-                accessibilityLabel="Provo përsëri leximin e profilit"
-                onPress={() => {
-                  setGabimi(null);
-                  lexo();
-                }}
-                style={styles.provo}
-              >
-                <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} ngjyra={t.theksi}>
-                  Provo përsëri
-                </T>
-              </Prekshme>
-            </>
-          ) : teRuajturat === null ? (
-            <SkeletiITeRuajturave />
-          ) : teRuajturat.length === 0 ? (
-            <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-              Prek shenjën e ruajtjes te një punë për ta mbajtur këtu, me afatin e saj. I sheh vetëm ti.
-            </T>
-          ) : (
-            teRuajturat.map((p) => (
-              <Link key={p.puna_id} href={`/pune/${p.puna_id}`} asChild>
-                <Prekshme style={StyleSheet.flatten([styles.puna, { borderTopColor: t.vija }])} accessibilityRole="button" accessibilityLabel={`${p.titulli}, ${p.kompania}, ${p.qyteti}`}>
-                  <Monograma kompania={p.kompania} madhesia={36} />
-                  <View style={styles.flex}>
-                    <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.body}>
-                      {p.titulli}
-                    </T>
-                    <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-                      {p.kompania}, {p.qyteti}
-                    </T>
-                  </View>
-                  <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
-                </Prekshme>
-              </Link>
-            ))
-          )}
         </Karta>
       )}
 
@@ -499,17 +446,7 @@ const styles = StyleSheet.create({
   vlera: { alignItems: "flex-end", flexShrink: 0 },
   numra: { fontVariant: ["tabular-nums"] },
   rreshtiLista: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  provo: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  skeleti: { gap: 16, paddingTop: 4 },
-  skeletiRreshti: { gap: 7 },
-  teRuajturat: { gap: 10 },
-  rreshti: { flexDirection: "row", alignItems: "center", gap: 8 },
-  puna: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingTop: 10,
-    minHeight: 44,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+
+
+
 });
