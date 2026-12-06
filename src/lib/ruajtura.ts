@@ -1,5 +1,4 @@
-// ⭐ Punët e ruajtura (tabela punet_e_ruajtura). Pa filtër për përdoruesin në kod:
-// RLS-i kthen dhe lejon vetëm rreshtat e mi, dhe pronari_id e vendos serveri.
+// ⭐ Punët e ruajtura. RLS-i kufizon të dhënat te përdoruesi i kyçur.
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { supabase } from "@/lib/supabase";
 
@@ -12,27 +11,55 @@ export async function listoTeRuajturat(): Promise<Set<string>> {
 
 export async function ruajPunen(punaId: string): Promise<void> {
   const { error } = await supabase.from("punet_e_ruajtura").insert({ puna_id: punaId });
-  // 23505 = e ruajtur tashmë (p.sh. dy prekje shumë shpejt): s'është gabim për përdoruesin.
   if (error && error.code !== "23505") throw new Error(mesazhiIGabimit(error));
 }
 
 export async function hiqeNgaTeRuajturat(punaId: string): Promise<void> {
-  // .eq zgjedh CILËN punë; RLS-i (ruajtura_fshi) lejon të fshihet vetëm ylli im.
   const { error } = await supabase.from("punet_e_ruajtura").delete().eq("puna_id", punaId);
   if (error) throw new Error(mesazhiIGabimit(error));
 }
 
-export type PunaERuajtur = { puna_id: string; ruajtur_me: string; titulli: string; kompania: string; qyteti: string };
+export type PunaERuajtur = {
+  puna_id: string;
+  ruajtur_me: string;
+  titulli: string;
+  kompania: string;
+  qyteti: string;
+  afati: string | null;
+};
 
-/** Të ruajturat e mia me titullin e punës (Profili i kërkuesit). RLS-i kthen vetëm yjet e mi. */
+/** Të ruajturat e mia me të dhënat e punës. Përfshin edhe punët me afat të kaluar. */
 export async function listoTeRuajturatMePune(): Promise<PunaERuajtur[]> {
   const { data, error } = await supabase
     .from("punet_e_ruajtura")
-    .select("puna_id, ruajtur_me, punet(titulli, kompania, qyteti)")
+    .select("puna_id, ruajtur_me, punet(titulli, kompania, qyteti, afati)")
     .order("ruajtur_me", { ascending: false });
+
   if (error) throw new Error(mesazhiIGabimit(error));
-  type Rreshti = { puna_id: string; ruajtur_me: string; punet: { titulli: string; kompania: string; qyteti: string } | null };
-  return ((data ?? []) as unknown as Rreshti[])
+
+  type Rreshti = {
+    puna_id: string;
+    ruajtur_me: string;
+    punet: {
+      titulli: string;
+      kompania: string;
+      qyteti: string;
+      afati: string | null;
+    } | null;
+  };
+
+  const lista = ((data ?? []) as unknown as Rreshti[])
     .filter((r) => r.punet !== null)
-    .map((r) => ({ puna_id: r.puna_id, ruajtur_me: r.ruajtur_me, ...r.punet! }));
+    .map((r) => ({
+      puna_id: r.puna_id,
+      ruajtur_me: r.ruajtur_me,
+      ...r.punet!,
+    }));
+
+  // Afati më i afërt lart; punët pa afat në fund.
+  return lista.sort((a, b) => {
+    if (a.afati === null) return b.afati === null ? 0 : 1;
+    if (b.afati === null) return -1;
+    return a.afati.localeCompare(b.afati);
+  });
 }

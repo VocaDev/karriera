@@ -143,6 +143,7 @@ function Navigimi({ t }: { t: Tema }) {
             />
           </Stack.Protected>
           <Stack.Protected guard={kerkues} redirectTo={kreu}>
+            <Stack.Screen name="pune/ruajtura" options={{ title: "" }} />
             {/* CV-ja: vetëm kërkuesi. Titulli i madh është në ekran, prandaj koka mbetet pa tekst. */}
             <Stack.Screen name="cv/index" options={{ title: "" }} />
             <Stack.Screen name="cv/analiza" options={{ title: "" }} />
