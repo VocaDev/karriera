@@ -5,6 +5,7 @@ import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
+import { pastroKeshinETeRuajturave } from "@/lib/ruajtura-kesh";
 import { pastroSnapshot } from "@/lib/snapshot";
 import { shenoDaljenVullnetare } from "@/lib/sesioni-skaduar";
 import { supabase } from "@/lib/supabase";
@@ -89,7 +90,7 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<void> {
  * Asnjë nga katër s'hedh gabim: secila e kap vetë.
  */
 export async function pastroTeDhenatELokale(): Promise<void> {
-  await Promise.all([pastroKeshinEPuneve(), pastroProfilinERuajtur(), pastroSnapshot(), pastroPraktiken()]);
+  await Promise.all([pastroKeshinEPuneve(), pastroKeshinETeRuajturave(), pastroProfilinERuajtur(), pastroSnapshot(), pastroPraktiken()]);
 }
 
 /** Dalja: fshin sesionin nga telefoni. */

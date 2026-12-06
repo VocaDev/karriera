@@ -1,19 +1,13 @@
 // Profili (bordi, ekrani 18): kush je, lloji i llogarisë, dhe "Dil". Për kërkuesin edhe ⭐ të ruajturat:
 // lista private që e kthen RLS-i, pa asnjë filtër në kod (dëshmia e J6 "secili sheh të vetat").
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import ButoniDil from "@/components/ButoniDil";
-import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
-import { Pulsi, Vije } from "@/components/Skeleti";
 import { IKONAT, Ikona, Karta, T, Titulli } from "@/components/ui";
 import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
-import { paInternet } from "@/lib/mesazhet";
-import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
-import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { useTema } from "@/lib/tema";
 
@@ -63,49 +57,18 @@ function RreshtiLista({
 }
 
 /** Skeleti i listës së ruajtur: i njëjti formë si rreshtat e vërtetë (titulli + kompania, qyteti). */
-function SkeletiITeRuajturave() {
-  return (
-    <Pulsi>
-      <View style={styles.skeleti} accessibilityLabel="Po lexohen punët e ruajtura" accessible>
-        {[0, 1].map((i) => (
-          <View key={i} style={styles.skeletiRreshti}>
-            <Vije gjeresia={i === 0 ? "62%" : "48%"} lartesia={15} />
-            <Vije gjeresia={i === 0 ? "40%" : "34%"} lartesia={12} />
-          </View>
-        ))}
-      </View>
-    </Pulsi>
-  );
-}
+
+
+
 
 export default function ProfiliIm() {
   const t = useTema();
   const router = useRouter();
   const { sesioni, profili } = useSesioni();
   const kerkues = profili?.lloji === "kerkues";
-  const [teRuajturat, setTeRuajturat] = useState<PunaERuajtur[] | null>(null);
-  const [gabimi, setGabimi] = useState<string | null>(null);
-  // Lexon të ruajturat; kthen funksionin që e injoron përgjigjen nëse ekrani u largua.
-  const lexo = useCallback(() => {
-    if (!kerkues) return undefined;
-    let aktiv = true;
-    meKohe(listoTeRuajturatMePune(), KOHA_E_LEXIMIT)
-      .then((lista) => {
-        if (!aktiv) return;
-        setTeRuajturat(lista);
-        setGabimi(null);
-      })
-      .catch((e: unknown) => aktiv && setGabimi(e instanceof Error ? e.message : "Gabim i panjohur"));
-    return () => {
-      aktiv = false;
-    };
-  }, [kerkues]);
 
-  useFocusEffect(lexo);
-  // Interneti u kthye: të ruajturat rilexohen vetë (lista e fundit mbetet në ekran nëse leximi dështon).
-  useRrjeti(() => {
-    lexo();
-  });
+  // Lexon të ruajturat; kthen funksionin që e injoron përgjigjen nëse ekrani u largua.
+
 
   if (!profili) return null;
   const ikona = profili.lloji === "kerkues" ? IKONAT.personi : profili.lloji === "qender" ? IKONAT.shkolla : IKONAT.canta;
@@ -119,7 +82,7 @@ export default function ProfiliIm() {
       contentInsetAdjustmentBehavior="automatic"
     >
       <LinearGradient colors={[t.theksiButë, t.sfondi]} locations={[0, 1]} style={styles.gradienti} pointerEvents="none" />
-      {teRuajturat !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët e ruajtura që i pe herën e fundit").cfare} />}
+      <ShiritiPaInternet />
       {/* Punëdhënësi dhe qendra s'kanë kokë të sistemit (tab-at e tyre janë pa Stack): titulli mbetet në faqe. */}
       {!kerkues && <Titulli>Profili</Titulli>}
 
@@ -149,9 +112,8 @@ export default function ProfiliIm() {
         </View>
       </Karta>
 
-      {kerkues && (
+           {kerkues && (
         <Karta style={styles.lista}>
-          {/* Brendësia e rrumbullakosur: fonduk i prekur s'del jashtë qosheve (hija e kartës mbetet e padukur-prerë). */}
           <View style={styles.listaBrenda}>
             <RreshtiLista
               ikona={IKONAT.dokumenti}
@@ -173,60 +135,21 @@ export default function ProfiliIm() {
               nentitulli="Rezultatet e fundit, edhe pa internet"
               onPress={() => router.push("/permbledhja")}
             />
-            <RreshtiLista kufi ikona={IKONAT.personi} titulli="Cilësimet" nentitulli="Roli, gjuha, dukshmëria te punëdhënësit" onPress={() => router.push("/cilesimet")} />
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.personi}
+              titulli="Cilësimet"
+              nentitulli="Roli, gjuha, dukshmëria te punëdhënësit"
+              onPress={() => router.push("/cilesimet")}
+            />
+            <RreshtiLista
+              kufi
+              ikona={IKONAT.ylli}
+              titulli="Punët e ruajtura"
+              nentitulli="Shiko punët që ke ruajtur"
+              onPress={() => router.push("/pune/ruajtura")}
+            />
           </View>
-        </Karta>
-      )}
-
-      {kerkues && (
-        <Karta style={styles.teRuajturat}>
-          <View style={styles.rreshti}>
-            <Ikona emri={IKONAT.ylli} madhesia={18} ngjyra={t.theksi} />
-            <T pesha="trashe" madhesia={16}>
-              Të ruajturat{teRuajturat ? ` (${teRuajturat.length})` : ""}
-            </T>
-          </View>
-          {gabimi && teRuajturat === null ? (
-            <>
-              <T madhesia={13.5} accessibilityLiveRegion="polite">
-                {pamjaEGabimit(gabimi, "S'u lexuan të ruajturat", "s'kemi ende punë të ruajtura për t'i shfaqur").teksti}
-              </T>
-              <Prekshme
-                accessibilityRole="button"
-                onPress={() => {
-                  setGabimi(null);
-                  lexo();
-                }}
-                style={styles.provo}
-              >
-                <T pesha="trashe" madhesia={14} ngjyra={t.theksi}>
-                  Provo përsëri
-                </T>
-              </Prekshme>
-            </>
-          ) : teRuajturat === null ? (
-            <SkeletiITeRuajturave />
-          ) : teRuajturat.length === 0 ? (
-            <T zbehur madhesia={13.5}>
-              Prek ☆ te një punë për ta ruajtur këtu. I sheh vetëm ti.
-            </T>
-          ) : (
-            teRuajturat.map((p) => (
-              <Link key={p.puna_id} href={`/pune/${p.puna_id}`} asChild>
-                <Prekshme style={StyleSheet.flatten([styles.puna, { borderTopColor: t.vija }])} accessibilityRole="button">
-                  <View style={styles.flex}>
-                    <T pesha="gjysme" madhesia={15}>
-                      {p.titulli}
-                    </T>
-                    <T zbehur madhesia={13}>
-                      {p.kompania}, {p.qyteti}
-                    </T>
-                  </View>
-                  <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />
-                </Prekshme>
-              </Link>
-            ))
-          )}
         </Karta>
       )}
 
@@ -246,17 +169,7 @@ const styles = StyleSheet.create({
   lista: { padding: 0 },
   listaBrenda: { borderRadius: 22, overflow: "hidden" },
   rreshtiLista: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  provo: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  skeleti: { gap: 16, paddingTop: 4 },
-  skeletiRreshti: { gap: 7 },
-  teRuajturat: { gap: 10 },
-  rreshti: { flexDirection: "row", alignItems: "center", gap: 8 },
-  puna: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingTop: 10,
-    minHeight: 44,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+
+
+
 });
