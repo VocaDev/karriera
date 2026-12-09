@@ -1,12 +1,10 @@
 // Përbërësit e përbashkët të drejtimit D: faqja me gradient, karta, tekstet, chip-at, ikonat, rruga.
 import { LinearGradient } from "expo-linear-gradient";
-import { HeaderHeightContext } from "expo-router/react-navigation";
 import { SymbolView } from "expo-symbols";
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
-  KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
   ScrollView,
@@ -20,10 +18,10 @@ import {
 } from "react-native";
 
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import Prekshme from "@/components/Prekshme";
+import { MbiTastiere, ScrollMeFusha, useKufijte } from "@/components/Tastiera";
 import { GRADIENTI, HAPESIRA, RREZJA, SHKALLA_TEKSTIT, SHKRONJAT, gjurma, hijaEKartes, hijaELehte, useTema } from "@/lib/tema";
 
 /**
@@ -47,11 +45,11 @@ export function Faqja({
 }) {
   const t = useTema();
   const [rifreskim, setRifreskim] = useState(false);
-  const kufijte = useSafeAreaInsets();
-  const lartesiaKokes = useContext(HeaderHeightContext) ?? 0;
-  // Android (edge-to-edge) s'e zvogëlon vetë dritaren kur del tastiera. Në iPhone mjafton ScrollView-ja
-  // (automaticallyAdjustKeyboardInsets); me `fundi` ngrihet gjithë faqja, që butoni të mos mbetet poshtë tastierës.
-  const ngreFaqen = fundi !== undefined || (me_fusha && Platform.OS === "android");
+  const kufijte = useKufijte();
+  // Tastiera (bordi 54f): me fusha ose me butona poshtë, faqja ngushtohet sa mbulon tastiera (MbiTastiere e mat veten
+  // në dritare, edhe nën kokë dhe në Android edge-to-edge) dhe fusha e fokusuar rrëshqet mbi të (ScrollMeFusha).
+  const ngreFaqen = fundi !== undefined || me_fusha;
+  const Lista = me_fusha ? ScrollMeFusha : ScrollView;
   const gradienti = (
     <LinearGradient
       colors={[t.theksiButë, t.sfondi]}
@@ -71,12 +69,9 @@ export function Faqja({
   const permbajtja = (
     <>
       {gradienti}
-      <ScrollView
+      <Lista
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.permbajtja, fundi !== undefined && styles.permbajtjaMeFund]}
-        keyboardShouldPersistTaps={me_fusha ? "handled" : undefined}
-        automaticallyAdjustKeyboardInsets={me_fusha && !ngreFaqen}
-        keyboardDismissMode={me_fusha ? "interactive" : undefined}
         refreshControl={
           rifresko ? (
             <RefreshControl
@@ -94,7 +89,7 @@ export function Faqja({
         }
       >
         {children}
-      </ScrollView>
+      </Lista>
       {fundi !== undefined && (
         <View style={[styles.fundi, { backgroundColor: t.sfondi, paddingBottom: Math.max(kufijte.bottom, 12) }]}>
           {fundi}
@@ -103,15 +98,7 @@ export function Faqja({
     </>
   );
   if (!ngreFaqen) return <View style={[styles.flex, { backgroundColor: t.sfondi }]}>{permbajtja}</View>;
-  return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      keyboardVerticalOffset={lartesiaKokes}
-      style={[styles.flex, { backgroundColor: t.sfondi }]}
-    >
-      {permbajtja}
-    </KeyboardAvoidingView>
-  );
+  return <MbiTastiere style={{ backgroundColor: t.sfondi }}>{permbajtja}</MbiTastiere>;
 }
 
 type Pesha = keyof typeof SHKRONJAT;
@@ -301,7 +288,10 @@ export function Butoni({
   );
 }
 
-/** Chip-i i filtrave të bordit (34 lartë, kapsulë, 14/600). Aktiv: sfond `teksti`. `numri`: numëruesi i vogël. */
+/**
+ * Chip-i i filtrave të bordit (34 lartë, kapsulë, 14/600). `numri`: numëruesi i vogël. Aktiv (zgjedhësit, 09.12): sfond i
+ * butë me kornizë dhe tekst të trashë, jo bllok i bardhë/i zi; gjendja s'varet vetëm nga ngjyra.
+ */
 export function ChipFiltri({
   teksti,
   aktiv = false,
@@ -316,7 +306,7 @@ export function ChipFiltri({
   onPress?: () => void;
 }) {
   const t = useTema();
-  const ngjyra = aktiv ? t.sfondi : t.teksti;
+  const ngjyra = t.teksti;
   return (
     <Prekshme
       accessibilityRole="button"
@@ -324,14 +314,19 @@ export function ChipFiltri({
       accessibilityLabel={numri !== undefined ? `${teksti}, ${numri}` : teksti}
       onPress={onPress}
       hitSlop={5}
-      style={[styles.chipFiltri, aktiv ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, boxShadow: hijaELehte(t) }]}
+      style={[
+        styles.chipFiltri,
+        aktiv
+          ? { backgroundColor: t.karta2, borderColor: t.teksti, borderWidth: 1.5 }
+          : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
+      ]}
     >
       {ikona && <Ikona emri={ikona} madhesia={15} ngjyra={ngjyra} />}
-      <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={ngjyra} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <T pesha={aktiv ? "trashe" : "gjysme"} madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={ngjyra} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {teksti}
       </T>
       {numri !== undefined && (
-        <View style={[styles.numri, { backgroundColor: aktiv ? "rgba(127,127,127,0.35)" : t.karta2 }]}>
+        <View style={[styles.numri, { backgroundColor: aktiv ? t.karta : t.karta2 }]}>
           <T pesha="trashe" madhesia={11.5} ngjyra={ngjyra} maxFontSizeMultiplier={1.2}>
             {numri}
           </T>

@@ -2,9 +2,6 @@ import { router, Stack } from "expo-router";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   View,
   type TextInputInstance,
@@ -14,6 +11,7 @@ import Animated from "react-native-reanimated";
 import { Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
@@ -93,10 +91,8 @@ export default function ShtoPunen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: t.sfondi }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    // Tastiera (bordi 54f): MbiTastiere e mat veten në dritare, prandaj llogaritet saktë edhe nën kokë dhe brenda fletës.
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       {/* Fleta mbyllet me X të rrumbullakët (AGENTS.md, "Native feel" #2), jo vetëm me rrëshqitje. */}
       <Stack.Screen
         options={{
@@ -114,11 +110,7 @@ export default function ShtoPunen() {
           ),
         }}
       />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.faqja}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollMeFusha contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.faqja}>
         <ShiritiPaInternet teksti={paInternet("të dhënat e formularit mbeten aty", false).cfare} />
         <T pesha="gjysme" madhesia={14} style={styles.etiketa}>
           Titulli i pozitës *
@@ -242,8 +234,8 @@ export default function ShtoPunen() {
             )}
           </Prekshme>
         </Animated.View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

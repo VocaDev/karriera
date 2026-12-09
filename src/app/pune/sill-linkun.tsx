@@ -1,10 +1,11 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View, type TextInputInstance } from "react-native";
+import { ActivityIndicator, StyleSheet, View, type TextInputInstance } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { IKONAT, Ikona, T } from "@/components/ui";
@@ -153,12 +154,10 @@ export default function SillLinkun() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: t.sfondi }}
-      contentContainerStyle={styles.faqja}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
+      <ScrollMeFusha
+        contentContainerStyle={styles.faqja}
+      >
       <View style={styles.koka}>
         <T pesha="trashe" madhesia={20} accessibilityRole="header" style={styles.titulli}>
           Sill linkun tënd
@@ -294,7 +293,8 @@ export default function SillLinkun() {
           accessibilityHint={valide ? undefined : "Plotëso linkun, titullin dhe kompaninë"}
         />
       </Animated.View>
-    </ScrollView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

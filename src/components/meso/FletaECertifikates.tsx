@@ -1,11 +1,12 @@
 // "Shto certifikatën": fletë e sistemit (AGENTS.md, "Native feel" #2) me X të rrumbullakët.
 // Gabimet dalin pas provës së parë, nën fushën përkatëse; butoni dridhet.
 import { useRef, useState } from "react";
-import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Modal, Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
@@ -86,14 +87,11 @@ function Formulari({ fillimi, mbyll, kurShtohet }: Omit<Props, "hapur">) {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: t.sfondi }}
-      // iPhone: fleta e sistemit nis poshtë shiritit të gjendjes; Android: modali e mbulon gjithë ekranin.
-      contentContainerStyle={[styles.permbajtja, Platform.OS === "android" && { paddingTop: kufijte.top + 14 }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      keyboardDismissMode="interactive"
-    >
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
+      <ScrollMeFusha
+        // iPhone: fleta e sistemit nis poshtë shiritit të gjendjes; Android: modali e mbulon gjithë ekranin.
+        contentContainerStyle={[styles.permbajtja, Platform.OS === "android" && { paddingTop: kufijte.top + 14 }]}
+      >
       <View style={styles.koka}>
         <T pesha="trashe" madhesia={22} accessibilityRole="header" style={styles.flex}>
           Shto certifikatën
@@ -162,7 +160,8 @@ function Formulari({ fillimi, mbyll, kurShtohet }: Omit<Props, "hapur">) {
       <T zbehur madhesia={12.5} style={styles.shenimi}>
         E sheh vetëm ti. App-i s&apos;e verifikon certifikatën.
       </T>
-    </ScrollView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

@@ -3,9 +3,8 @@
 // Fotoja: seksioni i parë (src/components/RedaktuesiIFotos.tsx), te bucket-i privat "fotot".
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ButoniKryesor, Fusha, Udhezimi } from "@/components/Forma";
 import {
@@ -24,6 +23,7 @@ import {
 } from "@/components/njohja/Pjeset";
 import { useNjoftim } from "@/components/Njoftimet";
 import RedaktuesiIFotos from "@/components/RedaktuesiIFotos";
+import { MbiTastiere, ScrollMeFusha, useKufijte } from "@/components/Tastiera";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Karta, Progresi, T } from "@/components/ui";
 import { useDridhja } from "@/lib/levizja";
@@ -63,7 +63,7 @@ export default function NdryshoProfilin() {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
-  const kufijte = useSafeAreaInsets();
+  const kufijte = useKufijte();
   const { sesioni, profili: profiliIBazes, rifreskoProfilin } = useSesioni();
   const uid = sesioni?.user.id ?? null;
   const { profili, ngarkuar, deshtoi, rilexo } = useProfiliDetajet(uid);
@@ -161,14 +161,10 @@ export default function NdryshoProfilin() {
   }
 
   return (
-    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: t.sfondi }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    // Tastiera (bordi 54f): faqja ngushtohet sa mbulon tastiera, edhe nën kokë; "Ruaj" mbetet mbi të.
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       <Stack.Screen options={{ title: "Plotëso profilin" }} />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.permbajtja}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
+      <ScrollMeFusha contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.permbajtja}>
         <RedaktuesiIFotos uid={uid} emri={emriIDukshem || profiliIBazes?.emri || null} />
         {/* Matësi: sa nga 10 pjesët e "Na trego për veten" janë plotësuar (opsionale, pa nxitim). */}
         <View style={styles.matesi} accessible accessibilityLabel={`${plotesuar} nga ${HAPAT_E_NJOHJES.length} pjesë të plotësuara`}>
@@ -253,14 +249,14 @@ export default function NdryshoProfilin() {
         </Seksioni>
         </>
         )}
-      </ScrollView>
+      </ScrollMeFusha>
       <View style={[styles.fundi, { paddingBottom: Math.max(kufijte.bottom, 12), borderTopColor: t.vija, backgroundColor: t.sfondi }]}>
         {gabimIRuajtjes && <GabimiIRuajtjes mesazhi={gabimIRuajtjes} riprovo={() => void ruaj()} duke_punuar={duke_ruajtur} />}
         <Animated.View style={stiliIDridhjes}>
           <ButoniKryesor teksti="Ruaj" duke_punuar={duke_ruajtur} joValid={!ngarkuar || (provoi && kaGabim)} onPress={ruaj} />
         </Animated.View>
       </View>
-    </KeyboardAvoidingView>
+    </MbiTastiere>
   );
 }
 

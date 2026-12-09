@@ -2,6 +2,8 @@
 // Burimi është shqipja; anglishtja duhet të ketë çdo çelës (TypeScript e kontrollon me `Record<CelesiITekstit, string>`).
 // Faza e parë: vetëm ekranet e prekura më 30.11 (mirëseardhja, cilësimet e gjuhës, analiza e CV-së, interesat, rruga
 // e CV-së). Pjesa tjetër e app-it mbetet në shqip derisa të kalojë këtu (shih docs/bordi-aplikacioni.md).
+// Rregulli (09.12): një ekran është i tëri në një gjuhë. Një çelës shtohet këtu vetëm kur i gjithë ekrani i tij kalon
+// në dy gjuhë; ekrani që është ende vetëm shqip i shkruan tekstet drejt, që telefoni anglisht të mos marrë gjysmë ekrani anglisht.
 
 export const SHQIP = {
   "mireseardhja.titulli": "Dije sa je gati për punën që do.",
@@ -20,11 +22,6 @@ export const SHQIP = {
   "cv.analiza.hapi6": "Po kontrolloj që sugjerimet i përshtaten CV-së",
   "cv.analiza.koha": "{s} s · zakonisht deri në 1 minutë. Mos e mbyll ekranin.",
   "cv.kthehuNeKreu": "Kthehu në Kreu",
-  "interesat.kryesore": "Fusha kryesore",
-  "interesat.kryesoreShenim": "Puna që kërkon më shumë. Punët e kësaj fushe dalin të parat.",
-  "interesat.shtesa": "Edhe (opsionale)",
-  "interesat.shtesaShenim": "Deri në {n} fusha të tjera që të interesojnë.",
-  "llogaria.uKrijua": "Llogaria u krijua",
 } as const;
 
 export type CelesiITekstit = keyof typeof SHQIP;
@@ -46,11 +43,6 @@ export const ANGLISHT: Record<CelesiITekstit, string> = {
   "cv.analiza.hapi6": "Checking that the suggestions fit your CV",
   "cv.analiza.koha": "{s} s · usually up to 1 minute. Keep this screen open.",
   "cv.kthehuNeKreu": "Back to Home",
-  "interesat.kryesore": "Main field",
-  "interesat.kryesoreShenim": "The work you want most. Jobs in this field come first.",
-  "interesat.shtesa": "Also (optional)",
-  "interesat.shtesaShenim": "Up to {n} more fields you are interested in.",
-  "llogaria.uKrijua": "Account created",
 };
 
 export type Gjuha = "sq" | "en";

@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { ButoniKryesor, Fusha } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
@@ -77,12 +78,10 @@ export default function TekstiIShpalljes() {
   const eRrjetit = gabimi !== null && (eshteGabimRrjeti(gabimi) || eshteGabimKohe(gabimi));
 
   return (
-    <ScrollView
-      style={{ backgroundColor: t.sfondi }}
-      contentContainerStyle={styles.faqja}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
+      <ScrollMeFusha
+        contentContainerStyle={styles.faqja}
+      >
       <View style={styles.koka}>
         <T pesha="trashe" madhesia={20} accessibilityRole="header" style={styles.titulli}>
           Teksti i shpalljes
@@ -146,7 +145,8 @@ export default function TekstiIShpalljes() {
           <ButoniKryesor teksti={eRrjetit ? "Provo përsëri" : "Ruaje tekstin"} onPress={ruaj} duke_punuar={duke_ruajtur} />
         </>
       )}
-    </ScrollView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

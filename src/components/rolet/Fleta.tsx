@@ -1,10 +1,10 @@
 // Fleta e sistemit (AGENTS.md "Native feel" #2) për veprimet e punëdhënësit, qendrës dhe ftesave: në iPhone pageSheet
 // i vërtetë (rrëshqet poshtë për ta mbyllur), në Android faqe e plotë me butonin mbrapa të sistemit. Mbyllet me X të rrumbullakët.
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Modal, Platform, StyleSheet, View } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
+import { MbiTastiere, ScrollMeFusha, useKufijte } from "@/components/Tastiera";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { useTema } from "@/lib/tema";
 
@@ -25,7 +25,7 @@ export default function Fleta({
   poshte?: ReactNode;
 }) {
   const t = useTema();
-  const kufijte = useSafeAreaInsets();
+  const kufijte = useKufijte();
   return (
     <Modal
       visible={hapur}
@@ -33,10 +33,8 @@ export default function Fleta({
       presentationStyle={Platform.OS === "ios" ? "pageSheet" : undefined}
       onRequestClose={onMbyll}
     >
-      <KeyboardAvoidingView
-        style={[styles.flex, { backgroundColor: t.sfondi }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      {/* Tastiera (bordi 54f): edhe në Android (edge-to-edge) fleta ngushtohet; butoni poshtë mbetet mbi tastierë. */}
+      <MbiTastiere style={{ backgroundColor: t.sfondi }}>
         <View style={[styles.koka, { paddingTop: Platform.OS === "ios" ? 18 : kufijte.top + 12 }]}>
           <View style={styles.flex}>
             <T pesha="trashe" madhesia={22} accessibilityRole="header">
@@ -59,16 +57,11 @@ export default function Fleta({
             <Ikona emri={{ ios: "xmark", android: "close" }} madhesia={14} ngjyra={t.zbehur} />
           </Prekshme>
         </View>
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.permbajtja}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-        >
+        <ScrollMeFusha style={styles.flex} contentContainerStyle={styles.permbajtja}>
           {children}
-        </ScrollView>
+        </ScrollMeFusha>
         {poshte ? <View style={[styles.poshte, { paddingBottom: Math.max(kufijte.bottom, 16) }]}>{poshte}</View> : null}
-      </KeyboardAvoidingView>
+      </MbiTastiere>
     </Modal>
   );
 }

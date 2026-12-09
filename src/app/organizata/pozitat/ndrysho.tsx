@@ -4,12 +4,13 @@
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { MesazhiNeQender } from "@/components/Kandidatet";
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { T } from "@/components/ui";
@@ -121,13 +122,10 @@ export default function NdryshoPoziten() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: t.sfondi }}
-      contentContainerStyle={styles.faqja}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      keyboardDismissMode="interactive"
-    >
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
+      <ScrollMeFusha
+        contentContainerStyle={styles.faqja}
+      >
       <View style={styles.koka}>
         <T pesha="trashe" madhesia={22} style={styles.flex} accessibilityRole="header">
           Ndrysho pozitën
@@ -181,7 +179,8 @@ export default function NdryshoPoziten() {
       <Animated.View style={stili}>
         <ButoniKryesor teksti="Ruaj" duke_punuar={duke} joValid={!valid} onPress={ruaj} />
       </Animated.View>
-    </ScrollView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

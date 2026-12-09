@@ -7,7 +7,6 @@ import {
   Alert,
   BackHandler,
   Pressable,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,11 +15,11 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import { rrugaERaportit } from "@/components/RaportoAI";
 import Prekshme from "@/components/Prekshme";
+import { MbiTastiere, useKufijte } from "@/components/Tastiera";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Butoni, Chip, IKONAT, Ikona, T } from "@/components/ui";
@@ -80,7 +79,7 @@ export default function IntervistaEkrani() {
 function Intervista() {
   const t = useTema();
   const router = useRouter();
-  const kufijte = useSafeAreaInsets();
+  const kufijte = useKufijte();
   const njofto = useNjoftim();
   const { id, menyra } = useLocalSearchParams<{ id: string; menyra?: string }>();
   const { gjendja, dergo, dergoZerin, ndryshoParaqitjen, perfundo, riprovo, uPyet, kaPergjigje } = useIntervista(
@@ -201,7 +200,9 @@ function Intervista() {
       style={styles.flex}
       contentContainerStyle={styles.biseda}
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
+      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+      // Kur tastiera e ngushton bisedën (MbiTastiere), pyetja e fundit mbetet e dukshme mbi fushën e përgjigjes.
+      onLayout={() => lista.current?.scrollToEnd({ animated: false })}
       onContentSizeChange={() => lista.current?.scrollToEnd({ animated: !paLevizje })}
     >
       {gjendja.faza === "gati" && <SkeletiIBisedes />}
@@ -266,10 +267,8 @@ function Intervista() {
   );
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: t.sfondi }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    // Tastiera (bordi 54f): edhe në Android (edge-to-edge) faqja ngushtohet, që fusha e përgjigjes dhe "Dërgo" të duken.
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
 
       {/* Koka (bordi 14): X · "Pyetja n nga N" me shiritat e pyetjeve · koha që nga fillimi. */}
@@ -399,7 +398,7 @@ function Intervista() {
           {teksti.length}/{MAKS_PERGJIGJJA}
         </T>
       )}
-    </KeyboardAvoidingView>
+    </MbiTastiere>
   );
 }
 
