@@ -3,13 +3,18 @@
 import { useState } from "react";
 import { Modal, Platform, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
+
 import { Fusha, Udhezimi } from "@/components/Forma";
+import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import Prekshme from "@/components/Prekshme";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import { IKONAT, Ikona, T } from "@/components/ui";
+import { ChipatEZgjedhjes, ChipZgjedhjeje, ZgjedhjaNeFlete } from "@/components/Zgjedhesi";
 import { celes, kerko, normalizoAftesine, sugjerimet } from "@/data/aftesite";
 import { EMRAT_E_KATEGORIVE, KATEGORITE, type Kategoria } from "@/lib/kategorite";
-import { useGjuha } from "@/i18n";
 import { prekja } from "@/lib/prekja";
+import { MAKS_CHIPA } from "@/lib/zgjedhesi";
 import {
   BREZAT_E_GJUHES,
   breziINivelit,
@@ -29,57 +34,6 @@ import { useTema } from "@/lib/tema";
 export type Gabimet = Partial<Record<string, string>>;
 export type Redaktuesi = { d: ProfiliDetajet; ndrysho: (p: Partial<ProfiliDetajet>) => void; gabimet: Gabimet };
 
-/** Chip i zgjedhshëm: i zgjedhur = i errët (neutral; portokallia është vetëm për progres). 44 pt. */
-export function ChipZgjedhjeje({
-  teksti,
-  zgjedhur,
-  onPress,
-  njeEVetme = false,
-}: {
-  teksti: string;
-  zgjedhur: boolean;
-  onPress: () => void;
-  njeEVetme?: boolean;
-}) {
-  const t = useTema();
-  return (
-    <Prekshme
-      accessibilityRole={njeEVetme ? "radio" : "checkbox"}
-      accessibilityState={njeEVetme ? { selected: zgjedhur } : { checked: zgjedhur }}
-      accessibilityLabel={teksti}
-      onPress={() => {
-        prekja.zgjedhje();
-        onPress();
-      }}
-      style={[
-        styles.chip,
-        zgjedhur ? { backgroundColor: t.teksti, borderColor: t.teksti } : { backgroundColor: t.karta, borderColor: t.vija },
-      ]}
-    >
-      {zgjedhur && <Ikona emri={IKONAT.check} madhesia={14} ngjyra={t.sfondi} />}
-      <T pesha="gjysme" madhesia={14.5} ngjyra={zgjedhur ? t.sfondi : t.teksti}>
-        {teksti}
-      </T>
-    </Prekshme>
-  );
-}
-
-function ndryshoListen<T>(lista: T[], v: T, maks: number): T[] | null {
-  if (lista.includes(v)) return lista.filter((x) => x !== v);
-  if (lista.length >= maks) return null;
-  return [...lista, v];
-}
-
-/** Shton ose heq nga lista; në kufi: prekje gabimi dhe asgjë s'ndryshon. */
-function ndryshoMeKufi<T>(lista: T[], v: T, maks: number, vendos: (l: T[]) => void) {
-  const e_re = ndryshoListen(lista, v, maks);
-  if (e_re === null) {
-    prekja.gabim();
-    return;
-  }
-  vendos(e_re);
-}
-
 function Shenimi({ children }: { children: string }) {
   return (
     <T zbehur madhesia={13}>
@@ -89,49 +43,29 @@ function Shenimi({ children }: { children: string }) {
 }
 
 // Interesat (Flutura/Genti, 30.11): NJË fushë kryesore + deri në 2 të tjera. Ruhen në të njëjtën listë `fushat`:
-// e para është kryesorja (renditja e Punëve dhe e intervistës e merr të parën), pastaj shtesat.
+// e para është kryesorja (renditja e Punëve dhe e intervistës e merr të parën), pastaj shtesat. Zgjedhësi (09.12, bordi
+// 54e): një rresht + fleta me një listë të vetme, jo dy kopje të së njëjtës listë chip-ash.
+const OPSIONET_E_FUSHAVE = KATEGORITE.map((k: Kategoria) => ({ vlera: k, emri: EMRAT_E_KATEGORIVE[k] }));
+
 export function RedaktuesiIFushave({ d, ndrysho, gabimet }: Redaktuesi) {
-  const { t: tr } = useGjuha();
-  const kryesorja = d.fushat[0] ?? null;
-  const shtesat = d.fushat.slice(1);
-  const MAKS_SHTESA = KUFIJTE.fushat - 1;
   const vendos = (fushat: Kategoria[]) =>
     // Pa "Tjetër", teksti i lirë s'ka kuptim: hiqet bashkë me të.
     ndrysho(fushat.includes("tjeter") ? { fushat } : { fushat, fusha_tjeter: null });
   return (
     <View style={styles.grupi}>
-      <T pesha="trashe" madhesia={15}>
-        {tr("interesat.kryesore")}
-      </T>
-      <Shenimi>{tr("interesat.kryesoreShenim")}</Shenimi>
-      <View style={styles.chipat}>
-        {KATEGORITE.map((k: Kategoria) => (
-          <ChipZgjedhjeje
-            key={k}
-            teksti={EMRAT_E_KATEGORIVE[k]}
-            zgjedhur={kryesorja === k}
-            onPress={() => vendos(kryesorja === k ? shtesat : [k, ...shtesat.filter((x) => x !== k)])}
-          />
-        ))}
-      </View>
-      {kryesorja !== null && (
-        <>
-          <T pesha="trashe" madhesia={15} style={styles.titulliIShtesave}>
-            {tr("interesat.shtesa")}
-          </T>
-          <Shenimi>{tr("interesat.shtesaShenim", { n: MAKS_SHTESA })}</Shenimi>
-          <View style={styles.chipat}>
-            {KATEGORITE.filter((k) => k !== kryesorja).map((k: Kategoria) => (
-              <ChipZgjedhjeje
-                key={k}
-                teksti={EMRAT_E_KATEGORIVE[k]}
-                zgjedhur={shtesat.includes(k)}
-                onPress={() => ndryshoMeKufi(shtesat, k, MAKS_SHTESA, (l) => vendos([kryesorja, ...l]))}
-              />
-            ))}
-          </View>
-        </>
-      )}
+      <ZgjedhjaNeFlete
+        titulli="Fushat"
+        shenimi={`E para që zgjedh është kryesorja: punët e saj dalin të parat. Edhe deri në ${KUFIJTE.fushat - 1} të tjera, opsionale.`}
+        opsionet={OPSIONET_E_FUSHAVE}
+        zgjedhur={d.fushat}
+        ndrysho={vendos}
+        maks={KUFIJTE.fushat}
+        kryesore
+        bosh="Zgjidh fushën kryesore"
+        emriINjesise={["fushë", "fusha"]}
+        placeholder="Kërko fushën…"
+        gabim={!!gabimet.fushat}
+      />
       <Udhezimi shfaq={!!gabimet.fushat}>{gabimet.fushat ?? ""}</Udhezimi>
       {d.fushat.includes("tjeter") && (
         <>
@@ -152,19 +86,22 @@ export function RedaktuesiIFushave({ d, ndrysho, gabimet }: Redaktuesi) {
   );
 }
 
+/** Niveli: 3 zgjedhje, vetëm një → segmenti i sistemit (bordi 54d). */
 export function RedaktuesiINivelit({ d, ndrysho }: Redaktuesi) {
+  const t = useTema();
   return (
-    <View style={styles.chipat} accessibilityRole="radiogroup">
-      {NIVELET.map((n) => (
-        <ChipZgjedhjeje
-          key={n.kodi}
-          njeEVetme
-          teksti={n.emri}
-          zgjedhur={d.niveli === n.kodi}
-          onPress={() => ndrysho({ niveli: d.niveli === n.kodi ? null : n.kodi })}
-        />
-      ))}
-    </View>
+    <SegmentedControl
+      values={NIVELET.map((n) => n.emri)}
+      selectedIndex={NIVELET.findIndex((n) => n.kodi === d.niveli)}
+      onValueChange={(v) => {
+        const n = NIVELET.find((x) => x.emri === v);
+        if (!n || n.kodi === d.niveli) return;
+        prekja.zgjedhje();
+        ndrysho({ niveli: n.kodi });
+      }}
+      tintColor={ngjyraESegmentit(t)}
+      style={styles.segmenti}
+    />
   );
 }
 
@@ -260,16 +197,12 @@ export function RedaktuesiIQytetit({ d, ndrysho, gabimet }: Redaktuesi) {
 
 export function RedaktuesiILlojeve({ d, ndrysho }: Redaktuesi) {
   return (
-    <View style={styles.chipat}>
-      {LLOJET.map((l) => (
-        <ChipZgjedhjeje
-          key={l.kodi}
-          teksti={l.emri}
-          zgjedhur={d.llojet.includes(l.kodi)}
-          onPress={() => ndryshoMeKufi(d.llojet, l.kodi, LLOJET.length, (llojet) => ndrysho({ llojet }))}
-        />
-      ))}
-    </View>
+    <ChipatEZgjedhjes
+      etiketa="Lloji i punës"
+      opsionet={LLOJET.map((l) => ({ vlera: l.kodi, emri: l.emri }))}
+      zgjedhur={d.llojet}
+      ndrysho={(llojet) => ndrysho({ llojet })}
+    />
   );
 }
 
@@ -296,8 +229,16 @@ export function RedaktuesiIAftesive({ d, ndrysho, gabimet }: Redaktuesi) {
   const shto = () => {
     if (shtoAftesine(e_re)) setERe("");
   };
-  const hiq = (a: string) => ndrysho({ aftesite: d.aftesite.filter((x) => x !== a) });
-  const { sipasFushes, teButa } = sugjerimet(d.fushat, d.aftesite);
+  const hiq = (a: string) => {
+    prekja.zgjedhje();
+    ndrysho({ aftesite: d.aftesite.filter((x) => x !== a) });
+  };
+  const { sipasFushes: teGjithaSipasFushes, teButa: teGjithaTeButa } = sugjerimet(d.fushat, d.aftesite);
+  // Jo mur chip-ash (bordi 54d): 6 sugjerime për grup, pjesa tjetër me "Më shumë sugjerime".
+  const [teGjitha, setTeGjitha] = useState(false);
+  const sipasFushes = teGjitha ? teGjithaSipasFushes : teGjithaSipasFushes.slice(0, MAKS_CHIPA);
+  const teButa = teGjitha ? teGjithaTeButa : teGjithaTeButa.slice(0, MAKS_CHIPA);
+  const teFshehura = teGjithaSipasFushes.length + teGjithaTeButa.length - sipasFushes.length - teButa.length;
   const gjatShkrimit = e_re.trim() ? kerko(e_re, 6).filter((a) => !d.aftesite.some((x) => celes(x) === celes(a))) : [];
   return (
     <View style={styles.grupi}>
@@ -372,24 +313,42 @@ export function RedaktuesiIAftesive({ d, ndrysho, gabimet }: Redaktuesi) {
           </View>
         </>
       )}
+      {!plot && teFshehura > 0 && (
+        <Prekshme
+          accessibilityRole="button"
+          accessibilityLabel={`Më shumë sugjerime, ${teFshehura}`}
+          onPress={() => {
+            prekja.zgjedhje();
+            setTeGjitha(true);
+          }}
+          style={styles.butoniMeShume}
+        >
+          <T pesha="gjysme" madhesia={14} style={styles.nenvizuar}>
+            {`Më shumë sugjerime (${teFshehura})`}
+          </T>
+        </Prekshme>
+      )}
     </View>
   );
 }
 
+/** Pikat e forta: 10 zgjedhje, deri në 5 → rresht + fletë (bordi 54d). */
+const OPSIONET_E_PIKAVE = PIKAT_E_FORTA.map((p) => ({ vlera: p as string, emri: p as string }));
+
 export function RedaktuesiIPikave({ d, ndrysho, gabimet }: Redaktuesi) {
   return (
     <View style={styles.grupi}>
-      <Shenimi>{`Zgjidh deri në ${KUFIJTE.pikat} që të përshkruajnë më mirë.`}</Shenimi>
-      <View style={styles.chipat}>
-        {PIKAT_E_FORTA.map((p) => (
-          <ChipZgjedhjeje
-            key={p}
-            teksti={p}
-            zgjedhur={d.pikat_e_forta.includes(p)}
-            onPress={() => ndryshoMeKufi(d.pikat_e_forta, p as string, KUFIJTE.pikat, (pikat_e_forta) => ndrysho({ pikat_e_forta }))}
-          />
-        ))}
-      </View>
+      <ZgjedhjaNeFlete
+        titulli="Pikat e forta"
+        shenimi={`Zgjidh deri në ${KUFIJTE.pikat} që të përshkruajnë më mirë.`}
+        opsionet={OPSIONET_E_PIKAVE}
+        zgjedhur={d.pikat_e_forta}
+        ndrysho={(pikat_e_forta) => ndrysho({ pikat_e_forta })}
+        maks={KUFIJTE.pikat}
+        bosh="Zgjidh pikat e tua të forta"
+        placeholder="Kërko…"
+        gabim={!!gabimet.pikat_e_forta}
+      />
       <Udhezimi shfaq={!!gabimet.pikat_e_forta}>{gabimet.pikat_e_forta ?? ""}</Udhezimi>
     </View>
   );
@@ -575,7 +534,8 @@ function PermbajtjaEFletes({ fillimi, teShtuara, kurMbyllet, kurRuhet }: PropsEF
       </View>
 
       {gjuha === null ? (
-        <ScrollView contentContainerStyle={styles.permbajtjaEFletes} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        <MbiTastiere>
+        <ScrollMeFusha contentContainerStyle={styles.permbajtjaEFletes}>
           <View style={[styles.kerkimi, { backgroundColor: t.karta, borderColor: t.vija }]}>
             <Ikona emri={IKONAT.kerko} madhesia={17} ngjyra={t.zbehur} />
             <TextInput
@@ -637,7 +597,8 @@ function PermbajtjaEFletes({ fillimi, teShtuara, kurMbyllet, kurRuhet }: PropsEF
           {tePershtatshme.length === 0 && !mundTeShtohetEShkruara && (
             <Shenimi>{q ? "Kjo gjuhë është shtuar tashmë." : "Të gjitha gjuhët e listës janë shtuar."}</Shenimi>
           )}
-        </ScrollView>
+        </ScrollMeFusha>
+        </MbiTastiere>
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.permbajtjaEFletes}>
@@ -694,7 +655,10 @@ function PermbajtjaEFletes({ fillimi, teShtuara, kurMbyllet, kurRuhet }: PropsEF
                       njeEVetme
                       teksti={c}
                       zgjedhur={niveli === c}
-                      onPress={() => setNiveli(niveli === c ? breziINivelit(c) : c)}
+                      onPress={() => {
+                        prekja.zgjedhje();
+                        setNiveli(niveli === c ? breziINivelit(c) : c);
+                      }}
                     />
                   ))}
                 </View>
@@ -730,16 +694,12 @@ export function RedaktuesiIPrioriteteve({ d, ndrysho }: Redaktuesi) {
   return (
     <View style={styles.grupi}>
       <Shenimi>Çka ka më shumë rëndësi për ty te puna e parë? Zgjidh sa të duash.</Shenimi>
-      <View style={styles.chipat}>
-        {PRIORITETET.map((p) => (
-          <ChipZgjedhjeje
-            key={p.kodi}
-            teksti={p.emri}
-            zgjedhur={d.prioritetet.includes(p.kodi)}
-            onPress={() => ndryshoMeKufi(d.prioritetet, p.kodi, PRIORITETET.length, (prioritetet) => ndrysho({ prioritetet }))}
-          />
-        ))}
-      </View>
+      <ChipatEZgjedhjes
+        etiketa="Çka ka rëndësi"
+        opsionet={PRIORITETET.map((p) => ({ vlera: p.kodi, emri: p.emri }))}
+        zgjedhur={d.prioritetet}
+        ndrysho={(prioritetet) => ndrysho({ prioritetet })}
+      />
     </View>
   );
 }
@@ -858,21 +818,14 @@ export function RedaktuesiILinqeve({ d, ndrysho, gabimet }: Redaktuesi) {
 }
 
 const styles = StyleSheet.create({
-  titulliIShtesave: { marginTop: 10 },
   titulliISugjerimeve: { marginTop: 10 },
   flex: { flex: 1 },
   grupi: { gap: 10 },
   grupiINgushte: { gap: 6 },
   chipat: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  segmenti: { minHeight: 36 },
+  butoniMeShume: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  nenvizuar: { textDecorationLine: "underline" },
   rreshtiIZgjedhjes: {
     flexDirection: "row",
     alignItems: "center",

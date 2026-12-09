@@ -1147,6 +1147,17 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
 .rl-step.stuck .nr { background:var(--text); color:var(--bg); }
 .rl-stuck { border-left:3px solid var(--text); padding:8px 12px; background:var(--surface2); border-radius:10px; font-size:13.5px; }
 .rl-rec { display:grid; gap:8px; }
+/* --- Zgjedhësit (09.12): segment · chip-a të vegjël · rresht + fletë --- */
+.chip.cmp { height:32px; padding:0 12px; font-size:14px; }
+.chip.sel { background:var(--surface2); color:var(--text); box-shadow:inset 0 0 0 1.5px var(--text); font-weight:700; }
+.chip.sel .ico { width:14px; height:14px; }
+.pick { display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 16px; }
+.pick .grow { flex:1; min-width:0; }
+.pick .val { font-weight:600; }
+.pick .go { margin-left:auto; color:var(--muted); font-size:15px; display:flex; align-items:center; gap:4px; flex:none; }
+.badge-k { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:6px; background:var(--text); color:var(--bg); vertical-align:2px; }
+.badge-k.soft { background:var(--surface2); color:var(--text); }
+.li .ico.chk { color:var(--text); flex:none; }
 </style>
 </head>
 <body class="dir-d">
@@ -1292,7 +1303,8 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
         <div data-go="s52"><span><b>Pakoja e aplikimit</b>: çka kërkon shpallja, letra me AI, PDF</span><span>52</span></div>
         <div data-go="s53"><span>Aplikimet e mia: tracker + follow-up</span><span>53</span></div>
         <div data-go="s54"><span>Filtrat e plotë + Afër meje me hartë</span><span>54</span></div>
-        <div data-go="s54b"><span>Filtro: kërkimi te qytetet dhe fushat (fusha e sistemit, pa rezultat, tastiera)</span><span>54b · 54c</span></div>
+        <div data-go="s54b"><span>Filtro: Fusha dhe Qyteti si rreshta, lista me kërkim brenda fletës</span><span>54b · 54c</span></div>
+        <div data-go="s54d"><span><b>Zgjedhësit</b>: segment, chip-a të vegjël, rresht + fletë (rregulli për gjithë app-in), tastiera</span><span>54d–f</span></div>
         <div data-go="s55"><span>Çka kërkojnë punëdhënësit: trendet nga shpalljet tona</span><span>55</span></div>
         <div data-go="s56"><span>Distinktivet dhe zhbllokimet (shpërblimet)</span><span>56</span></div>
         <div data-go="s57"><span><b>Dy anë:</b> zgjedhja e llogarisë, regjistrimi i kompanisë (verifikim)</span><span>57 · 58</span></div>
@@ -3004,7 +3016,7 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
     </section>
 
     <section class="frame" id="s54b">
-      <div class="frame-label">54b · Filtro: kërkimi te listat e gjata <em>qytetet dhe fushat</em></div>
+      <div class="frame-label">54b · Filtro: listat e gjata janë rreshta <em>Fusha dhe Qyteti hapen si faqe brenda fletës</em></div>
       <div class="phone"><div class="screen">
         <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
         <div class="dimtop" style="height:90px"></div>
@@ -3012,40 +3024,37 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
           <div class="grab"></div>
           <div class="content" style="gap:12px">
             <div class="between"><span class="small" style="color:var(--text);font-weight:600">Pastro</span><b>Filtro</b><span class="iconbtn" aria-label="Mbyll"><svg class="ico"><use href="#i-x"/></svg></span></div>
-            <h2 class="h-s">Fusha</h2>
-            <div class="field"><svg class="ico sm"><use href="#i-search"/></svg><input placeholder="Kërko kategorinë…" /></div>
-            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip">Të gjitha</span><span class="chip on">IT · Programim</span><span class="chip">Zyrë dhe administratë</span><span class="chip">Shitje</span><span class="chip">Financa</span><span class="chip">Hoteleri dhe restorante</span><span class="chip">Marketing</span></div>
-            <h2 class="h-s">Qyteti</h2>
-            <div class="field"><svg class="ico sm"><use href="#i-search"/></svg><input value="prishtine" /></div>
-            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip on">Mitrovicë</span><span class="chip">Prishtinë</span></div>
-            <div class="small muted">E zgjedhura mbetet lart kur kërkon. Pa shenja: "prishtine" gjen "Prishtinë". Lloji dhe Burimi (2–4 zgjedhje) mbeten chip-a, pa kërkim.</div>
+            <div class="list">
+              <div class="pick" data-go="s54c"><span>Fusha</span><span class="go"><span class="val" style="color:var(--text)">IT · Programim</span><svg class="ico sm"><use href="#i-chev"/></svg></span></div>
+              <div class="pick" data-go="s54c" style="border-top:1px solid var(--line)"><span>Qyteti</span><span class="go"><span>Kudo</span><svg class="ico sm"><use href="#i-chev"/></svg></span></div>
+            </div>
             <h2 class="h-s">Lloji</h2>
-            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip">Praktikë</span><span class="chip">Kohë të plotë</span><span class="chip">Kohë të pjesshme</span><span class="chip">Nga distanca</span></div>
+            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip cmp sel"><svg class="ico sm"><use href="#i-check"/></svg>Praktikë</span><span class="chip cmp">Me kohë të plotë</span><span class="chip cmp">Me kohë të pjesshme</span><span class="chip cmp">Nga distanca</span></div>
+            <h2 class="h-s">Burimi</h2>
+            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip cmp">Portalet (KosovaJob…)</span><span class="chip cmp">Punëdhënës në Karriera</span><span class="chip cmp">Të shtuara nga unë</span></div>
           </div>
           <div class="cta"><button class="btn">Shfaq 3 punë</button></div>
         </div>
       </div></div>
-      <p class="note">Vetëm grupet me më shumë se 8 opsione marrin fushën (Fusha, Qyteti). Fusha e sistemit me lupë dhe ×, 44 pt; kërkimi s'dallon shenjat (ë/e, ç/c) as shkronjat e mëdha, dhe gjen edhe emrat e tjerë ("Pristina"). Dridhje e lehtë (zgjedhje) kur prek një chip ose ×.</p>
+      <p class="note">Rregulli i zgjedhësve (54d): grupet me më shumë se 6 opsione s'janë më mur chip-ash. <b>Fusha</b> (11) dhe <b>Qyteti</b> (38) janë rreshta me zgjedhjen aktuale; prekja hap listën si faqe brenda fletës ("‹ Filtro"), me kërkimin pa shenja të PR #25. Lloji dhe Burimi (3–4) mbeten chip-a të vegjël, me ✓ dhe sfond të butë kur janë zgjedhur.</p>
     </section>
 
     <section class="frame" id="s54c">
-      <div class="frame-label">54c · Filtro: pa rezultat, me tastierë <em>butoni mbetet mbi tastierë</em></div>
+      <div class="frame-label">54c · Filtro → Qyteti: kërkim, pa rezultat, me tastierë <em>lista mbetet mbi tastierë</em></div>
       <div class="phone"><div class="screen">
         <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
         <div class="dimtop" style="flex:none;height:64px;min-height:0"></div>
         <div class="sheet" style="flex:1;max-height:none;margin-bottom:0;border-radius:38px 38px 0 0">
           <div class="grab"></div>
-          <div class="content" style="flex:1;overflow:hidden;justify-content:flex-end;gap:12px;padding-bottom:12px">
-            <div class="between" style="margin-bottom:auto"><span class="small" style="color:var(--text);font-weight:600">Pastro</span><b>Filtro</b><span class="iconbtn" aria-label="Mbyll"><svg class="ico"><use href="#i-x"/></svg></span></div>
-            <h2 class="h-s">Fusha</h2>
-            <div class="field"><svg class="ico sm"><use href="#i-search"/></svg><input placeholder="Kërko kategorinë…" /></div>
-            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip">Të gjitha</span><span class="chip on">IT · Programim</span><span class="chip">Zyrë dhe administratë</span></div>
-            <h2 class="h-s">Qyteti</h2>
-            <div class="field"><svg class="ico sm"><use href="#i-search"/></svg><input value="xyz" /><svg class="ico sm" style="margin-left:auto"><use href="#i-x"/></svg></div>
-            <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip on">Mitrovicë</span></div>
-            <div class="small muted">S'ka rezultat për “xyz”</div>
+          <div class="content" style="flex:1;overflow:hidden;gap:12px;padding-bottom:12px">
+            <div class="between"><span class="small" style="color:var(--text);font-weight:600" data-go="s54b">‹ Filtro</span><b>Qyteti</b><span class="iconbtn" aria-label="Mbyll"><svg class="ico"><use href="#i-x"/></svg></span></div>
+            <div class="field"><svg class="ico sm"><use href="#i-search"/></svg><input value="mitro" /><svg class="ico sm" style="margin-left:auto"><use href="#i-x"/></svg></div>
+            <div class="list">
+              <div class="li"><div class="grow">Mitrovicë</div><svg class="ico sm chk"><use href="#i-check"/></svg></div>
+              <div class="li"><div class="grow">Mitrovicë e Veriut</div></div>
+            </div>
+            <div class="small muted">E zgjedhura mbetet lart. Prek një qytet dhe fleta kthehet te Filtro. Pa përputhje: "S'ka rezultat për “xyz”".</div>
           </div>
-          <div class="cta" style="padding-bottom:12px"><button class="btn">Shfaq 5 punë</button></div>
           <div style="background:var(--surface2);padding:10px 4px 30px;display:grid;gap:10px;font-size:20px;text-align:center;color:var(--text)">
             <div style="display:flex;justify-content:space-around"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div>
             <div style="display:flex;justify-content:space-around"><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div>
@@ -3054,7 +3063,85 @@ body.dark .dhoma::before { filter:brightness(.42) saturate(.7); }
           </div>
         </div>
       </div></div>
-      <p class="note">Gjendja pa rezultat tregon çfarë u shkrua. Kur hapet tastiera, fleta ngushtohet (KeyboardAvoidingView): lista dhe "Shfaq n punë" mbeten të dukshme dhe të prekshme; rrëshqitja e listës e mbyll tastierën.</p>
+      <p class="note">Një zgjedhje (Qyteti): prekja e zgjedh dhe kthehet. Shumë zgjedhje (Fusha): ✓ në çdo rresht, "‹ Filtro" kthehet. Rreshtat 52 pt, ndarës i hollë, ✓ e zezë/e bardhë (jo vetëm ngjyrë). Rrëshqitja e listës e mbyll tastierën.</p>
+    </section>
+
+    <section class="frame" id="s54d">
+      <div class="frame-label">54d · Zgjedhësit: një rregull për gjithë app-in <em>Plotëso profilin</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="content" style="gap:10px">
+          <span class="back"><svg class="ico"><use href="#i-back"/></svg>Prapa</span>
+          <h1 class="h-m" style="font-size:24px">Plotëso profilin</h1>
+          <div class="small muted" style="font-weight:600;letter-spacing:0">Fushat që të interesojnë</div>
+          <div class="list">
+            <div class="pick" data-go="s54e"><div class="grow"><div class="val">IT · Programim <span class="badge-k">Kryesore</span></div><div class="small muted">Edhe: Shitje, Financa</div></div><span class="go">Ndrysho<svg class="ico sm"><use href="#i-chev"/></svg></span></div>
+          </div>
+          <div class="small muted" style="font-weight:600">Niveli</div>
+          <div class="segm" style="font-size:13px"><span class="on">Student/e</span><span>I/e diplomuar</span><span>0–2 vjet</span></div>
+          <div class="small muted" style="font-weight:600">Lloji i punës</div>
+          <div class="row-x" style="gap:8px;flex-wrap:wrap"><span class="chip cmp sel"><svg class="ico sm"><use href="#i-check"/></svg>Praktikë</span><span class="chip cmp sel"><svg class="ico sm"><use href="#i-check"/></svg>Me kohë të plotë</span><span class="chip cmp">Me kohë të pjesshme</span><span class="chip cmp">Nga distanca</span></div>
+          <div class="small muted" style="font-weight:600">Pikat e forta</div>
+          <div class="list">
+            <div class="pick"><div class="grow"><div class="val">Komunikim, Punë në ekip</div><div class="small muted">2 nga 5</div></div><span class="go">Ndrysho<svg class="ico sm"><use href="#i-chev"/></svg></span></div>
+          </div>
+        </div>
+        <div class="cta"><button class="btn">Ruaj</button></div>
+      </div></div>
+      <p class="note"><b>Rregulli (09.12, nga testet e shokëve: "shumë pill-a"):</b> 1) <b>2–4 zgjedhje, vetëm një</b>: segmenti i sistemit (Niveli; SQ · EN · DE te intervista). 2) <b>Deri në 6, disa</b>: chip-a të vegjël (32 pt + hapësirë prekjeje 44); i zgjedhuri ka sfond të butë, kornizë dhe ✓, <b>jo bllok i bardhë</b>. 3) <b>Më shumë se 6</b>: një rresht me zgjedhjen aktuale + "Ndrysho ›", që hap fletën me kërkim (54e). 4) <b>Kryesore + edhe 2</b>: një listë e vetme; e para është "Kryesore", jo dy kopje të së njëjtës listë. Dridhje e lehtë në çdo zgjedhje, e gabimit kur arrin kufirin. Shiritat horizontalë të filtrave (Njoftimet, Ftesat) mbeten një rresht, me të njëjtin stil të butë.</p>
+    </section>
+
+    <section class="frame" id="s54e">
+      <div class="frame-label">54e · Fleta e zgjedhjes: Fushat <em>kryesore + edhe 2, e zgjedhura lart</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="dimtop" style="height:54px"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="content" style="gap:12px">
+            <div class="between"><span class="small" style="color:var(--text);font-weight:600">Pastro</span><b>Fushat</b><span class="iconbtn" aria-label="Mbyll"><svg class="ico"><use href="#i-x"/></svg></span></div>
+            <div class="small muted">E para që zgjedh është kryesorja: punët e saj dalin të parat. Edhe deri në 2 të tjera.</div>
+            <div class="field"><svg class="ico sm"><use href="#i-search"/></svg><input placeholder="Kërko fushën…" /></div>
+            <div class="list">
+              <div class="li"><div class="grow"><b>IT · Programim</b> <span class="badge-k">Kryesore</span></div><svg class="ico sm chk"><use href="#i-check"/></svg></div>
+              <div class="li"><div class="grow"><b>Shitje</b> <span class="badge-k soft">Edhe</span></div><span class="small" style="font-weight:600;text-decoration:underline">Bëje kryesore</span><svg class="ico sm chk"><use href="#i-check"/></svg></div>
+              <div class="li"><div class="grow">Zyrë dhe administratë</div></div>
+              <div class="li"><div class="grow">Financa</div></div>
+              <div class="li"><div class="grow">Hoteleri dhe restorante</div></div>
+              <div class="li"><div class="grow">Marketing</div></div>
+            </div>
+          </div>
+          <div class="cta"><button class="btn">Gati · 2 fusha</button></div>
+        </div>
+      </div></div>
+      <p class="note">Një listë, jo dy: prek për ta zgjedhur ose hequr. Të zgjedhurat dalin lart kur hapet fleta (s'kërcejnë gjatë prekjes). Kur je në kufi (3), prekja e katërt jep dridhjen e gabimit dhe shënimi thotë "Hiq një për të zgjedhur tjetër". "Gati" i ruan te formulari; X i lë siç ishin. Kërkimi del kur lista ka më shumë se 8 (helper-i i PR #25).</p>
+    </section>
+
+    <section class="frame" id="s54f">
+      <div class="frame-label">54f · Tastiera s'e mbulon fushën <em>iPhone dhe Android, me butonin poshtë</em></div>
+      <div class="phone"><div class="screen">
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 70 13" width="70"><use href="#i-sb"/></svg></div>
+        <div class="content" style="flex:1;overflow:hidden;justify-content:flex-end;gap:10px;padding-bottom:8px">
+          <div class="small muted" style="font-weight:600">Studimet</div>
+          <div class="field">UMIB</div>
+          <div class="field">Inxhinieri Kompjuterike</div>
+          <div class="small muted" style="font-weight:600">Qyteti</div>
+          <div class="field">Mitrovicë</div>
+          <div class="small muted" style="font-weight:600">Linqet</div>
+          <div class="small" style="font-weight:600">LinkedIn</div>
+          <div class="field" style="color:var(--muted)">linkedin.com/in/…</div>
+          <div class="small" style="font-weight:600">GitHub</div>
+          <div class="field" style="box-shadow:0 0 0 2px var(--text);color:var(--text)">https://github.com/genti|</div>
+        </div>
+        <div class="cta" style="padding-bottom:10px;border-top:1px solid var(--line)"><button class="btn">Ruaj</button></div>
+        <div style="background:var(--surface2);padding:10px 4px 30px;display:grid;gap:10px;font-size:20px;text-align:center;color:var(--text)">
+          <div style="display:flex;justify-content:space-around"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div>
+          <div style="display:flex;justify-content:space-around"><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div>
+          <div style="display:flex;justify-content:space-around"><span>⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span>⌫</span></div>
+          <div style="display:flex;justify-content:space-around;font-size:15px"><span>123</span><span style="flex:1;margin:0 8px;border-radius:6px;background:var(--surface)">space</span><span>done</span></div>
+        </div>
+      </div></div>
+      <p class="note">Çdo ekran me fusha teksti: faqja ngushtohet sa mbulon tastiera (matur në dritare, edhe brenda fletëve dhe nën kokë), fusha e fokusuar rrëshqet mbi tastierë me 16 pt hapësirë, dhe "Ruaj" / "Dërgo" mbetet i dukshëm. Android: app-i është edge-to-edge, dritarja s'ngushtohet vetë. Prekja e një butoni nuk e humb prekjen (keyboardShouldPersistTaps).</p>
     </section>
 
     <section class="frame" id="s55">

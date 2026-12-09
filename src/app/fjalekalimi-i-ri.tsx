@@ -3,13 +3,14 @@
 import * as Linking from "expo-linking";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextInputInstance } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { hapSesioninNgaLinku, vendosFjalekaliminERi } from "@/lib/hyrja";
 import { useDridhja } from "@/lib/levizja";
@@ -84,11 +85,8 @@ export default function FjalekalimiIRi() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: t.sfondi }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <ScrollView contentContainerStyle={styles.faqja} keyboardShouldPersistTaps="handled">
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
+      <ScrollMeFusha contentContainerStyle={styles.faqja}>
         <T pesha="trashe" madhesia={26} accessibilityRole="header">
           Fjalëkalim i ri
         </T>
@@ -181,8 +179,8 @@ export default function FjalekalimiIRi() {
             </Animated.View>
           </>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

@@ -4,9 +4,7 @@ import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   View,
   type TextInputInstance,
@@ -15,10 +13,10 @@ import Animated, { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
-import { useGjuha } from "@/i18n";
 import Fillimi from "@/components/Fillimi";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Unaza from "@/components/Unaza";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { dil, EMRAT_E_LLOJEVE, hyr, kerkoRivendosjen, regjistrohu, type Lloji, type TeDhenatERegjistrimit } from "@/lib/hyrja";
@@ -152,7 +150,6 @@ export default function Hyrja() {
   const fjalekalimiRef = useRef<TextInputInstance>(null);
   const emailRef = useRef<TextInputInstance>(null);
 
-  const { t: tr } = useGjuha();
   const [menyra, setMenyra] = useState<Menyra>(params.menyra === "regjistrohu" ? "regjistrohu" : "hyr");
   const [hapi, setHapi] = useState<1 | 2>(1);
   const [lloji, setLloji] = useState<LlojiIZgjedhur>("kerkues");
@@ -273,7 +270,7 @@ export default function Hyrja() {
           return;
         }
         // Momenti i suksesit (Flutura, 30.11): pastaj vjen njohja ("Na trego për veten").
-        njofto(tr("llogaria.uKrijua"), "sukses");
+        njofto("Llogaria u krijua", "sukses");
       } else {
         await hyr(email, fjalekalimi);
       }
@@ -332,16 +329,10 @@ export default function Hyrja() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: t.sfondi }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    // Tastiera (bordi 54f): edhe në Android (edge-to-edge) faqja ngushtohet dhe fusha e fokusuar del mbi tastierë.
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       <LinearGradient colors={[t.theksiButë, t.sfondi]} style={styles.gradienti} pointerEvents="none" />
-      <ScrollView
-        contentContainerStyle={styles.faqja}
-        keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="automatic"
-      >
+      <ScrollMeFusha contentContainerStyle={styles.faqja} contentInsetAdjustmentBehavior="automatic">
         {sesioniSkaduar && (
           <Karta style={styles.karta}>
             <T pesha="trashe" madhesia={17} accessibilityRole="header">
@@ -715,7 +706,7 @@ export default function Hyrja() {
             </T>
           </T>
         </Prekshme>
-      </ScrollView>
+      </ScrollMeFusha>
       {/* Mysafiri mund të kthehet te app-i pa hyrë (edhe me gjestin "mbrapa" të sistemit). */}
       {ngaMysafiri && !sesioni && router.canGoBack() && (
         <Prekshme
@@ -729,7 +720,7 @@ export default function Hyrja() {
           <Ikona emri={IKONAT.mbyll} madhesia={30} ngjyra={t.zbehur} />
         </Prekshme>
       )}
-    </KeyboardAvoidingView>
+    </MbiTastiere>
   );
 }
 

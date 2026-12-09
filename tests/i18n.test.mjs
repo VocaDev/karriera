@@ -23,5 +23,5 @@ test("gjuhaNgaLokalja: shqip vetëm për sq-*, përndryshe anglisht", () => {
 
 test("perkthe: zëvendëson vlerat", () => {
   assert.equal(perkthe("sq", "cv.analiza.koha", { s: 12 }), "12 s · zakonisht deri në 1 minutë. Mos e mbyll ekranin.");
-  assert.equal(perkthe("en", "interesat.shtesaShenim", { n: 2 }), "Up to 2 more fields you are interested in.");
+  assert.equal(perkthe("en", "cv.analiza.koha", { s: 5 }), "5 s · usually up to 1 minute. Keep this screen open.");
 });

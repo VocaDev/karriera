@@ -86,6 +86,7 @@ const PA_INTERNET_ME_LISTE = paInternet("po t'i shfaqim punët që i pe herën e
 // Kërkimi dhe filtri i rolit: Edoniku.
 export default function Punet() {
   const t = useTema();
+  const stiliAktiv = { backgroundColor: t.karta2, borderColor: t.teksti, borderWidth: 1.5 };
   const qetesi = useReducedMotion();
   const njofto = useNjoftim();
   const { mysafir, sesioni } = useSesioni();
@@ -388,16 +389,17 @@ export default function Punet() {
           accessibilityLabel={sanFiltrat > 0 ? `Filtro, ${sanFiltrat} ${sanFiltrat === 1 ? "filtër aktiv" : "filtra aktivë"}` : "Filtro"}
           style={[
             styles.chip,
-            sanFiltrat > 0 ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
+            // Aktiv (zgjedhësit, 09.12): sfond i butë me kornizë, jo bllok i zi/i bardhë.
+            sanFiltrat > 0 ? stiliAktiv : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
           ]}
         >
-          <Ikona emri={IKONA_FILTRI} madhesia={14} ngjyra={sanFiltrat > 0 ? t.sfondi : t.teksti} />
-          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={sanFiltrat > 0 ? t.sfondi : t.teksti}>
+          <Ikona emri={IKONA_FILTRI} madhesia={14} ngjyra={t.teksti} />
+          <T pesha={sanFiltrat > 0 ? "trashe" : "gjysme"} madhesia={SHKALLA_TEKSTIT.vogel}>
             Filtro
           </T>
           {sanFiltrat > 0 && (
-            <View style={[styles.numri, { backgroundColor: t.zbehur }]}>
-              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.sfondi}>
+            <View style={[styles.numri, { backgroundColor: t.karta }]}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption}>
                 {sanFiltrat}
               </T>
             </View>
@@ -412,20 +414,20 @@ export default function Punet() {
           accessibilityHint={aferMeje ? "Fik filtrin" : "Shfaq punët në qytetin tënd dhe ato nga distanca"}
           style={[
             styles.chip,
-            aferMeje ? { backgroundColor: t.teksti } : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
+            aferMeje ? stiliAktiv : { backgroundColor: t.karta, boxShadow: hijaELehte(t) },
           ]}
         >
           {dukeGjeturQytetin ? (
             <ActivityIndicator size="small" color={t.zbehur} />
           ) : (
-            <Ikona emri={IKONAT.pin} madhesia={14} ngjyra={aferMeje ? t.sfondi : t.teksti} />
+            <Ikona emri={IKONAT.pin} madhesia={14} ngjyra={t.teksti} />
           )}
-          <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.vogel} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+          <T pesha={aferMeje ? "trashe" : "gjysme"} madhesia={SHKALLA_TEKSTIT.vogel}>
             Afër meje
           </T>
           {punetAferMeje !== null && (
-            <View style={[styles.numri, { backgroundColor: aferMeje ? t.zbehur : t.karta2 }]}>
-              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={aferMeje ? t.sfondi : t.teksti}>
+            <View style={[styles.numri, { backgroundColor: aferMeje ? t.karta : t.karta2 }]}>
+              <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.caption}>
                 {punetAferMeje.length}
               </T>
             </View>

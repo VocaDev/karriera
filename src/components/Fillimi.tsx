@@ -124,14 +124,18 @@ export default function Fillimi({ profili }: { profili: Profili }) {
                 style={[
                   styles.pllaka,
                   {
-                    backgroundColor: zgjedhur ? t.teksti : t.karta,
+                    // Zgjedhësit (bordi 54d): e zgjedhura qetë, sfond karta2 + kufi + ✓, jo pllakë e mbushur.
+                    backgroundColor: zgjedhur ? t.karta2 : t.karta,
                     shadowColor: t.hija,
                     borderColor: zgjedhur ? t.teksti : provoi ? t.keq : t.vija,
                   },
                 ]}
               >
-                <Ikona emri={IKONAT_E_FUSHAVE[k]} madhesia={24} ngjyra={zgjedhur ? t.sfondi : t.teksti} />
-                <T pesha="trashe" madhesia={15} ngjyra={zgjedhur ? t.sfondi : t.teksti} style={styles.emriIFushes}>
+                <View style={styles.kokaEPllakes}>
+                  <Ikona emri={IKONAT_E_FUSHAVE[k]} madhesia={24} ngjyra={t.teksti} />
+                  {zgjedhur && <Ikona emri={IKONAT.check} madhesia={18} ngjyra={t.teksti} />}
+                </View>
+                <T pesha="trashe" madhesia={15} style={styles.emriIFushes}>
                   {EMRAT_E_KATEGORIVE[k]}
                 </T>
               </Prekshme>
@@ -212,6 +216,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   emriIFushes: { lineHeight: 19 },
+  kokaEPllakes: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   opsioni: {
     flexDirection: "row",
     alignItems: "center",

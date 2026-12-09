@@ -6,7 +6,6 @@ import { useCallback, useRef, useState } from "react";
 import {
   ActionSheetIOS,
   Alert,
-  KeyboardAvoidingView,
   Linking,
   Platform,
   ScrollView,
@@ -15,7 +14,6 @@ import {
   View,
   type ScrollViewInstance,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EtiketaEAftesise, MesazhiNeQender } from "@/components/Kandidatet";
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
@@ -25,6 +23,7 @@ import { Flluska, FlluskaNeDergim, Kompozitori, NgarkimiIMesazheve, useBiseda } 
 import { Inicialet } from "@/components/rolet/Bordi";
 import Fleta, { RreshtZgjedhjeje } from "@/components/rolet/Fleta";
 import { Pulsi, Vije } from "@/components/Skeleti";
+import { MbiTastiere } from "@/components/Tastiera";
 import { Butoni, GatiVogel, IKONAT, Ikona, Karta, PillGjendjeje, Progresi, T } from "@/components/ui";
 import {
   ARSYET_E_RAPORTIMIT,
@@ -51,7 +50,6 @@ function Ftesa({ id }: { id: string }) {
   const router = useRouter();
   const njofto = useNjoftim();
   // Koka e sistemit (pa titull të madh): shiriti i statusit + 44 pt. Që tastiera të mos e mbulojë kompozitorin.
-  const lartesiaEKokes = useSafeAreaInsets().top + 44;
   const [ftesa, setFtesa] = useState<FtesaEDetajuar | null>(null);
   const [gabimi, setGabimi] = useState<string | null>(null);
   const [dukeNdryshuar, setDukeNdryshuar] = useState<Faza | null>(null);
@@ -178,11 +176,8 @@ function Ftesa({ id }: { id: string }) {
   const mundTeShkruaje = !!ftesa && !ftesa.bllokuar && ftesa.faza !== "ftuar" && ftesa.faza !== "refuzuar";
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: t.sfondi }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={Platform.OS === "ios" ? lartesiaEKokes : 0}
-    >
+    // Tastiera (bordi 54f): biseda ngushtohet sa mbulon tastiera, në të dy platformat; fusha e mesazhit mbetet mbi të.
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       <Stack.Screen
         options={{
           title: titulli,
@@ -199,7 +194,10 @@ function Ftesa({ id }: { id: string }) {
         ref={scrollRef}
         style={styles.flex}
         contentContainerStyle={styles.permbajtja}
-        keyboardDismissMode="interactive"
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        keyboardShouldPersistTaps="handled"
+        // Kur tastiera e ngushton bisedën, mesazhi i fundit mbetet i dukshëm.
+        onLayout={() => scrollRef.current?.scrollToEnd({ animated: false })}
         onContentSizeChange={() => {
           const iFundit = biseda.mesazhet?.at(-1)?.id ?? null;
           if (iFundit && iFunditIKapur.current !== iFundit) scrollRef.current?.scrollToEnd({ animated: false });
@@ -339,7 +337,7 @@ function Ftesa({ id }: { id: string }) {
           }}
         />
       )}
-    </KeyboardAvoidingView>
+    </MbiTastiere>
   );
 }
 

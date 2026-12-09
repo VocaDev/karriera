@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
+import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { IKONAT, Ikona, Lista, T } from "@/components/ui";
@@ -57,12 +58,10 @@ export default function Raporto() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: t.sfondi }}
-      contentContainerStyle={styles.faqja}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
+      <ScrollMeFusha
+        contentContainerStyle={styles.faqja}
+      >
       <View style={styles.koka}>
         <T pesha="trashe" madhesia={20} accessibilityRole="header" style={styles.flex}>
           Raporto përgjigjen
@@ -158,7 +157,8 @@ export default function Raporto() {
           </T>
         </>
       )}
-    </ScrollView>
+      </ScrollMeFusha>
+    </MbiTastiere>
   );
 }
 

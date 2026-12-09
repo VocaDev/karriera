@@ -5,9 +5,8 @@
 // E hap roja te _layout.tsx një herë pas regjistrimit; Profili e hap kur të duash. Asgjë s'i shkon punëdhënësit.
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { etiketaEAfatit } from "@/components/afati";
 import { ButoniKryesor } from "@/components/Forma";
@@ -15,6 +14,7 @@ import { GabimiIRuajtjes, RedaktuesiIFushave, RedaktuesiILlojeve, RedaktuesiIQyt
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { Pulsi, Vije } from "@/components/Skeleti";
+import { MbiTastiere, ScrollMeFusha, useKufijte } from "@/components/Tastiera";
 import { IKONAT, Ikona, Karta, Progresi, T } from "@/components/ui";
 import { cvEFundit } from "@/lib/gati";
 import { kategoriaEPunes } from "@/lib/kategorite";
@@ -58,7 +58,7 @@ export default function Njohja() {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
-  const kufijte = useSafeAreaInsets();
+  const kufijte = useKufijte();
   const { sesioni } = useSesioni();
   const uid = sesioni?.user.id ?? null;
   const { profili, gati: profiliGati } = useProfiliDetajet(uid);
@@ -184,7 +184,7 @@ export default function Njohja() {
   const { pyetja, pse } = TITUJT[hapi];
 
   return (
-    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: t.sfondi }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       <View style={[styles.koka, { paddingTop: kufijte.top + 8 }]}>
         <View style={styles.kokaRreshti}>
           {i > 0 ? (
@@ -216,7 +216,7 @@ export default function Njohja() {
         <Progresi vlera={(i + 1) / HAPAT.length} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.permbajtja} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <ScrollMeFusha contentContainerStyle={styles.permbajtja}>
         <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.title} style={styles.pyetja} accessibilityRole="header">
           {pyetja}
         </T>
@@ -251,7 +251,7 @@ export default function Njohja() {
           {hapi === "gati" && <HapiIGatishmerise fushat={d.fushat} kthehuTeCv={() => setI(1)} />}
           {hapi === "njoftimet" && <HapiINjoftimeve />}
         </View>
-      </ScrollView>
+      </ScrollMeFusha>
 
       {hapi === "profili" && gabimIRuajtjes && (
         <View style={[styles.gabimi, { backgroundColor: t.sfondi }]}>
@@ -280,7 +280,7 @@ export default function Njohja() {
           />
         </Animated.View>
       </View>
-    </KeyboardAvoidingView>
+    </MbiTastiere>
   );
 }
 
