@@ -21,7 +21,6 @@ export const SHQIP = {
   "cv.analiza.hapi5": "Po i shkruaj sugjerimet",
   "cv.analiza.hapi6": "Po kontrolloj që sugjerimet i përshtaten CV-së",
   "cv.analiza.koha": "{s} s · zakonisht deri në 1 minutë. Mos e mbyll ekranin.",
-  "cv.kthehuNeKreu": "Kthehu në Kreu",
 } as const;
 
 export type CelesiITekstit = keyof typeof SHQIP;
@@ -42,7 +41,6 @@ export const ANGLISHT: Record<CelesiITekstit, string> = {
   "cv.analiza.hapi5": "Writing the suggestions",
   "cv.analiza.hapi6": "Checking that the suggestions fit your CV",
   "cv.analiza.koha": "{s} s · usually up to 1 minute. Keep this screen open.",
-  "cv.kthehuNeKreu": "Back to Home",
 };
 
 export type Gjuha = "sq" | "en";
