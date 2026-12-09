@@ -1,11 +1,8 @@
 // Dokumenti i CV-së së krijuar me AI: parapamja dhe PDF. Del tani bashkë me ndërtuesin (vendimi i Gentit, 11.11).
 // Pas Demo Day-t: 5 formatet e tjera dhe rishkrimi në anglisht (CV_PAS_DEMO_DAY_HAPUR); deri atëherë: Kosovë, shqip.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import * as Print from "expo-print";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useGjuha } from "@/i18n";
-import * as Sharing from "expo-sharing";
 import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
@@ -18,7 +15,8 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Butoni, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
 import { analizaEFundit, krijoCV, merrCVTeFundit, ruajCV, type CvStrukturuar, type FormatiCV, type GjuhaCV } from "@/lib/cv";
 import { kaEmer } from "@/lib/cv-koka";
-import { A4, DIZAJNET, kontaktet, krijoHtmlCV, titujt as titujtEDizajnit, zgjidhDizajnin, type Dizajni, type StiliICV } from "@/lib/cv-dizajnet";
+import { DIZAJNET, emriIPdfSeCV, kontaktet, krijoHtmlCV, titujt as titujtEDizajnit, zgjidhDizajnin, type Dizajni, type StiliICV } from "@/lib/cv-dizajnet";
+import { krijoDheNdajPdf, MESAZHET_E_PDF } from "@/lib/cv-pdf";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
@@ -45,7 +43,6 @@ type Gjendja = { lloji: "duke" } | { lloji: "gati"; cv: CvStrukturuar | null } |
 export default function DokumentiCV() {
   const t = useTema();
   const router = useRouter();
-  const { t: tr } = useGjuha();
   const njofto = useNjoftim();
   const { id } = useLocalSearchParams<{ id?: string }>();
 
@@ -177,15 +174,10 @@ export default function DokumentiCV() {
     }
     setDukeGjeneruar(true);
     try {
-      const file = await Print.printToFileAsync({ html: krijoHtmlCV(cv, formati, gjuha, dizajni, stili), ...A4 });
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", dialogTitle: "CV-ja ime", UTI: "com.adobe.pdf" });
-      } else {
-        njofto("Ndarja e skedarëve s'mbështetet në këtë pajisje.", "info");
-      }
-    } catch {
+      await krijoDheNdajPdf(krijoHtmlCV(cv, formati, gjuha, dizajni, stili), emriIPdfSeCV(cv.emri), "CV-ja ime");
+    } catch (e) {
       prekja.gabim();
-      njofto("S'u krijua PDF-ja. Provo përsëri.", "gabim");
+      njofto(e instanceof Error ? e.message : MESAZHET_E_PDF.krijimi, "gabim");
     } finally {
       setDukeGjeneruar(false);
     }
@@ -556,7 +548,7 @@ export default function DokumentiCV() {
       )}
 
       {/* Fundi i rrugës së CV-së (analiza → përmirëso → CV-ja e re): dalja e qartë (Flutura, 30.11). */}
-      <Butoni teksti={tr("cv.kthehuNeKreu")} lloji="ghost" ikona={{ ios: "house", android: "home" }} onPress={() => router.navigate("/")} />
+      <Butoni teksti="Kthehu në Kreu" lloji="ghost" ikona={{ ios: "house", android: "home" }} onPress={() => router.navigate("/")} />
 
       <View style={styles.hapesira} />
     </Faqja>

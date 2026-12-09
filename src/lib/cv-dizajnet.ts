@@ -306,3 +306,12 @@ export function krijoHtmlCV(
 
 /** Përmasat e A4-së për expo-print (pika, 72 dpi). */
 export const A4 = { width: 595, height: 842 } as const;
+
+/**
+ * Emri i PDF-së që sheh marrësi kur ndahet: "CV - Emri Mbiemri.pdf" (pa shkronja që s'lejohen në emra skedarësh).
+ * Pa emër: "CV.pdf".
+ */
+export function emriIPdfSeCV(emri: string): string {
+  const baza = emri.replace(/[\/:*?"<>|#%{}^~[\]`]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return baza ? `CV - ${baza}.pdf` : "CV.pdf";
+}

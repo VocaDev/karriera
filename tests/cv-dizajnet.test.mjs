@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DIZAJNET, krijoHtmlCV, lexoStilin, zgjidhDizajnin } from "../src/lib/cv-dizajnet.ts";
+import { DIZAJNET, emriIPdfSeCV, krijoHtmlCV, lexoStilin, zgjidhDizajnin } from "../src/lib/cv-dizajnet.ts";
 
 const CV = {
   emri: "Gentian <V>",
@@ -74,4 +74,12 @@ test("'Si CV-ja ime' ndjek rendin dhe ngjyrën e stilit", () => {
   const h = krijoHtmlCV(CV, "eu", "sq", "imi", stili);
   assert.match(h, /#7A1FC2/);
   assert.ok(h.indexOf("Gjuhët") < h.indexOf("Profili"));
+});
+
+test("emriIPdfSeCV: emër i lexueshëm, pa shkronja të ndaluara, 'CV.pdf' pa emër", () => {
+  assert.equal(emriIPdfSeCV("Arta Krasniqi"), "CV - Arta Krasniqi.pdf");
+  assert.equal(emriIPdfSeCV("  Ëndrit  Çeku "), "CV - Ëndrit Çeku.pdf");
+  assert.equal(emriIPdfSeCV('A/B: "C"?'), "CV - A B C.pdf");
+  assert.equal(emriIPdfSeCV("   "), "CV.pdf");
+  assert.ok(emriIPdfSeCV("x".repeat(200)).length <= "CV - .pdf".length + 60);
 });
