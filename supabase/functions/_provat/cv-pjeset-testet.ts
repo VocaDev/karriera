@@ -104,10 +104,13 @@ Deno.test("PDF: 4 kërkesa njëkohësisht, effort low, kopja pa mendim, kufijtë
   const r = await analizoNePjese(gjenero, PDF, { funksioni: "cv-review", rruga });
   assertEquals(thirrjet.length, 4);
   assert(thirrjet.every((t) => t.perpjekja === "low"));
-  assert(thirrjet.every((t) => t.rruga === rruga), "buxheti kontrollohet një herë nga thirrësi");
+  // Buxheti kontrollohet një herë nga thirrësi; përpjekja e parë e çdo pjese shkon te Haiku pa rezervën brenda.
+  assert(thirrjet.every((t) => JSON.stringify(t.rruga) === JSON.stringify(rruga)));
   // Pa mendim: kopja dhe gabimet (kopjim dhe gjetje e thjeshtë); analiza dhe përmirësimet me mendim të ulët.
   assertEquals(thirrjet.filter((t) => t.paMendim).map((t) => t.maxTokens).sort(), [TOKENAT.gabimet, TOKENAT.kopja].sort());
-  assert(TOKENAT.analiza + TOKENAT.gabimet + TOKENAT.permiresimet <= 8000, "dalja e analizës nën gjysmën e 16K-së së vjetër");
+  // 09.12: kufij të gjerë për pjesët me mendim (3000 preu përmirësimet e një PDF-je të vërtetë), por tavan:
+  // asnjë pjesë mbi kufirin e vjetër të kërkesës së vetme.
+  assert(TOKENAT.permiresimet >= 6000 && TOKENAT.analiza >= 4000);
   assert(Math.max(...thirrjet.map((t) => t.maxTokens)) <= 8000);
   // CV-ja e PDF-së është teksti i kandidatit.
   assert(r.cv.pervoja.every((p) => p.nga_ai === false));

@@ -137,6 +137,11 @@ export type AnalizaRuajtur = Omit<AnalizaPaCV, "sugjerimet"> & {
   /** Në krye të analizës (app-i: zgjidhDizajnin). "mire" = app-i e ofron "Si CV-ja ime". */
   cilesia_e_dizajnit: CilesiaEDizajnit | null;
   arsyeja_e_dizajnit: string | null;
+  /**
+   * Pjesët e sugjerimeve që s'u bënë (cv-review/pjeset.ts, 09.12): app-i shfaq një shënim të qetë. Mungon fare kur
+   * analiza është e plotë, që analizat e plota të mbeten si më parë.
+   */
+  mungojne?: ("gabimet" | "permiresimet")[];
 };
 
 /**
@@ -147,6 +152,7 @@ export function pergatitAnalizen(
   ai: AnalizaPaCV,
   cv: CvStrukturuar,
   stili: unknown = null,
+  mungojne: ("gabimet" | "permiresimet")[] = [],
 ): { analiza: AnalizaRuajtur; korrigjime: number } {
   let korrigjime = 0;
   const shqip = (teksti: string) => {
@@ -178,6 +184,7 @@ export function pergatitAnalizen(
       stili: dizajni?.stili ?? null,
       cilesia_e_dizajnit: dizajni?.cilesia ?? null,
       arsyeja_e_dizajnit: dizajni?.arsyeja ?? null,
+      ...(mungojne.length > 0 ? { mungojne: [...mungojne] } : {}),
     },
     korrigjime,
   };
@@ -198,11 +205,14 @@ export type Perpjekja = "low" | "medium";
 /** Gabim që funksioni ia kthen app-it me këtë status dhe këtë mesazh (shqip, pa detaje teknike). */
 export class GabimIAI extends Error {
   readonly status: number;
+  /** I përkohshëm (rrjeti, 5xx, 429, përgjigje e prerë ose jo në format): një riprovim mund t'ia dalë. */
+  readonly kalimtar: boolean;
 
-  constructor(mesazhi: string, status: number) {
+  constructor(mesazhi: string, status: number, kalimtar = false) {
     super(mesazhi);
     this.name = "GabimIAI";
     this.status = status;
+    this.kalimtar = kalimtar;
   }
 }
 
@@ -213,15 +223,15 @@ function merrKlientin(): Anthropic {
     throw new GabimIAI("Shërbimi i AI-së s'është konfiguruar ende.", 500);
   }
 
-  // Edge Function ka afat (~150 s): një përpjekje me afat të gjatë, pa riprovime automatike.
-  // Riprovimin e bën përdoruesi me butonin "Provo përsëri".
+  // Edge Function ka afat (150 s pa përgjigje → 504): pa riprovime automatike të SDK-së. Afatin e një thirrjeje e
+  // ngushton thirrësi me `opsionet.afatiMs` (cv-review/pjeset.ts); riprovimin e vendos ai, jo SDK-ja.
   return new Anthropic({ apiKey, timeout: 140_000, maxRetries: 0 });
 }
 
 // Gabimet e SDK-së sipas tipit (jo sipas tekstit të mesazhit), nga më i veçanti te më i përgjithshmi.
 function perktheGabimin(e: unknown): GabimIAI {
   if (e instanceof Anthropic.RateLimitError) {
-    return new GabimIAI("AI-ja është shumë e zënë tani. Provo pas një minute.", 429);
+    return new GabimIAI("AI-ja është shumë e zënë tani. Provo pas një minute.", 429, true);
   }
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
     console.error("[cv-ai] Çelësi i AI-së u refuzua.");
@@ -231,13 +241,14 @@ function perktheGabimin(e: unknown): GabimIAI {
     // P.sh. PDF me fjalëkalim, e dëmtuar ose me shumë faqe.
     return new GabimIAI("AI-ja s'e lexoi dot këtë PDF. Provo një PDF tjetër (pa fjalëkalim).", 422);
   }
+  // APIConnectionTimeoutError është nënklasë e APIConnectionError: edhe afati hyn këtu.
   if (e instanceof Anthropic.APIConnectionError || e instanceof Anthropic.InternalServerError) {
-    return new GabimIAI("AI-ja s'u përgjigj. Provo përsëri pas pak.", 503);
+    return new GabimIAI("AI-ja s'u përgjigj. Provo përsëri pas pak.", 503, true);
   }
   if (e instanceof Anthropic.APIError) {
-    return new GabimIAI("AI-ja ktheu gabim. Provo përsëri.", 502);
+    return new GabimIAI("AI-ja ktheu gabim. Provo përsëri.", 502, true);
   }
-  return new GabimIAI("Diçka shkoi keq me AI-në. Provo përsëri.", 500);
+  return new GabimIAI("Diçka shkoi keq me AI-në. Provo përsëri.", 500, true);
 }
 
 // ---------- Gjenerimi i përgjigjeve JSON ----------
@@ -251,6 +262,8 @@ export type OpsionetEAI = {
   rruga?: RrugaEAI;
   /** Pa mendim (thinking "disabled", lejohet deri te effort "high"): për kopjim të thjeshtë, ku mendimi vetëm vonon. */
   paMendim?: boolean;
+  /** Afati i kësaj thirrjeje në ms (Haiku: timeout i kërkesës; falas: afati i gjithë zinxhirit). */
+  afatiMs?: number;
 };
 
 /** Pjesët e prompt-it të Claude-it (tekst + PDF base64) në formën e përshtatësit falas. */
@@ -280,7 +293,16 @@ export async function gjeneroJSON<T extends z.ZodType>(
   const userId = opsionet.userId ?? null;
   const falas = async (): Promise<z.infer<T>> => {
     try {
-      const p = await gjeneroFalas({ funksioni, schema, system, hyrja: neHyrjeFalas(prompt), perpjekja, maxTokens, userId });
+      const p = await gjeneroFalas({
+        funksioni,
+        schema,
+        system,
+        hyrja: neHyrjeFalas(prompt),
+        perpjekja,
+        maxTokens,
+        userId,
+        ...(opsionet.afatiMs ? { afatiTotalMs: opsionet.afatiMs } : {}),
+      });
       if (opsionet.rezultati) opsionet.rezultati.modeli = etiketaEModelit(p.ofruesi, p.modeli);
       return p.te_dhenat;
     } catch (e) {
@@ -316,20 +338,25 @@ async function gjeneroMeClaude<T extends z.ZodType>(
   const klienti = merrKlientin();
   const nisja = Date.now();
 
-  let response;
+  // messages.create dhe jo messages.parse (09.12): parse() e lexon JSON-in para se ne ta shohim stop_reason-in, kështu
+  // që një përgjigje e prerë te max_tokens dilte si gabim pa status HTTP, pa tokena e pa kosto te perdorimi_ai.
+  let response: Anthropic.Messages.Message;
   try {
-    response = await klienti.messages.parse({
-      model: MODELI,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content: prompt }],
-      ...(opsionet.paMendim ? { thinking: { type: "disabled" as const } } : {}),
-      // effort vendoset gjithmonë qartë; asnjë temperature / top_p / top_k (Haiku 5.5 i refuzon).
-      output_config: {
-        effort: perpjekja,
-        format: zodOutputFormat(schema),
+    response = await klienti.messages.create(
+      {
+        model: MODELI,
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: "user", content: prompt }],
+        ...(opsionet.paMendim ? { thinking: { type: "disabled" as const } } : {}),
+        // effort vendoset gjithmonë qartë; asnjë temperature / top_p / top_k (Haiku 5.5 i refuzon).
+        output_config: {
+          effort: perpjekja,
+          format: zodOutputFormat(schema),
+        },
       },
-    });
+      opsionet.afatiMs ? { timeout: opsionet.afatiMs } : undefined,
+    );
   } catch (e) {
     await matClaude({
       funksioni,
@@ -341,23 +368,60 @@ async function gjeneroMeClaude<T extends z.ZodType>(
     });
     throw perktheGabimin(e);
   }
-  await matClaude({ funksioni, modeli: MODELI, nisja, ok: true, statusi: 200, usage: response.usage, userId });
 
+  const rezultati = lexoPergjigjen(schema, response);
+  // HTTP 200 gjithmonë (tokenat u faturuan); rezultati "gabim" kur përgjigjja s'u përdor dot.
+  await matClaude({
+    funksioni,
+    modeli: MODELI,
+    nisja,
+    ok: rezultati.ok,
+    statusi: 200,
+    usage: response.usage,
+    userId,
+  });
+  if (!rezultati.ok) throw rezultati.gabimi;
+  return rezultati.te_dhenat;
+}
+
+/**
+ * Përgjigjja e Haiku-t → të dhënat sipas skemës, ose gabimi për app-in. stop_reason kontrollohet PARA JSON-it:
+ * një përgjigje e prerë te max_tokens ka JSON të paplotë.
+ */
+export function lexoPergjigjen<T extends z.ZodType>(
+  schema: T,
+  response: Pick<Anthropic.Messages.Message, "stop_reason" | "content">,
+): { ok: true; te_dhenat: z.infer<T> } | { ok: false; gabimi: GabimIAI } {
   if (response.stop_reason === "max_tokens") {
-    throw new GabimIAI("Përgjigjja e AI-së ishte tepër e gjatë. Provo përsëri.", 502);
+    return { ok: false, gabimi: new GabimIAI("Përgjigjja e AI-së ishte tepër e gjatë. Provo përsëri.", 502, true) };
   }
 
   // Haiku 5.5 s'ka model rezervë në server: refuzimi kthehet te përdoruesi si mesazh i qartë.
   if (response.stop_reason === "refusal") {
-    throw new GabimIAI(
-      "AI-ja refuzoi ta përpunojë këtë kërkesë. Provo me një dokument ose me përgjigje të tjera.",
-      422,
-    );
+    return {
+      ok: false,
+      gabimi: new GabimIAI(
+        "AI-ja refuzoi ta përpunojë këtë kërkesë. Provo me një dokument ose me përgjigje të tjera.",
+        422,
+      ),
+    };
   }
 
-  if (!response.parsed_output) {
-    throw new GabimIAI("AI-ja nuk ktheu përgjigje në formatin e kërkuar. Provo përsëri.", 502);
+  const teksti = response.content.find((b) => b.type === "text");
+  let lexuar: unknown = undefined;
+  if (teksti && teksti.type === "text") {
+    try {
+      lexuar = JSON.parse(teksti.text);
+    } catch {
+      lexuar = undefined;
+    }
   }
-
-  return response.parsed_output as z.infer<T>;
+  const prova = lexuar === undefined ? null : schema.safeParse(lexuar);
+  if (!prova?.success) {
+    return {
+      ok: false,
+      gabimi: new GabimIAI("AI-ja nuk ktheu përgjigje në formatin e kërkuar. Provo përsëri.", 502, true),
+    };
+  }
+  return { ok: true, te_dhenat: prova.data as z.infer<T> };
 }

@@ -136,3 +136,8 @@ export const KOHA_E_SESIONIT = 6_000;
 export const KOHA_E_LEXIMIT = 15_000;
 export const KOHA_E_NGARKIMIT = 60_000;
 export const KOHA_E_AI = 90_000;
+/**
+ * Analiza e CV-së: serveri riprovon pjesën që dështon (cv-review/pjeset.ts, AFATET.totalMs = 110 s për AI-në) dhe
+ * përgjigjet brenda ~120 s. App-i pret më gjatë se serveri, por jo më shumë se 150 s, kur Supabase e ndërpret vetë.
+ */
+export const KOHA_E_ANALIZES_CV = 140_000;

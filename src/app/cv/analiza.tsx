@@ -14,11 +14,12 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Chip, Faqja, Ikona, IKONAT, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { analizaPerCV, analizoCV, listoVersionet, type AnalizaERuajtur, type SugjerimCV } from "@/lib/cv";
+import { shenimiIMungesave } from "@/lib/cv-mungesat";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { ruajCv } from "@/lib/snapshot";
 import { paInternet as mesazhiPaInternet, PA_INTERNET_SHKURT, tekstiIPlote, VONON } from "@/lib/mesazhet";
-import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
+import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_ANALIZES_CV, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import {
   celesiVleres,
   EMRAT_E_SEKSIONEVE,
@@ -109,7 +110,7 @@ export default function Analiza() {
 
         setGjendja({ lloji: "duke", ePare: true });
         // Ruajtësi i kohës: një lidhje që varet bëhet gabim me "Provo përsëri", jo rrotë pa fund.
-        const ruajtur = await meKohe(analizoCV(cvId), KOHA_E_AI, VONON.analiza);
+        const ruajtur = await meKohe(analizoCV(cvId), KOHA_E_ANALIZES_CV, VONON.analiza);
         if (!aktiv) return;
         if (versionet[0]?.id === cvId) void ruajCv(ruajtur.analiza, cv);
         prekja.sukses();
@@ -139,6 +140,8 @@ export default function Analiza() {
   const analiza = ruajtur?.analiza ?? null;
   const origjinali = analiza?.cv ?? null;
   const sugjerimet = useMemo(() => analiza?.sugjerimet ?? [], [analiza]);
+  // Pjesë sugjerimesh që serveri s'arriti t'i bëjë këtë herë (analiza mbetet e vlefshme).
+  const shenimiMungesave = shenimiIMungesave(analiza?.mungojne ?? []);
   const meRindertim = !!origjinali && sugjerimet.length > 0;
 
   const { zgjedhjet, gati: zgjedhjetGati, ndrysho } = useZgjedhjet(meRindertim && ruajtur ? ruajtur.reviewId : null);
@@ -392,6 +395,14 @@ export default function Analiza() {
               Vlerësim i AI-së për cilësinë e CV-së (profili, rezultatet, projektet, formati), jo garanci punësimi. Mund të gabojë.
             </T>
           </View>
+          {shenimiMungesave && (
+            <View style={styles.shenimi}>
+              <Ikona emri={IKONAT.info} madhesia={14} ngjyra={t.zbehur} />
+              <T zbehur madhesia={12} style={styles.flex}>
+                {shenimiMungesave}
+              </T>
+            </View>
+          )}
           {ruajtur && <RaportoAI burimi="cv" objektId={ruajtur.reviewId} pjesa="Analiza e CV-së" teksti={analiza.permbledhja} />}
         </Karta>
 

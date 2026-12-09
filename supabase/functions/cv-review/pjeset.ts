@@ -10,6 +10,15 @@
 // `para` duhet të gjendet te fusha e CV-së; kur gjendet te një tjetër element i të njëjtit seksion, indeksi
 // korrigjohet; përndryshe sugjerimi hidhet (app-i s'do të kishte ku ta zbatonte).
 // Validimi Zod mbetet (gjeneroJSON), dhe buxheti kontrollohet një herë nga thirrësi (rruga).
+//
+// 09.12 (një shok i Gentit: "Analiza nuk u bë" dy herë): kërkesa e përmirësimeve, me mendim, e mbushte kufirin e saj
+// (3000 tokena) pas ~13–15 s; JSON-i i prerë dilte si gabim pa status dhe e gjithë analiza (3 pjesë të mira) shkonte
+// te zinxhiri falas, që ktheu 503. Tani: kufij më të gjerë, secila pjesë riprovohet VETË (një herë Haiku, pastaj falas)
+// dhe pjesët e sugjerimeve mund të mungojnë pa e rrëzuar analizën.
+//
+//   Thelbësore (kopja, analiza): pa to s'ka notë, ose sugjerimet s'kanë CV ku zbatohen → gabim te app-i.
+//   Jo thelbësore (gabimet, përmirësimet): analiza kthehet pa to, me `mungojne` dhe një shënim të qetë në app.
+//   Kosto: më së shumti +1 thirrje Haiku për analizë (RIPROVIMET_HAIKU); zinxhiri falas s'kushton.
 import type Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 import { z } from "npm:zod@4.6.7";
 
@@ -38,8 +47,30 @@ import {
 export const KopjaSchema = z.object({ cv: CvStrukturuarSchema, stili: StiliSchema });
 
 /** Kufijtë e daljes për secilën kërkesë (përfshirë mendimin). Një CV 2-faqëshe ≈ 2–3K tokena si JSON. */
-// 30.11 (2): më të vegjël; gabimet pa mendim (gjetja e gabimeve drejtshkrimore s'ka nevojë për arsyetim të gjatë).
-export const TOKENAT = { kopja: 8000, analiza: 2000, gabimet: 2500, permiresimet: 3000 } as const;
+// 30.11 (2): gabimet pa mendim (gjetja e gabimeve drejtshkrimore s'ka nevojë për arsyetim të gjatë).
+// 09.12: analiza dhe përmirësimet mendojnë (effort "low"), dhe mendimi hyn te kufiri: me një PDF të vërtetë
+// përmirësimet arritën 3000 dhe u prenë. Kufiri është tavan, jo kosto: Haiku faturon vetëm çka shkruan.
+export const TOKENAT = { kopja: 8000, analiza: 5000, gabimet: 3000, permiresimet: 6000 } as const;
+
+/** Pjesët e analizës. Kopja ekziston vetëm për PDF-në. */
+export type EmriIPjeses = "kopja" | "analiza" | "gabimet" | "permiresimet";
+/** Pjesët pa të cilat analiza kthehet gjithsesi (me shënim te app-i). */
+export type PjesaJoThelbesore = "gabimet" | "permiresimet";
+export const PJESET_JO_THELBESORE: readonly PjesaJoThelbesore[] = ["gabimet", "permiresimet"];
+
+/**
+ * Afatet (Edge Function: 150 s pa përgjigje → 504 në çdo plan). Përpjekja e parë ka afatin e vet që riprovimi të ketë
+ * kohë; gjithë pjesët mbarojnë brenda `totalMs`, që leximi i PDF-së dhe ruajtja të mbeten larg 150 s.
+ * App-i pret më gjatë se kaq (KOHA_E_ANALIZES_CV te src/lib/rrjeti.ts).
+ */
+export const AFATET = { totalMs: 110_000, pjesaMs: 50_000, minMs: 8_000, pritjaMs: 800 } as const;
+
+/** Sa riprovime me Haiku lejohen për gjithë analizën (kush dështon i pari e merr). */
+export const RIPROVIMET_HAIKU = 1;
+
+/** Ora dhe pritja, që testet t'i zëvendësojnë. */
+export type Ora = { tani: () => number; prit: (ms: number) => Promise<void> };
+const ORA_E_VERTETE: Ora = { tani: () => Date.now(), prit: (ms) => new Promise((r) => setTimeout(r, ms)) };
 
 type Sugjerimi = AnalizaPaCV["sugjerimet"][number];
 type Permbajtja = Anthropic.Messages.ContentBlockParam[];
@@ -82,35 +113,124 @@ ${kerkesa}`,
   ];
 }
 
+type GabimMeStatus = { status?: unknown; kalimtar?: unknown };
+/** Gabim që një përpjekje tjetër mund ta zgjidhë (GabimIAI.kalimtar). PDF e palexueshme, çelësi, refuzimi: jo. */
+const kalimtar = (e: unknown) => typeof e === "object" && e !== null && (e as GabimMeStatus).kalimtar === true;
+const eshte429 = (e: unknown) => typeof e === "object" && e !== null && (e as GabimMeStatus).status === 429;
+
+export type RezultatiIPjeseve = {
+  ai: AnalizaPaCV;
+  cv: CvStrukturuar;
+  stili: StiliNgaAI | null;
+  hedhur: number;
+  /** Pjesët e sugjerimeve që s'u bënë as pas riprovimit; bosh kur analiza është e plotë. */
+  mungojne: PjesaJoThelbesore[];
+};
+
 /**
- * Analiza e plotë me kërkesa paralele. `opsionet.rruga` duhet të jetë vendosur nga thirrësi (pa rezervë falas brenda:
- * nëse një pjesë dështon, dështon e gjitha dhe thirrësi bën rrugën e vjetër me një kërkesë).
+ * Analiza e plotë me kërkesa paralele. `opsionet.rruga` është rruga e thirrësit (rrugaEAI, me `claude: true`):
+ * `rezerveFalas` vendos nëse një pjesë që dështon dy herë me Haiku provohet te zinxhiri falas.
+ *
+ * Për secilën pjesë, veç e veç (pjesët e mira s'humbin kurrë):
+ *   1. Haiku, me afatin AFATET.pjesaMs.
+ *   2. Gabim kalimtar (jo 429) dhe riprovimi s'është marrë ende: pas AFATET.pritjaMs, Haiku edhe një herë me kufi
+ *      të dyfishtë tokenash (përgjigjja e prerë është shkaku i zakonshëm). Një riprovim për gjithë analizën.
+ *   3. Ende gabim kalimtar dhe rruga lejon rezervën: zinxhiri falas vetëm për këtë pjesë.
+ * Një gabim jo kalimtar (p.sh. PDF e palexueshme) s'riprovohet. Pjesët thelbësore e hedhin gabimin; të tjerat mungojnë.
  */
 export async function analizoNePjese(
   gjenero: Gjeneruesi,
   burimi: Burimi,
   opsionet: OpsionetEAI,
-): Promise<{ ai: AnalizaPaCV; cv: CvStrukturuar; stili: StiliNgaAI | null; hedhur: number }> {
+  ora: Ora = ORA_E_VERTETE,
+): Promise<RezultatiIPjeseve> {
   const pdf = burimi.lloji === "pdf";
+  const rruga = opsionet.rruga ?? { claude: true, rezerveFalas: false };
+  const fundi = ora.tani() + AFATET.totalMs;
+  const mbetur = () => fundi - ora.tani();
+  let riprovime = RIPROVIMET_HAIKU;
+
+  const HAIKU = { claude: true, rezerveFalas: false } as const;
+  const FALAS = { claude: false, rezerveFalas: true } as const;
+
+  async function pjesa<T extends z.ZodType>(
+    emri: EmriIPjeses,
+    schema: T,
+    system: string,
+    prompt: Permbajtja,
+    maxTokens: number,
+    paMendim: boolean,
+  ): Promise<z.infer<T>> {
+    const thirr = (r: typeof HAIKU | typeof FALAS, tokenat: number, afati: number) =>
+      gjenero(schema, system, prompt, "low", tokenat, {
+        ...opsionet,
+        rruga: r,
+        afatiMs: afati,
+        ...(paMendim ? { paMendim: true } : {}),
+      });
+
+    let gabimi: unknown;
+    try {
+      return await thirr(HAIKU, maxTokens, Math.min(AFATET.pjesaMs, mbetur()));
+    } catch (e) {
+      gabimi = e;
+    }
+    if (!kalimtar(gabimi)) throw gabimi;
+
+    // 429: Anthropic s'pranon më tani; një riprovim i menjëhershëm do të binte njësoj → direkt te rezerva.
+    if (riprovime > 0 && !eshte429(gabimi) && mbetur() > AFATET.minMs + AFATET.pritjaMs) {
+      riprovime--;
+      console.info(`[cv-review] Pjesa "${emri}" dështoi; po riprovohet me Haiku.`);
+      await ora.prit(AFATET.pritjaMs);
+      try {
+        return await thirr(HAIKU, maxTokens * 2, Math.min(AFATET.pjesaMs, mbetur()));
+      } catch (e) {
+        gabimi = e;
+      }
+      if (!kalimtar(gabimi)) throw gabimi;
+    }
+
+    if (rruga.rezerveFalas && mbetur() > AFATET.minMs) {
+      console.info(`[cv-review] Pjesa "${emri}" po provohet te zinxhiri falas.`);
+      try {
+        return await thirr(FALAS, maxTokens, mbetur());
+      } catch (e) {
+        gabimi = e;
+      }
+    }
+    throw gabimi;
+  }
+
+  /** Pjesë jo thelbësore: dështimi i saj s'e rrëzon analizën. */
+  const mungese: PjesaJoThelbesore[] = [];
+  const ose = <T>(emri: PjesaJoThelbesore, p: Promise<{ sugjerimet: T[] }>) =>
+    p.catch((e) => {
+      // Vetëm emri dhe statusi, kurrë përmbajtja.
+      const statusi = typeof e === "object" && e !== null ? (e as GabimMeStatus).status : null;
+      console.error(`[cv-review] Pjesa "${emri}" mungon (statusi ${String(statusi ?? "?")}).`);
+      mungese.push(emri);
+      return { sugjerimet: [] as T[] };
+    });
+
   const [kopja, analiza, gabimet, permiresimet] = await Promise.all([
     pdf
-      ? gjenero(KopjaSchema, SYSTEM_KOPJA, hyrja(burimi, KERKESA_KOPJA, false), "low", TOKENAT.kopja, {
-        ...opsionet,
-        paMendim: true,
-      })
+      ? pjesa("kopja", KopjaSchema, SYSTEM_KOPJA, hyrja(burimi, KERKESA_KOPJA, false), TOKENAT.kopja, true)
       : Promise.resolve({ cv: burimi.cv, stili: null }),
-    gjenero(AnalizaPjesaSchema, SYSTEM_ANALIZA, hyrja(burimi, KERKESA_ANALIZA, false), "low", TOKENAT.analiza, opsionet),
-    gjenero(SugjerimetSchema, SYSTEM_GABIMET, hyrja(burimi, KERKESA_SUGJERIMET, pdf), "low", TOKENAT.gabimet, {
-      ...opsionet,
-      paMendim: true,
-    }),
-    gjenero(
-      SugjerimetSchema,
-      SYSTEM_PERMIRESIMET,
-      hyrja(burimi, KERKESA_SUGJERIMET, pdf),
-      "low",
-      TOKENAT.permiresimet,
-      opsionet,
+    pjesa("analiza", AnalizaPjesaSchema, SYSTEM_ANALIZA, hyrja(burimi, KERKESA_ANALIZA, false), TOKENAT.analiza, false),
+    ose(
+      "gabimet",
+      pjesa("gabimet", SugjerimetSchema, SYSTEM_GABIMET, hyrja(burimi, KERKESA_SUGJERIMET, pdf), TOKENAT.gabimet, true),
+    ),
+    ose(
+      "permiresimet",
+      pjesa(
+        "permiresimet",
+        SugjerimetSchema,
+        SYSTEM_PERMIRESIMET,
+        hyrja(burimi, KERKESA_SUGJERIMET, pdf),
+        TOKENAT.permiresimet,
+        false,
+      ),
     ),
   ]);
 
@@ -131,8 +251,16 @@ export async function analizoNePjese(
     const r = pershtatShenjen(s, cv);
     return r ? [r] : [];
   });
+  // Renditja e qëndrueshme (jo sipas kohës së dështimit).
+  const mungojne = PJESET_JO_THELBESORE.filter((p) => mungese.includes(p));
   // CV-ja e krijuar në app s'ka dizajn të vetin: stili null.
-  return { ai: { ...analiza, sugjerimet }, cv, stili: kopja.stili, hedhur: teGjitha.length - sugjerimet.length };
+  return {
+    ai: { ...analiza, sugjerimet },
+    cv,
+    stili: kopja.stili,
+    hedhur: teGjitha.length - sugjerimet.length,
+    mungojne,
+  };
 }
 
 // ---------- Shenja e sugjerimit te CV-ja ----------
