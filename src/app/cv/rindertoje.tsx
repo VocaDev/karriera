@@ -6,10 +6,9 @@
 // "A jam gati?" (02.12): atëherë ky ekran merr `puna` si parametër dhe sugjerimet e asaj pune.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
@@ -26,6 +25,7 @@ import {
   type CvStrukturuar,
   type SugjerimCV,
 } from "@/lib/cv";
+import { kaEmer as emriIVlefshem } from "@/lib/cv-koka";
 import { useDridhja } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { paInternet, VONON } from "@/lib/mesazhet";
@@ -62,7 +62,6 @@ export default function RindertojeCV() {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
-  const kufijte = useSafeAreaInsets();
   const { stili: stiliIDridhjes, dridhu } = useDridhja();
   const { stili: stiliIKycjes, dridhu: dridhuKycjen } = useDridhja();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -73,6 +72,14 @@ export default function RindertojeCV() {
   const [duke, setDuke] = useState<string | null>(null); // çelësi i rreshtit që po ndryshohet
   const [dukeRuajtur, setDukeRuajtur] = useState(false);
   const [provoiRuajtjen, setProvoiRuajtjen] = useState(false);
+  // Emri te shiriti poshtë: CV-të e ndërtuara me 5 pyetje (ose një PDF pa emër të lexueshëm) s'e kanë emrin, dhe rreshti
+  // i kokës mund të jetë larg lart. Fusha poshtë qëndron mbi tastierë dhe ruajtja e merr menjëherë.
+  const [emriNeShirit, setEmriNeShirit] = useState<string | null>(null); // null = s'po shkruhet aty
+  const [kerkoEmrin, setKerkoEmrin] = useState(false);
+  const fushaEEmrit = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (kerkoEmrin) fushaEEmrit.current?.focus();
+  }, [kerkoEmrin]);
   // Interneti u kthye pas një leximi të dështuar: rilexohet vetë.
   const { kaInternet } = useRrjeti(() => {
     if (gjendja.lloji === "gabim") {
@@ -179,7 +186,10 @@ export default function RindertojeCV() {
   const n = numerimi(sugjerimet, zgjedhjet);
   const meDore = Object.keys(zgjedhjet.ndryshimet).length;
   const mbetenPlaceholder = kaPlaceholder(rezultati.cv, sugjerimet, zgjedhjet);
-  const kaEmer = rezultati.cv.emri.trim().length > 0;
+  const emriTani = emriNeShirit ?? rezultati.cv.emri;
+  const kaEmer = emriIVlefshem(emriTani);
+  const pyetEmrin = !emriIVlefshem(cvOrigjinal.emri) || kerkoEmrin;
+  const CELESI_EMRIT = celesiFushes({ seksioni: "emri", indeksi: null, fusha: null });
 
   function ndryshoRreshtin(celesi: string, teksti: string | null) {
     ndrysho((z) => {
@@ -190,25 +200,43 @@ export default function RindertojeCV() {
     });
   }
 
+  // Emri i shkruar te shiriti kalon te ndryshimet e CV-së (si një ndryshim me dorë i rreshtit "Emri").
+  function ruajEmrinNgaShiriti(): string {
+    if (emriNeShirit === null) return rezultati?.cv.emri ?? "";
+    const emri = emriNeShirit.replace(/\s+/g, " ").trim();
+    ndryshoRreshtin(CELESI_EMRIT, emri === cvOrigjinal.emri.trim() ? null : emri);
+    setEmriNeShirit(null);
+    return emri;
+  }
+
   async function ruaje() {
     if (dukeRuajtur || !rezultati) return;
+    const emri = ruajEmrinNgaShiriti();
     if (!kaInternet) {
       // Ndryshimet e tua mbeten në telefon (zgjedhjet ruhen aty); ruajtja si version i ri kërkon internet.
       prekja.gabim();
       njofto(paInternet("ndryshimet e tua mbeten këtu", false).cfare, "gabim");
       return;
     }
-    if (mbetenPlaceholder || !kaEmer) {
+    if (mbetenPlaceholder || !emriIVlefshem(emri)) {
       setProvoiRuajtjen(true);
       prekja.gabim();
       dridhu();
+      if (!emriIVlefshem(emri)) {
+        // Të çon te fusha: shfaqet te shiriti (nëse s'ishte) dhe merr fokusin, me tastierën lart.
+        if (kerkoEmrin) fushaEEmrit.current?.focus();
+        else setKerkoEmrin(true);
+      }
       return;
     }
     setDukeRuajtur(true);
     try {
       const gjuha = analiza.gjuha_e_cv === "en" ? "en" : "sq";
-      const emri = `Rindërtuar nga ${versioni.emri_skedarit ?? `v${versioni.versioni}`}`;
-      const iRi = await meKohe(ruajCV(rezultati.cv, "ks", gjuha, emri), KOHA_E_NGARKIMIT, VONON.ruajtja);
+      const iRi = await meKohe(
+        ruajCV({ ...rezultati.cv, emri }, "ks", gjuha, `Rindërtuar nga ${versioni.emri_skedarit ?? `v${versioni.versioni}`}`),
+        KOHA_E_NGARKIMIT,
+        VONON.ruajtja,
+      );
       prekja.sukses();
       njofto(`Versioni v${iRi.versioni} u ruajt`, "sukses");
       router.replace({ pathname: "/cv/dokumenti", params: { id: iRi.id } });
@@ -222,7 +250,18 @@ export default function RindertojeCV() {
 
   // Një rresht i CV-së: në "Pas" tregon tekstin e ri (dhe të vjetrin të vizatuar, nëse ndryshoi)
   // dhe hapet për ndryshim me një prekje; në "Para" tregon origjinalin.
-  function rresht(sh: Shenja, etiketa: string, opsione: { madhesia?: number; pesha?: "normal" | "mesme" | "trashe" | "shumeTrashe"; zbehur?: boolean; trego_bosh?: boolean } = {}) {
+  function rresht(
+    sh: Shenja,
+    etiketa: string,
+    opsione: {
+      madhesia?: number;
+      pesha?: "normal" | "mesme" | "trashe" | "shumeTrashe";
+      zbehur?: boolean;
+      trego_bosh?: boolean;
+      teksti_bosh?: string;
+      mungon?: boolean;
+    } = {},
+  ) {
     const celesi = celesiFushes(sh);
     const vjeter = lexo(cvOrigjinal, sh) ?? "";
     const iRi = lexo(rez.pune, sh) ?? "";
@@ -279,227 +318,256 @@ export default function RindertojeCV() {
 
   const cvPune = rezultati.pune;
 
-  return (
-    <View style={styles.flex}>
-      <Faqja me_fusha>
-        <ShiritiPaInternet teksti={paInternet("ndryshimet e tua mbeten këtu", false).cfare} />
-        <View style={styles.krye}>
-          <T zbehur pesha="gjysme" madhesia={12}>
-            RINDËRTO CV-NË
+  const shiriti = (
+    <View style={styles.shiriti}>
+      {pyetEmrin ? (
+        <View style={styles.fushaEEmrit}>
+          <T zbehur madhesia={12} pesha="trashe">
+            EMRI NË CV
           </T>
-          <Titulli>CV-ja jote, e përmirësuar.</Titulli>
-          <T zbehur>
-            {n.pranuar === 1 ? "1 ndryshim nga analiza" : `${n.pranuar} ndryshime nga analiza`}
-            {meDore > 0 ? ` · ${meDore} me dorë` : ""}. Prek çdo rresht për ta ndryshuar.
+          <TextInput
+            ref={fushaEEmrit}
+            value={emriTani}
+            onChangeText={setEmriNeShirit}
+            onEndEditing={() => {
+              ruajEmrinNgaShiriti();
+            }}
+            placeholder="Emri dhe mbiemri"
+            placeholderTextColor={t.zbehur}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            autoCorrect={false}
+            maxLength={80}
+            returnKeyType="done"
+            accessibilityLabel="Emri dhe mbiemri në kokën e CV-së"
+            style={[
+              styles.input,
+              { color: t.teksti, borderColor: provoiRuajtjen && !kaEmer ? t.keq : t.vija, backgroundColor: t.karta },
+            ]}
+          />
+        </View>
+      ) : null}
+      {provoiRuajtjen && (mbetenPlaceholder || !kaEmer) ? (
+        <T ngjyra={t.keq} madhesia={13} accessibilityLiveRegion="polite">
+          {!kaEmer
+            ? "Shkruaj emrin dhe mbiemrin këtu, pastaj ruaje."
+            : "Një rresht ka ende [kllapa] për t'u plotësuar. Shkruaj vlerën e vërtetë para se ta ruash."}
+        </T>
+      ) : (
+        <T zbehur madhesia={12}>
+          Ruhet si version i ri. CV-ja origjinale mbetet siç është.
+        </T>
+      )}
+      <Animated.View style={stiliIDridhjes}>
+        <Prekshme
+          onPress={ruaje}
+          disabled={dukeRuajtur}
+          accessibilityRole="button"
+          accessibilityState={{ busy: dukeRuajtur }}
+          accessibilityLabel="Ruaje dhe shiko PDF-në"
+          style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeRuajtur ? 0.7 : 1 }]}
+        >
+          {dukeRuajtur ? (
+            <ActivityIndicator color={t.sfondi} />
+          ) : (
+            <T ngjyra={t.sfondi} pesha="trashe">
+              Ruaje dhe shiko PDF-në
+            </T>
+          )}
+        </Prekshme>
+      </Animated.View>
+    </View>
+  );
+
+  // `fundi`: shiriti është pjesë e faqes dhe ngrihet bashkë me të mbi tastierë (Android dhe iPhone), që fusha e emrit
+  // dhe butoni të mos mbeten poshtë tastierës.
+  return (
+    <Faqja me_fusha fundi={shiriti}>
+      <ShiritiPaInternet teksti={paInternet("ndryshimet e tua mbeten këtu", false).cfare} />
+      <View style={styles.krye}>
+        <T zbehur pesha="gjysme" madhesia={12}>
+          RINDËRTO CV-NË
+        </T>
+        <Titulli>CV-ja jote, e përmirësuar.</Titulli>
+        <T zbehur>
+          {n.pranuar === 1 ? "1 ndryshim nga analiza" : `${n.pranuar} ndryshime nga analiza`}
+          {meDore > 0 ? ` · ${meDore} me dorë` : ""}. Prek çdo rresht për ta ndryshuar.
+        </T>
+      </View>
+
+      {/* Nota e ndershme: këtu s'llogaritet asnjë notë e re. */}
+      <Karta style={styles.nota}>
+        <View style={styles.rreshtiMini}>
+          <T pesha="shumeTrashe" madhesia={26} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
+            {analiza.nota}
+          </T>
+          <T zbehur madhesia={14} maxFontSizeMultiplier={1.2}>
+            /100 · nota e CV-së origjinale
           </T>
         </View>
+        <T zbehur madhesia={12}>
+          Nota e re vjen vetëm nga një analizë e re. Ruaje këtë version, pastaj prek &quot;Analizo këtë version&quot;.
+        </T>
+      </Karta>
 
-        {/* Nota e ndershme: këtu s'llogaritet asnjë notë e re. */}
+      {rezultati.deshtuan.length > 0 ? (
         <Karta style={styles.nota}>
-          <View style={styles.rreshtiMini}>
-            <T pesha="shumeTrashe" madhesia={26} ngjyra={t.theksi} maxFontSizeMultiplier={1.2}>
-              {analiza.nota}
-            </T>
-            <T zbehur madhesia={14} maxFontSizeMultiplier={1.2}>
-              /100 · nota e CV-së origjinale
-            </T>
-          </View>
-          <T zbehur madhesia={12}>
-            Nota e re vjen vetëm nga një analizë e re. Ruaje këtë version, pastaj prek &quot;Analizo këtë version&quot;.
+          <T pesha="trashe">
+            {rezultati.deshtuan.length === 1 ? "1 ndryshim s'u zbatua" : `${rezultati.deshtuan.length} ndryshime s'u zbatuan`}
+          </T>
+          <T zbehur madhesia={13}>
+            Teksti që synonin ka ndryshuar. Zhbëji te analiza, ose ndryshoje rreshtin vetë këtu.
           </T>
         </Karta>
+      ) : null}
 
-        {rezultati.deshtuan.length > 0 ? (
-          <Karta style={styles.nota}>
-            <T pesha="trashe">
-              {rezultati.deshtuan.length === 1 ? "1 ndryshim s'u zbatua" : `${rezultati.deshtuan.length} ndryshime s'u zbatuan`}
-            </T>
-            <T zbehur madhesia={13}>
-              Teksti që synonin ka ndryshuar. Zhbëji te analiza, ose ndryshoje rreshtin vetë këtu.
-            </T>
-          </Karta>
-        ) : null}
+      <SegmentedControl
+        values={["Me ndryshimet", "Origjinali"]}
+        selectedIndex={pamja === "pas" ? 0 : 1}
+        onChange={(e) => {
+          prekja.zgjedhje();
+          setDuke(null);
+          setPamja(e.nativeEvent.selectedSegmentIndex === 0 ? "pas" : "para");
+        }}
+        appearance={t.errët ? "dark" : "light"}
+        tintColor={ngjyraESegmentit(t)}
+        accessibilityLabel="Pamja e CV-së: me ndryshimet ose origjinali"
+      />
 
-        <SegmentedControl
-          values={["Me ndryshimet", "Origjinali"]}
-          selectedIndex={pamja === "pas" ? 0 : 1}
-          onChange={(e) => {
-            prekja.zgjedhje();
-            setDuke(null);
-            setPamja(e.nativeEvent.selectedSegmentIndex === 0 ? "pas" : "para");
-          }}
-          appearance={t.errët ? "dark" : "light"}
-          tintColor={ngjyraESegmentit(t)}
-          accessibilityLabel="Pamja e CV-së: me ndryshimet ose origjinali"
-        />
+      <Karta style={styles.flete}>
+        <View style={[styles.koka, { borderBottomColor: t.teksti }]}>
+          {rresht({ seksioni: "emri", indeksi: null, fusha: null }, "Emri", {
+            madhesia: 22,
+            pesha: "shumeTrashe",
+            trego_bosh: true,
+            teksti_bosh: "+ Shto emrin dhe mbiemrin",
+            mungon: provoiRuajtjen && !kaEmer,
+          })}
+          {rresht({ seksioni: "titulli", indeksi: null, fusha: null }, "Titulli", { pesha: "mesme", zbehur: true, trego_bosh: true })}
+          {rresht({ seksioni: "email", indeksi: null, fusha: null }, "Email-i", { madhesia: 13, zbehur: true })}
+          {rresht({ seksioni: "telefoni", indeksi: null, fusha: null }, "Telefoni", { madhesia: 13, zbehur: true, trego_bosh: true })}
+          {rresht({ seksioni: "qyteti", indeksi: null, fusha: null }, "Qyteti", { madhesia: 13, zbehur: true })}
+        </View>
 
-        <Karta style={styles.flete}>
-          <View style={[styles.koka, { borderBottomColor: t.teksti }]}>
-            {rresht({ seksioni: "emri", indeksi: null, fusha: null }, "Emri", { madhesia: 22, pesha: "shumeTrashe" })}
-            {rresht({ seksioni: "titulli", indeksi: null, fusha: null }, "Titulli", { pesha: "mesme", zbehur: true, trego_bosh: true })}
-            {rresht({ seksioni: "email", indeksi: null, fusha: null }, "Email-i", { madhesia: 13, zbehur: true })}
-            {rresht({ seksioni: "telefoni", indeksi: null, fusha: null }, "Telefoni", { madhesia: 13, zbehur: true, trego_bosh: true })}
-            {rresht({ seksioni: "qyteti", indeksi: null, fusha: null }, "Qyteti", { madhesia: 13, zbehur: true })}
-          </View>
+        {titulliSeksionit("PROFILI")}
+        {rresht({ seksioni: "profili", indeksi: null, fusha: null }, "Profili", { trego_bosh: true })}
 
-          {titulliSeksionit("PROFILI")}
-          {rresht({ seksioni: "profili", indeksi: null, fusha: null }, "Profili", { trego_bosh: true })}
-
-          {cvPune.pervoja.length > 0 && titulliSeksionit("PËRVOJA")}
-          {cvPune.pervoja.map((_, i) =>
-            elementi(
-              "pervoja",
-              i,
-              <>
-                {rresht({ seksioni: "pervoja", indeksi: i, fusha: "roli" }, "Roli", { pesha: "trashe" })}
-                {rresht({ seksioni: "pervoja", indeksi: i, fusha: "vendi" }, "Vendi", { madhesia: 13, zbehur: true })}
-                {rresht({ seksioni: "pervoja", indeksi: i, fusha: "periudha" }, "Periudha", { madhesia: 13, zbehur: true })}
-                {rresht({ seksioni: "pervoja", indeksi: i, fusha: "pershkrimi" }, "Përshkrimi", { trego_bosh: true })}
-              </>,
-            ),
-          )}
-
-          {cvPune.projektet.length > 0 && titulliSeksionit("PROJEKTET")}
-          {cvPune.projektet.map((_, i) =>
-            elementi(
-              "projektet",
-              i,
-              <>
-                {rresht({ seksioni: "projektet", indeksi: i, fusha: "titulli" }, "Titulli", { pesha: "trashe" })}
-                {rresht({ seksioni: "projektet", indeksi: i, fusha: "pershkrimi" }, "Përshkrimi", { trego_bosh: true })}
-                {rresht({ seksioni: "projektet", indeksi: i, fusha: "linku" }, "Linku", { madhesia: 13, zbehur: true, trego_bosh: true })}
-              </>,
-            ),
-          )}
-
-          {cvPune.arsimi.length > 0 && titulliSeksionit("ARSIMI")}
-          {cvPune.arsimi.map((_, i) =>
-            elementi(
-              "arsimi",
-              i,
-              <>
-                {rresht({ seksioni: "arsimi", indeksi: i, fusha: "programi" }, "Programi", { pesha: "trashe" })}
-                {rresht({ seksioni: "arsimi", indeksi: i, fusha: "institucioni" }, "Institucioni", { madhesia: 13, zbehur: true })}
-                {rresht({ seksioni: "arsimi", indeksi: i, fusha: "periudha" }, "Periudha", { madhesia: 13, zbehur: true })}
-              </>,
-            ),
-          )}
-
-          {(cvPune.aftesite.length > 0 || rezultati.shtuara.length > 0) && titulliSeksionit("AFTËSITË")}
-          {cvPune.aftesite.map((_, i) =>
-            elementi("aftesite", i, rresht({ seksioni: "aftesite", indeksi: i, fusha: null }, "Aftësia")),
-          )}
-          {pamja === "pas" &&
-            rezultati.shtuara.map((a) => {
-              const celesi = celesiAftesiseSeRe(a.id);
-              return (
-                <Rreshti
-                  key={celesi}
-                  celesi={celesi}
-                  etiketa="Aftësia e re"
-                  vjeter=""
-                  iRi={a.teksti}
-                  pamja={pamja}
-                  ngaAI
-                  meDore={celesi in zgjedhjet.ndryshimet}
-                  dukeNdryshuar={duke === celesi}
-                  hape={() => setDuke(celesi)}
-                  mbyll={() => setDuke(null)}
-                  ruaj={(teksti) => {
-                    if (teksti !== a.teksti) ndryshoRreshtin(celesi, teksti);
-                    setDuke(null);
-                  }}
-                  rikthe={() => {
-                    ndryshoRreshtin(celesi, null);
-                    setDuke(null);
-                  }}
-                />
-              );
-            })}
-
-          {cvPune.gjuhet.length > 0 && titulliSeksionit("GJUHËT")}
-          {cvPune.gjuhet.map((_, i) =>
-            elementi(
-              "gjuhet",
-              i,
-              <View style={styles.rreshtiMini}>
-                <View style={styles.flex}>{rresht({ seksioni: "gjuhet", indeksi: i, fusha: "gjuha" }, "Gjuha")}</View>
-                <View style={styles.flex}>
-                  {rresht({ seksioni: "gjuhet", indeksi: i, fusha: "niveli" }, "Niveli", { zbehur: true })}
-                </View>
-              </View>,
-            ),
-          )}
-        </Karta>
-
-        {/* Lidhja e ardhshme: përshtatja e CV-së për një punë konkrete nga Punët (me "A jam gati?", 02.12). */}
-        <Animated.View style={stiliIKycjes}>
-          <Prekshme
-            onPress={() => {
-              prekja.lehte();
-              dridhuKycjen();
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            accessibilityLabel="Përshtate për një punë nga Punët. Vjen më 2 dhjetor."
-            style={[styles.kycur, { backgroundColor: t.karta, borderColor: t.vija }]}
-          >
-            <Ikona emri={IKONAT.canta} madhesia={20} ngjyra={t.zbehur} />
-            <View style={styles.flex}>
-              <T pesha="trashe">Përshtate për një punë</T>
-              <T zbehur madhesia={12}>
-                Zgjidh një punë nga Punët dhe CV-ja merr sugjerimet e asaj pune.
-              </T>
-            </View>
-            <View style={styles.rreshtiMini}>
-              <Ikona emri={IKONAT.kycja} madhesia={13} ngjyra={t.zbehur} />
-              <T zbehur madhesia={12} pesha="gjysme">
-                02.12
-              </T>
-            </View>
-          </Prekshme>
-        </Animated.View>
-
-        <View style={styles.hapesiraPerShiritin} />
-      </Faqja>
-
-      <View
-        style={[
-          styles.shiriti,
-          { backgroundColor: t.karta, borderTopColor: t.vija, shadowColor: t.hija, paddingBottom: kufijte.bottom + 10 },
-        ]}
-      >
-        {provoiRuajtjen && (mbetenPlaceholder || !kaEmer) ? (
-          <T ngjyra={t.keq} madhesia={13}>
-            {mbetenPlaceholder
-              ? "Një rresht ka ende [kllapa] për t'u plotësuar. Shkruaj vlerën e vërtetë para se ta ruash."
-              : "Shkruaj emrin tënd te koka e CV-së."}
-          </T>
-        ) : (
-          <T zbehur madhesia={12}>
-            Ruhet si version i ri. CV-ja origjinale mbetet siç është.
-          </T>
+        {cvPune.pervoja.length > 0 && titulliSeksionit("PËRVOJA")}
+        {cvPune.pervoja.map((_, i) =>
+          elementi(
+            "pervoja",
+            i,
+            <>
+              {rresht({ seksioni: "pervoja", indeksi: i, fusha: "roli" }, "Roli", { pesha: "trashe" })}
+              {rresht({ seksioni: "pervoja", indeksi: i, fusha: "vendi" }, "Vendi", { madhesia: 13, zbehur: true })}
+              {rresht({ seksioni: "pervoja", indeksi: i, fusha: "periudha" }, "Periudha", { madhesia: 13, zbehur: true })}
+              {rresht({ seksioni: "pervoja", indeksi: i, fusha: "pershkrimi" }, "Përshkrimi", { trego_bosh: true })}
+            </>,
+          ),
         )}
-        <Animated.View style={stiliIDridhjes}>
-          <Prekshme
-            onPress={ruaje}
-            disabled={dukeRuajtur}
-            accessibilityRole="button"
-            accessibilityState={{ busy: dukeRuajtur }}
-            accessibilityLabel="Ruaje dhe shiko PDF-në"
-            style={[styles.buton, { backgroundColor: t.teksti, opacity: dukeRuajtur ? 0.7 : 1 }]}
-          >
-            {dukeRuajtur ? (
-              <ActivityIndicator color={t.sfondi} />
-            ) : (
-              <T ngjyra={t.sfondi} pesha="trashe">
-                Ruaje dhe shiko PDF-në
-              </T>
-            )}
-          </Prekshme>
-        </Animated.View>
-      </View>
-    </View>
+
+        {cvPune.projektet.length > 0 && titulliSeksionit("PROJEKTET")}
+        {cvPune.projektet.map((_, i) =>
+          elementi(
+            "projektet",
+            i,
+            <>
+              {rresht({ seksioni: "projektet", indeksi: i, fusha: "titulli" }, "Titulli", { pesha: "trashe" })}
+              {rresht({ seksioni: "projektet", indeksi: i, fusha: "pershkrimi" }, "Përshkrimi", { trego_bosh: true })}
+              {rresht({ seksioni: "projektet", indeksi: i, fusha: "linku" }, "Linku", { madhesia: 13, zbehur: true, trego_bosh: true })}
+            </>,
+          ),
+        )}
+
+        {cvPune.arsimi.length > 0 && titulliSeksionit("ARSIMI")}
+        {cvPune.arsimi.map((_, i) =>
+          elementi(
+            "arsimi",
+            i,
+            <>
+              {rresht({ seksioni: "arsimi", indeksi: i, fusha: "programi" }, "Programi", { pesha: "trashe" })}
+              {rresht({ seksioni: "arsimi", indeksi: i, fusha: "institucioni" }, "Institucioni", { madhesia: 13, zbehur: true })}
+              {rresht({ seksioni: "arsimi", indeksi: i, fusha: "periudha" }, "Periudha", { madhesia: 13, zbehur: true })}
+            </>,
+          ),
+        )}
+
+        {(cvPune.aftesite.length > 0 || rezultati.shtuara.length > 0) && titulliSeksionit("AFTËSITË")}
+        {cvPune.aftesite.map((_, i) =>
+          elementi("aftesite", i, rresht({ seksioni: "aftesite", indeksi: i, fusha: null }, "Aftësia")),
+        )}
+        {pamja === "pas" &&
+          rezultati.shtuara.map((a) => {
+            const celesi = celesiAftesiseSeRe(a.id);
+            return (
+              <Rreshti
+                key={celesi}
+                celesi={celesi}
+                etiketa="Aftësia e re"
+                vjeter=""
+                iRi={a.teksti}
+                pamja={pamja}
+                ngaAI
+                meDore={celesi in zgjedhjet.ndryshimet}
+                dukeNdryshuar={duke === celesi}
+                hape={() => setDuke(celesi)}
+                mbyll={() => setDuke(null)}
+                ruaj={(teksti) => {
+                  if (teksti !== a.teksti) ndryshoRreshtin(celesi, teksti);
+                  setDuke(null);
+                }}
+                rikthe={() => {
+                  ndryshoRreshtin(celesi, null);
+                  setDuke(null);
+                }}
+              />
+            );
+          })}
+
+        {cvPune.gjuhet.length > 0 && titulliSeksionit("GJUHËT")}
+        {cvPune.gjuhet.map((_, i) =>
+          elementi(
+            "gjuhet",
+            i,
+            <View style={styles.rreshtiMini}>
+              <View style={styles.flex}>{rresht({ seksioni: "gjuhet", indeksi: i, fusha: "gjuha" }, "Gjuha")}</View>
+              <View style={styles.flex}>
+                {rresht({ seksioni: "gjuhet", indeksi: i, fusha: "niveli" }, "Niveli", { zbehur: true })}
+              </View>
+            </View>,
+          ),
+        )}
+      </Karta>
+
+      {/* Lidhja e ardhshme: përshtatja e CV-së për një punë konkrete nga Punët (me "A jam gati?", 02.12). */}
+      <Animated.View style={stiliIKycjes}>
+        <Prekshme
+          onPress={() => {
+            prekja.lehte();
+            dridhuKycjen();
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: true }}
+          accessibilityLabel="Përshtate për një punë nga Punët. Vjen më 2 dhjetor."
+          style={[styles.kycur, { backgroundColor: t.karta, borderColor: t.vija }]}
+        >
+          <Ikona emri={IKONAT.canta} madhesia={20} ngjyra={t.zbehur} />
+          <View style={styles.flex}>
+            <T pesha="trashe">Përshtate për një punë</T>
+            <T zbehur madhesia={12}>
+              Zgjidh një punë nga Punët dhe CV-ja merr sugjerimet e asaj pune.
+            </T>
+          </View>
+          <View style={styles.rreshtiMini}>
+            <Ikona emri={IKONAT.kycja} madhesia={13} ngjyra={t.zbehur} />
+            <T zbehur madhesia={12} pesha="gjysme">
+              02.12
+            </T>
+          </View>
+        </Prekshme>
+      </Animated.View>
+    </Faqja>
   );
 }
 
@@ -522,6 +590,8 @@ type PropsRreshti = {
   pesha?: "normal" | "mesme" | "trashe" | "shumeTrashe";
   zbehur?: boolean;
   trego_bosh?: boolean; // fushë bosh që ia vlen të plotësohet (profili, linku…)
+  teksti_bosh?: string; // p.sh. "+ Shto emrin dhe mbiemrin"; përndryshe "+ Shto <etiketa>"
+  mungon?: boolean; // fushë e detyrueshme që mungon pas një prove ruajtjeje: me ngjyrën e gabimit
 };
 
 function Rreshti({
@@ -540,6 +610,8 @@ function Rreshti({
   pesha = "normal",
   zbehur = false,
   trego_bosh = false,
+  teksti_bosh,
+  mungon = false,
 }: PropsRreshti) {
   const t = useTema();
 
@@ -574,8 +646,8 @@ function Rreshti({
           {iRi}
         </T>
       ) : iHequr ? null : (
-        <T madhesia={13} zbehur style={styles.bosh}>
-          + Shto {etiketa.toLowerCase()}
+        <T madhesia={mungon ? 15 : 13} zbehur={!mungon} ngjyra={mungon ? t.keq : undefined} pesha={mungon ? "trashe" : "normal"} style={styles.bosh}>
+          {teksti_bosh ?? `+ Shto ${etiketa.toLowerCase()}`}
         </T>
       )}
       {ndryshuar && vjeter.trim() ? (
@@ -690,21 +762,8 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 8,
   },
-  hapesiraPerShiritin: { height: 90 },
-  shiriti: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    gap: 10,
-    paddingTop: 12,
-    paddingHorizontal: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 8,
-  },
+  shiriti: { gap: 10 },
+  fushaEEmrit: { gap: 6 },
   buton: { minHeight: 52, borderRadius: 28, justifyContent: "center", alignItems: "center", paddingHorizontal: 20 },
   butonDyte: { borderWidth: StyleSheet.hairlineWidth },
 });

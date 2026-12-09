@@ -8,7 +8,8 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Chip, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
-import { analizaEFundit, fshiCV, listoVersionet, MADHESIA_MAKS_CV, ngarkoCV, type AnalizaCV, type CvRresht } from "@/lib/cv";
+import { analizaEFundit, fshiCV, GabimISkedarit, listoVersionet, ngarkoCV, type AnalizaCV, type CvRresht } from "@/lib/cv";
+import { gabimiIZgjedhjes, LLOJET_E_ZGJEDHESIT } from "@/lib/cv-skedari";
 import { prekja } from "@/lib/prekja";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
@@ -31,6 +32,14 @@ export default function CvIndex() {
   // PDF-ja e zgjedhur që s'u ngarkua (pa internet, ose s'mbaroi në kohë): mbahet këtu, "Provo përsëri" e ngarkon
   // pa e zgjedhur sërish. `kohe`: shkak ishte vonesa, jo mungesa e internetit.
   const [pritet, setPritet] = useState<{ skedari: DocumentPicker.DocumentPickerAsset; perpjekja: string; kohe: boolean } | null>(null);
+  // Skedari s'u pranua (Word, foto, shumë i madh, s'u lexua): mesazhi mbetet në ekran derisa të zgjidhet një tjetër.
+  const [gabimiSkedarit, setGabimiSkedarit] = useState<string | null>(null);
+
+  function refuzoSkedarin(mesazhi: string) {
+    prekja.gabim();
+    setPritet(null);
+    setGabimiSkedarit(mesazhi);
+  }
 
   const lexo = useCallback(async () => {
     try {
@@ -61,8 +70,10 @@ export default function CvIndex() {
     const fokusi = aktiv.current;
     let rezultati: DocumentPicker.DocumentPickerResult;
     try {
+      // Jo vetëm "application/pdf": në Android shumë PDF vijnë si "octet-stream" dhe filtri i ngushtë i hijëzon;
+      // Word dhe fotot zgjidhen që t'i themi qartë çka të bëjë (cv-skedari.ts). Kopja në cache jep një `file://` të lexueshëm.
       rezultati = await DocumentPicker.getDocumentAsync({
-        type: "application/pdf",
+        type: [...LLOJET_E_ZGJEDHESIT],
         copyToCacheDirectory: true,
         multiple: false,
       });
@@ -75,11 +86,12 @@ export default function CvIndex() {
     const skedari = rezultati.assets[0];
     if (!skedari) return;
 
-    if (skedari.size != null && skedari.size > MADHESIA_MAKS_CV) {
-      prekja.gabim();
-      njofto("CV-ja duhet të jetë deri në 5 MB.", "gabim");
+    const gabimi = gabimiIZgjedhjes({ name: skedari.name, size: skedari.size ?? null, mimeType: skedari.mimeType ?? null });
+    if (gabimi) {
+      refuzoSkedarin(gabimi);
       return;
     }
+    setGabimiSkedarit(null);
 
     await ngarkoSkedarin(skedari, uuidIRi());
   }
@@ -112,6 +124,10 @@ export default function CvIndex() {
       njofto("CV-ja u ngarkua", "sukses");
       router.push({ pathname: "/cv/analiza", params: { id: cv.id } });
     } catch (e) {
+      if (e instanceof GabimISkedarit) {
+        if (aktiv.current === fokusi) refuzoSkedarin(e.message);
+        return;
+      }
       if (aktiv.current === fokusi) prekja.gabim();
       if (eshteGabimRrjeti(e)) setPritet({ skedari, perpjekja, kohe: false });
       else if (eshteGabimKohe(e)) setPritet({ skedari, perpjekja, kohe: true });
@@ -195,7 +211,7 @@ export default function CvIndex() {
         <View style={styles.veprimiTeksti}>
           <T pesha="trashe">{ngarkohet ? "Duke ngarkuar…" : "Kam CV · Ngarko PDF-në"}</T>
           <T madhesia={13} zbehur>
-            Deri në 5 MB
+            PDF, deri në 5 MB
           </T>
         </View>
         {!ngarkohet && <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />}
@@ -223,6 +239,38 @@ export default function CvIndex() {
           CV-ja jote shihet vetëm nga ti.
         </T>
       </View>
+
+      {gabimiSkedarit ? (
+        <Karta style={styles.gabimi}>
+          <T pesha="trashe">Ky skedar s&apos;u ngarkua</T>
+          <T zbehur madhesia={13} accessibilityLiveRegion="polite">
+            {gabimiSkedarit}
+          </T>
+          <View style={styles.butonatEGabimit}>
+            <Prekshme
+              onPress={zgjidhPDF}
+              disabled={ngarkohet}
+              accessibilityRole="button"
+              accessibilityLabel="Zgjidh një PDF tjetër"
+              style={[styles.butoniIVogel, { backgroundColor: t.teksti }]}
+            >
+              <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
+                Zgjidh një PDF
+              </T>
+            </Prekshme>
+            <Prekshme
+              onPress={() => router.push("/cv/ndertoje")}
+              accessibilityRole="button"
+              accessibilityLabel="Ndërto CV-në me 5 pyetje"
+              style={[styles.butoniIVogel, styles.butoniDyte, { borderColor: t.vija }]}
+            >
+              <T pesha="trashe" madhesia={14}>
+                Ndërto me 5 pyetje
+              </T>
+            </Prekshme>
+          </View>
+        </Karta>
+      ) : null}
 
       {pritet ? (
         <Karta style={styles.gabimi}>
@@ -424,6 +472,8 @@ const styles = StyleSheet.create({
   fshije: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   skeletet: { gap: 10 },
   gabimi: { gap: 8, marginTop: 18 },
+  butonatEGabimit: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  butoniDyte: { borderWidth: StyleSheet.hairlineWidth },
   butoniIVogel: {
     alignSelf: "flex-start",
     borderRadius: 999,
