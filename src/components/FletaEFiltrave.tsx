@@ -1,17 +1,21 @@
 // "Filtro" (Genti, 28.11): fleta e sistemit (pageSheet në iPhone) me filtrat që s'hyjnë në një rresht chip-ash:
 // fushat (11; segmenti i listës ka vetëm Të gjitha · SWE · Zyrë, si bordi 09), qyteti, lloji, vetëm të hapurat, burimi,
-// vetëm të ruajturat. Ndryshimet vlejnë kur prek "Shfaq n punë".
+// vetëm të ruajturat. Ndryshimet vlejnë kur prek "Shfaq n punë". Fushat dhe qytetet (listat e gjata) kanë fushën e tyre të
+// kërkimit pa shenja ("prishtine" gjen "Prishtinë"); Lloji dhe Burimi mbeten chip-a.
 import { useState } from "react";
-import { Modal, Platform, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, View } from "react-native";
+
+import FushaEKerkimit from "@/components/FushaEKerkimit";
 
 import { IKONA_E_RUAJTUR } from "@/components/ikonatERuajtjes";
 import Prekshme from "@/components/Prekshme";
 import { IKONAT, Ikona, T } from "@/components/ui";
 import { FILTRI_BOSH, ndryshoKategorine, numriIFiltrave, type BurimiIFiltrit, type FiltriIPuneve } from "@/lib/filtri-punet";
-import { EMRAT_E_KATEGORIVE, KATEGORITE } from "@/lib/kategorite";
+import { EMRAT_E_KATEGORIVE, KATEGORITE, type Kategoria } from "@/lib/kategorite";
+import { duhetKerkim, filtroOpsionet } from "@/lib/kerko-opsionet";
 import { prekja } from "@/lib/prekja";
 import { LLOJET } from "@/lib/profili-detajet-logjika";
-import { KOMUNAT_PER_ZGJEDHJE } from "@/lib/qytetet";
+import { KOMUNAT_PER_ZGJEDHJE, type Komuna } from "@/lib/qytetet";
 import { MIN_PREKJA, useTema } from "@/lib/tema";
 
 const BURIMET: { kodi: BurimiIFiltrit; emri: string }[] = [
@@ -55,7 +59,11 @@ function Permbajtja({ filtri, numero, mysafir, kurMbyllet, kurZbatohet }: Props)
   const sa = numero(f);
 
   return (
-    <View style={[styles.faqja, { backgroundColor: t.sfondi }]}>
+    // Tastiera s'e mbulon listën as butonin "Shfaq n punë": fleta ngushtohet sa tastiera (iOS; Android e ngushton vetë).
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={[styles.faqja, { backgroundColor: t.sfondi }]}
+    >
       <View style={[styles.koka, { borderBottomColor: t.vija }]}>
         <Prekshme
           accessibilityRole="button"
@@ -78,33 +86,33 @@ function Permbajtja({ filtri, numero, mysafir, kurMbyllet, kurZbatohet }: Props)
         </Prekshme>
       </View>
 
-      <ScrollView contentContainerStyle={styles.permbajtja}>
+      <ScrollView contentContainerStyle={styles.permbajtja} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Seksioni titulli="Fusha">
-          <View style={styles.chipat}>
-            <ChipFiltri teksti="Të gjitha" aktiv={f.kategorite.length === 0} onPress={() => nderro("kategorite", [])} />
-            {KATEGORITE.map((k) => (
-              <ChipFiltri
-                key={k}
-                teksti={EMRAT_E_KATEGORIVE[k]}
-                aktiv={f.kategorite.includes(k)}
-                onPress={() => nderro("kategorite", ndryshoKategorine(f.kategorite, k))}
-              />
-            ))}
-          </View>
+          <ListaMeKerkim<Kategoria>
+            opsionet={KATEGORITE}
+            celesi={(k) => k}
+            emri={(k) => EMRAT_E_KATEGORIVE[k]}
+            aktiv={(k) => f.kategorite.includes(k)}
+            onPress={(k) => nderro("kategorite", ndryshoKategorine(f.kategorite, k))}
+            tePara={{ teksti: "Të gjitha", aktiv: f.kategorite.length === 0, onPress: () => nderro("kategorite", []) }}
+            placeholder="Kërko kategorinë…"
+            etiketa="Kërko kategorinë"
+          />
         </Seksioni>
 
         <Seksioni titulli="Qyteti">
-          <View style={styles.chipat}>
-            <ChipFiltri teksti="Kudo" aktiv={f.qyteti === null} onPress={() => nderro("qyteti", null)} />
-            {KOMUNAT_PER_ZGJEDHJE.map((k) => (
-              <ChipFiltri
-                key={k.emri}
-                teksti={k.emri}
-                aktiv={f.qyteti === k.emri}
-                onPress={() => nderro("qyteti", f.qyteti === k.emri ? null : k.emri)}
-              />
-            ))}
-          </View>
+          <ListaMeKerkim<Komuna>
+            opsionet={KOMUNAT_PER_ZGJEDHJE}
+            celesi={(k) => k.emri}
+            emri={(k) => k.emri}
+            // Edhe emrat e tjerë: "Pristina" gjen Prishtinën, "Kosovo Polje" gjen Fushë Kosovën.
+            tekstet={(k) => [k.emri, ...k.emrat_e_tjere]}
+            aktiv={(k) => f.qyteti === k.emri}
+            onPress={(k) => nderro("qyteti", f.qyteti === k.emri ? null : k.emri)}
+            tePara={{ teksti: "Kudo", aktiv: f.qyteti === null, onPress: () => nderro("qyteti", null) }}
+            placeholder="Kërko qytetin…"
+            etiketa="Kërko qytetin"
+          />
           <T zbehur madhesia={12.5}>Punët nga distanca dhe ato për gjithë Kosovën dalin edhe me një qytet të zgjedhur.</T>
         </Seksioni>
 
@@ -168,6 +176,52 @@ function Permbajtja({ filtri, numero, mysafir, kurMbyllet, kurZbatohet }: Props)
           </T>
         </Prekshme>
       </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * Chip-at e një grupi; kur grupi ka më shumë se 8 opsione, fusha e kërkimit sipër tyre. Të zgjedhurat mbeten lart gjatë
+ * kërkimit, "Të gjitha"/"Kudo" fshihet gjatë kërkimit, dhe pa asnjë përputhje del "S'ka rezultat për …".
+ */
+function ListaMeKerkim<O>({
+  opsionet,
+  celesi,
+  emri,
+  tekstet,
+  aktiv,
+  onPress,
+  tePara,
+  placeholder,
+  etiketa,
+}: {
+  opsionet: readonly O[];
+  celesi: (o: O) => string;
+  emri: (o: O) => string;
+  tekstet?: (o: O) => readonly string[];
+  aktiv: (o: O) => boolean;
+  onPress: (o: O) => void;
+  tePara: { teksti: string; aktiv: boolean; onPress: () => void };
+  placeholder: string;
+  etiketa: string;
+}) {
+  const [kerkimi, setKerkimi] = useState("");
+  const kaKerkim = duhetKerkim(opsionet.length);
+  const r = filtroOpsionet(opsionet, kaKerkim ? kerkimi : "", tekstet ?? ((o) => [emri(o)]), aktiv);
+  return (
+    <View style={styles.seksioni}>
+      {kaKerkim && <FushaEKerkimit vlera={kerkimi} onChangeText={setKerkimi} placeholder={placeholder} accessibilityLabel={etiketa} />}
+      <View style={styles.chipat}>
+        {!r.kerkon && <ChipFiltri teksti={tePara.teksti} aktiv={tePara.aktiv} onPress={tePara.onPress} />}
+        {r.lista.map((o) => (
+          <ChipFiltri key={celesi(o)} teksti={emri(o)} aktiv={aktiv(o)} onPress={() => onPress(o)} />
+        ))}
+      </View>
+      {r.paRezultat && (
+        <T zbehur madhesia={14} accessibilityLiveRegion="polite">
+          {`S'ka rezultat për “${kerkimi.trim()}”`}
+        </T>
+      )}
     </View>
   );
 }
