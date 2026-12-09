@@ -10,7 +10,8 @@
 // 4. Sugjerimet marrin id dhe placeholder-a nga serveri; shqipja e AI-së kontrollohet (_shared/sugjerimet.ts).
 // 5. Analiza ruhet te cv_reviews me çelësin sekret: telefoni s'mund ta shkruajë vetë notën.
 // AI-ja: claude-haiku-5-5 (MODELI te _shared/cv-ai.ts) me 3–4 kërkesa paralele, effort "low" (pjeset.ts, 30.11:
-// një kërkesë e vetme zgjaste ~57 s). Kur buxheti mbaron ose Haiku dështon: një kërkesë te zinxhiri falas, si më parë.
+// një kërkesë e vetme zgjaste ~57 s). Një pjesë që dështon riprovohet vetë (Haiku një herë, pastaj falas); kur
+// mungojnë vetëm sugjerimet, analiza ruhet me `mungojne` (09.12). Kur buxheti mbaron: një kërkesë te zinxhiri falas.
 import type Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 
 import {
@@ -31,7 +32,7 @@ import {
   kontrolloThirresin,
   regjistroThirrjen,
 } from "../_shared/thirresi.ts";
-import { analizoNePjese, type Burimi } from "./pjeset.ts";
+import { analizoNePjese, type Burimi, type PjesaJoThelbesore } from "./pjeset.ts";
 import { KERKESA, SYSTEM_PROMPT, TOKENAT_MAKS } from "./prompt.ts";
 
 const KUFIRI_DITOR = 5;
@@ -177,28 +178,21 @@ ${KERKESA}`,
 
     // Buxheti kontrollohet një herë për të gjitha kërkesat (llm.ts).
     const rruga = await rrugaEAI({ funksioni: "cv-review", userId: thirresi.userId });
-    let pjeset: Awaited<ReturnType<typeof analizoNePjese>> | null = null;
-    if (rruga.claude) {
-      try {
-        pjeset = await analizoNePjese(gjeneroJSON, hyrja.burimi, {
-          ...opsionet,
-          rruga: { claude: true, rezerveFalas: false },
-        });
-      } catch (e) {
-        if (!rruga.rezerveFalas) throw e;
-        console.error("[cv-review] Haiku dështoi te kërkesat paralele; po provohet zinxhiri falas.");
-      }
-    }
+    // Me Haiku: kërkesa paralele, secila me riprovimin dhe rezervën e vet (pjeset.ts). Pjesët e mira s'humbin, dhe
+    // zinxhiri falas s'e bën më gjithë analizën nga e para (09.12: ktheu 503 dhe rrëzoi 3 pjesë të mira).
+    const pjeset = rruga.claude ? await analizoNePjese(gjeneroJSON, hyrja.burimi, { ...opsionet, rruga }) : null;
+    let mungojne: PjesaJoThelbesore[] = [];
 
     if (pjeset) {
       ai = pjeset.ai;
       cvStrukturuar = pjeset.cv;
       stili = pjeset.stili;
+      mungojne = pjeset.mungojne;
       // Vetëm numri: sa sugjerime s'kishin shenjë të saktë te CV-ja.
       if (pjeset.hedhur > 0) console.info(`[cv-review] ${pjeset.hedhur} sugjerime pa shenjë u hodhën.`);
     } else {
-      // Rruga e vjetër: një kërkesë (zinxhiri falas, ose Haiku kur kërkesat paralele s'u provuan).
-      const njeKerkese = { ...opsionet, rruga: rruga.claude ? { claude: false, rezerveFalas: true } : rruga };
+      // Buxheti mbaroi ose AI_MODE=falas: një kërkesë te zinxhiri falas, si më parë.
+      const njeKerkese = { ...opsionet, rruga };
       if (hyrja.lloji === "pdf") {
         const { cv: nxjerre, ...analiza } = await gjeneroJSON(
           AnalizaCVSchema,
@@ -221,7 +215,7 @@ ${KERKESA}`,
       }
     }
 
-    const { analiza, korrigjime } = pergatitAnalizen(ai, cvStrukturuar, stili);
+    const { analiza, korrigjime } = pergatitAnalizen(ai, cvStrukturuar, stili, mungojne);
     if (korrigjime > 0) {
       // Vetëm numri, kurrë teksti: na tregon sa shpesh gabon AI-ja në shqip.
       console.info(`[cv-review] Shqipja e AI-së: ${korrigjime} korrigjime automatike.`);

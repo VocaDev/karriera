@@ -10,6 +10,7 @@
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 import { File } from "expo-file-system";
 
+import { lexoMungesat, type PjesaQeMungon } from "@/lib/cv-mungesat";
 import { ngarkimiNjeHere } from "@/lib/cv-ngarkimi-logjika";
 import { emriPerRuajtje, gabimiIBajteve, gabimiIZgjedhjes, MESAZHET_E_SKEDARIT } from "@/lib/cv-skedari";
 import { ngjarje } from "@/lib/analitika";
@@ -60,6 +61,8 @@ export type AnalizaCV = {
   // Dizajni i CV-së origjinale (cv-review pas 30.11; analizat e vjetra s'e kanë). Lexohet me tolerancë te cv-dizajnet.ts.
   stili?: unknown;
   cilesia_e_dizajnit?: string;
+  // Pjesët e sugjerimeve që s'u bënë këtë herë (cv-review pas 09.12); mungon kur analiza është e plotë.
+  mungojne?: PjesaQeMungon[];
 };
 
 /** Një analizë e ruajtur dhe id-ja e saj (çelësi i zgjedhjeve "Shtoje në CV" në telefon). */
@@ -180,6 +183,8 @@ export function lexoAnalizen(v: unknown): AnalizaCV | null {
   // Stili i dizajnit (cv-review pas 30.11): kalon siç është; e lexon me tolerancë lexoStilin (cv-dizajnet.ts).
   if (baza.stili !== undefined) analiza.stili = baza.stili;
   if (typeof baza.cilesia_e_dizajnit === "string") analiza.cilesia_e_dizajnit = baza.cilesia_e_dizajnit.slice(0, 20);
+  const mungojne = lexoMungesat(baza.mungojne);
+  if (mungojne.length > 0) analiza.mungojne = mungojne;
   if (eshteCvStrukturuar(cv) && Array.isArray(sugjerimet)) {
     const idte = new Set<string>();
     analiza.cv = cv;
@@ -364,7 +369,8 @@ async function ruajPdf(skedari: SkedariPDF, rruga: string): Promise<CvRresht> {
 }
 
 /**
- * Thërret `cv-review` (AI-ja lexon CV-në dhe e ruan analizën). Zgjat 10–40 sekonda.
+ * Thërret `cv-review` (AI-ja lexon CV-në dhe e ruan analizën). Zakonisht 10–30 sekonda; me riprovime deri ~2 minuta
+ * (ekrani pret KOHA_E_ANALIZES_CV).
  * Vlen edhe për një CV të krijuar/rindërtuar, pasi të dalë versioni i ri i funksionit
  * (versioni i vjetër kthen "Analizohen vetëm CV-të e ngarkuara si PDF.").
  */
