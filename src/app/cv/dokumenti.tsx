@@ -6,9 +6,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useGjuha } from "@/i18n";
 import * as Sharing from "expo-sharing";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 
 import { useNjoftim } from "@/components/Njoftimet";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
@@ -17,12 +17,13 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Butoni, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
 import { analizaEFundit, krijoCV, merrCVTeFundit, ruajCV, type CvStrukturuar, type FormatiCV, type GjuhaCV } from "@/lib/cv";
+import { kaEmer } from "@/lib/cv-koka";
 import { A4, DIZAJNET, kontaktet, krijoHtmlCV, titujt as titujtEDizajnit, zgjidhDizajnin, type Dizajni, type StiliICV } from "@/lib/cv-dizajnet";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { prekja } from "@/lib/prekja";
 import { paInternet, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
 import { KOHA_E_AI, KOHA_E_LEXIMIT, KOHA_E_NGARKIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
-import { useTema } from "@/lib/tema";
+import { SHKRONJAT, useTema } from "@/lib/tema";
 import RaportoAI from "@/components/RaportoAI";
 
 const FORMATET: { id: FormatiCV; emri: string }[] = [
@@ -59,6 +60,11 @@ export default function DokumentiCV() {
   const [shenimiIDizajnit, setShenimiIDizajnit] = useState<string | null>(null);
   const [cvId, setCvId] = useState<string | null>(null); // versioni i hapur (për "Analizo këtë version")
   const [provimi, setProvimi] = useState(0); // rritet te "Provo përsëri" pas një gabimi leximi
+  // CV pa emër (p.sh. e ndërtuar me 5 pyetje para se koka të merrej nga llogaria): emri shtohet këtu si version i ri.
+  const [emriIRi, setEmriIRi] = useState("");
+  const [provoiEmrin, setProvoiEmrin] = useState(false);
+  const [dukeRuajturEmrin, setDukeRuajturEmrin] = useState(false);
+  const fushaEEmrit = useRef<TextInputInstance>(null);
   const { kaInternet } = useRrjeti(() => {
     if (gjendja.lloji === "gabim") {
       setGjendja({ lloji: "duke" });
@@ -127,8 +133,48 @@ export default function DokumentiCV() {
     }
   }
 
+  async function shtoEmrin() {
+    if (!cv || dukeRuajturEmrin) return;
+    const emri = emriIRi.replace(/\s+/g, " ").trim();
+    if (!kaEmer(emri)) {
+      setProvoiEmrin(true);
+      prekja.gabim();
+      fushaEEmrit.current?.focus();
+      return;
+    }
+    if (!kaInternet) {
+      prekja.gabim();
+      njofto(paInternet("emri yt mbetet këtu", false).cfare, "gabim");
+      return;
+    }
+    setDukeRuajturEmrin(true);
+    try {
+      const cvMeEmer = { ...cv, emri };
+      const iRi = await meKohe(ruajCV(cvMeEmer, formati, gjuha), KOHA_E_NGARKIMIT, VONON.ruajtja);
+      prekja.sukses();
+      njofto(`Emri u shtua · versioni v${iRi.versioni}`, "sukses");
+      setGjendja({ lloji: "gati", cv: cvMeEmer });
+      setCvId(iRi.id);
+      setEmriIRi("");
+      setProvoiEmrin(false);
+      router.setParams({ id: iRi.id });
+    } catch (e) {
+      prekja.gabim();
+      njofto(e instanceof Error ? e.message : "S'u ruajt emri. Provo përsëri.", "gabim");
+    } finally {
+      setDukeRuajturEmrin(false);
+    }
+  }
+
   async function shkarkoPDF() {
     if (!cv) return;
+    if (!kaEmer(cv.emri)) {
+      // Një CV pa emër s'i dërgohet askujt: të çon te fusha e emrit, menjëherë mbi këtë buton.
+      setProvoiEmrin(true);
+      prekja.gabim();
+      fushaEEmrit.current?.focus();
+      return;
+    }
     setDukeGjeneruar(true);
     try {
       const file = await Print.printToFileAsync({ html: krijoHtmlCV(cv, formati, gjuha, dizajni, stili), ...A4 });
@@ -220,7 +266,7 @@ export default function DokumentiCV() {
   );
 
   return (
-    <Faqja>
+    <Faqja me_fusha>
       <ShiritiPaInternet teksti={paInternet("po ta shfaqim CV-në që e pe herën e fundit").cfare} />
       <Titulli>CV-ja ime</Titulli>
       <T zbehur>
@@ -310,9 +356,15 @@ export default function DokumentiCV() {
 
       <Karta style={styles.flete}>
         <View style={[styles.kontakti, { borderBottomColor: t.teksti }]}>
-          <T pesha="shumeTrashe" madhesia={23}>
-            {cv.emri}
-          </T>
+          {kaEmer(cv.emri) ? (
+            <T pesha="shumeTrashe" madhesia={23}>
+              {cv.emri}
+            </T>
+          ) : (
+            <T pesha="trashe" madhesia={17} ngjyra={provoiEmrin ? t.keq : t.zbehur}>
+              Emri yt mungon · shtoje më poshtë
+            </T>
+          )}
           <T pesha="mesme" zbehur>
             {cv.titulli}
           </T>
@@ -399,6 +451,55 @@ export default function DokumentiCV() {
         <T zbehur madhesia={12} style={styles.shenimATS}>
           Formati ATS përdor një paraqitje të thjeshtë, me një kolonë, për lexim nga sistemet automatike.
         </T>
+      ) : null}
+
+      {!kaEmer(cv.emri) ? (
+        <Karta style={styles.kartaEEmrit}>
+          <T pesha="trashe">Shto emrin tënd</T>
+          <T zbehur madhesia={13}>
+            Pa emër, CV-ja s&apos;mund të dërgohet. Ruhet si version i ri, pastaj e shkarkon.
+          </T>
+          <TextInput
+            ref={fushaEEmrit}
+            value={emriIRi}
+            onChangeText={setEmriIRi}
+            onSubmitEditing={shtoEmrin}
+            placeholder="Emri dhe mbiemri"
+            placeholderTextColor={t.zbehur}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            autoCorrect={false}
+            maxLength={80}
+            returnKeyType="done"
+            accessibilityLabel="Emri dhe mbiemri në kokën e CV-së"
+            style={[
+              styles.input,
+              { color: t.teksti, borderColor: provoiEmrin && !kaEmer(emriIRi) ? t.keq : t.vija, backgroundColor: t.sfondi },
+            ]}
+          />
+          {provoiEmrin && !kaEmer(emriIRi) ? (
+            <T ngjyra={t.keq} madhesia={13} accessibilityLiveRegion="polite">
+              Shkruaj emrin dhe mbiemrin (të paktën 2 shkronja).
+            </T>
+          ) : null}
+          <Prekshme
+            onPress={shtoEmrin}
+            disabled={dukeRuajturEmrin}
+            accessibilityRole="button"
+            accessibilityState={{ busy: dukeRuajturEmrin }}
+            accessibilityLabel="Shtoje emrin në CV"
+            style={[styles.butonIVogel, { backgroundColor: t.teksti, opacity: dukeRuajturEmrin ? 0.7 : 1 }]}
+          >
+            {dukeRuajturEmrin ? (
+              <ActivityIndicator color={t.sfondi} />
+            ) : (
+              <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
+                Shtoje në CV
+              </T>
+            )}
+          </Prekshme>
+        </Karta>
       ) : null}
 
       <Prekshme
@@ -555,6 +656,23 @@ const styles = StyleSheet.create({
   mEmri: { textAlign: "center" },
   flex: { flex: 1 },
   bosh: { marginTop: 16, gap: 8 },
+  kartaEEmrit: { gap: 8 },
+  input: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    fontFamily: SHKRONJAT.normal,
+  },
+  butonIVogel: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    borderRadius: 22,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
   nentitull: { marginTop: 22, marginBottom: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {

@@ -10,9 +10,12 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Faqja, Karta, Progresi, T, Titulli } from "@/components/ui";
 import { krijoCV, ruajCV } from "@/lib/cv";
+import { plotesoKoken } from "@/lib/cv-koka";
 import { useDridhja } from "@/lib/levizja";
 import { hapiPasues, veprimiMbrapa } from "@/lib/ndertuesi";
 import { prekja } from "@/lib/prekja";
+import { lexoProfiliDetajet } from "@/lib/profili-detajet";
+import { useSesioni } from "@/lib/sesioni";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_NGARKIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { SHKRONJAT, useTema } from "@/lib/tema";
@@ -34,6 +37,7 @@ export default function NdertojeCV() {
   const njofto = useNjoftim();
   const { stili: stiliIDridhjes, dridhu } = useDridhja();
   const { kaInternet } = useRrjeti();
+  const { profili, sesioni } = useSesioni();
 
   const [hapi, setHapi] = useState(0);
   const [pergjigjet, setPergjigjet] = useState<string[]>(["", "", "", "", ""]);
@@ -117,8 +121,14 @@ export default function NdertojeCV() {
     setDukeKrijuar(true);
     setDeshtimi(null);
     try {
-      const cv = await meKohe(krijoCV({ pergjigjet }, "ks", "sq"), KOHA_E_AI, VONON.krijimi);
+      // Qyteti nga "Na trego për veten" (nëse e ka plotësuar); lexohet bashkë me AI-në, pa e vonuar.
+      const qyteti = lexoProfiliDetajet()
+        .then((p) => p?.qyteti ?? null)
+        .catch(() => null);
+      const ngaAI = await meKohe(krijoCV({ pergjigjet }, "ks", "sq"), KOHA_E_AI, VONON.krijimi);
       if (!iHapur.current) return;
+      // 5 pyetjet s'e kërkojnë emrin dhe AI-ja s'shpik të dhëna personale: koka merret nga llogaria, këtu në telefon.
+      const cv = plotesoKoken(ngaAI, { emri: profili?.emri, email: sesioni?.user.email, qyteti: await qyteti });
       const versioni = await meKohe(ruajCV(cv, "ks", "sq"), KOHA_E_NGARKIMIT, VONON.ruajtja);
       if (!iHapur.current) return;
       prekja.sukses();
