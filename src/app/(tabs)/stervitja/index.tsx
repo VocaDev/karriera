@@ -109,7 +109,6 @@ export default function Stervitja() {
     <TabScroll>
       <View style={styles.dhoma}>
         <DhomaEIntervistuesit
-          intervistuesi={intervistuesi}
           thenia={theniaEIntervistuesit(eZgjedhura?.titulli ?? null)}
           faktet={faktet}
         />
