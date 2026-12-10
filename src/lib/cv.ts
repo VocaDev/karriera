@@ -11,6 +11,14 @@ import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@s
 import { File } from "expo-file-system";
 
 import { lexoMungesat, type PjesaQeMungon } from "@/lib/cv-mungesat";
+import {
+  lexoNdryshimet,
+  normalizoShtesat,
+  type GrupiAftesive,
+  type LidhjetECV,
+  type NdryshimiCV,
+  type StatusiIProjektit,
+} from "@/lib/cv-permbajtja";
 import { ngarkimiNjeHere } from "@/lib/cv-ngarkimi-logjika";
 import { emriPerRuajtje, gabimiIBajteve, gabimiIZgjedhjes, MESAZHET_E_SKEDARIT } from "@/lib/cv-skedari";
 import { ngjarje } from "@/lib/analitika";
@@ -81,10 +89,22 @@ export type CvStrukturuar = {
   datelindja: string | null; // vetëm për ks / europass / eu; null për us / uk / ats
   profili: string;
   arsimi: { programi: string; institucioni: string; periudha: string }[];
-  pervoja: { roli: string; vendi: string; periudha: string; pershkrimi: string; nga_ai: boolean }[];
-  projektet: { titulli: string; pershkrimi: string; linku: string | null; nga_ai: boolean }[];
-  aftesite: string[];
+  // `pershkrimi` mbetet gjithmonë (një pikë për rresht); `pikat` vetëm te CV-ja e përmirësuar (10.12).
+  pervoja: { roli: string; vendi: string; periudha: string; pershkrimi: string; nga_ai: boolean; pikat?: string[] }[];
+  projektet: {
+    titulli: string;
+    pershkrimi: string;
+    linku: string | null;
+    nga_ai: boolean;
+    pikat?: string[];
+    stack?: string[];
+    periudha?: string | null;
+    statusi?: StatusiIProjektit | null;
+  }[];
+  aftesite: string[]; // gjithmonë e plotë (lista e sheshtë), edhe kur ka grupe
   gjuhet: { gjuha: string; niveli: string }[]; // niveli në CEFR (A1–C2) ose "amtare"
+  aftesite_grupet?: GrupiAftesive[];
+  lidhjet?: LidhjetECV;
 };
 
 /** Një CV e ruajtur (e ngarkuar ose e krijuar). */
@@ -451,8 +471,31 @@ export async function merrCVTeFundit(
   if (!data) return null;
   const r = data as { id: string; versioni: number; permbajtja: unknown; formati: FormatiCV; gjuha: GjuhaCV };
   return eshteCvStrukturuar(r.permbajtja)
-    ? { id: r.id, versioni: r.versioni, cv: r.permbajtja, formati: r.formati, gjuha: r.gjuha }
+    ? { id: r.id, versioni: r.versioni, cv: normalizoShtesat(r.permbajtja), formati: r.formati, gjuha: r.gjuha }
     : null;
+}
+
+/** Puna për të cilën përshtatet CV-ja (opsionale; pa të CV-ja mbetet e përgjithshme). */
+export type PunaPerCV = { titulli: string; kompania: string; aftesite: string[]; pershkrimi: string };
+
+/**
+ * "Përmirësoje" (cv-create, 10.12): AI-ja e rishkruan CV-në (pika me folje, vend për numra, aftësi në grupe, projekte
+ * me detaje), serveri e kontrollon që s'ka shpikur asgjë dhe kthen listën "çka ndryshoi". S'ruhet: kandidati e sheh,
+ * plotëson numrat që mungojnë dhe e ruan vetë.
+ */
+export async function permiresoCV(
+  cv: CvStrukturuar,
+  gjuha: GjuhaCV,
+  puna: PunaPerCV | null = null,
+): Promise<{ cv: CvStrukturuar; ndryshimet: NdryshimiCV[] }> {
+  const data = await thirrFunksionin(
+    "cv-create",
+    { burimi: { permireso: { cv, ...(puna ? { puna } : {}) } }, formati: "ks", gjuha },
+    "Përmirësimi i CV-së dështoi. Provo përsëri.",
+  );
+  const d = eshteObjekt(data) ? data : {};
+  if (!eshteCvStrukturuar(d.cv)) throw new Error("AI-ja ktheu një CV të paplotë. Provo përsëri.");
+  return { cv: normalizoShtesat(d.cv), ndryshimet: lexoNdryshimet(d.ndryshimet) };
 }
 
 /** Thërret `cv-create`: nga 5 përgjigjet, ose rishkruan një CV ekzistuese për një format/gjuhë tjetër. */

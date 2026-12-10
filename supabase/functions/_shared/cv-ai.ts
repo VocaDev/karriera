@@ -56,6 +56,16 @@ export const CvStrukturuarSchema = z.object({
   ),
 });
 
+/** Lidhjet e kokës së CV-së (10.12): vetëm ato që janë shkruar në dokument, kurrë të shpikura. */
+export const LidhjetSchema = z.object({
+  github: z.string().nullable().describe("GitHub URL exactly as in the CV, or null"),
+  linkedin: z.string().nullable().describe("LinkedIn URL exactly as in the CV, or null"),
+  portfolio: z.string().nullable().describe("Personal website or portfolio URL exactly as in the CV, or null"),
+});
+
+/** CV-ja e kopjuar nga PDF-ja (cv-review): si CvStrukturuarSchema, plus lidhjet e kokës. */
+export const CvMeLidhjeSchema = CvStrukturuarSchema.extend({ lidhjet: LidhjetSchema });
+
 // Një sugjerim = një ndryshim që kandidati e pranon me një prekje. App-i e zbaton vetë (pa AI) te `cv`,
 // prandaj shenja duhet të jetë e saktë: seksioni + indeksi + fusha, dhe `para` = teksti i saktë që ndryshon.
 export const SEKSIONET_E_CV = ["titulli", "profili", "pervoja", "projektet", "arsimi", "aftesite", "gjuhet"] as const;

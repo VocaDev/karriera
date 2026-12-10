@@ -1,6 +1,7 @@
 // Rindërto CV-në: CV-ja origjinale (nga analiza) me sugjerimet e pranuara, të zbatuara këtu pa AI
 // (src/lib/rindertimi.ts). Para/pas, çdo rresht ndryshohet me një prekje, pastaj ruhet si version i ri
-// (ruajCV) → dokumenti → PDF. Nota s'ndryshon këtu: nota e re vjen vetëm nga një analizë e re e vërtetë.
+// (ruajCV) → "Përmirësoje" (cv/permireso, 10.12: AI-ja e rishkruan, kandidati e kontrollon) → dokumenti → PDF.
+// Nota s'ndryshon këtu: nota e re vjen vetëm nga një analizë e re e vërtetë.
 //
 // Vetëm për kërkuesin (_layout.tsx). Lidhja me një punë nga Punët ("Përshtate për këtë punë") vjen me
 // "A jam gati?" (02.12): atëherë ky ekran merr `puna` si parametër dhe sugjerimet e asaj pune.
@@ -239,7 +240,7 @@ export default function RindertojeCV() {
       );
       prekja.sukses();
       njofto(`Versioni v${iRi.versioni} u ruajt`, "sukses");
-      router.replace({ pathname: "/cv/dokumenti", params: { id: iRi.id } });
+      router.replace({ pathname: "/cv/permireso", params: { id: iRi.id } });
     } catch (e) {
       prekja.gabim();
       njofto(e instanceof Error ? e.message : "S'u ruajt CV-ja. Provo përsëri.", "gabim");

@@ -34,6 +34,8 @@ const KOPJA = `STRUCTURED CV (the field "cv", only when it is in the output form
 - Keep the order of items as in the document. Put an experience's bullet points
   into "pershkrimi" as one text, one bullet per line (a line break between them).
 - Missing information: empty string, null or empty array. "nga_ai" is always false.
+- "lidhjet": the GitHub, LinkedIn and personal website/portfolio URLs written in the CV (null when absent).
+  A project's own URL goes in that project's "linku". Copy URLs exactly; never guess one.
 
 `;
 const SUGJERIMET = `SUGGESTIONS ("sugjerimet") are the core of the review. Each one is a single change the

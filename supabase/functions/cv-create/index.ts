@@ -1,4 +1,6 @@
-// cv-create: krijon CV nga 5 përgjigje, ose rishkruan një CV për format/gjuhë tjetër.
+// cv-create: krijon CV nga 5 përgjigje, rishkruan një CV për format/gjuhë tjetër, ose (10.12, "permireso") e
+// përmirëson një CV ekzistuese: pika me folje veprimi dhe vend për numra, profil pa kompani të huaj, aftësi në grupe,
+// projekte me teknologji dhe pika, lidhjet në kokë. Kontrollet pas AI-së: _shared/cv-permiresimi.ts.
 // "Ndërto CV-në me AI (pa CV)" del tani (vendimi i Gentit, 11.11). Rishkrimi në formate të tjera
 // dhe në anglisht ekziston këtu, por app-i s'e hap para Demo Day-t (CV_PAS_DEMO_DAY_HAPUR).
 //
@@ -8,6 +10,7 @@ import {
   CvStrukturuarSchema,
   GabimIAI,
   gjeneroJSON,
+  LidhjetSchema,
   type CvStrukturuar,
   type FormatiCV,
   type GjuhaCV,
@@ -18,6 +21,10 @@ import {
   kontrolloThirresin,
   regjistroThirrjen,
 } from "../_shared/thirresi.ts";
+import { type CvBaze, pergatitPermiresimin, type PunaESynuar } from "../_shared/cv-permiresimi.ts";
+import { z } from "npm:zod@4.6.7";
+
+import { kerkesaPermireso, PermiresimiSchema, SYSTEM_PERMIRESO } from "./permireso.ts";
 
 const KUFIRI_DITOR = 5; // 30.11: 10 → 5 (buxheti i provës me përdorues të vërtetë)
 const GJATESIA_MAKS = 2000; // shkronja për përgjigje
@@ -66,6 +73,62 @@ function formatInstructions(formati: FormatiCV): string {
   return udhezimet[formati];
 }
 
+// ---------- "Përmirësoje" (10.12) ----------
+
+/** CV-ja që përmirësohet: e njëjta skemë si te app-i, lidhjet opsionale (CV-të e vjetra s'i kanë). */
+const CvPerPermiresimSchema = CvStrukturuarSchema.extend({ lidhjet: LidhjetSchema.optional() });
+
+const PunaSchema = z.object({
+  titulli: z.string().trim().min(1).max(160),
+  kompania: z.string().trim().max(120),
+  aftesite: z.array(z.string().max(80)).max(30),
+  pershkrimi: z.string().max(3000),
+});
+
+/** Kufiri i daljes: tekstet e CV-së (~1,5–3K tokena) + mendimi i shkurtër me effort "low". */
+const TOKENAT_PERMIRESO = 7000;
+
+async function permireso(
+  hyrja: unknown,
+  gjuha: GjuhaCV,
+  thirresi: Exclude<Awaited<ReturnType<typeof kontrolloThirresin>>, Response>,
+): Promise<Response> {
+  const h = hyrja && typeof hyrja === "object" ? (hyrja as Record<string, unknown>) : {};
+  const cvR = CvPerPermiresimSchema.safeParse(h.cv);
+  if (!cvR.success) return json({ error: "Të dhënat e CV-së nuk janë të vlefshme." }, 400);
+  const punaR = h.puna == null ? null : PunaSchema.safeParse(h.puna);
+  if (punaR && !punaR.success) return json({ error: "Puna e zgjedhur nuk është e vlefshme." }, 400);
+
+  const origjinali: CvBaze = { ...cvR.data, lidhjet: cvR.data.lidhjet ?? undefined };
+  const puna = punaR?.success ? punaR.data : null;
+  const synimi: PunaESynuar | null = puna ? { titulli: puna.titulli, kompania: puna.kompania, aftesite: puna.aftesite } : null;
+
+  // AI-ja s'ka nevojë për të dhënat personale (emri, email-i, telefoni, datëlindja): s'i dërgohen.
+  const { emri: _e, email: _m, telefoni: _t, datelindja: _d, ...perAI } = origjinali;
+  const perAIPaFlamuj = {
+    ...perAI,
+    pervoja: perAI.pervoja.map(({ nga_ai: _n, ...p }) => p),
+    projektet: perAI.projektet.map(({ nga_ai: _n, ...p }) => p),
+  };
+
+  await regjistroThirrjen(thirresi, "cv-create");
+  const ai = await gjeneroJSON(
+    PermiresimiSchema,
+    SYSTEM_PERMIRESO,
+    kerkesaPermireso(perAIPaFlamuj, gjuha, puna),
+    "low",
+    TOKENAT_PERMIRESO,
+    { funksioni: "cv-create", userId: thirresi.userId },
+  );
+
+  const r = pergatitPermiresimin(ai, origjinali, synimi);
+  // Vetëm numra, kurrë përmbajtja e CV-së.
+  console.info(
+    `[cv-create] permireso: ${r.ndryshimet.length} ndryshime; hequr ${r.hequr.numra} numra, ${r.hequr.lidhje} lidhje, ${r.hequr.aftesi} aftësi, ${r.hequr.teknologji} teknologji.`,
+  );
+  return json({ cv: r.cv, ndryshimet: r.ndryshimet });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -101,6 +164,10 @@ Deno.serve(async (req: Request) => {
     }
 
     let udhezimiBurimit: string;
+
+    if ("permireso" in burimi) {
+      return await permireso(burimi.permireso, gjuha, thirresi);
+    }
 
     if ("pergjigjet" in burimi) {
       if (

@@ -84,3 +84,32 @@ Pa migrim SQL. Rendi:
 
 Analiza e re është më e gjatë (CV-ja + deri në 30 sugjerime): `max_tokens` 20 000, effort "medium".
 Duhet parë koha reale në telefon (afati i Edge Function ~150 s; SDK-ja 140 s).
+
+## Përmirësoje me AI (10.12, CV Builder v2)
+
+Pas "Ruaje" te Rindërto (ose "Përmirësoje me AI" te Dokumenti) hapet `cv/permireso`: një thirrje e vetme e
+`cv-create` me `{ burimi: { permireso: { cv, puna? } } }` (Haiku, effort "low", max 7 000 tokena; emri,
+email-i, telefoni dhe datëlindja nuk dërgohen). AI-ja kthen pika (bullets), aftësi në grupe, projekte me
+stack/status/link dhe një profil të përgjithshëm, ose të përshtatur vetëm për punën e zgjedhur.
+
+Kontrollet në server (`_shared/cv-permiresimi.ts`), pas AI-së:
+
+- faktet (vendet e punës, datat, shkollat, gjuhët) merren nga CV-ja origjinale, jo nga AI-ja;
+- çdo numër që s'është në CV-në origjinale bëhet `[shkruaj numrin]`, të cilin e plotëson kandidati;
+- lidhjet, stack-u i projekteve dhe aftësitë pranohen vetëm nëse janë në CV-në origjinale; zhurma (VSCode,
+  Chrome, Windows…) hiqet;
+- fjalia që i drejtohet një kompanie tjetër ("…në Nova Labs") hiqet, përveç kompanisë së punës së zgjedhur;
+- lista "Çka ndryshoi dhe pse" llogaritet nga para/pas, jo nga AI-ja.
+
+Dizajni parazgjedhur është **Karriera** (dir-d: neutral, një theks portokalli për titujt dhe vijën, një
+kolonë, A4); "I thjeshtë · ATS" mbetet zgjedhja e thjeshtë. Para/pas me të dhëna të shpikura:
+
+![Para dhe pas](img/cv-permireso/krahasimi.png)
+
+Go-live (pa migrim; `permbajtja` është jsonb):
+
+1. `supabase functions deploy cv-create --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr`
+2. `supabase functions deploy cv-review --no-verify-jwt --project-ref mlnfamjdkmyszvxxhddr`
+   (prompt-i dhe `_shared/cv-ai.ts` tani lexojnë edhe lidhjet: GitHub, LinkedIn, portfolio)
+3. Pastaj OTA e app-it. App-i i ri me funksionet e vjetra: `permireso` kthen gabim dhe ekrani ofron
+   "Vazhdo pa përmirësim".
