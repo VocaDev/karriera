@@ -7,7 +7,8 @@
 //                           pyetja e parë ose një intervistë e rihapur e kërkon vetë (zeriIPyetjesMeRrjedhe)
 //   faqja mbaron          → uPyet() → "pret_pergjigjen": radha e kandidatit
 //   prek mikrofonin       → "Po të dëgjoj" (AudioStream → WAV)
-//   prek përsëri / 90 s   → një pranim i shkurtër ("Mirë, e kuptoj.") luhet menjëherë, pastaj "Arta po mendon…":
+//   prek përsëri / 90 s   → një pranim i shkurtër ("Në rregull.", "Got it.": rastësisht, jo i njëjti radhazi, ndonjëherë
+//                           asnjë) luhet menjëherë, pastaj "Arta po mendon…":
 //                           dergoZerin() → transkripti + teksti i pyetjes tjetër në ekran → zëri i saj si më lart
 //   "Ndalo"               → avatari hesht, radha jote; "Përsërit pyetjen" → e njëjta audio, pa thirrje të re
 //
@@ -29,7 +30,8 @@ import { folLokalisht, ndaloLokalisht } from "./folesiLokal";
 import { diagnozoZerin } from "./diagnostika";
 import { MODI_I_INTERVISTES } from "./sesioni-audio";
 import { eshteHeshtje, mesazhiINderprerjes, mesazhiPaZe, paZeRadhaziPas, uNderpre } from "./heshtja";
-import { merrMbushesin } from "./mbushesi";
+import { kerkoMbushesin, lexoMbushesit } from "./mbushesi";
+import { mbushesiPerTeKerkuar, zgjidhMbushesin } from "./mbushesi-zgjedhja";
 import { GabimIIntervistes, zeriIPyetjes, zeriIPyetjesMeRrjedhe, zeriMeOfruesin, ZERI_NGA_KUFIRI } from "./klienti";
 import type { FjaliaMeZe } from "./mesazhet";
 import { PAMJA_E_INTERVISTUESIT, type Intervistuesi, type Shprehja } from "./tipet";
@@ -61,7 +63,8 @@ export function useZeri(opts: {
   gjendja: Gjendja;
   intervistuesi: Intervistuesi;
   kaInternet: boolean;
-  dergoZerin: (uri: string, zeri: ZeriRrjedhe) => Promise<RezultatiIZerit>;
+  /** `mbushesi`: numri i pranimit që sapo u luajt, ose null (reagimi i serverit s'e përsërit). */
+  dergoZerin: (uri: string, zeri: ZeriRrjedhe, mbushesi: number | null) => Promise<RezultatiIZerit>;
   uPyet: () => void;
   /** Kalon te Shkruaj pa e humbur intervistën; mesazhi (nëse ka) i thotë pse. */
   kaloTeShkruaj: (mesazhi: string | null) => void;
@@ -153,8 +156,11 @@ export function useZeri(opts: {
   );
   /** Cili ofrues po flet (Azure, Gemini): pranimi i shkurtër merret me të njëjtin zë. */
   const [ofruesi, setOfruesi] = useState<string | null>(null);
-  const mbushesi = useRef<FjaliaMeZe[] | null>(null);
-  const mbushesiPer = useRef<string | null>(null); // ofruesi për të cilin u kërkua pranimi
+  /** Pranimet në telefon për zërin aktual (numri i variantit → audioja), dhe për cilin zë e gjuhë u lexuan. */
+  const mbushesit = useRef<Map<number, FjaliaMeZe[]>>(new Map());
+  const mbushesitPer = useRef<string | null>(null);
+  const mbushesiKerkuarPer = useRef<string | null>(null); // pyetja e kërkesës së fundit për një pranim të ri
+  const mbushesiIFundit = useRef<number | null>(null); // që i njëjti të mos luhet dy herë radhazi
   const sigurimi = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -475,24 +481,39 @@ export function useZeri(opts: {
     shenoKuoten,
   ]);
 
-  // Pranimi i shkurtër: nga cache-i i telefonit; përndryshe kërkohet vetëm pasi pyetja e parë u tha (jo njëkohësisht me
-  // të, që kërkesat e TTS-së të mos grumbullohen).
+  // Pranimet e shkurtra: ata që janë në telefon lexohen një herë për zë; një i ri kërkohet më së shumti një herë për
+  // pyetje, vetëm pasi pyetja u tha (jo njëkohësisht me të, që kërkesat e TTS-së të mos grumbullohen) dhe kur sot ka zë.
   const nrAktual = gjendja.faza === "pret_pergjigjen" ? (gjendja.seanca.kthesa?.nr ?? null) : null;
   const gjuha = gjendja.faza === "pret_pergjigjen" ? gjendja.seanca.info.gjuha : null;
   useEffect(() => {
-    // Pranimi merret me zërin që po flet tani; nëse ofruesi ndryshon (p.sh. Azure → Gemini), merret sërish.
-    if (!faqjaGati || nrAktual === null || !gjuha || !ofruesi || mbushesiPer.current === ofruesi || paZeSot.current) return;
-    mbushesiPer.current = ofruesi;
-    mbushesi.current = null;
-    merrMbushesin(ofruesi, intervistuesi, gjuha, () => zeriMeOfruesin(intervistaId, nrAktual, "mbushesi"))
-      .then((f) => {
-        if (mbushesiPer.current !== ofruesi) return;
-        if (f === null) mbushesiPer.current = null; // s'kishte vend të lirë: provohet sërish te pyetja tjetër
-        else if (f.length) mbushesi.current = f;
-      })
-      .catch(() => {
-        // Pa pranim: kandidati sheh vetëm "po mendon"; asgjë s'prishet.
+    // Pranimet merren me zërin që po flet tani; nëse ofruesi ndryshon (p.sh. Azure → Gemini), lexohen sërish.
+    if (!faqjaGati || nrAktual === null || !gjuha || !ofruesi) return;
+    const zeri = `${ofruesi}.${intervistuesi}.${gjuha}`;
+    void (async () => {
+      if (mbushesitPer.current !== zeri) {
+        const teGatshem = await lexoMbushesit(ofruesi, intervistuesi, gjuha);
+        if (mbushesitPer.current === zeri) return; // një efekt tjetër i lexoi ndërkohë
+        mbushesitPer.current = zeri;
+        mbushesit.current = teGatshem;
+        mbushesiIFundit.current = null;
+      }
+      if (paZeSot.current) return; // pa zë nga serveri sot: luhen vetëm ata që janë në telefon
+      const pyetja = `${zeri}.${nrAktual}`;
+      const varianti = mbushesiPerTeKerkuar({
+        teGatshem: [...mbushesit.current.keys()],
+        kerkuarPer: mbushesiKerkuarPer.current,
+        pyetja,
       });
+      if (varianti === null) return;
+      mbushesiKerkuarPer.current = pyetja;
+      const f = await kerkoMbushesin(ofruesi, intervistuesi, gjuha, varianti, () =>
+        zeriMeOfruesin(intervistaId, nrAktual, "mbushesi", varianti),
+      );
+      // null = s'kishte vend të lirë: provohet një tjetër te pyetja e radhës.
+      if (f?.length && mbushesitPer.current === zeri) mbushesit.current.set(varianti, f);
+    })().catch(() => {
+      // Pa pranim: kandidati sheh vetëm "po mendon"; asgjë s'prishet.
+    });
   }, [faqjaGati, gjuha, intervistaId, intervistuesi, nrAktual, ofruesi]);
 
   // Rezultatet hapen kur raporti erdhi dhe intervistuesi s'po flet më (mbyllja dëgjohet deri në fund).
@@ -618,14 +639,19 @@ export function useZeri(opts: {
     // fliste qartë, dhe serveri i transkriptonte mirë). Heshtjen e vërtetë e kap serveri (`pa_ze`); këtu vetëm diagnostikë.
     if (eshteHeshtje(r.maja)) diagnozoZerin("zeri_pa_ze", "matja");
     setDergon(true);
-    // Pranimi luhet menjëherë: kandidati dëgjon një përgjigje brenda sekondës, ndërsa serveri punon.
-    if (mbushesi.current && r.sekonda >= MBUSHESI_PAS_SEKONDAVE) {
-      avatari.current?.fol(ID_E_MBUSHESIT, mbushesi.current, "neutrale", false, false);
+    // Pranimi luhet menjëherë: kandidati dëgjon një përgjigje brenda sekondës, ndërsa serveri punon. Rastësisht nga
+    // ata në telefon, jo i njëjti radhazi, dhe ndonjëherë asnjë (vetëm "po mendon").
+    const varianti =
+      r.sekonda >= MBUSHESI_PAS_SEKONDAVE ? zgjidhMbushesin([...mbushesit.current.keys()], mbushesiIFundit.current) : null;
+    const pranimi = varianti === null ? undefined : mbushesit.current.get(varianti);
+    if (varianti !== null && pranimi) {
+      mbushesiIFundit.current = varianti;
+      avatari.current?.fol(ID_E_MBUSHESIT, pranimi, "neutrale", false, false);
     } else {
       avatari.current?.mendon();
     }
     try {
-      const rez = await dergoZerin(r.uri, zeriRrjedhe);
+      const rez = await dergoZerin(r.uri, zeriRrjedhe, pranimi ? varianti : null);
       if (!mounted.current) return;
       if (rez.lloji === "s_degjova") {
         diagnozoZerin("zeri_pa_ze", "serveri");

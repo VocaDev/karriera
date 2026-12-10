@@ -307,22 +307,36 @@ export async function zeriIPyetjes(intervistaId: string, nr: number, pjesa?: Pje
   return (await zeriMeOfruesin(intervistaId, nr, pjesa)).fjalite;
 }
 
-/** Si zeriIPyetjes, plus ofruesin që e bëri (për ta ruajtur pranimin e shkurtër veç për çdo zë). */
+/**
+ * Si zeriIPyetjes, plus ofruesin që e bëri (për ta ruajtur pranimin e shkurtër veç për çdo zë). Te "mbushesi",
+ * `varianti` është numri i pranimit (serveri e kthen, që app-i ta ruajë vetëm kur përputhet).
+ */
 export async function zeriMeOfruesin(
   intervistaId: string,
   nr: number,
   pjesa?: PjesaEZerit,
-): Promise<{ fjalite: FjaliaMeZe[]; ofruesi: string | null }> {
+  varianti?: number,
+): Promise<{ fjalite: FjaliaMeZe[]; ofruesi: string | null; varianti: number | null }> {
   const data = await thirr(
     "intervista-zeri",
-    { veprimi: "fol", intervista_id: intervistaId, nr, ...(pjesa ? { pjesa } : {}) },
+    {
+      veprimi: "fol",
+      intervista_id: intervistaId,
+      nr,
+      ...(pjesa ? { pjesa } : {}),
+      ...(pjesa === "mbushesi" && varianti !== undefined ? { varianti } : {}),
+    },
     "Zëri i pyetjes s'u krijua.",
     KOHA_E_ZERIT,
   );
   const fjalite = eshteObjekt(data) ? lexoFjalite(data.zeri) : null;
   if (!fjalite) throw new GabimIIntervistes(PERGJIGJE_E_PAPLOTE, "zeri");
   const zeri = eshteObjekt(data) && eshteObjekt(data.zeri) ? data.zeri : null;
-  return { fjalite, ofruesi: zeri && typeof zeri.ofruesi === "string" ? zeri.ofruesi : null };
+  return {
+    fjalite,
+    ofruesi: zeri && typeof zeri.ofruesi === "string" ? zeri.ofruesi : null,
+    varianti: zeri && typeof zeri.varianti === "number" ? zeri.varianti : null,
+  };
 }
 
 // ---------- Zëri me rrjedhë (24.11) ----------
@@ -474,9 +488,12 @@ export async function dergoZerinMeRrjedhe(
   nr: number,
   uri: string,
   ng: PerRrjedhen,
+  /** Pranimi që u luajt sapo kandidati mbaroi (numri), ose null kur s'u luajt asnjë: reagimi s'e përsërit. */
+  mbushesi: number | null = null,
 ): Promise<{ degjuar: boolean }> {
   const audio = new Uint8Array(await new File(uri).arrayBuffer());
-  const { trupi, tipi } = multipart({ intervista_id: intervistaId, nr: String(nr), rrjedhe: "1" }, audio);
+  const fushat = { intervista_id: intervistaId, nr: String(nr), rrjedhe: "1", mbushesi: mbushesi === null ? "asnje" : String(mbushesi) };
+  const { trupi, tipi } = multipart(fushat, audio);
   const r = await hapRrjedhen(trupi, tipi, "Përgjigjja me zë s'u dërgua. Provo përsëri.");
   if ((r.headers.get("content-type") ?? "").includes("application/json")) {
     // S'u dëgjua asnjë fjalë: përgjigje e zakonshme JSON, pa rrjedhë.

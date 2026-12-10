@@ -206,7 +206,7 @@ export function useIntervista(intervistaId: string, paraqitja: Paraqitja = "teks
    * dhe përgjigjet me rrjedhë: transkripti vjen i pari (del menjëherë në bisedë), pastaj teksti i pyetjes së re, pastaj zëri.
    */
   const dergoZerin = useCallback(
-    async (uri: string, zeri: ZeriRrjedhe): Promise<RezultatiIZerit> => {
+    async (uri: string, zeri: ZeriRrjedhe, mbushesi: number | null = null): Promise<RezultatiIZerit> => {
       if (zene.current || gjendja.faza !== "pret_pergjigjen" || !gjendja.seanca.kthesa) return { lloji: "zene" };
       const nr = gjendja.seanca.kthesa.nr;
       zene.current = true;
@@ -241,7 +241,7 @@ export function useIntervista(intervistaId: string, paraqitja: Paraqitja = "teks
             gabimiZerit = mesazhi;
             kuotaEZerit = kuota;
           },
-        });
+        }, mbushesi);
         if (!aktiv.current) return { lloji: "zene" };
         if (!r.degjuar) {
           dispatch({ lloji: "s_degjova" });

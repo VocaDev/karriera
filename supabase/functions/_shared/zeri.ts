@@ -289,12 +289,66 @@ export function shkruajWav(mostrat: Int16Array, shkalla = SHKALLA_STT): Uint8Arr
   return bajtet;
 }
 
-/** Pranimi i shkurtër që luhet sapo kandidati mbaron së foluri, ndërsa pret kthesën (një për intervistë). */
-export const MBUSHESIT: Record<Gjuha, string> = {
-  sq: "Mirë, e kuptoj.",
-  en: "Okay, I see.",
-  de: "Gut, verstehe.",
+/**
+ * Pranimet e shkurtra që luhen sapo kandidati mbaron së foluri, ndërsa pret kthesën (10.12: një i vetëm dukej robotik).
+ * Neutrale (përgjigjja mund të jetë e dobët, pra pa lavdërim) dhe pa pyetje. App-i zgjedh një me radhë të rastit dhe
+ * dërgon vetëm numrin e tij; serveri s'merr kurrë tekst nga klienti për TTS. I pari mbetet i njëjti si më parë, që
+ * versionet e vjetra të app-it (pa numër) të marrin të njëjtin tekst. Numri i pranimeve është edhe te app-i
+ * (src/lib/intervista/mbushesi-zgjedhja.ts): kur e ndryshon këtu, ndryshoje atje dhe rrit versionin e cache-it.
+ */
+export const MBUSHESIT: Record<Gjuha, readonly string[]> = {
+  sq: [
+    "Mirë, e kuptoj.",
+    "Në rregull.",
+    "Faleminderit.",
+    "E kuptova.",
+    "Mhm, në rregull.",
+    "Dakord, faleminderit.",
+    "Qartë.",
+    "Në rregull, le ta mendoj pak.",
+  ],
+  en: [
+    "Okay, I see.",
+    "Right, thanks.",
+    "Got it.",
+    "Mm-hm, okay.",
+    "Thanks for that.",
+    "Alright.",
+    "Understood.",
+    "Okay, let me think about that.",
+  ],
+  de: [
+    "Gut, verstehe.",
+    "Alles klar.",
+    "Danke.",
+    "Mhm, verstehe.",
+    "In Ordnung.",
+    "Okay, danke.",
+    "Verstanden.",
+    "Gut, lassen Sie mich kurz überlegen.",
+  ],
 };
+
+/**
+ * Teksti i pranimit me numrin që dërgoi app-i. Pa numër (versionet e vjetra): i pari. Çdo gjë tjetër që s'është numër
+ * i plotë brenda listës: null (kërkesa refuzohet).
+ */
+export function mbushesiMeNumer(gjuha: Gjuha, varianti: unknown): string | null {
+  const lista = MBUSHESIT[gjuha];
+  if (varianti === undefined || varianti === null) return lista[0];
+  if (typeof varianti !== "number" || !Number.isInteger(varianti) || varianti < 0 || varianti >= lista.length) return null;
+  return lista[varianti];
+}
+
+/**
+ * Fusha "mbushesi" e përgjigjes me zë: çka luajti app-i para kthesës. `undefined` = app i vjetër (s'e dërgon; mund të
+ * ketë luajtur të parin), `null` = s'luajti asgjë ("asnje" ose vlerë e pavlefshme), përndryshe teksti nga lista.
+ */
+export function mbushesiNgaForma(gjuha: Gjuha, vlera: unknown): string | null | undefined {
+  if (vlera === null || vlera === undefined) return undefined;
+  if (typeof vlera !== "string" || !/^\d{1,2}$/.test(vlera)) return null;
+  return mbushesiMeNumer(gjuha, Number(vlera));
+}
 
 /** Mbyllja që thuhet pas reagimit të fundit (e njëjta si në ekranin e intervistës). */
 export const MBYLLJA: Record<Gjuha, string> = {
