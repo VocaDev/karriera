@@ -8,7 +8,7 @@ import { HYR_PERSERI } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
 import { supabase } from "@/lib/supabase";
 
-import { vetemFushat, gabimetEProfilit, ngaRreshti, pastroProfilin, type ProfiliDetajet } from "./profili-detajet-logjika";
+import { vetemFushat, gabimetEProfilit, ngaRreshti, pastroProfilin, vendosNjohjen, type ProfiliDetajet } from "./profili-detajet-logjika";
 
 export * from "./profili-detajet-logjika";
 
@@ -205,8 +205,9 @@ export function useProfiliDetajet(uid: string | null): {
 
 
 // ---------- Njohja (4 ekranet e bordit 71–74): ku mbeti dhe a u mbyll ----------
-// Vetëm në telefon, për llogari: hapi i fundit i bërë (që të vazhdojë aty) dhe "e mbylli" (Mbaro ose X), që roja te
-// _layout.tsx ta hapë Njohjen vetëm një herë.
+// Në telefon, për llogari: hapi i fundit i bërë (që të vazhdojë aty) dhe "e mbylli" (çdo mbyllje: Mbaro, X, butoni
+// mbrapa, gjesti, rrëshqitja poshtë). Roja te _layout.tsx e hap Njohjen vetëm një herë; profili në server vendos kur
+// çelësat e telefonit mungojnë (telefon i ri, riinstalim).
 const celesiIHapit = (uid: string) => `karriera.njohja.hapi.${uid}`;
 const celesiIMbarimit = (uid: string) => `karriera.njohja.mbaroi.${uid}`;
 
@@ -227,8 +228,12 @@ export async function shenoNjohjenTeMbyllur(uid: string): Promise<void> {
   await AsyncStorage.setItem(celesiIMbarimit(uid), "1").catch(() => {});
 }
 
-/** Vendimi ruhet për llogari në telefon, edhe kur serveri ka vetëm fushën e parambushur. */
+/** Vendimi (vendosNjohjen te profili-detajet-logjika.ts): telefoni së pari, pastaj profili në server. */
 export async function duhetHapurNjohja(uid: string): Promise<boolean> {
-  const [mbyllur, hapi] = await Promise.all([njohjaUMbyll(uid), lexoHapinENjohjes(uid)]);
-  return !mbyllur && hapi < 4;
+  return vendosNjohjen({
+    mbyllur: () => njohjaUMbyll(uid),
+    hapi: () => lexoHapinENjohjes(uid),
+    lexoProfilin: () => meKohe(lexoProfiliDetajet(), KOHA_E_LEXIMIT),
+    shenoMbyllur: () => shenoNjohjenTeMbyllur(uid),
+  });
 }

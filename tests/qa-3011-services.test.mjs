@@ -52,12 +52,24 @@ try {
 }
 const [{ duhetHapurNjohja, lexoHapinENjohjes, ruajHapinENjohjes, shenoNjohjenTeMbyllur }, { ndizPush, lexoCilesiminEPushit }, { kontrolloLinkun, shtoPunenNgaLinku }, { supabase }, { qa }] = services;
 
-test("QA B01: role prefill opens onboarding at step one without needing a server read", async () => {
+/** Serveri kthen rreshtin e profilit pas parambushjes nga Fillimi: vetëm fushat, pa përgjigjet e Njohjes. */
+const vetemFushaEParambushur = (t) =>
+  t.mock.method(supabase, "from", () => ({
+    select: () => ({ maybeSingle: async () => ({ data: { fushat: ["teknologji"] }, error: null }) }),
+  }));
+
+test("QA B01: role prefill opens onboarding at step one", async (t) => {
+  vetemFushaEParambushur(t);
   assert.equal(await duhetHapurNjohja("qa-role-prefill"), true);
   assert.equal(await lexoHapinENjohjes("qa-role-prefill"), 0);
 });
 
-test("QA B02: saved progress resumes per account until explicitly closed", async () => {
+test("QA B01b: failed profile read does not open onboarding", async () => {
+  assert.equal(await duhetHapurNjohja("qa-offline"), false);
+});
+
+test("QA B02: saved progress resumes per account until explicitly closed", async (t) => {
+  vetemFushaEParambushur(t);
   const uid = "qa-onboarding-resume";
   for (const step of [1, 2, 3]) {
     await ruajHapinENjohjes(uid, step);
