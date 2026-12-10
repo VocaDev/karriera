@@ -228,12 +228,8 @@ export async function hapSesioninNgaLinku(url: string | null): Promise<boolean> 
 /** Vendos fjalëkalimin e ri për llogarinë e hapur nga kodi ose linku (min. 6 shkronja, si te regjistrimi). */
 export async function vendosFjalekaliminERi(fjalekalimi: string): Promise<void> {
   if (fjalekalimi.length < 6) throw new GabimIRivendosjes("fjalekalimi_i_dobet");
-  let error: unknown = null;
-  try {
-    ({ error } = await supabase.auth.updateUser({ password: fjalekalimi }));
-  } catch (e) {
-    error = e;
-  }
+  // supabase-js e kthen gabimin e rrjetit te `error` (AuthRetryableFetchError), s'e hedh.
+  const { error } = await supabase.auth.updateUser({ password: fjalekalimi });
   if (error) throw new GabimIRivendosjes(llojiIGabimit(error));
 }
 
