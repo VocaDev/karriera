@@ -25,7 +25,7 @@ Përmbledhja në tri fjali:
 | Bucket publik | ⚠️ `email` është publik (PNG, 100 KB, 0 skedarë): për logon e email-it. S'ka politikë shkrimi, pra vetëm serveri shkruan. OK | `storage.buckets` |
 | Edge Functions | ✅ të 12 janë `verify_jwt: false`, por secili kontrollon vetë: 8 me JWT (`auth.getUser`), 3 me sekret në header (`portalet`, `dergo-njoftim`, `meso-katalogu`), `fshi-llogarine` me JWT | `_shared/thirresi.ts:83`, `portalet/index.ts:388`, `dergo-njoftim/dergimi.ts:172`, `meso-katalogu/index.ts:143`, `fshi-llogarine/index.ts:42` |
 | SSRF te `lexo-linkun` | ✅ vetëm https dhe porti 443, DNS → vetëm IP publike edhe pas çdo ridrejtimi, 8 s, 1 MB. Mbetet DNS rebinding (i njohur, rrezik i ulët) | `lexo-linkun/linku.ts:143`, `faqja.ts:79` |
-| Prompt injection | ✅ CV-ja dhe shpallja trajtohen si të dhëna, jo udhëzime; dalja kontrollohet me skema Zod | `cv-review/prompt.ts:85`, `portalet/kerkesat.ts:80` (e përdor edhe `lexo-linkun/ai.ts:7`), `_shared/intervista-ai.ts:622` |
+| Prompt injection | ✅ CV-ja dhe shpallja trajtohen si të dhëna, jo udhëzime; dalja kontrollohet me skema Zod | `cv-review/prompt.ts:85`, `portalet/kerkesat.ts:80` (e përdor edhe `lexo-linkun/ai.ts:7`), `_shared/intervista-ai.ts:639` |
 | Sekretet në repo | ✅ asnjë çelës i vërtetë: kërkova `sk-ant-`, `sb_secret_`, `gsk_`, `AIza` në `HEAD` dhe në historinë e git-it; vetëm vlera testi (`sb_secret_prove`) | `git grep`, `git log -S` |
 | Sekretet në app | ✅ app-i merr vetëm URL-në dhe çelësin publik | `src/lib/supabase.ts:9-10` |
 | Llogaritë demo | ⚠️ `EXPO_PUBLIC_DEMO_*_PASSWORD` futen në bundle nëse vendosen në një build. Sot EAS `preview` s'i ka. Mos i vendos kurrë në `production` | `.env.example` |
@@ -56,7 +56,7 @@ Përmbledhja në tri fjali:
 | `cv-create` | 5 në 24 orë | `cv-create/index.ts:29` |
 | `gati` | 10 në 24 orë (+ kesh 24 orë) | `gati/index.ts:26` |
 | `lexo-linkun` | 10 në 24 orë (+ kesh 7 ditë) | `lexo-linkun/index.ts:28` |
-| Intervista | 3 të reja në 24 orë; çdo kthesë vetëm për pyetjen aktuale; raporti idempotent | `_shared/intervista-ai.ts:24`, `_shared/intervista-kthesa.ts:151`, `intervista-raporti/index.ts:84` |
+| Intervista | 3 të reja në 24 orë; çdo kthesë vetëm për pyetjen aktuale; raporti idempotent | `_shared/intervista-ai.ts:24`, `_shared/intervista-kthesa.ts:156`, `intervista-raporti/index.ts:84` |
 | Zëri | 30 minuta në 24 orë, përgjigje deri në 90 s | `_shared/zeri.ts:18` |
 | Buxheti global | €2/ditë, €60/muaj, pastaj zinxhiri falas | `_shared/buxheti.ts:43-44` |
 | Regjistrimi (Supabase Auth) | 30 kërkesa në 5 minuta për IP | rate limits të Auth-it |
