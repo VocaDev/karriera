@@ -218,6 +218,8 @@ function Navigimi({ t }: { t: Tema }) {
             <Stack.Screen name="dosja/pakoja" options={{ title: "" }} />
             {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
             <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
+            {/* Përmirësoje CV-në: AI-ja e rishkruan, kandidati sheh çka ndryshoi dhe plotëson numrat (10.12). */}
+            <Stack.Screen name="cv/permireso" options={{ title: "" }} />
             {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}
             <Stack.Screen name="njohja/index" options={{ presentation: "modal", headerShown: false }} />
             <Stack.Screen name="profili/ndrysho" options={{ title: "" }} />

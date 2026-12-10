@@ -174,8 +174,11 @@ function siApp(stili: Record<string, unknown>) {
 
 Deno.test("stili: kopja kthen cv + stili në një kërkesë; forma e ruajtur është saktësisht ajo e app-it", async () => {
   const { pergatitAnalizen } = await import("../_shared/cv-ai.ts");
-  assert(KopjaSchema.safeParse({ cv: CV, stili: STILI }).success);
-  assert(!KopjaSchema.safeParse({ cv: CV }).success, "stili kërkohet te kopja");
+  // 10.12: kopja merr edhe lidhjet e kokës (GitHub, LinkedIn, portfolio), null kur s'janë te CV-ja.
+  const LIDHJET = { github: null, linkedin: null, portfolio: null };
+  assert(KopjaSchema.safeParse({ cv: { ...CV, lidhjet: LIDHJET }, stili: STILI }).success);
+  assert(!KopjaSchema.safeParse({ cv: { ...CV, lidhjet: LIDHJET } }).success, "stili kërkohet te kopja");
+  assert(!KopjaSchema.safeParse({ cv: CV, stili: STILI }).success, "lidhjet kërkohen te kopja");
   const { analiza } = pergatitAnalizen({ ...ANALIZA, sugjerimet: [] }, CV, STILI);
   assertEquals(analiza.stili, {
     faqosja: "dy_kolona",

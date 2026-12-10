@@ -15,7 +15,19 @@ import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Butoni, Faqja, Ikona, IKONAT, Karta, T, Titulli } from "@/components/ui";
 import { analizaEFundit, krijoCV, merrCVTeFundit, ruajCV, type CvStrukturuar, type FormatiCV, type GjuhaCV } from "@/lib/cv";
 import { kaEmer } from "@/lib/cv-koka";
-import { DIZAJNET, emriIPdfSeCV, kontaktet, krijoHtmlCV, titujt as titujtEDizajnit, zgjidhDizajnin, type Dizajni, type StiliICV } from "@/lib/cv-dizajnet";
+import {
+  DIZAJNET,
+  DIZAJNI_PARAZGJEDHUR,
+  dizajniINjohur,
+  emriIPdfSeCV,
+  krijoHtmlCV,
+  NGJYRAT_KARRIERA,
+  zgjidhDizajnin,
+  type Dizajni,
+  type StiliICV,
+} from "@/lib/cv-dizajnet";
+import { eshtePermiresuar } from "@/lib/cv-permbajtja";
+import ParapamjaECV from "@/components/ParapamjaECV";
 import { krijoDheNdajPdf, MESAZHET_E_PDF } from "@/lib/cv-pdf";
 import { CV_PAS_DEMO_DAY_HAPUR } from "@/lib/vecorite";
 import { prekja } from "@/lib/prekja";
@@ -51,8 +63,9 @@ export default function DokumentiCV() {
   const [gjuha, setGjuha] = useState<GjuhaCV>("sq");
   const [dukeGjeneruar, setDukeGjeneruar] = useState(false);
   const [dukeRuajtur, setDukeRuajtur] = useState(false);
-  // Dizajni i PDF-së (Genti, 30.11): 5 dizajne + "Si CV-ja ime" kur analiza e njeh stilin e CV-së origjinale.
-  const [dizajni, setDizajni] = useState<Dizajni>("modern");
+  // Dizajni i PDF-së: Karriera si parazgjedhje (10.12), Klasik, Kompakt, I thjeshtë · ATS, dhe "Si CV-ja ime" kur
+  // analiza thotë se dizajni origjinal ishte i mirë.
+  const [dizajni, setDizajni] = useState<Dizajni>(DIZAJNI_PARAZGJEDHUR);
   const [stili, setStili] = useState<StiliICV | null>(null);
   const [shenimiIDizajnit, setShenimiIDizajnit] = useState<string | null>(null);
   const [cvId, setCvId] = useState<string | null>(null); // versioni i hapur (për "Analizo këtë version")
@@ -88,7 +101,7 @@ export default function DokumentiCV() {
           if (!aktiv) return;
           const z = zgjidhDizajnin(a?.analiza ?? null);
           setStili(z.stili);
-          const ruajtur = DIZAJNET_TE_GJITHA.find((d) => d === iRuajtur) ?? null;
+          const ruajtur = dizajniINjohur(iRuajtur); // "modern", "kreativ"… (të hequra më 10.12) → parazgjedhja
           if (ruajtur && (ruajtur !== "imi" || z.stili)) {
             setDizajni(ruajtur);
           } else {
@@ -250,12 +263,6 @@ export default function DokumentiCV() {
     );
   }
 
-  const tit = titujtEDizajnit(gjuha);
-  const shenjaAI = (
-    <T zbehur pesha="trashe" madhesia={12}>
-      AI
-    </T>
-  );
 
   return (
     <Faqja me_fusha>
@@ -266,6 +273,24 @@ export default function DokumentiCV() {
           ? "Ndrysho formatin dhe gjuhën para shkarkimit."
           : "Kontrolloje, pastaj shkarkoje si PDF. Formati: Kosovë, shqip."}
       </T>
+
+      {/* 10.12: një CV që s'është përmirësuar ende (pika në paragraf, aftësi pa grupe) merr ftesën "Përmirësoje". */}
+      {cvId && !eshtePermiresuar(cv) ? (
+        <Karta style={styles.kartaEPermiresimit}>
+          <T pesha="trashe" madhesia={17}>
+            Përmirësoje me AI
+          </T>
+          <T zbehur madhesia={14}>
+            Pikat me folje veprimi dhe vend për numra, aftësitë në grupe, projektet me teknologji. Sheh çka ndryshoi dhe pse
+            para se ta ruash. AI-ja s&apos;shpik asgjë.
+          </T>
+          <Butoni
+            teksti="Përmirësoje"
+            ikona={{ ios: "sparkles", android: "auto_awesome" }}
+            onPress={() => router.push({ pathname: "/cv/permireso", params: { id: cvId } })}
+          />
+        </Karta>
+      ) : null}
 
       {CV_PAS_DEMO_DAY_HAPUR && (
         <>
@@ -335,9 +360,9 @@ export default function DokumentiCV() {
           {shenimiIDizajnit}
         </T>
       )}
-      {formati === "ats" && (
+      {(formati === "ats" || dizajni === "thjeshte") && (
         <T zbehur madhesia={13}>
-          Formati ATS mbetet gjithmonë i thjeshtë, që sistemet e punëdhënësve ta lexojnë pa gabime.
+          Pa ngjyrë dhe pa kolona, që sistemet e punëdhënësve (ATS) ta lexojnë pa gabime. Edhe Karriera lexohet nga ATS-ja.
         </T>
       )}
 
@@ -346,86 +371,16 @@ export default function DokumentiCV() {
         {dukeGjeneruar ? <ActivityIndicator color={t.zbehur} /> : null}
       </View>
 
-      <Karta style={styles.flete}>
-        <View style={[styles.kontakti, { borderBottomColor: t.teksti }]}>
-          {kaEmer(cv.emri) ? (
-            <T pesha="shumeTrashe" madhesia={23}>
-              {cv.emri}
-            </T>
-          ) : (
-            <T pesha="trashe" madhesia={17} ngjyra={provoiEmrin ? t.keq : t.zbehur}>
-              Emri yt mungon · shtoje më poshtë
-            </T>
-          )}
-          <T pesha="mesme" zbehur>
-            {cv.titulli}
+      <ParapamjaECV
+        cv={cv}
+        formati={formati}
+        gjuha={gjuha}
+        paEmer={
+          <T pesha="trashe" madhesia={17} ngjyra={provoiEmrin ? t.keq : t.zbehur}>
+            Emri yt mungon · shtoje më poshtë
           </T>
-          <T madhesia={12} zbehur>
-            {kontaktet(cv, formati).join(" · ")}
-          </T>
-        </View>
-
-        <View style={styles.seksion}>
-          <T pesha="trashe">{tit.profili}</T>
-          <T>{cv.profili}</T>
-        </View>
-
-        <View style={styles.seksion}>
-          <T pesha="trashe">{tit.arsimi}</T>
-          {cv.arsimi.map((a, i) => (
-            <View key={`${a.programi}-${i}`} style={styles.rresht}>
-              <T pesha="mesme">{a.programi}</T>
-              <T zbehur madhesia={13}>
-                {a.institucioni} · {a.periudha}
-              </T>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.seksion}>
-          <T pesha="trashe">{tit.pervoja}</T>
-          {cv.pervoja.map((p, i) => (
-            <View key={`${p.roli}-${i}`} style={styles.rresht}>
-              <View style={styles.rreshtiTitullit}>
-                <T pesha="mesme">{p.roli}</T>
-                {p.nga_ai ? shenjaAI : null}
-              </View>
-              <T zbehur madhesia={13}>
-                {p.vendi} · {p.periudha}
-              </T>
-              <T>{p.pershkrimi}</T>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.seksion}>
-          <T pesha="trashe">{tit.projektet}</T>
-          {cv.projektet.map((p, i) => (
-            <View key={`${p.titulli}-${i}`} style={styles.rresht}>
-              <View style={styles.rreshtiTitullit}>
-                <T pesha="mesme">{p.titulli}</T>
-                {p.nga_ai ? shenjaAI : null}
-              </View>
-              <T>{p.pershkrimi}</T>
-              {p.linku ? (
-                <T zbehur madhesia={12}>
-                  {p.linku}
-                </T>
-              ) : null}
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.seksion}>
-          <T pesha="trashe">{tit.aftesite}</T>
-          <T>{cv.aftesite.join(" · ")}</T>
-        </View>
-
-        <View style={styles.seksion}>
-          <T pesha="trashe">{tit.gjuhet}</T>
-          <T>{cv.gjuhet.map((g) => `${g.gjuha} (${g.niveli})`).join(" · ")}</T>
-        </View>
-      </Karta>
+        }
+      />
 
       {cv.pervoja.some((p) => p.nga_ai) || cv.projektet.some((p) => p.nga_ai) ? (
         <View style={styles.shenim}>
@@ -556,7 +511,6 @@ export default function DokumentiCV() {
 }
 
 const CELESI_I_DIZAJNIT = "karriera.cv.dizajni.";
-const DIZAJNET_TE_GJITHA: Dizajni[] = ["imi", "klasik", "modern", "kompakt", "kreativ", "minimal"];
 
 /** Miniatura e një dizajni: një faqe A4 e vogël me format-in e dizajnit (koka, kolona, vija), në stilin e bordit. */
 function MiniaturaEDizajnit({
@@ -580,7 +534,10 @@ function MiniaturaEDizajnit({
   const vija = (gjeresia: `${number}%`, e_trashe = false) => (
     <View style={[styles.mVija, { width: gjeresia, backgroundColor: e_trashe ? "#3A3A3A" : "#CFCFCF", height: e_trashe ? 4 : 2 }]} />
   );
-  const d = dizajni === "imi" ? (stili?.faqosja === "dy_kolona" ? "modern" : stili?.koka === "e_mbushur" ? "kreativ" : "klasik") : dizajni;
+  // "Si CV-ja ime" me dy kolona ose koka me ngjyrë tregohet me shiritin e ngjyrës së vet.
+  const imja = dizajni === "imi" && stili;
+  const d = dizajni === "imi" ? "klasik" : dizajni;
+  const theksi = d === "karriera" ? NGJYRAT_KARRIERA.theksi : null;
   return (
     <Prekshme
       accessibilityRole="radio"
@@ -590,7 +547,7 @@ function MiniaturaEDizajnit({
       style={styles.miniatura}
     >
       <View style={[styles.faqja, { borderColor: zgjedhur ? t.teksti : t.vija, borderWidth: zgjedhur ? 2 : StyleSheet.hairlineWidth }]}>
-        {d === "modern" ? (
+        {imja && stili.faqosja === "dy_kolona" ? (
           <View style={styles.mRresht}>
             <View style={[styles.mAnesore, { backgroundColor: ngjyra }]} />
             <View style={styles.mTrupi}>
@@ -598,27 +555,18 @@ function MiniaturaEDizajnit({
               {vija("90%")}
               {vija("80%")}
               {vija("60%", true)}
-              {vija("90%")}
             </View>
           </View>
-        ) : d === "kreativ" ? (
-          <>
-            <View style={[styles.mKoka, { backgroundColor: ngjyra }]} />
-            <View style={styles.mTrupi}>
-              {vija("60%", true)}
-              {vija("90%")}
-              {vija("85%")}
-              {vija("50%", true)}
-            </View>
-          </>
         ) : (
-          <View style={[styles.mTrupi, d === "kompakt" && styles.mDendur, d === "minimal" && styles.mHapur]}>
-            <View style={d === "klasik" ? styles.mQender : undefined}>{vija(d === "minimal" ? "55%" : "65%", true)}</View>
-            {d === "klasik" && <View style={[styles.mNdares, { backgroundColor: "#3A3A3A" }]} />}
+          <View style={[styles.mTrupi, d === "kompakt" && styles.mDendur]}>
+            <View style={d === "klasik" ? styles.mQender : undefined}>{vija("65%", true)}</View>
+            {d === "klasik" && <View style={[styles.mNdares, { backgroundColor: imja ? ngjyra : "#3A3A3A" }]} />}
+            {theksi && <View style={[styles.mNdares, { backgroundColor: theksi }]} />}
+            {theksi ? <View style={[styles.mVija, { width: "35%", height: 2, backgroundColor: NGJYRAT_KARRIERA.theksiTekst }]} /> : null}
             {vija("90%")}
             {vija("80%")}
             {d === "kompakt" && vija("90%")}
-            {vija("50%", true)}
+            {theksi ? <View style={[styles.mVija, { width: "30%", height: 2, backgroundColor: NGJYRAT_KARRIERA.theksiTekst }]} /> : vija("50%", true)}
             {vija("85%")}
             {d === "kompakt" && vija("70%")}
           </View>
@@ -638,10 +586,8 @@ const styles = StyleSheet.create({
   faqja: { width: 84, height: 119, borderRadius: 8, backgroundColor: "#FFFFFF", overflow: "hidden" },
   mRresht: { flexDirection: "row", flex: 1 },
   mAnesore: { width: 24 },
-  mKoka: { height: 26 },
   mTrupi: { flex: 1, padding: 8, gap: 5 },
   mDendur: { gap: 3, padding: 6 },
-  mHapur: { gap: 8, padding: 12 },
   mQender: { alignItems: "center" },
   mNdares: { height: 1, marginVertical: 1 },
   mVija: { borderRadius: 1 },
@@ -649,6 +595,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bosh: { marginTop: 16, gap: 8 },
   kartaEEmrit: { gap: 8 },
+  kartaEPermiresimit: { gap: 10, marginTop: 18 },
   input: {
     minHeight: 48,
     borderRadius: 12,
@@ -681,11 +628,6 @@ const styles = StyleSheet.create({
     marginTop: 26,
     marginBottom: 12,
   },
-  flete: { padding: 20 },
-  kontakti: { paddingBottom: 16, borderBottomWidth: 2, gap: 5 },
-  seksion: { marginTop: 18, gap: 8 },
-  rresht: { gap: 3, marginTop: 5 },
-  rreshtiTitullit: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   shenim: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 14 },
   shenimATS: { marginTop: 12 },
   buton: {

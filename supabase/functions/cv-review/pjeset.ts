@@ -26,7 +26,7 @@ import {
   type AnalizaPaCV,
   AnalizaPjesaSchema,
   type CvStrukturuar,
-  CvStrukturuarSchema,
+  CvMeLidhjeSchema,
   type OpsionetEAI,
   type Perpjekja,
   SugjerimetSchema,
@@ -44,7 +44,8 @@ import {
 } from "./prompt.ts";
 
 /** Kërkesa e kopjes: CV-ja dhe stili vizual i PDF-së (30.11: "Si CV-ja ime", në të njëjtën kërkesë). */
-export const KopjaSchema = z.object({ cv: CvStrukturuarSchema, stili: StiliSchema });
+// 10.12: me lidhjet e kokës (GitHub, LinkedIn, portfolio), që "Përmirësoje" t'i nxjerrë në kokën e CV-së së re.
+export const KopjaSchema = z.object({ cv: CvMeLidhjeSchema, stili: StiliSchema });
 
 /** Kufijtë e daljes për secilën kërkesë (përfshirë mendimin). Një CV 2-faqëshe ≈ 2–3K tokena si JSON. */
 // 30.11 (2): gabimet pa mendim (gjetja e gabimeve drejtshkrimore s'ka nevojë për arsyetim të gjatë).

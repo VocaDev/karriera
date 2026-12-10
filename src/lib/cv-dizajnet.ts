@@ -1,8 +1,22 @@
-// Dizajnet e CV-së (Genti, 30.11: "4-5 opsione… dhe nëse CV-ja e dërguar ka dizajn të mirë, e mbajmë atë dhe ndërrojmë
-// vetëm tekstin"). Pesë dizajne profesionale + "Si CV-ja ime" (nga `stili` i analizës). Pavarur nga formati: formati
-// (ks / europass / eu / us / uk / ats) vendos çka shfaqet (p.sh. datëlindja), dizajni si duket. ATS mbetet gjithmonë i
-// thjeshtë. HTML për expo-print: A4, fonte që ekzistojnë në iOS dhe Android, pa imazhe dhe pa fonte nga rrjeti.
-// I pastër, pa importe nga app-i (vetëm tipe): tests/cv-dizajnet.test.mjs.
+// Dizajnet e CV-së. 30.11 (Genti): disa opsione + "Si CV-ja ime" (nga `stili` i analizës). 10.12 (testi i APK-së):
+// kolona anësore me ngjyrën e CV-së dukej jashtë markës dhe e mbushur me 20 fjalë, versioni i thjeshtë si Word. Tani
+// parazgjedhja është "Karriera" (drejtimi dir-d i bordit): një kolonë që ATS-ja e lexon, neutrale, një theks portokalli
+// vetëm te titujt dhe vijat, pikat si listë e vërtetë, aftësitë në grupe, dendësia sipas sasisë së tekstit (A4 e
+// mbushur pa dalë në faqen e dytë). "I thjeshtë · ATS" mbetet zgjedhja pa ngjyrë. Formati (ks / europass / eu / us /
+// uk / ats) vendos çka shfaqet (p.sh. datëlindja) dhe rendin; dizajni si duket.
+// HTML për expo-print: A4, fonte që ekzistojnë në iOS dhe Android, pa imazhe dhe pa fonte nga rrjeti.
+// Pa importe nga app-i: tests/cv-dizajnet.test.mjs.
+import {
+  EMRAT_E_GRUPEVE,
+  eshteListe,
+  grupetPerShfaqje,
+  lidhjetPerShfaqje,
+  ndajPikat,
+  pikatE,
+  type GrupiAftesive,
+  type LidhjetECV,
+  type StatusiIProjektit,
+} from "./cv-permbajtja.ts";
 
 export type FormatiCVDizajn = "ks" | "europass" | "eu" | "us" | "uk" | "ats";
 export type GjuhaCVDizajn = "sq" | "en";
@@ -17,21 +31,39 @@ export type CvPerDizajn = {
   datelindja: string | null;
   profili: string;
   arsimi: { programi: string; institucioni: string; periudha: string }[];
-  pervoja: { roli: string; vendi: string; periudha: string; pershkrimi: string }[];
-  projektet: { titulli: string; pershkrimi: string; linku: string | null }[];
+  pervoja: { roli: string; vendi: string; periudha: string; pershkrimi: string; pikat?: string[] }[];
+  projektet: {
+    titulli: string;
+    pershkrimi: string;
+    linku: string | null;
+    pikat?: string[];
+    stack?: string[];
+    periudha?: string | null;
+    statusi?: StatusiIProjektit | null;
+  }[];
   aftesite: string[];
   gjuhet: { gjuha: string; niveli: string }[];
+  // CV-ja e përmirësuar (cv-create "permireso", 10.12); CV-të e vjetra s'i kanë.
+  aftesite_grupet?: GrupiAftesive[];
+  lidhjet?: LidhjetECV;
 };
 
-export type Dizajni = "klasik" | "modern" | "kompakt" | "kreativ" | "minimal" | "imi";
+export type Dizajni = "karriera" | "klasik" | "kompakt" | "thjeshte" | "imi";
+
+/** Parazgjedhja (10.12): Karriera, edhe kur CV-ja origjinale kishte dizajnin e vet ("Si CV-ja ime" mbetet zgjedhje). */
+export const DIZAJNI_PARAZGJEDHUR: Dizajni = "karriera";
 
 export const DIZAJNET: { id: Exclude<Dizajni, "imi">; emri: string; pershkrimi: string }[] = [
+  { id: "karriera", emri: "Karriera", pershkrimi: "Një kolonë, theks i qetë portokalli" },
   { id: "klasik", emri: "Klasik", pershkrimi: "Një kolonë, tituj serif" },
-  { id: "modern", emri: "Modern", pershkrimi: "Kolonë anësore me ngjyrë" },
   { id: "kompakt", emri: "Kompakt", pershkrimi: "I dendur, në një faqe" },
-  { id: "kreativ", emri: "Kreativ", pershkrimi: "Koka me ngjyrë" },
-  { id: "minimal", emri: "Minimal", pershkrimi: "Shumë hapësirë, pa vija" },
+  { id: "thjeshte", emri: "I thjeshtë · ATS", pershkrimi: "Pa ngjyrë, për sistemet automatike" },
 ];
+
+/** Dizajnet që njihen sot; një zgjedhje e vjetër e ruajtur në telefon ("modern", "kreativ"…) bie te parazgjedhja. */
+export function dizajniINjohur(v: unknown): Dizajni | null {
+  return v === "imi" || DIZAJNET.some((d) => d.id === v) ? (v as Dizajni) : null;
+}
 
 export const SEKSIONET = ["profili", "pervoja", "projektet", "arsimi", "aftesite", "gjuhet"] as const;
 export type Seksioni = (typeof SEKSIONET)[number];
@@ -82,14 +114,15 @@ export function zgjidhDizajnin(analiza: { stili?: unknown; cilesia_e_dizajnit?: 
   const stili = lexoStilin(analiza?.stili);
   const cilesia = typeof analiza?.cilesia_e_dizajnit === "string" ? analiza.cilesia_e_dizajnit.toLowerCase() : null;
   const eMire = cilesia === "good" || cilesia === "mire" || cilesia === "e_mire";
-  if (stili && eMire) return { dizajni: "imi", shenimi: null, stili };
+  // 10.12: parazgjedhja është gjithmonë Karriera; "Si CV-ja ime" ofrohet kur dizajni origjinal ishte i mirë.
+  if (stili && eMire) return { dizajni: DIZAJNI_PARAZGJEDHUR, shenimi: null, stili };
   if (stili && cilesia)
     return {
-      dizajni: "modern",
-      shenimi: "Dizajni i CV-së sate s'lexohej mirë (ngjyra, rendi ose kontrasti): e nisëm me Modern.",
-      stili,
+      dizajni: DIZAJNI_PARAZGJEDHUR,
+      shenimi: "Dizajni i CV-së sate s'lexohej mirë (ngjyra, rendi ose kontrasti): e nisëm me Karrierën.",
+      stili: null,
     };
-  return { dizajni: "modern", shenimi: null, stili };
+  return { dizajni: DIZAJNI_PARAZGJEDHUR, shenimi: null, stili: null };
 }
 
 // ---------- Teksti ----------
@@ -110,31 +143,101 @@ export function titujt(gjuha: GjuhaCVDizajn): Record<Seksioni, string> {
   };
 }
 
+const STATUSI: Record<GjuhaCVDizajn, Record<StatusiIProjektit, string>> = {
+  sq: { aktiv: "në zhvillim", perfunduar: "përfunduar" },
+  en: { aktiv: "in progress", perfunduar: "completed" },
+};
+
 const PA_DATELINDJE: FormatiCVDizajn[] = ["us", "uk", "ats"];
 
+/** Kontaktet e kokës: email, telefoni, qyteti, datëlindja (sipas formatit), pastaj GitHub / LinkedIn / portfolio. */
 export function kontaktet(cv: CvPerDizajn, formati: FormatiCVDizajn): string[] {
-  return [cv.email, cv.telefoni, cv.qyteti, PA_DATELINDJE.includes(formati) ? null : cv.datelindja].filter(
-    (v): v is string => !!v,
-  );
+  return [
+    ...[cv.email, cv.telefoni, cv.qyteti, PA_DATELINDJE.includes(formati) ? null : cv.datelindja].filter(
+      (v): v is string => !!v && v.trim().length > 0,
+    ),
+    ...lidhjetPerShfaqje(cv.lidhjet),
+  ];
+}
+
+/** Një kontakt si HTML: lidhjet (domen.tld/…) bëhen të prekshme në PDF, pa nënvizim. */
+function kontaktiHtml(k: string): string {
+  const e = escapeHtml(k);
+  if (/^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(k) && !k.includes("@")) return `<a href="https://${e}">${e}</a>`;
+  return e;
+}
+
+/** Pikat si listë e vërtetë (<ul>); një tekst pa shenja mbetet paragraf. */
+function pikatHtml(pershkrimi: string, pikat: string[] | undefined): string {
+  const e = escapeHtml;
+  const lista = pikatE({ pershkrimi, pikat });
+  if (lista.length === 0) return "";
+  if (!pikat?.length && !eshteListe(pershkrimi, ndajPikat(pershkrimi))) return `<p>${e(lista.join(" "))}</p>`;
+  return `<ul class="pikat">${lista.map((p) => `<li>${e(p)}</li>`).join("")}</ul>`;
+}
+
+function projektiHtml(p: CvPerDizajn["projektet"][number], gjuha: GjuhaCVDizajn): string {
+  const e = escapeHtml;
+  const djathtas = [p.periudha ?? "", p.statusi ? STATUSI[gjuha][p.statusi] : ""].filter(Boolean).join(" · ");
+  const nen = [p.stack?.length ? e(p.stack.join(", ")) : "", p.linku ? kontaktiHtml(p.linku.replace(/^https?:\/\//i, "").replace(/\/+$/, "")) : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const permbledhja = p.pikat?.length && p.pershkrimi.trim() ? `<p>${e(p.pershkrimi.trim())}</p>` : "";
+  const trupi = p.pikat?.length ? permbledhja + pikatHtml("", p.pikat) : pikatHtml(p.pershkrimi, undefined);
+  return `<div class="z"><div class="zk"><b>${e(p.titulli)}</b>${djathtas ? `<span>${e(djathtas)}</span>` : ""}</div>${
+    nen ? `<div class="zv">${nen}</div>` : ""
+  }${trupi}</div>`;
+}
+
+/** Aftësitë: në grupe me titull kur janë shumë, përndryshe një rresht. */
+function aftesiteHtml(cv: CvPerDizajn, gjuha: GjuhaCVDizajn): string {
+  const e = escapeHtml;
+  const grupet = grupetPerShfaqje(cv);
+  if (grupet.length === 0) return "";
+  if (grupet.length === 1 && grupet[0].grupi === null) return `<p class="af">${grupet[0].aftesite.map(e).join(" · ")}</p>`;
+  return `<div class="grupet">${grupet
+    .map((g) => `<div class="gr"><b>${e(g.grupi ? EMRAT_E_GRUPEVE[gjuha][g.grupi] : "")}</b><span>${g.aftesite.map(e).join(" · ")}</span></div>`)
+    .join("")}</div>`;
 }
 
 /** Përmbajtja HTML e secilit seksion (e njëjtë për të gjitha dizajnet; ndryshon vetëm CSS-ja). Bosh → "". */
-function permbajtja(cv: CvPerDizajn): Record<Seksioni, string> {
+function permbajtja(cv: CvPerDizajn, gjuha: GjuhaCVDizajn): Record<Seksioni, string> {
   const e = escapeHtml;
   return {
-    profili: cv.profili.trim() ? `<p>${e(cv.profili)}</p>` : "",
+    profili: cv.profili.trim() ? `<p>${e(cv.profili.trim())}</p>` : "",
     pervoja: cv.pervoja
-      .map((p) => `<div class="z"><div class="zk"><b>${e(p.roli)}</b><span>${e(p.periudha)}</span></div><div class="zv">${e(p.vendi)}</div><p>${e(p.pershkrimi)}</p></div>`)
+      .map(
+        (p) =>
+          `<div class="z"><div class="zk"><b>${e(p.roli)}</b><span>${e(p.periudha)}</span></div><div class="zv">${e(p.vendi)}</div>${pikatHtml(p.pershkrimi, p.pikat)}</div>`,
+      )
       .join(""),
-    projektet: cv.projektet
-      .map((p) => `<div class="z"><div class="zk"><b>${e(p.titulli)}</b></div><p>${e(p.pershkrimi)}${p.linku ? `<br/><span class="l">${e(p.linku)}</span>` : ""}</p></div>`)
-      .join(""),
+    projektet: cv.projektet.map((p) => projektiHtml(p, gjuha)).join(""),
     arsimi: cv.arsimi
       .map((a) => `<div class="z"><div class="zk"><b>${e(a.programi)}</b><span>${e(a.periudha)}</span></div><div class="zv">${e(a.institucioni)}</div></div>`)
       .join(""),
-    aftesite: cv.aftesite.length ? `<ul class="et">${cv.aftesite.map((a) => `<li>${e(a)}</li>`).join("")}</ul>` : "",
-    gjuhet: cv.gjuhet.length ? `<ul class="et">${cv.gjuhet.map((g) => `<li>${e(g.gjuha)} · ${e(g.niveli)}</li>`).join("")}</ul>` : "",
+    aftesite: aftesiteHtml(cv, gjuha),
+    gjuhet: cv.gjuhet.length ? `<p class="af">${cv.gjuhet.map((g) => `${e(g.gjuha)} · ${e(g.niveli)}`).join("&nbsp;&nbsp;|&nbsp;&nbsp;")}</p>` : "",
   };
+}
+
+// ---------- Dendësia ----------
+
+export type Dendesia = "e_rralle" | "normale" | "e_dendur";
+
+/**
+ * Sa rreshta zë afërsisht CV-ja në A4 (rreth 95 shkronja për rresht, plus kokat e elementeve). Me pak tekst shkronjat
+ * dhe hapësirat rriten (faqja s'mbetet një e treta bosh), me shumë tekst ngushtohen (mbetet në një faqe).
+ */
+export function dendesiaPerCV(cv: CvPerDizajn): Dendesia {
+  const rreshta = (t: string) => (t.trim() ? Math.ceil(t.length / 95) : 0);
+  let n = 6 + rreshta(cv.profili);
+  for (const p of cv.pervoja) n += 2.4 + pikatE(p).reduce((s, x) => s + rreshta(x), 0);
+  for (const p of cv.projektet) n += 1.8 + rreshta(p.pershkrimi) + (p.pikat ?? []).reduce((s, x) => s + rreshta(x), 0);
+  n += cv.arsimi.length * 2.2;
+  n += grupetPerShfaqje(cv).reduce((s, g) => s + Math.max(1, Math.ceil(g.aftesite.join(" · ").length / 75)), 0);
+  n += cv.gjuhet.length ? 1 : 0;
+  n += 2 * 6; // titujt e seksioneve
+  return n < 50 ? "e_rralle" : n < 68 ? "normale" : "e_dendur";
 }
 
 // ---------- CSS ----------
@@ -142,60 +245,80 @@ function permbajtja(cv: CvPerDizajn): Record<Seksioni, string> {
 const SERIF = `Georgia, "Times New Roman", "Noto Serif", serif`;
 const SANS = `"Helvetica Neue", Helvetica, Arial, Roboto, "Noto Sans", sans-serif`;
 
+/** Ngjyrat e dir-d (src/lib/tema.ts, e çelët): teksti, i zbehuri, vija, theksi dhe theksi si tekst (AA mbi të bardhë). */
+export const NGJYRAT_KARRIERA = {
+  teksti: "#141414",
+  zbehur: "#5C5953",
+  vija: "#E4E2DE",
+  theksi: "#F2611D",
+  theksiTekst: "#B93F0A",
+} as const;
+
 const BAZA = `
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { color: #1B1B1B; background: #fff; font-size: 10.5pt; line-height: 1.42; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+a { color: inherit; text-decoration: none; }
 h1 { margin: 0; font-size: 22pt; line-height: 1.1; }
 h2 { margin: 0 0 6pt; font-size: 10.5pt; letter-spacing: .06em; text-transform: uppercase; }
 p { margin: 3pt 0 0; }
-section { margin-top: 13pt; page-break-inside: avoid; }
+section { margin-top: 13pt; }
 .z { margin-bottom: 8pt; page-break-inside: avoid; }
 .zk { display: flex; justify-content: space-between; gap: 8pt; }
 .zk span { color: #666; white-space: nowrap; font-size: 9.5pt; }
 .zv { color: #555; font-size: 9.5pt; }
-.l { color: #555; font-size: 9pt; }
-.et { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4pt 10pt; }
+.pikat { margin: 3pt 0 0; padding-left: 13pt; }
+.pikat li { margin: 1.5pt 0 0; padding-left: 1pt; }
+.grupet .gr { display: flex; gap: 8pt; margin-top: 2.5pt; }
+.grupet .gr b { flex: 0 0 34mm; font-weight: 600; }
+.grupet .gr span { flex: 1; }
 .titulli { margin-top: 3pt; font-size: 11.5pt; color: #444; }
 .kontakt { margin-top: 6pt; font-size: 9.5pt; color: #444; }
 `;
 
-function css(dizajni: Exclude<Dizajni, "imi">, ngjyra: string): string {
+/** Shkronjat dhe hapësirat sipas dendësisë (vetëm Karriera; dizajnet e tjera mbeten si ishin). */
+const DENDESIA: Record<Dendesia, { madhesia: number; rreshti: number; seksioni: number; z: number; padding: string }> = {
+  e_rralle: { madhesia: 10.75, rreshti: 1.5, seksioni: 17, z: 10, padding: "19mm 19mm 17mm" },
+  normale: { madhesia: 10.25, rreshti: 1.42, seksioni: 13, z: 8, padding: "16mm 17mm 14mm" },
+  e_dendur: { madhesia: 9.5, rreshti: 1.34, seksioni: 9, z: 5.5, padding: "12mm 14mm 11mm" },
+};
+
+function cssKarriera(d: Dendesia): string {
+  const k = NGJYRAT_KARRIERA;
+  const x = DENDESIA[d];
+  return `body { font-family: ${SANS}; color: ${k.teksti}; padding: ${x.padding}; font-size: ${x.madhesia}pt; line-height: ${x.rreshti}; }
+header { padding-bottom: ${x.seksioni * 0.7}pt; border-bottom: 1.4pt solid ${k.theksi}; }
+h1 { font-size: ${x.madhesia * 2.25}pt; font-weight: 800; letter-spacing: -.015em; }
+.titulli { color: ${k.teksti}; font-size: ${x.madhesia * 1.12}pt; font-weight: 600; margin-top: 4pt; }
+.kontakt { color: ${k.zbehur}; font-size: ${x.madhesia * 0.88}pt; margin-top: 5pt; }
+.kontakt .nd { color: ${k.vija}; padding: 0 4pt; }
+section { margin-top: ${x.seksioni}pt; }
+h2 { display: flex; align-items: center; gap: 7pt; color: ${k.theksiTekst}; font-size: ${x.madhesia * 0.84}pt; font-weight: 700; letter-spacing: .12em; margin-bottom: ${x.z * 0.6}pt; }
+h2::after { content: ""; flex: 1; height: .6pt; background: ${k.vija}; }
+.z { margin-bottom: ${x.z}pt; }
+.zk b { font-weight: 700; }
+.zk span, .zv { color: ${k.zbehur}; font-size: ${x.madhesia * 0.9}pt; }
+.zk span { font-variant-numeric: tabular-nums; }
+.pikat { padding-left: 12pt; }
+.pikat li::marker { color: ${k.zbehur}; }
+.grupet .gr b { color: ${k.zbehur}; font-size: ${x.madhesia * 0.9}pt; padding-top: .5pt; }
+.af { margin-top: 0; }`;
+}
+
+function css(dizajni: Exclude<Dizajni, "imi" | "karriera" | "thjeshte">): string {
   switch (dizajni) {
     case "klasik":
       return `body { font-family: ${SANS}; padding: 22mm 20mm; }
 h1, h2 { font-family: ${SERIF}; } h1 { font-weight: 700; }
 header { text-align: center; border-bottom: 1.5pt solid #1B1B1B; padding-bottom: 10pt; }
 h2 { border-bottom: .75pt solid #BBB; padding-bottom: 3pt; letter-spacing: .08em; }`;
-    case "modern":
-      return `body { font-family: ${SANS}; padding: 0; }
-.faqe { display: flex; min-height: 297mm; }
-aside { width: 64mm; background: ${ngjyra}; color: #fff; padding: 20mm 8mm 16mm 10mm; }
-aside h1 { font-size: 19pt; } aside .titulli, aside .kontakt { color: rgba(255,255,255,.85); }
-aside h2 { color: #fff; border-bottom: .75pt solid rgba(255,255,255,.4); padding-bottom: 3pt; }
-aside .et { display: block; } aside .et li { margin-bottom: 3pt; }
-main { flex: 1; padding: 20mm 14mm 16mm 12mm; }
-main h2 { color: ${ngjyra}; }`;
     case "kompakt":
       return `body { font-family: ${SANS}; padding: 12mm 13mm; font-size: 9.5pt; line-height: 1.32; }
 h1 { font-size: 18pt; } .titulli { font-size: 10pt; } section { margin-top: 8pt; }
 header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1pt solid #1B1B1B; padding-bottom: 6pt; }
 header .kontakt { text-align: right; margin: 0; }
-h2 { font-size: 9pt; margin-bottom: 3pt; } .z { margin-bottom: 5pt; }`;
-    case "kreativ":
-      return `body { font-family: ${SANS}; padding: 0 0 14mm; }
-header { background: ${ngjyra}; color: #fff; padding: 18mm 18mm 12mm; }
-header .titulli, header .kontakt { color: rgba(255,255,255,.88); }
-.trupi { padding: 2mm 18mm 0; }
-h2 { color: ${ngjyra}; display: flex; align-items: center; gap: 6pt; }
-h2::before { content: ""; width: 14pt; height: 3pt; border-radius: 2pt; background: ${ngjyra}; display: inline-block; }
-.et li { background: #F2F2F2; border-radius: 9pt; padding: 1.5pt 7pt; }`;
-    case "minimal":
-      return `body { font-family: ${SANS}; padding: 26mm 24mm; color: #222; }
-h1 { font-weight: 300; font-size: 26pt; letter-spacing: -.01em; }
-h2 { font-weight: 600; color: #888; letter-spacing: .14em; font-size: 8.5pt; }
-section { margin-top: 18pt; } .zk span { color: #999; }`;
+h2 { font-size: 9pt; margin-bottom: 3pt; } .z { margin-bottom: 5pt; } .grupet .gr b { flex-basis: 30mm; }`;
   }
 }
 
@@ -210,16 +333,21 @@ function cssEImja(s: StiliICV): string {
         : `header { border-bottom: 1.2pt solid ${s.ngjyra}; padding-bottom: 8pt; }`;
   const dyKolona =
     s.faqosja === "dy_kolona"
-      ? `.kolonat { display: flex; gap: 10mm; } .kolonat .m { flex: 1.7; } .kolonat .a { flex: 1; } .a .et { display: block; } .a .et li { margin-bottom: 3pt; }`
+      ? `.kolonat { display: flex; gap: 10mm; } .kolonat .m { flex: 1.7; } .kolonat .a { flex: 1; } .a .grupet .gr { display: block; } .a .grupet .gr b { display: block; }`
       : "";
   return `body { font-family: ${fonti}; padding: 18mm 18mm; } h2 { color: ${s.ngjyra}; } ${koka} ${dyKolona}`;
 }
 
+/** I thjeshtë · ATS: një kolonë, Arial, pa ngjyrë, pa tabela dhe pa grafika. */
+const CSS_ATS = `body { font-family: Arial, Helvetica, sans-serif; padding: 16mm; font-size: 10.5pt; } h2 { font-size: 11pt; border-bottom: .75pt solid #000; padding-bottom: 2pt; } .zk { display: block; } .zk span::before { content: " · "; } .grupet .gr { display: block; } .grupet .gr b::after { content: ": "; } .grupet .gr b { font-weight: 700; }`;
+
 // ---------- HTML ----------
 
-function koka(cv: CvPerDizajn, formati: FormatiCVDizajn): string {
+function koka(cv: CvPerDizajn, formati: FormatiCVDizajn, ndaresi = " · "): string {
   const e = escapeHtml;
-  return `<h1>${e(cv.emri)}</h1><div class="titulli">${e(cv.titulli)}</div><div class="kontakt">${kontaktet(cv, formati).map(e).join(" · ")}</div>`;
+  return `<h1>${e(cv.emri)}</h1>${cv.titulli.trim() ? `<div class="titulli">${e(cv.titulli)}</div>` : ""}<div class="kontakt">${kontaktet(cv, formati)
+    .map(kontaktiHtml)
+    .join(ndaresi)}</div>`;
 }
 
 function seksionet(lista: readonly Seksioni[], p: Record<Seksioni, string>, t: Record<Seksioni, string>): string {
@@ -236,14 +364,10 @@ const RENDI: Record<FormatiCVDizajn, Seksioni[]> = {
 };
 
 /** ATS: gjithmonë i thjeshtë (një kolonë, pa ngjyra, pa tabela), sido që të jetë dizajni. */
-function htmlATS(cv: CvPerDizajn, gjuha: GjuhaCVDizajn): string {
+function htmlATS(cv: CvPerDizajn, formati: FormatiCVDizajn, gjuha: GjuhaCVDizajn): string {
   const t = titujt(gjuha);
-  const p = permbajtja(cv);
-  return dokumenti(
-    gjuha,
-    `body { font-family: Arial, Helvetica, sans-serif; padding: 16mm; font-size: 10.5pt; } h2 { font-size: 11pt; } .zk { display: block; } .zk span::before { content: " · "; } .et { display: block; } .et li { display: inline; } .et li + li::before { content: ", "; }`,
-    `<header>${koka(cv, "ats")}</header>${seksionet(RENDI.ats, p, t)}`,
-  );
+  const p = permbajtja(cv, gjuha);
+  return dokumenti(gjuha, CSS_ATS, `<header>${koka(cv, formati)}</header>${seksionet(RENDI[formati], p, t)}`);
 }
 
 function dokumenti(gjuha: GjuhaCVDizajn, stili: string, trupi: string): string {
@@ -252,7 +376,7 @@ function dokumenti(gjuha: GjuhaCVDizajn, stili: string, trupi: string): string {
 
 /**
  * HTML-ja e PDF-së: `dizajni` vendos pamjen, `formati` çka shfaqet dhe radhën e seksioneve (ATS gjithmonë i thjeshtë).
- * "imi" pa `stili` bie te Modern. `ngjyra` e Modern/Kreativ: e stilit origjinal kur dihet, përndryshe blu e errët.
+ * "imi" pa `stili` bie te Karriera.
  */
 export function krijoHtmlCV(
   cv: CvPerDizajn,
@@ -261,9 +385,9 @@ export function krijoHtmlCV(
   dizajni: Dizajni,
   stili: StiliICV | null = null,
 ): string {
-  if (formati === "ats") return htmlATS(cv, gjuha);
+  if (formati === "ats" || dizajni === "thjeshte") return htmlATS(cv, formati, gjuha);
   const t = titujt(gjuha);
-  const p = permbajtja(cv);
+  const p = permbajtja(cv, gjuha);
   const rendi = RENDI[formati];
 
   if (dizajni === "imi" && stili) {
@@ -280,28 +404,24 @@ export function krijoHtmlCV(
     return dokumenti(gjuha, cssEImja(stili), `<header>${koka(cv, formati)}</header>${seksionet(rendiIm, p, t)}`);
   }
 
-  const d: Exclude<Dizajni, "imi"> = dizajni === "imi" ? "modern" : dizajni;
-  const ngjyra = stili?.ngjyra ?? "#1F3A5F";
-  if (d === "modern") {
-    const anesore: Seksioni[] = ["aftesite", "gjuhet"];
-    return dokumenti(
-      gjuha,
-      css(d, ngjyra),
-      `<div class="faqe"><aside>${koka(cv, formati)}${seksionet(anesore, p, t)}</aside><main>${seksionet(rendi.filter((s) => !anesore.includes(s)), p, t)}</main></div>`,
-    );
+  if (dizajni === "klasik" || dizajni === "kompakt") {
+    if (dizajni === "kompakt") {
+      const e = escapeHtml;
+      return dokumenti(
+        gjuha,
+        css(dizajni),
+        `<header><div><h1>${e(cv.emri)}</h1><div class="titulli">${e(cv.titulli)}</div></div><div class="kontakt">${kontaktet(cv, formati).map(kontaktiHtml).join("<br/>")}</div></header>${seksionet(rendi, p, t)}`,
+      );
+    }
+    return dokumenti(gjuha, css(dizajni), `<header>${koka(cv, formati)}</header>${seksionet(rendi, p, t)}`);
   }
-  if (d === "kreativ") {
-    return dokumenti(gjuha, css(d, ngjyra), `<header>${koka(cv, formati)}</header><div class="trupi">${seksionet(rendi, p, t)}</div>`);
-  }
-  if (d === "kompakt") {
-    const e = escapeHtml;
-    return dokumenti(
-      gjuha,
-      css(d, ngjyra),
-      `<header><div><h1>${e(cv.emri)}</h1><div class="titulli">${e(cv.titulli)}</div></div><div class="kontakt">${kontaktet(cv, formati).map(e).join("<br/>")}</div></header>${seksionet(rendi, p, t)}`,
-    );
-  }
-  return dokumenti(gjuha, css(d, ngjyra), `<header>${koka(cv, formati)}</header>${seksionet(rendi, p, t)}`);
+
+  // Karriera (parazgjedhja, edhe për "imi" pa stil).
+  return dokumenti(
+    gjuha,
+    cssKarriera(dendesiaPerCV(cv)),
+    `<header>${koka(cv, formati, '<span class="nd">|</span>')}</header>${seksionet(rendi, p, t)}`,
+  );
 }
 
 /** Përmasat e A4-së për expo-print (pika, 72 dpi). */
