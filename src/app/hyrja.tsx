@@ -31,6 +31,7 @@ import {
 } from "@/lib/hyrja";
 import { useDridhja } from "@/lib/levizja";
 import { filloKthimin, kthehuISigurt, pastroKthimin, useKthimi, veprimiNgaParametri } from "@/lib/mysafiri";
+import { RRUGA_E_SOT, kuPasHyrjes } from "@/lib/pas-hyrjes";
 import { prekja } from "@/lib/prekja";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { ruajPunen } from "@/lib/ruajtura";
@@ -187,12 +188,14 @@ export default function Hyrja() {
     return () => pastroKthimin();
   }, [ngaMysafiri, params.kthehu, params.veprimi]);
 
-  // Profili i kërkuesit është gati (pas hyrjes, ose pas zgjedhjes së rolit te regjistrimi): veprimi që mysafiri kishte nisur
-  // (⭐) kryhet, pastaj ky ekran mbyllet dhe hapet `kthehu`. Organizatat s'kalojnë këtu: rojet i çojnë te Punët e mia.
+  // Profili i kërkuesit është gati (pas hyrjes, ose pas zgjedhjes së rolit te regjistrimi). Hyrja e thjeshtë të çon te Sot
+  // (src/lib/pas-hyrjes.ts); kur mysafiri kishte nisur diçka, veprimi (⭐) kryhet, ky ekran mbyllet dhe hapet `kthehu`.
+  // Organizatat s'kalojnë këtu: rojet i çojnë te Punët e mia.
   useEffect(() => {
     if (!kthimi || profili?.lloji !== "kerkues" || uKthye.current) return;
     uKthye.current = true;
-    const { kthehu, veprimi } = kthimi;
+    const { veprimi } = kthimi;
+    const ku = kuPasHyrjes(kthimi);
     (async () => {
       if (veprimi?.lloji === "ruaj") {
         try {
@@ -202,12 +205,14 @@ export default function Hyrja() {
           njofto("Puna s'u ruajt. Provoje përsëri te puna.", "gabim");
         }
       }
-      if (router.canGoBack()) {
-        router.back();
-        if (kthehu) router.push(kthehu as Href);
-      } else {
-        router.replace((kthehu ?? "/") as Href);
+      if (!router.canGoBack()) {
+        router.replace((ku.lloji === "mbrapa" && ku.kthehu ? ku.kthehu : RRUGA_E_SOT) as Href);
+        return;
       }
+      // Hyrja (dhe mirëseardhja që u zëvendësua prej saj) del nga stack-u; poshtë janë tab-at e mysafirit.
+      router.back();
+      if (ku.lloji === "sot") router.navigate(RRUGA_E_SOT as Href);
+      else if (ku.kthehu) router.push(ku.kthehu as Href);
     })();
   }, [kthimi, profili, router, njofto]);
 
