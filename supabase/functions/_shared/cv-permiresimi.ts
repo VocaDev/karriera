@@ -245,11 +245,54 @@ export function emratELejuar(cv: CvBaze, puna: PunaESynuar | null): string {
 
 const STATUSI_NE_TITULL = /\s*[([](?:projekt\s+)?(?:aktiv|në zhvillim|ne zhvillim|active|ongoing|in progress|përfunduar|completed)[)\]]\s*$/iu;
 
+// ---------- Një zë në profil (shqip) ----------
+
+/** Temat e foljeve të zakonshme të CV-së që zgjohen me "-oj" (ndërt-oj, pun-oj, analiz-oj…). */
+const FOLJET_OJ = [
+  "ndërt", "pun", "krij", "analiz", "zhvill", "mës", "studi", "automatiz", "pastr", "organiz", "koordin",
+  "përmirës", "dizajn", "vizualiz", "implement", "test", "optimiz", "integr", "menaxh", "dëshir", "syn",
+  "kërk", "program", "ndihm", "trajn", "prezant", "dokument", "fit", "përfund",
+];
+const TEMA = `(${FOLJET_OJ.join("|")})`;
+const KUFI_P = "(?<![\\p{L}])";
+const KUFI_M = "(?![\\p{L}])";
+
+/** Ruan shkronjën e madhe të fjalës së parë kur fjala zëvendësohet. */
+function siOrigjinali(origjinali: string, e_re: string): string {
+  return origjinali[0] === origjinali[0].toUpperCase() ? e_re[0].toUpperCase() + e_re.slice(1) : e_re;
+}
+
+const ZERI_I_TRETE: [RegExp, (m: string, ...g: string[]) => string][] = [
+  // "ka ndërtuar" → "kam ndërtuar", "ka përvojë" → "kam përvojë"
+  [new RegExp(`${KUFI_P}ka (\\p{L}+uar|përvojë)${KUFI_M}`, "giu"), (m, f) => siOrigjinali(m, `kam ${f}`)],
+  // "të punojë" → "të punoj"
+  [new RegExp(`${KUFI_P}të ${TEMA}ojë${KUFI_M}`, "giu"), (m, t) => siOrigjinali(m, `të ${t}oj`)],
+  // "ndërton" → "ndërtoj", "dëshiron" → "dëshiroj"
+  [new RegExp(`${KUFI_P}${TEMA}on${KUFI_M}`, "giu"), (m, t) => siOrigjinali(m, `${t}oj`)],
+  // "pastroi" → "pastrova"
+  [new RegExp(`${KUFI_P}${TEMA}oi${KUFI_M}`, "giu"), (m, t) => siOrigjinali(m, `${t}ova`)],
+  // "është studente" → "jam studente"
+  [new RegExp(`${KUFI_P}është (student|studente)${KUFI_M}`, "giu"), (m, f) => siOrigjinali(m, `jam ${f}`)],
+];
+
+/**
+ * Profili në shqip me një zë: veta e parë pa "Unë". Haiku ndonjëherë e nis me "Studente … që ndërton" dhe vazhdon
+ * me "punova", ose kalon te "Ka ndërtuar … dhe dëshiron të punojë". Ndreqen vetëm foljet e zakonshme të CV-së
+ * (lista më lart), pa prekur emrat (p.sh. "Python"); hapja "Student(e) …" bëhet "Jam student(e) …".
+ */
+export function njeZeriNeProfil(profili: string): { teksti: string; ndryshuar: boolean } {
+  let t = profili;
+  for (const [re, f] of ZERI_I_TRETE) t = t.replace(re, f as (m: string, ...g: string[]) => string);
+  t = t.replace(/(^|[.!?]\s+)Unë\s+(\p{L})/gu, (_m, para: string, l: string) => para + l.toUpperCase());
+  t = t.replace(/^(Student|Studente)(?![\p{L}])/u, (m) => `Jam ${m.toLowerCase()}`);
+  return { teksti: t, ndryshuar: t !== profili };
+}
+
 export type RezultatiIPermiresimit = {
   cv: CvBaze;
   ndryshimet: Ndryshimi[];
   /** Vetëm numra, për log-un (kurrë përmbajtja). */
-  hequr: { numra: number; lidhje: number; aftesi: number; teknologji: number };
+  hequr: { numra: number; lidhje: number; aftesi: number; teknologji: number; zeri: number };
 };
 
 /**
@@ -259,9 +302,10 @@ export function pergatitPermiresimin(
   ai: PermiresimiNgaAI,
   origjinali: CvBaze,
   puna: PunaESynuar | null,
+  gjuha: "sq" | "en" = "sq",
 ): RezultatiIPermiresimit {
   const burimi = tekstiIPlote(origjinali);
-  const hequr = { numra: 0, lidhje: 0, aftesi: 0, teknologji: 0 };
+  const hequr = { numra: 0, lidhje: 0, aftesi: 0, teknologji: 0, zeri: 0 };
   const numra = (t: string) => {
     const r = pastroNumrat(hapesira(t), burimi);
     hequr.numra += r.hequr;
@@ -272,7 +316,10 @@ export function pergatitPermiresimin(
   const lejuar = emratELejuar(origjinali, puna);
   const synimiIVjeter = gjejSynimin(origjinali.profili, emratELejuar(origjinali, null));
   const profiliAI = hiqSynimet(numra(ai.profili), lejuar).teksti;
-  const profili = profiliAI || hiqSynimet(origjinali.profili, lejuar).teksti;
+  const profiliPaZe = profiliAI || hiqSynimet(origjinali.profili, lejuar).teksti;
+  const zeri = gjuha === "sq" ? njeZeriNeProfil(profiliPaZe) : { teksti: profiliPaZe, ndryshuar: false };
+  if (zeri.ndryshuar) hequr.zeri = 1;
+  const profili = zeri.teksti;
   const titulli = hapesira(ai.titulli) ? numra(ai.titulli) : origjinali.titulli;
 
   // 1. Përvoja: rolet, vendet dhe periudhat nga origjinali; pikat nga AI-ja (kur i ka).

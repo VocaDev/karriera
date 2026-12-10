@@ -222,22 +222,85 @@ function permbajtja(cv: CvPerDizajn, gjuha: GjuhaCVDizajn): Record<Seksioni, str
 
 // ---------- Dendësia ----------
 
-export type Dendesia = "e_rralle" | "normale" | "e_dendur";
+export type Dendesia = "e_rralle" | "normale" | "e_dendur" | "e_ngjeshur";
+
+/** Shkronjat dhe hapësirat e Karrierës sipas dendësisë (pt; mbushja e faqes në mm). Dizajnet e tjera s'ndryshojnë. */
+export const DENDESIA: Record<
+  Dendesia,
+  { madhesia: number; rreshti: number; seksioni: number; z: number; siper: number; anash: number; poshte: number }
+> = {
+  e_rralle: { madhesia: 10.5, rreshti: 1.45, seksioni: 14, z: 9, siper: 17, anash: 18, poshte: 15 },
+  normale: { madhesia: 10, rreshti: 1.38, seksioni: 11, z: 7, siper: 14, anash: 16, poshte: 12 },
+  e_dendur: { madhesia: 9.4, rreshti: 1.3, seksioni: 8, z: 5, siper: 11, anash: 13, poshte: 10 },
+  // Vetëm kur pa të CV-ja kalon pak në faqen e dytë (p.sh. vetëm Gjuhët).
+  e_ngjeshur: { madhesia: 9, rreshti: 1.25, seksioni: 6.5, z: 4, siper: 9, anash: 12, poshte: 8 },
+};
+
+const PT_NE_MM = 72 / 25.4;
+/** Gjerësia mesatare e një shkronje në Helvetica/Arial (pjesë e madhësisë), pak e madhe që vlerësimi të jetë i sigurt. */
+const SHKRONJA = 0.5;
+
+/** Lartësia e lirë e faqes A4 (pt) për një dendësi. */
+export function lartesiaEFaqes(d: Dendesia): number {
+  return (297 - DENDESIA[d].siper - DENDESIA[d].poshte) * PT_NE_MM;
+}
 
 /**
- * Sa rreshta zë afërsisht CV-ja në A4 (rreth 95 shkronja për rresht, plus kokat e elementeve). Me pak tekst shkronjat
- * dhe hapësirat rriten (faqja s'mbetet një e treta bosh), me shumë tekst ngushtohen (mbetet në një faqe).
+ * Sa pt zë afërsisht CV-ja në Karrierë me dendësinë `d`: e njëjta faqosje si CSS-ja (koka, tituj, pika, grupe),
+ * me rreshta të llogaritur nga gjatësia e tekstit dhe gjerësia e kolonës.
  */
-export function dendesiaPerCV(cv: CvPerDizajn): Dendesia {
-  const rreshta = (t: string) => (t.trim() ? Math.ceil(t.length / 95) : 0);
-  let n = 6 + rreshta(cv.profili);
-  for (const p of cv.pervoja) n += 2.4 + pikatE(p).reduce((s, x) => s + rreshta(x), 0);
-  for (const p of cv.projektet) n += 1.8 + rreshta(p.pershkrimi) + (p.pikat ?? []).reduce((s, x) => s + rreshta(x), 0);
-  n += cv.arsimi.length * 2.2;
-  n += grupetPerShfaqje(cv).reduce((s, g) => s + Math.max(1, Math.ceil(g.aftesite.join(" · ").length / 75)), 0);
-  n += cv.gjuhet.length ? 1 : 0;
-  n += 2 * 6; // titujt e seksioneve
-  return n < 50 ? "e_rralle" : n < 68 ? "normale" : "e_dendur";
+export function lartesiaEVleresuar(cv: CvPerDizajn, d: Dendesia, formati: FormatiCVDizajn = "ks"): number {
+  const x = DENDESIA[d];
+  const m = x.madhesia;
+  const gjeresia = (210 - 2 * x.anash) * PT_NE_MM;
+  const rr = (t: string, w = gjeresia, madh = m) => (t.trim() ? Math.ceil((t.trim().length * madh * SHKRONJA) / w) : 0);
+  const L = m * x.rreshti;
+  const Lv = m * 0.9 * x.rreshti; // rreshtat e zbehur (vendi, stack-u)
+  const pikat = (lista: string[]) => (lista.length ? 3 + lista.reduce((s, t) => s + 1.5 + rr(t, gjeresia - 12) * L, 0) : 0);
+
+  let h = m * 2.25 * 1.1; // emri
+  if (cv.titulli.trim()) h += 4 + m * 1.12 * x.rreshti;
+  h += 5 + Math.max(1, rr(kontaktet(cv, formati).join(" | "), gjeresia, m * 0.88)) * m * 0.88 * x.rreshti;
+  h += x.seksioni * 0.7 + 1.4;
+
+  const seksioni = (trupi: number) => (trupi > 0 ? x.seksioni + m * 0.84 * x.rreshti + x.z * 0.6 + trupi : 0);
+  h += seksioni(cv.profili.trim() ? 3 + rr(cv.profili) * L : 0);
+  h += seksioni(cv.arsimi.reduce((s) => s + L + Lv + x.z, 0));
+  h += seksioni(cv.pervoja.reduce((s, p) => s + L + (p.vendi.trim() ? Lv : 0) + pikat(pikatE(p)) + x.z, 0));
+  h += seksioni(
+    cv.projektet.reduce((s, p) => {
+      const nen = p.stack?.length || p.linku ? Lv : 0;
+      const trupi = p.pikat?.length ? (p.pershkrimi.trim() ? 3 + rr(p.pershkrimi) * L : 0) + pikat(p.pikat) : 3 + rr(p.pershkrimi) * L;
+      return s + L + nen + trupi + x.z;
+    }, 0),
+  );
+  const grupet = grupetPerShfaqje(cv);
+  const etiketa = 34 * PT_NE_MM + 8;
+  h += seksioni(
+    grupet.length === 1 && grupet[0].grupi === null
+      ? rr(grupet[0].aftesite.join(" · ")) * L
+      : grupet.reduce((s, g) => s + 2.5 + Math.max(1, rr(g.aftesite.join(" · "), gjeresia - etiketa)) * L, 0),
+  );
+  h += seksioni(cv.gjuhet.length ? rr(cv.gjuhet.map((g) => `${g.gjuha} · ${g.niveli}`).join("  |  ")) * L : 0);
+  return h;
+}
+
+/**
+ * Rezerva: në Chromium (si WebView-i i expo-print) vlerësimi del ~4% më i lartë se lartësia e vërtetë. Te nivelet e
+ * lirshme mbajmë edhe 3% (po s'hyn, niveli tjetër është ende i lexueshëm); te i ngjeshuri, mjafton që të hyjë.
+ */
+const REZERVA = 0.97;
+
+/**
+ * Dendësia më e lirshme me të cilën CV-ja hyn në një faqe A4: me pak tekst shkronjat dhe hapësirat rriten (faqja
+ * s'mbetet bosh), me më shumë ngushtohen deri në 9 pt. Kur s'hyn as ashtu, mbetet e dendur (më e lexueshme) dhe
+ * kalon në faqen e dytë me seksione të plota (CSS: titulli s'mbetet vetëm në fund të faqes).
+ */
+export function dendesiaPerCV(cv: CvPerDizajn, formati: FormatiCVDizajn = "ks"): Dendesia {
+  for (const d of ["e_rralle", "normale", "e_dendur", "e_ngjeshur"] as const) {
+    if (lartesiaEVleresuar(cv, d, formati) <= lartesiaEFaqes(d) * (d === "e_ngjeshur" ? 1 : REZERVA)) return d;
+  }
+  return "e_dendur";
 }
 
 // ---------- CSS ----------
@@ -265,6 +328,9 @@ h2 { margin: 0 0 6pt; font-size: 10.5pt; letter-spacing: .06em; text-transform: 
 p { margin: 3pt 0 0; }
 section { margin-top: 13pt; }
 .z { margin-bottom: 8pt; page-break-inside: avoid; }
+h2 { break-after: avoid; page-break-after: avoid; }
+.s-profili, .s-arsimi, .s-aftesite, .s-gjuhet { break-inside: avoid; page-break-inside: avoid; }
+.z, .pikat li, .grupet .gr { break-inside: avoid; }
 .zk { display: flex; justify-content: space-between; gap: 8pt; }
 .zk span { color: #666; white-space: nowrap; font-size: 9.5pt; }
 .zv { color: #555; font-size: 9.5pt; }
@@ -277,17 +343,10 @@ section { margin-top: 13pt; }
 .kontakt { margin-top: 6pt; font-size: 9.5pt; color: #444; }
 `;
 
-/** Shkronjat dhe hapësirat sipas dendësisë (vetëm Karriera; dizajnet e tjera mbeten si ishin). */
-const DENDESIA: Record<Dendesia, { madhesia: number; rreshti: number; seksioni: number; z: number; padding: string }> = {
-  e_rralle: { madhesia: 10.75, rreshti: 1.5, seksioni: 17, z: 10, padding: "19mm 19mm 17mm" },
-  normale: { madhesia: 10.25, rreshti: 1.42, seksioni: 13, z: 8, padding: "16mm 17mm 14mm" },
-  e_dendur: { madhesia: 9.5, rreshti: 1.34, seksioni: 9, z: 5.5, padding: "12mm 14mm 11mm" },
-};
-
 function cssKarriera(d: Dendesia): string {
   const k = NGJYRAT_KARRIERA;
   const x = DENDESIA[d];
-  return `body { font-family: ${SANS}; color: ${k.teksti}; padding: ${x.padding}; font-size: ${x.madhesia}pt; line-height: ${x.rreshti}; }
+  return `body { font-family: ${SANS}; color: ${k.teksti}; padding: ${x.siper}mm ${x.anash}mm ${x.poshte}mm; font-size: ${x.madhesia}pt; line-height: ${x.rreshti}; }
 header { padding-bottom: ${x.seksioni * 0.7}pt; border-bottom: 1.4pt solid ${k.theksi}; }
 h1 { font-size: ${x.madhesia * 2.25}pt; font-weight: 800; letter-spacing: -.015em; }
 .titulli { color: ${k.teksti}; font-size: ${x.madhesia * 1.12}pt; font-weight: 600; margin-top: 4pt; }
@@ -351,7 +410,7 @@ function koka(cv: CvPerDizajn, formati: FormatiCVDizajn, ndaresi = " · "): stri
 }
 
 function seksionet(lista: readonly Seksioni[], p: Record<Seksioni, string>, t: Record<Seksioni, string>): string {
-  return lista.filter((s) => p[s]).map((s) => `<section><h2>${t[s]}</h2>${p[s]}</section>`).join("");
+  return lista.filter((s) => p[s]).map((s) => `<section class="s-${s}"><h2>${t[s]}</h2>${p[s]}</section>`).join("");
 }
 
 const RENDI: Record<FormatiCVDizajn, Seksioni[]> = {
@@ -419,7 +478,7 @@ export function krijoHtmlCV(
   // Karriera (parazgjedhja, edhe për "imi" pa stil).
   return dokumenti(
     gjuha,
-    cssKarriera(dendesiaPerCV(cv)),
+    cssKarriera(dendesiaPerCV(cv, formati)),
     `<header>${koka(cv, formati, '<span class="nd">|</span>')}</header>${seksionet(rendi, p, t)}`,
   );
 }

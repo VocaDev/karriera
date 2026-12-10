@@ -2,9 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  A4,
+  DENDESIA,
   DIZAJNET,
   DIZAJNI_PARAZGJEDHUR,
   dendesiaPerCV,
+  lartesiaEFaqes,
+  lartesiaEVleresuar,
   dizajniINjohur,
   emriIPdfSeCV,
   krijoHtmlCV,
@@ -136,11 +140,49 @@ test("projekti me detaje: teknologjitë, statusi, linku dhe pikat e ndikimit", (
   assert.match(h, /<p>Platformë rezervimesh<\/p><ul class="pikat"><li>Ndërtova rezervimin online<\/li><\/ul>/);
 });
 
-test("dendesiaPerCV: pak tekst → e rrallë (faqja s'mbetet bosh), shumë tekst → e dendur (një faqe)", () => {
+// CV studenti me përmasat e zakonshme (e shpikur): 2 përvoja, 3 projekte, aftësi në grupe, 2 gjuhë.
+const pika = (n) => Array.from({ length: n }, (_, i) => `Ndërtova modulin ${i} të raportimit me Python dhe SQL për ekipin e shitjes`);
+const pervojaE = (n) => ({ roli: "Asistente IT", vendi: "Shembull SH.P.K. — Prizren", periudha: "2024 – 2025", pershkrimi: "", pikat: pika(n), nga_ai: false });
+const projekti = (t, n) => ({ titulli: t, pershkrimi: "Aplikacion web për ekipin", pikat: pika(n), stack: ["React"], linku: null, nga_ai: false });
+const madhesia = (n) => ({
+  ...CV_SHEMBULL,
+  pervoja: [{ ...CV_SHEMBULL.pervoja[0], pikat: pika(3) }, ...Array.from({ length: n }, () => pervojaE(4))],
+  projektet: [projekti("Rezervo", 2), projekti("Detyrat", 2), projekti("Kafeneja", 1)],
+});
+
+test("dendesiaPerCV: pak tekst → e rrallë; sa më shumë tekst, aq më e ngushtë, deri në 9 pt", () => {
   assert.equal(dendesiaPerCV(CV), "e_rralle");
-  const shume = {
-    ...CV_SHEMBULL,
-    pervoja: Array.from({ length: 4 }, () => ({ ...CV_SHEMBULL.pervoja[0], pikat: Array(4).fill("x".repeat(150)) })),
-  };
+  const radha = ["e_rralle", "normale", "e_dendur", "e_ngjeshur"];
+  let para = 0;
+  for (let n = 0; n <= 2; n++) {
+    const d = dendesiaPerCV(madhesia(n));
+    assert.ok(radha.indexOf(d) >= para, `${n}: ${d}`);
+    para = radha.indexOf(d);
+  }
+  assert.ok(Math.min(...Object.values(DENDESIA).map((x) => x.madhesia)) >= 9);
+});
+
+test("dendesiaPerCV: dendësia e zgjedhur hyn në një A4 sipas vlerësimit (s'kalon asnjë rresht në faqen 2)", () => {
+  for (let n = 0; n <= 2; n++) {
+    const c = madhesia(n);
+    const d = dendesiaPerCV(c);
+    assert.ok(lartesiaEVleresuar(c, d) <= lartesiaEFaqes(d), `${n}: ${d}`);
+  }
+});
+
+test("dendesiaPerCV: kur s'hyn as e ngjeshur, mbetet e dendur (e lexueshme) dhe kalon në faqen e dytë", () => {
+  const shume = { ...madhesia(0), pervoja: Array.from({ length: 6 }, () => pervojaE(6)) };
+  assert.ok(lartesiaEVleresuar(shume, "e_ngjeshur") > lartesiaEFaqes("e_ngjeshur"));
   assert.equal(dendesiaPerCV(shume), "e_dendur");
+});
+
+test("PDF: faqja është A4 (210 × 297 mm në 72 ppi) dhe titulli i seksionit s'mbetet vetëm në fund të faqes", () => {
+  assert.equal(Math.round((A4.width / 72) * 25.4), 210);
+  assert.equal(Math.round((A4.height / 72) * 25.4), 297);
+  const h = krijoHtmlCV(CV_SHEMBULL, "ks", "sq", "karriera");
+  assert.match(h, /@page \{ size: A4; margin: 0; \}/);
+  assert.match(h, /h2 \{ break-after: avoid; page-break-after: avoid; \}/);
+  assert.match(h, /\.s-gjuhet \{ break-inside: avoid|\.s-gjuhet[^{]*\{ break-inside: avoid/);
+  assert.match(h, /<section class="s-gjuhet"><h2>Gjuhët<\/h2>/);
+  assert.match(h, /<section class="s-pervoja"><h2>Përvoja<\/h2>/);
 });

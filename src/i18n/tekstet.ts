@@ -1,4 +1,5 @@
-// Tekstet e app-it në dy gjuhë (Genti, 30.11: zgjedhësi English / Shqip te Cilësimet, parazgjedhja nga telefoni).
+// Tekstet e app-it në dy gjuhë (Genti, 30.11: zgjedhësi English / Shqip te Cilësimet). Parazgjedhja është shqipja
+// (10.12): shumica e ekraneve janë ende vetëm shqip, kështu që telefoni anglisht merrte gjysmë app-i anglisht.
 // Burimi është shqipja; anglishtja duhet të ketë çdo çelës (TypeScript e kontrollon me `Record<CelesiITekstit, string>`).
 // Faza e parë: vetëm ekranet e prekura më 30.11 (mirëseardhja, cilësimet e gjuhës, analiza e CV-së, interesat, rruga
 // e CV-së). Pjesa tjetër e app-it mbetet në shqip derisa të kalojë këtu (shih docs/bordi-aplikacioni.md).
@@ -13,7 +14,7 @@ export const SHQIP = {
   "mireseardhja.gati": "gati",
   "mireseardhja.shembull": "Shembull",
   "cilesimet.gjuhaEApp": "Gjuha e app-it",
-  "cilesimet.gjuhaShenim": "Parazgjedhja është gjuha e telefonit. Disa ekrane janë ende vetëm në shqip.",
+  "cilesimet.gjuhaShenim": "Parazgjedhja është shqipja. Disa ekrane janë ende vetëm në shqip.",
   "cv.analiza.hapi1": "Po e lexoj CV-në",
   "cv.analiza.hapi2": "Po i gjej aftësitë dhe përvojën",
   "cv.analiza.hapi3": "Po i vlerësoj seksionet një nga një",
@@ -106,7 +107,7 @@ export const ANGLISHT: Record<CelesiITekstit, string> = {
   "mireseardhja.gati": "ready",
   "mireseardhja.shembull": "Example",
   "cilesimet.gjuhaEApp": "App language",
-  "cilesimet.gjuhaShenim": "The default is your phone's language. Some screens are still only in Albanian.",
+  "cilesimet.gjuhaShenim": "The default is Albanian. Some screens are still only in Albanian.",
   "cv.analiza.hapi1": "Reading your CV",
   "cv.analiza.hapi2": "Finding your skills and experience",
   "cv.analiza.hapi3": "Reviewing each section",
@@ -161,7 +162,7 @@ export const ANGLISHT: Record<CelesiITekstit, string> = {
   "cv.permireso.ndryshimi.hoqa_synimin": "Removed the sentence aimed at “{detaji}”: the CV now works for any employer.",
   "cv.permireso.ndryshimi.pershtatur": "Tailored it to the “{detaji}” job.",
   "cv.permireso.ndryshimi.aftesite_ne_grupe": "Skills are in {n} groups, the most relevant first.",
-  "cv.permireso.ndryshimi.hoqa_zhurmen": "Removed {detaji}: they add no value to a CV.",
+  "cv.permireso.ndryshimi.hoqa_zhurmen": "Removed {detaji}: tools like this add no value to a CV.",
   "cv.permireso.ndryshimi.projektet_me_detaje": "Projects ({n}) now show their stack and what you achieved.",
   "cv.permireso.ndryshimi.lidhjet": "Your links ({n}) are in the header, where recruiters look.",
   "cv.permireso.ndryshimi.numra_te_hequr": "Removed {n} numbers that weren't in your CV. Add them yourself only if they're true.",
@@ -190,9 +191,12 @@ export const ANGLISHT: Record<CelesiITekstit, string> = {
 
 export type Gjuha = "sq" | "en";
 
-/** Gjuha e parazgjedhur nga telefoni: shqip kur telefoni është në shqip, përndryshe anglisht. */
-export function gjuhaNgaLokalja(lokalja: string | null | undefined): Gjuha {
-  return (lokalja ?? "").toLowerCase().startsWith("sq") ? "sq" : "en";
+/**
+ * Gjuha e app-it nga zgjedhja e ruajtur: "sq" ose "en" vetëm kur përdoruesi e ka zgjedhur vetë (Cilësimet ose çipi
+ * te mirëseardhja); përndryshe shqip, edhe në telefon anglisht, që app-i të mos dalë gjysmë shqip, gjysmë anglisht.
+ */
+export function gjuhaNgaZgjedhja(ruajtur: string | null | undefined): Gjuha {
+  return ruajtur === "en" || ruajtur === "sq" ? ruajtur : "sq";
 }
 
 /** Teksti për çelësin, me {emër} të zëvendësuar. */

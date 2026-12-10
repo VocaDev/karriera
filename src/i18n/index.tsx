@@ -1,24 +1,17 @@
-// Gjuha e app-it: parazgjedhja nga telefoni (Intl, pa paketë të re), zgjedhja te Cilësimet ruhet në telefon.
+// Gjuha e app-it: shqip derisa përdoruesi të zgjedhë vetë (Cilësimet ose çipi te mirëseardhja); zgjedhja ruhet në
+// telefon. Gjuha e telefonit nuk ndiqet më (10.12): shumica e ekraneve janë ende vetëm shqip.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { gjuhaNgaLokalja, perkthe, type CelesiITekstit, type Gjuha } from "./tekstet";
+import { gjuhaNgaZgjedhja, perkthe, type CelesiITekstit, type Gjuha } from "./tekstet";
 
 export type { CelesiITekstit, Gjuha } from "./tekstet";
 
 const CELESI = "karriera.gjuha-e-app";
 
-function gjuhaETelefonit(): Gjuha {
-  try {
-    return gjuhaNgaLokalja(Intl.DateTimeFormat().resolvedOptions().locale);
-  } catch {
-    return "sq";
-  }
-}
-
 type Konteksti = {
   gjuha: Gjuha;
-  /** null = ndjek telefonin. */
+  /** null = s'ka zgjedhur ende (shqip). */
   zgjedhja: Gjuha | null;
   vendos: (g: Gjuha | null) => void;
   t: (celesi: CelesiITekstit, vlerat?: Record<string, string | number>) => string;
@@ -43,7 +36,7 @@ export function GjuhaProvider({ children }: { children: ReactNode }) {
     setZgjedhja(g);
     (g ? AsyncStorage.setItem(CELESI, g) : AsyncStorage.removeItem(CELESI)).catch(() => {});
   }, []);
-  const gjuha = zgjedhja ?? gjuhaETelefonit();
+  const gjuha = gjuhaNgaZgjedhja(zgjedhja);
   const vlera = useMemo<Konteksti>(
     () => ({ gjuha, zgjedhja, vendos, t: (k, v) => perkthe(gjuha, k, v) }),
     [gjuha, zgjedhja, vendos],

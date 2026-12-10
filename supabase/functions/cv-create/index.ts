@@ -121,10 +121,10 @@ async function permireso(
     { funksioni: "cv-create", userId: thirresi.userId },
   );
 
-  const r = pergatitPermiresimin(ai, origjinali, synimi);
+  const r = pergatitPermiresimin(ai, origjinali, synimi, gjuha);
   // Vetëm numra, kurrë përmbajtja e CV-së.
   console.info(
-    `[cv-create] permireso: ${r.ndryshimet.length} ndryshime; hequr ${r.hequr.numra} numra, ${r.hequr.lidhje} lidhje, ${r.hequr.aftesi} aftësi, ${r.hequr.teknologji} teknologji.`,
+    `[cv-create] permireso: ${r.ndryshimet.length} ndryshime; hequr ${r.hequr.numra} numra, ${r.hequr.lidhje} lidhje, ${r.hequr.aftesi} aftësi, ${r.hequr.teknologji} teknologji; zëri ${r.hequr.zeri ? "u njësua" : "ok"}.`,
   );
   return json({ cv: r.cv, ndryshimet: r.ndryshimet });
 }
