@@ -40,7 +40,7 @@ npx eas-cli@27.11.0 env:set --environment preview --name EXPO_PUBLIC_SUPABASE_PU
 
 - Vetëm çelësi **publishable**. Çdo `EXPO_PUBLIC_*` lexohet nga kushdo që e ka APK-në.
 - **Mos përdor `env:push` me `.env`:** i dërgon të gjitha rreshtat, edhe çelësin sekret nëse e ke aty për testet.
-- **Kurrë** `EXPO_PUBLIC_QUICK_LOGIN` ose `EXPO_PUBLIC_DEMO_*` te EAS (fjalëkalimet do të hynin në APK).
+- **Kurrë** fjalëkalime ose çelësa sekretë si `EXPO_PUBLIC_*` te EAS (do të hynin në APK).
 - Për `production` përsërit me `--environment production`.
 
 ## 3. Ndërtimi

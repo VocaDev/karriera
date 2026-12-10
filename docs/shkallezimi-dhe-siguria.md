@@ -28,7 +28,7 @@ Përmbledhja në tri fjali:
 | Prompt injection | ✅ CV-ja dhe shpallja trajtohen si të dhëna, jo udhëzime; dalja kontrollohet me skema Zod | `cv-review/prompt.ts:85`, `portalet/kerkesat.ts:80` (e përdor edhe `lexo-linkun/ai.ts:7`), `_shared/intervista-ai.ts:639` |
 | Sekretet në repo | ✅ asnjë çelës i vërtetë: kërkova `sk-ant-`, `sb_secret_`, `gsk_`, `AIza` në `HEAD` dhe në historinë e git-it; vetëm vlera testi (`sb_secret_prove`) | `git grep`, `git log -S` |
 | Sekretet në app | ✅ app-i merr vetëm URL-në dhe çelësin publik | `src/lib/supabase.ts:9-10` |
-| Llogaritë demo | ⚠️ `EXPO_PUBLIC_DEMO_*_PASSWORD` futen në bundle nëse vendosen në një build. Sot EAS `preview` s'i ka. Mos i vendos kurrë në `production` | `.env.example` |
+| Llogaritë demo | ✅ hyrja demo me një prekje u hoq nga app-i (10.12): asnjë `EXPO_PUBLIC_DEMO_*` në kod ose në build | `src/app/hyrja.tsx` |
 | Fshirja e llogarisë | ✅ fshin skedarët te `cv`, `fotot`, `dokumentet`, pastaj përdoruesin; 26 tabela kanë `on delete cascade`, `perdorimi_ai` dhe `raportimet` bëhen anonime (`set null`) | `fshi-llogarine/logjika.ts:100`, `index.ts:58`, SQL te `pg_constraint` |
 | Log-et | ✅ asnjë CV, email apo përgjigje AI në log; vetëm emra hapash, statuse HTTP dhe numra | `grep console.*` te `supabase/functions` |
 | Fjalëkalimet e rrjedhura | ❌ mbrojtja HaveIBeenPwned është e fikur | advisor `auth_leaked_password_protection` (WARN) |
