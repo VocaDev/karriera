@@ -361,3 +361,44 @@ export function plotesimiIProfilit(d: ProfiliDetajet): { plotesuar: number; gjit
   const mungon = HAPAT_E_NJOHJES.filter((h) => !hapiKaPergjigje(h, d));
   return { plotesuar: HAPAT_E_NJOHJES.length - mungon.length, gjithsej: HAPAT_E_NJOHJES.length, tjetri: mungon[0] ?? null };
 }
+
+// ---------- Njohja hapet vetëm një herë për llogari (roja te _layout.tsx) ----------
+
+/**
+ * A i ka serveri përgjigjet e Njohjes. Fillimi (zgjedhja e rolit) parambush vetëm `fushat`, ndaj ajo s'llogaritet:
+ * duhet të paktën një hap tjetër (qyteti/remote/zhvendosja ose llojet nga hapi 1, ose çdo hap i "Plotëso profilin").
+ */
+export function profiliKaPergjigjeTeNjohjes(d: ProfiliDetajet | null): boolean {
+  return !!d && HAPAT_E_NJOHJES.some((h) => h !== "fushat" && hapiKaPergjigje(h, d));
+}
+
+export type BurimetENjohjes = {
+  /** "U mbyll" në këtë telefon (çdo mbyllje: X, Mbaro, butoni mbrapa, gjesti, rrëshqitja poshtë). */
+  mbyllur: () => Promise<boolean>;
+  /** Hapi i fundit i bërë në këtë telefon (0–4). */
+  hapi: () => Promise<number>;
+  /** Profili në server; `null` = s'ka rresht. Hedh gabim kur s'ka internet ose leximi dështon. */
+  lexoProfilin: () => Promise<ProfiliDetajet | null>;
+  shenoMbyllur: () => Promise<void>;
+};
+
+/**
+ * A duhet hapur Njohja. Serveri është burimi i së vërtetës: telefon i ri, riinstalim ose të dhëna të fshira s'e
+ * rihapin kur profili ka përgjigjet. Pa internet ose me gabim: jo (më mirë ta kapërcejmë se ta bezdisim; Profili e
+ * plotëson më vonë) dhe pa e shënuar, që një nisje tjetër me internet të vendosë sërish.
+ */
+export async function vendosNjohjen(b: BurimetENjohjes): Promise<boolean> {
+  const [mbyllur, hapi] = await Promise.all([b.mbyllur(), b.hapi()]);
+  if (mbyllur || hapi >= 4) return false;
+  let profili: ProfiliDetajet | null;
+  try {
+    profili = await b.lexoProfilin();
+  } catch {
+    return false;
+  }
+  if (profiliKaPergjigjeTeNjohjes(profili)) {
+    await b.shenoMbyllur();
+    return false;
+  }
+  return true;
+}

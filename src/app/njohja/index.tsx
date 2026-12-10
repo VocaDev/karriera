@@ -105,6 +105,15 @@ export default function Njohja() {
     };
   }, [uid]);
 
+  // Çdo mbyllje e modalit numërohet si "e mbylli": X dhe Mbaro (mbyll() më poshtë), por edhe butoni mbrapa i Android-it,
+  // gjesti ose rrëshqitja poshtë në iOS, që s'kalojnë nga mbyll(). Ekranet që hapen sipër (CV-ja) s'e çmontojnë.
+  useEffect(() => {
+    if (!uid) return;
+    return () => {
+      void shenoNjohjenTeMbyllur(uid);
+    };
+  }, [uid]);
+
   const ndrysho = (p: Partial<ProfiliDetajet>) => {
     setGabimIRuajtjes(null);
     setNdryshimet((n) => ({ ...n, ...p }));
