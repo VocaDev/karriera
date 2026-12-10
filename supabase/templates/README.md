@@ -3,7 +3,7 @@
 Dy skedarë:
 
 - `auth.toml`: Site URL, Redirect URLs, gjatësia dhe afati i kodit, subjekti i email-it "Reset password".
-- `rivendosja.html`: shablloni i email-it "Reset password" (kodi 6-shifror + butoni "Hape në app"). Tabela dhe stile inline, pa imazhe nga jashtë: punon në Gmail, Outlook dhe Apple Mail.
+- `rivendosja.html`: shablloni i email-it "Reset password" (kodi 6-shifror + butoni "Hape në app"). Tema e Karrierës (drejtimi D · Gjurmimi), tabela dhe stile inline, me version të errët për Apple Mail. Logoja `unaza-96.png` lexohet nga kjo repo publike (`main`), prandaj shablloni vendoset vetëm pasi PR-ja të jetë në `main`.
 
 Nuk ka `supabase/config.toml` në repo (do t'i ndryshonte komandat e tjera të CLI-së, p.sh. `functions deploy`). Prandaj vendosen nga një dosje e përkohshme.
 
@@ -24,7 +24,7 @@ npx supabase config push --remote=mlnfamjdkmyszvxxhddr --workdir $d
 
 1. Authentication → URL Configuration: **Site URL** = `karriera://`. Te **Redirect URLs** shto `karriera://**` dhe `exps://**/--/fjalekalimi-i-ri` (mbaje `exp://**/--/fjalekalimi-i-ri`).
 2. Authentication → Sign In / Providers → Email: **Email OTP Length** = 6, **Email OTP Expiration** = 3600.
-3. Authentication → Emails → **Reset password**: subjekti `Kodi për fjalëkalim të ri në Karriera`, trupi = përmbajtja e `rivendosja.html`.
+3. Authentication → Emails → **Reset password**: subjekti `{{ .Token }} është kodi yt për fjalëkalim të ri`, trupi = përmbajtja e `rivendosja.html`.
 
 ## Pse
 
