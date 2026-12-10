@@ -21,5 +21,6 @@ otp_length = 6
 otp_expiry = 3600
 
 [auth.email.template.recovery]
-subject = "Kodi për fjalëkalim të ri në Karriera"
+# Kodi në fillim të subjektit: Gmail-i e gjen më lehtë për "Kopjo kodin" (Supabase e plotëson {{ .Token }} edhe këtu).
+subject = "{{ .Token }} është kodi yt për fjalëkalim të ri"
 content_path = "./supabase/templates/rivendosja.html"

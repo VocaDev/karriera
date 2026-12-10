@@ -1,93 +1,141 @@
 <!DOCTYPE html>
-<html lang="sq">
+<html lang="sq" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
-<title>Kodi për fjalëkalim të ri në Karriera</title>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Kodi yt për fjalëkalim të ri në Karriera</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  /* Karriera, drejtimi D · Gjurmimi. Gmail web s'e lexon këtë bllok për temën e errët; Apple Mail dhe iOS Mail po. */
+  body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+  a[x-apple-data-detectors] { color:inherit !important; text-decoration:none !important; }
+  @media (max-width:520px) {
+    .k-karta { padding:28px 22px !important; }
+    .k-kodi { font-size:34px !important; line-height:40px !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .k-sfondi { background-color:#0E0E0F !important; }
+    .k-karta { background-color:#1A1A1C !important; border-color:#2E2E31 !important; }
+    .k-kutia { background-color:#262628 !important; }
+    .k-teksti { color:#F4F4F5 !important; }
+    .k-zbehur { color:#9C9CA3 !important; }
+    .k-vija { border-color:#2E2E31 !important; }
+    .k-theksi { border-top-color:#FF7A3D !important; }
+    .k-butoni { background-color:#F4F4F5 !important; }
+    .k-butoni a { color:#0E0E0F !important; }
+  }
+  /* Outlook.com në temën e errët */
+  [data-ogsc] .k-teksti { color:#F4F4F5 !important; }
+  [data-ogsc] .k-zbehur { color:#9C9CA3 !important; }
+  [data-ogsb] .k-sfondi { background-color:#0E0E0F !important; }
+  [data-ogsb] .k-karta { background-color:#1A1A1C !important; }
+  [data-ogsb] .k-kutia { background-color:#262628 !important; }
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#F5F5F4;">
+<body class="k-sfondi" style="margin:0;padding:0;background-color:#F5F5F4;">
 <!-- Shablloni "Reset password" i Supabase Auth (Karriera). Vendoset me `supabase config push` (shih supabase/templates/README.md).
-     Tabela dhe stile inline, pa imazhe nga jashtë: punon në Gmail, Outlook dhe Apple Mail. -->
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F5F5F4;">
-Kodi yt: {{ .Token }}. Vlen 60 minuta. · Your code: {{ .Token }}. Valid for 60 minutes.
+     Tabela dhe stile inline; logoja vjen nga repo-ja publike (alt "Karriera" kur imazhet janë të fikura).
+     Kodi {{ .Token }} është gjithmonë një tekst i vetëm, pa hapësira ose etiketa mes shifrave: kështu e gjen Gmail-i për "Kopjo kodin". -->
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F5F5F4;opacity:0;">
+Kodi yt i verifikimit është {{ .Token }}. Vlen 60 minuta.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F5F4;">
+<table role="presentation" class="k-sfondi" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F5F4;">
   <tr>
-    <td align="center" style="padding:32px 16px;">
+    <td align="center" style="padding:36px 16px 40px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
-        <!-- Emri -->
+
+        <!-- Shenja: Unaza + Karriera -->
         <tr>
-          <td style="padding:0 4px 20px 4px;font-family:Helvetica,Arial,sans-serif;font-size:22px;line-height:28px;font-weight:bold;color:#141414;letter-spacing:-0.3px;">
-            Karriera
+          <td style="padding:0 4px 22px 4px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td valign="middle" style="padding-right:10px;">
+                  <img src="https://raw.githubusercontent.com/VocaDev/karriera/main/supabase/templates/unaza-96.png" width="32" height="32" alt="Karriera" style="display:block;width:32px;height:32px;border-radius:8px;">
+                </td>
+                <td valign="middle" class="k-teksti" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:20px;line-height:24px;font-weight:800;letter-spacing:-0.4px;color:#141414;">
+                  Karriera
+                </td>
+              </tr>
+            </table>
           </td>
         </tr>
+
         <!-- Karta -->
         <tr>
-          <td style="background-color:#FFFFFF;border:1px solid #E4E2DE;border-radius:16px;padding:32px 28px;font-family:Helvetica,Arial,sans-serif;color:#141414;">
+          <td class="k-karta" style="background-color:#FFFFFF;border:1px solid #EEEDEB;border-radius:22px;padding:36px 32px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td style="font-size:22px;line-height:28px;font-weight:bold;color:#141414;padding-bottom:12px;">
+                <td class="k-teksti" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.5px;color:#141414;padding-bottom:12px;">
                   Fjalëkalim i ri
                 </td>
               </tr>
               <tr>
-                <td style="font-size:15px;line-height:22px;color:#141414;padding-bottom:24px;">
-                  Dikush kërkoi fjalëkalim të ri për llogarinë tënde në Karriera ({{ .Email }}). Shkruaje këtë kod në app, te ekrani &laquo;Shkruaj kodin&raquo;:
+                <td class="k-teksti" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:23px;color:#141414;padding-bottom:24px;">
+                  Kodi yt i verifikimit është <strong>{{ .Token }}</strong>. Shkruaje në app, te ekrani &laquo;Shkruaj kodin&raquo;, dhe zgjidh fjalëkalimin e ri.
                 </td>
               </tr>
-              <!-- Kodi -->
+
+              <!-- Kodi: vija portokalli sipër është i vetmi theks (progresi), si te rruga e gatishmërisë -->
               <tr>
-                <td align="center" style="padding-bottom:8px;">
-                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <td style="padding-bottom:12px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                     <tr>
-                      <td align="center" style="background-color:#F5F5F4;border-radius:12px;padding:16px 24px;font-family:'Courier New',Courier,monospace;font-size:34px;line-height:40px;font-weight:bold;letter-spacing:8px;color:#141414;">
-                        {{ .Token }}
+                      <td align="center" class="k-kutia k-theksi" style="background-color:#F5F5F4;border-top:3px solid #F2611D;border-radius:14px;padding:18px 16px 20px 16px;">
+                        <div class="k-zbehur" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:600;color:#66635E;padding-bottom:6px;">Kodi yt</div>
+                        <div class="k-teksti k-kodi" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:38px;line-height:44px;font-weight:800;letter-spacing:6px;color:#141414;font-variant-numeric:tabular-nums;">{{ .Token }}</div>
                       </td>
                     </tr>
                   </table>
                 </td>
               </tr>
               <tr>
-                <td align="center" style="font-size:13px;line-height:18px;color:#66635E;padding-bottom:28px;">
-                  Kodi vlen 60 minuta dhe përdoret vetëm një herë.
+                <td align="center" class="k-zbehur" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;color:#66635E;padding-bottom:28px;">
+                  Vlen 60 minuta dhe përdoret vetëm një herë.
                 </td>
               </tr>
+
               <!-- Butoni -->
               <tr>
-                <td style="font-size:15px;line-height:22px;color:#141414;padding-bottom:16px;">
-                  Ose, nëse e ke hapur këtë email në telefonin ku e ke Karrierën, shtyp butonin:
+                <td class="k-teksti" style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:23px;color:#141414;padding-bottom:16px;">
+                  Ke hapur këtë email në telefonin ku e ke Karrierën? Shtyp butonin dhe app-i hapet vetë.
                 </td>
               </tr>
               <tr>
                 <td align="left" style="padding-bottom:28px;">
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                     <tr>
-                      <td align="center" bgcolor="#141414" style="border-radius:12px;">
-                        <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 24px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:12px;">Hape në app</a>
+                      <td align="center" class="k-butoni" bgcolor="#141414" style="background-color:#141414;border-radius:999px;">
+                        <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">Hape në app</a>
                       </td>
                     </tr>
                   </table>
                 </td>
               </tr>
+
+              <!-- Siguria -->
               <tr>
-                <td style="border-top:1px solid #E4E2DE;padding-top:20px;font-size:14px;line-height:21px;color:#66635E;">
-                  <strong style="color:#141414;">Nëse s'e kërkove ti, injoroje këtë email.</strong> Fjalëkalimi yt mbetet i njëjtë dhe askush s'hyn dot pa këtë kod. Mos ia jep kodin askujt: ekipi i Karrierës s'ta kërkon kurrë.
+                <td class="k-zbehur k-vija" style="border-top:1px solid #E4E2DE;padding-top:20px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#66635E;">
+                  <strong class="k-teksti" style="color:#141414;">Nëse s'e kërkove ti, injoroje këtë email.</strong> Fjalëkalimi yt mbetet i njëjtë dhe askush s'hyn dot pa këtë kod. Mos ia jep kodin askujt: ekipi i Karrierës s'ta kërkon kurrë.
                 </td>
               </tr>
             </table>
           </td>
         </tr>
+
         <!-- English -->
         <tr>
-          <td style="padding:20px 4px 0 4px;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#66635E;">
-            <strong style="color:#141414;">English:</strong> Enter the code {{ .Token }} in the Karriera app to choose a new password. It is valid for 60 minutes. If you didn't ask for this, you can ignore this email.
+          <td class="k-zbehur" lang="en" style="padding:22px 4px 0 4px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#66635E;">
+            <strong class="k-teksti" style="color:#141414;">English:</strong> Your verification code is {{ .Token }}. Enter it in the Karriera app to choose a new password. It expires in 60 minutes. If you didn't ask for this, you can ignore this email.
           </td>
         </tr>
         <tr>
-          <td style="padding:16px 4px 0 4px;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#66635E;">
-            Karriera · përgatitu për punën e parë
+          <td class="k-zbehur" style="padding:18px 4px 0 4px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#66635E;">
+            Karriera · përgatitu për punën e parë<br>
+            Ky email shkoi te {{ .Email }} sepse dikush kërkoi fjalëkalim të ri për këtë llogari.
           </td>
         </tr>
       </table>
