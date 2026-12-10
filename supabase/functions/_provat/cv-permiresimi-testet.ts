@@ -2,7 +2,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 
 import { CvStrukturuarSchema } from "../_shared/cv-ai.ts";
-import { type CvBaze, pergatitPermiresimin, PLACEHOLDER_I_NUMRIT } from "../_shared/cv-permiresimi.ts";
+import { type CvBaze, njeZeriNeProfil, pergatitPermiresimin, PLACEHOLDER_I_NUMRIT } from "../_shared/cv-permiresimi.ts";
 import { PermiresimiSchema, kerkesaPermireso, SYSTEM_PERMIRESO } from "../cv-create/permireso.ts";
 import { KopjaSchema } from "../cv-review/pjeset.ts";
 
@@ -70,4 +70,22 @@ Deno.test("kopja e cv-review merr edhe lidhjet e kokës", () => {
   const r = KopjaSchema.safeParse(kopja);
   assert(r.success);
   assertEquals(r.data.cv.lidhjet.github, "github.com/arta");
+});
+
+Deno.test("permireso: prompt-i kërkon një zë në profil dhe placeholder-a brenda fjalive të natyrshme", () => {
+  assert(SYSTEM_PERMIRESO.includes("ONE VOICE"));
+  assert(SYSTEM_PERMIRESO.includes('without the pronoun "Unë"'));
+  assert(SYSTEM_PERMIRESO.includes("ku e përdorin [numri] biznese"));
+  assert(SYSTEM_PERMIRESO.includes("Bad:  \"Projekti ndodhet aktualisht në zhvillim me [numri i bizneseve të përdorura]\""));
+});
+
+Deno.test("permireso: profili shqip del në vetën e parë edhe kur AI-ja kalon në të tretën", () => {
+  assertEquals(
+    njeZeriNeProfil("Gjatë praktikës punova me Python. Ka ndërtuar aplikacione dhe dëshiron të punojë si zhvillues.").teksti,
+    "Gjatë praktikës punova me Python. Kam ndërtuar aplikacione dhe dëshiroj të punoj si zhvillues.",
+  );
+  assertEquals(njeZeriNeProfil("Ndërtoj aplikacione me Python.").ndryshuar, false);
+  // Kryefjala pas "që" është një send: s'preket.
+  const sende = "Ndërtova një platformë që ndihmon bizneset e vogla dhe një mjet që automatizon raportet.";
+  assertEquals(njeZeriNeProfil(sende).teksti, sende);
 });

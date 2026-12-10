@@ -113,3 +113,18 @@ Go-live (pa migrim; `permbajtja` është jsonb):
    (prompt-i dhe `_shared/cv-ai.ts` tani lexojnë edhe lidhjet: GitHub, LinkedIn, portfolio)
 3. Pastaj OTA e app-it. App-i i ri me funksionet e vjetra: `permireso` kthen gabim dhe ekrani ofron
    "Vazhdo pa përmirësim".
+
+### Rregullimet pas provës në Android (10.12)
+
+- **Një faqe A4.** Dendësia e Karrierës zgjidhet nga një vlerësim i lartësisë në pt për secilin nivel (e rrallë →
+  normale → e dendur → e ngjeshur, 9 pt minimumi), jo nga një numër rreshtash. Vlerësimi del ~4% mbi lartësinë e
+  vërtetë në Chromium (si WebView-i i expo-print), kështu që s'kalon në faqen e dytë. Kur CV-ja s'hyn as e ngjeshur,
+  mbetet e dendur dhe faqja e dytë nis me një seksion të plotë: `h2 { break-after: avoid }` dhe seksionet e shkurtra
+  (Profili, Arsimi, Aftësitë, Gjuhët) s'ndahen. expo-print: 595 × 842 pt = A4 (Android: 8264 × 11694 mils).
+- **Një zë në profil.** Prompt-i kërkon vetën e parë pa "Unë" në shqip; `njeZeriNeProfil` ndreq foljet e zakonshme
+  në vetën e tretë ("ka ndërtuar", "dëshiron të punojë", "pastroi") kur AI-ja kalon zërin.
+- **Placeholder-a në fjali të natyrshme:** "…ku e përdorin [numri] biznese", jo "…me [numri i bizneseve të përdorura]".
+- **Gjuha e app-it është shqip** derisa përdoruesi të zgjedhë English te Cilësimet ose te mirëseardhja; gjuha e
+  telefonit s'ndiqet më (shumica e ekraneve janë ende vetëm shqip).
+
+![Para: GJUHËT në faqen e dytë; pas: një faqe](img/cv-permireso/nje-faqe.png)

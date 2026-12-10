@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { ANGLISHT, SHQIP, gjuhaNgaLokalja, perkthe } from "../src/i18n/tekstet.ts";
+import { ANGLISHT, SHQIP, gjuhaNgaZgjedhja, perkthe } from "../src/i18n/tekstet.ts";
 
 test("çdo çelës ka anglishten, pa tekst bosh", () => {
   assert.deepEqual(Object.keys(ANGLISHT).sort(), Object.keys(SHQIP).sort());
@@ -13,12 +13,13 @@ test("vendmbajtësit {x} janë të njëjtët në të dyja gjuhët", () => {
   for (const k of Object.keys(SHQIP)) assert.deepEqual(vm(ANGLISHT[k]), vm(SHQIP[k]), k);
 });
 
-test("gjuhaNgaLokalja: shqip vetëm për sq-*, përndryshe anglisht", () => {
-  assert.equal(gjuhaNgaLokalja("sq-XK"), "sq");
-  assert.equal(gjuhaNgaLokalja("sq"), "sq");
-  assert.equal(gjuhaNgaLokalja("en-US"), "en");
-  assert.equal(gjuhaNgaLokalja("de-DE"), "en");
-  assert.equal(gjuhaNgaLokalja(null), "en");
+test("gjuhaNgaZgjedhja: shqip derisa përdoruesi të zgjedhë vetë; anglishtja e zgjedhur mbetet", () => {
+  assert.equal(gjuhaNgaZgjedhja(null), "sq");
+  assert.equal(gjuhaNgaZgjedhja(undefined), "sq");
+  assert.equal(gjuhaNgaZgjedhja("en-US"), "sq"); // gjuha e telefonit s'është zgjedhje
+  assert.equal(gjuhaNgaZgjedhja("de"), "sq");
+  assert.equal(gjuhaNgaZgjedhja("en"), "en");
+  assert.equal(gjuhaNgaZgjedhja("sq"), "sq");
 });
 
 test("perkthe: zëvendëson vlerat", () => {

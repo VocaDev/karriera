@@ -162,7 +162,7 @@ export default function CilesimetEkrani() {
         </View>
       </Grupi>
 
-      {/* Gjuha e app-it (Genti, 30.11): English / Shqip; parazgjedhja nga telefoni. Ruhet vetëm në telefon. */}
+      {/* Gjuha e app-it (Genti, 30.11): English / Shqip; parazgjedhja shqip (10.12). Ruhet vetëm në telefon. */}
       <GjuhaEApp />
 
       {/* Pamja (bordi 40): Sistemi / E çelët / E errët, për gjithë app-in. */}
