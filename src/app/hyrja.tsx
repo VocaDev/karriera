@@ -19,7 +19,18 @@ import Prekshme from "@/components/Prekshme";
 import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
 import Unaza from "@/components/Unaza";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
-import { dil, EMRAT_E_LLOJEVE, hyr, kerkoRivendosjen, regjistrohu, type Lloji, type TeDhenatERegjistrimit } from "@/lib/hyrja";
+import { perkthe } from "@/i18n/tekstet";
+import {
+  dil,
+  EMRAT_E_LLOJEVE,
+  hyr,
+  kerkoRivendosjen,
+  llojiNgaGabimi,
+  regjistrohu,
+  vendosEmailinERivendosjes,
+  type Lloji,
+  type TeDhenatERegjistrimit,
+} from "@/lib/hyrja";
 import { LLOGARITE_DEMO, type LlogariaDemo } from "@/lib/hyrja-demo";
 import { useDridhja } from "@/lib/levizja";
 import { filloKthimin, kthehuISigurt, pastroKthimin, useKthimi, veprimiNgaParametri } from "@/lib/mysafiri";
@@ -158,8 +169,9 @@ export default function Hyrja() {
   const [email, setEmail] = useState("");
   const [fjalekalimi, setFjalekalimi] = useState("");
   const [shfaqFjalekalimin, setShfaqFjalekalimin] = useState(false);
-  // "Harrove fjalëkalimin?": hap hapin me një fushë email; pas dërgimit, mesazhi i njëjtë për çdo email (pa zbuluar llogaritë).
-  const [rivendosja, setRivendosja] = useState<"jo" | "forma" | "derguar">("jo");
+  // "Harrove fjalëkalimin?": hap hapin me një fushë email; pas dërgimit hapet ekrani i kodit (fjalekalimi-i-ri), me
+  // të njëjtin mesazh për çdo email (pa zbuluar llogaritë).
+  const [rivendosja, setRivendosja] = useState<"jo" | "forma">("jo");
   const [provoi, setProvoi] = useState(false);
   const [duke_punuar, setDukePunuar] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
@@ -228,10 +240,12 @@ export default function Hyrja() {
     try {
       await kerkoRivendosjen(email);
       prekja.sukses();
-      setRivendosja("derguar");
+      vendosEmailinERivendosjes(email);
+      router.push("/fjalekalimi-i-ri" as Href);
     } catch (e) {
       prekja.gabim();
-      setGabimi(e instanceof Error ? e.message : "Diçka shkoi keq. Provo përsëri.");
+      // Ky ekran është ende vetëm shqip (rregulli i tekstet.ts): gabimi merret në shqip.
+      setGabimi(perkthe("sq", `rivendosja.gabim.${llojiNgaGabimi(e)}`));
     } finally {
       setDukePunuar(false);
     }
@@ -538,52 +552,41 @@ export default function Hyrja() {
             <T pesha="trashe" madhesia={18} accessibilityRole="header" style={styles.titulliRivendosjes}>
               Fjalëkalim i ri
             </T>
-            {rivendosja === "derguar" ? (
+            <T zbehur madhesia={14}>
+              Shkruaj email-in e llogarisë. Të dërgojmë një kod me 6 shifra për të vendosur fjalëkalim të ri.
+            </T>
+            <Etiketa>Email</Etiketa>
+            <Fusha
+              value={email}
+              onChangeText={setEmail}
+              placeholder="emri@shembull.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              editable={!duke_punuar}
+              gabim={provoi && mungon.email}
+              returnKeyType="send"
+              onSubmitEditing={dergoRivendosjen}
+            />
+            <Udhezimi shfaq={provoi && mungon.email}>Shkruaj një email të saktë.</Udhezimi>
+            {gabimi && (
               <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
-                <Ikona emri={IKONAT.email} madhesia={18} ngjyra={t.teksti} />
-                <T madhesia={14} style={styles.flex}>
-                  Nëse ka llogari me këtë email, të dërguam një link. Hape në këtë telefon për të vendosur fjalëkalimin e ri.
+                <Ikona emri={IKONAT.alarm} madhesia={18} ngjyra={t.keq} />
+                <T madhesia={14} ngjyra={t.keq} style={styles.flex}>
+                  {gabimi}
                 </T>
               </View>
-            ) : (
-              <>
-                <T zbehur madhesia={14}>
-                  Shkruaj email-in e llogarisë. Të dërgojmë një link për të vendosur fjalëkalim të ri.
-                </T>
-                <Etiketa>Email</Etiketa>
-                <Fusha
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="emri@shembull.com"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  editable={!duke_punuar}
-                  gabim={provoi && mungon.email}
-                  returnKeyType="send"
-                  onSubmitEditing={dergoRivendosjen}
-                />
-                <Udhezimi shfaq={provoi && mungon.email}>Shkruaj një email të saktë.</Udhezimi>
-                {gabimi && (
-                  <View style={[styles.gabimi, { backgroundColor: t.karta }]} accessibilityLiveRegion="polite">
-                    <Ikona emri={IKONAT.alarm} madhesia={18} ngjyra={t.keq} />
-                    <T madhesia={14} ngjyra={t.keq} style={styles.flex}>
-                      {gabimi}
-                    </T>
-                  </View>
-                )}
-                <Animated.View style={stiliIButonit}>
-                  <ButoniKryesor
-                    teksti="Dërgo linkun"
-                    onPress={dergoRivendosjen}
-                    duke_punuar={duke_punuar}
-                    joValid={mungon.email}
-                  />
-                </Animated.View>
-              </>
             )}
+            <Animated.View style={stiliIButonit}>
+              <ButoniKryesor
+                teksti="Dërgo kodin"
+                onPress={dergoRivendosjen}
+                duke_punuar={duke_punuar}
+                joValid={mungon.email}
+              />
+            </Animated.View>
             <Prekshme
               onPress={() => {
                 prekja.zgjedhje();
@@ -655,7 +658,7 @@ export default function Hyrja() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Harrove fjalëkalimin?"
-                accessibilityHint="Të dërgojmë një link me email për fjalëkalim të ri"
+                accessibilityHint="Të dërgojmë një kod me email për fjalëkalim të ri"
                 style={styles.harrove}
               >
                 <T pesha="gjysme" madhesia={14}>
