@@ -1,0 +1,25 @@
+# Cilësimet e Supabase Auth që i mban repo-ja (vetëm këto; çdo gjë tjetër mbetet si në dashboard).
+# Vendosen me `supabase config push` nga një dosje e përkohshme: shih supabase/templates/README.md.
+project_id = "karriera"
+
+[auth]
+# App-i s'ka faqe web: Site URL është vetë app-i. Linku i email-it përdor redirect_to nga app-i (lista më poshtë);
+# Site URL-ja përdoret vetëm kur redirect_to s'është në listë, dhe atëherë hapet app-i, jo localhost.
+site_url = "karriera://"
+# APK: Linking.createURL jep "karriera:///fjalekalimi-i-ri" (tri vija), prandaj "karriera://**".
+# Expo Go: "exp://<ip>:8081/--/fjalekalimi-i-ri" (ose exps:// për tunelin).
+additional_redirect_urls = [
+  "karriera://**",
+  "exp://**/--/fjalekalimi-i-ri",
+  "exps://**/--/fjalekalimi-i-ri",
+]
+
+[auth.email]
+max_frequency = "1m0s"
+# Kodi në email: 6 shifra, vlen 60 minuta (app-i: GJATESIA_E_KODIT te src/lib/kodi-email.ts).
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.recovery]
+subject = "Kodi për fjalëkalim të ri në Karriera"
+content_path = "./supabase/templates/rivendosja.html"

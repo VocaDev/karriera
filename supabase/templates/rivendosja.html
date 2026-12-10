@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Kodi për fjalëkalim të ri në Karriera</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F5F5F4;">
+<!-- Shablloni "Reset password" i Supabase Auth (Karriera). Vendoset me `supabase config push` (shih supabase/templates/README.md).
+     Tabela dhe stile inline, pa imazhe nga jashtë: punon në Gmail, Outlook dhe Apple Mail. -->
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F5F5F4;">
+Kodi yt: {{ .Token }}. Vlen 60 minuta. · Your code: {{ .Token }}. Valid for 60 minutes.
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F5F4;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+        <!-- Emri -->
+        <tr>
+          <td style="padding:0 4px 20px 4px;font-family:Helvetica,Arial,sans-serif;font-size:22px;line-height:28px;font-weight:bold;color:#141414;letter-spacing:-0.3px;">
+            Karriera
+          </td>
+        </tr>
+        <!-- Karta -->
+        <tr>
+          <td style="background-color:#FFFFFF;border:1px solid #E4E2DE;border-radius:16px;padding:32px 28px;font-family:Helvetica,Arial,sans-serif;color:#141414;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="font-size:22px;line-height:28px;font-weight:bold;color:#141414;padding-bottom:12px;">
+                  Fjalëkalim i ri
+                </td>
+              </tr>
+              <tr>
+                <td style="font-size:15px;line-height:22px;color:#141414;padding-bottom:24px;">
+                  Dikush kërkoi fjalëkalim të ri për llogarinë tënde në Karriera ({{ .Email }}). Shkruaje këtë kod në app, te ekrani &laquo;Shkruaj kodin&raquo;:
+                </td>
+              </tr>
+              <!-- Kodi -->
+              <tr>
+                <td align="center" style="padding-bottom:8px;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" style="background-color:#F5F5F4;border-radius:12px;padding:16px 24px;font-family:'Courier New',Courier,monospace;font-size:34px;line-height:40px;font-weight:bold;letter-spacing:8px;color:#141414;">
+                        {{ .Token }}
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="font-size:13px;line-height:18px;color:#66635E;padding-bottom:28px;">
+                  Kodi vlen 60 minuta dhe përdoret vetëm një herë.
+                </td>
+              </tr>
+              <!-- Butoni -->
+              <tr>
+                <td style="font-size:15px;line-height:22px;color:#141414;padding-bottom:16px;">
+                  Ose, nëse e ke hapur këtë email në telefonin ku e ke Karrierën, shtyp butonin:
+                </td>
+              </tr>
+              <tr>
+                <td align="left" style="padding-bottom:28px;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" bgcolor="#141414" style="border-radius:12px;">
+                        <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 24px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:12px;">Hape në app</a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td style="border-top:1px solid #E4E2DE;padding-top:20px;font-size:14px;line-height:21px;color:#66635E;">
+                  <strong style="color:#141414;">Nëse s'e kërkove ti, injoroje këtë email.</strong> Fjalëkalimi yt mbetet i njëjtë dhe askush s'hyn dot pa këtë kod. Mos ia jep kodin askujt: ekipi i Karrierës s'ta kërkon kurrë.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <!-- English -->
+        <tr>
+          <td style="padding:20px 4px 0 4px;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#66635E;">
+            <strong style="color:#141414;">English:</strong> Enter the code {{ .Token }} in the Karriera app to choose a new password. It is valid for 60 minutes. If you didn't ask for this, you can ignore this email.
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 4px 0 4px;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#66635E;">
+            Karriera · përgatitu për punën e parë
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

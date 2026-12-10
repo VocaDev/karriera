@@ -7,6 +7,13 @@ import { pastroAnalitiken } from "@/lib/analitika";
 import { pastroShenjat } from "@/lib/gati-hapat";
 import { pastroZgjedhjet } from "@/lib/zgjedhjet";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import {
+  gabimiFshihetTeDergimi,
+  kodiEshteIPlote,
+  llojiIGabimit,
+  pastroKodin,
+  type LlojiIGabimit,
+} from "@/lib/kodi-email";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { pastroPraktiken } from "@/lib/praktika";
 import { harroKetePajisje } from "@/lib/push-dalja";
@@ -119,30 +126,78 @@ export async function pastroTeDhenatELokale(): Promise<void> {
   ]);
 }
 
-// ---------- Fjalëkalimi i harruar (UX #1) ----------
+// ---------- Fjalëkalimi i harruar (UX #1, PP03) ----------
+// Email-i sjell dy rrugë: kodin me 6 shifra (punon kudo, edhe kur email-i lexohet në laptop) dhe linkun (vetëm në
+// telefonin me app-in). Gabimet dalin si GabimIRivendosjes me një lloj; ekrani i përkthen (src/i18n/tekstet.ts).
 
-/** Rruga ku hapet linku i email-it ("karriera://fjalekalimi-i-ri" në app; në Expo Go "exp://…/--/fjalekalimi-i-ri"). */
+/** Gabim i rrugës së fjalëkalimit të ri, me llojin që ekrani e kthen në tekst shqip ose anglisht. */
+export class GabimIRivendosjes extends Error {
+  readonly lloji: LlojiIGabimit;
+  constructor(lloji: LlojiIGabimit) {
+    super(lloji);
+    this.name = "GabimIRivendosjes";
+    this.lloji = lloji;
+  }
+}
+
+/** Lloji i gabimit për çdo gabim (GabimIRivendosjes ose diçka tjetër e papritur). */
+export function llojiNgaGabimi(e: unknown): LlojiIGabimit {
+  return e instanceof GabimIRivendosjes ? e.lloji : "tjeter";
+}
+
+/** Rruga ku hapet linku i email-it ("karriera:///fjalekalimi-i-ri" në APK; në Expo Go "exp://…/--/fjalekalimi-i-ri"). */
 export function rrugaEFjalekalimitTeRi(): string {
   return Linking.createURL("/fjalekalimi-i-ri");
 }
 
+// Email-i për të cilin u kërkua kodi: hyrja e vendos, ekrani "Fjalëkalim i ri" e lexon. Vetëm në memorie (jo në URL,
+// jo në disk); fshihet kur kodi pranohet ose kur dilet nga ekrani.
+let emailIRivendosjes: string | null = null;
+export function vendosEmailinERivendosjes(email: string | null): void {
+  emailIRivendosjes = email ? email.trim().toLowerCase() : null;
+}
+export function emailiIRivendosjes(): string | null {
+  return emailIRivendosjes;
+}
+
 /**
- * Dërgon email-in me linkun për fjalëkalim të ri. Përgjigjja për përdoruesin është gjithmonë e njëjtë ("nëse ka llogari…"),
- * që askush të mos mësojë nga app-i a ekziston një email; gabim tregohet vetëm kur s'ka internet ose kufiri u arrit.
+ * Dërgon email-in me kodin (dhe linkun) për fjalëkalim të ri. Përgjigjja për përdoruesin është gjithmonë e njëjtë
+ * ("nëse ka llogari…"), që askush të mos mësojë nga app-i a ekziston një email; gabim tregohet vetëm për internetin,
+ * kufirin e dërgimeve dhe adresën ku serveri s'dërgon dot (gabimiFshihetTeDergimi).
  */
 export async function kerkoRivendosjen(email: string): Promise<void> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-    redirectTo: rrugaEFjalekalimitTeRi(),
-  });
-  // "User not found" e të ngjashme s'tregohen: vetëm gabimet e rrjetit ose të kufirit.
-  if (error && (error.status === undefined || error.status === 0 || error.status === 429)) {
-    throw new Error(mesazhiIGabimit(error));
+  let error: unknown = null;
+  try {
+    ({ error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: rrugaEFjalekalimitTeRi(),
+    }));
+  } catch (e) {
+    error = e;
   }
+  if (!error) return;
+  const lloji = llojiIGabimit(error);
+  if (!gabimiFshihetTeDergimi(lloji)) throw new GabimIRivendosjes(lloji);
+}
+
+/**
+ * Pranon kodin nga email-i: Supabase hap sesionin e rivendosjes (si linku), pastaj vendoset fjalëkalimi i ri.
+ * Kodi i gabuar, i skaduar ose i përdorur jep "kodi_gabim".
+ */
+export async function verifikoKodin(email: string, kodi: string): Promise<void> {
+  const token = pastroKodin(kodi);
+  if (!kodiEshteIPlote(token)) throw new GabimIRivendosjes("kodi_gabim");
+  let error: unknown = null;
+  try {
+    ({ error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "recovery" }));
+  } catch (e) {
+    error = e;
+  }
+  if (error) throw new GabimIRivendosjes(llojiIGabimit(error));
 }
 
 /**
  * Hap sesionin e rivendosjes nga linku i email-it: tokenat në fragment (#access_token=…&refresh_token=…) ose kodi (?code=…).
- * Kthen true kur u hap një sesion (ose kishte tashmë një).
+ * Kthen true kur u hap një sesion (ose kishte tashmë një). Linku i skaduar jep "kodi_gabim".
  */
 export async function hapSesioninNgaLinku(url: string | null): Promise<boolean> {
   if (url) {
@@ -154,15 +209,15 @@ export async function hapSesioninNgaLinku(url: string | null): Promise<boolean> 
     const refresh_token = p.get("refresh_token");
     const kodi = q.get("code");
     const gabimi = p.get("error_description") ?? q.get("error_description");
-    if (gabimi) throw new Error("Linku ka skaduar ose është përdorur. Kërko një link të ri.");
+    if (gabimi) throw new GabimIRivendosjes("kodi_gabim");
     if (access_token && refresh_token) {
       const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-      if (error) throw new Error("Linku ka skaduar ose është përdorur. Kërko një link të ri.");
+      if (error) throw new GabimIRivendosjes("kodi_gabim");
       return true;
     }
     if (kodi) {
       const { error } = await supabase.auth.exchangeCodeForSession(kodi);
-      if (error) throw new Error("Linku ka skaduar ose është përdorur. Kërko një link të ri.");
+      if (error) throw new GabimIRivendosjes("kodi_gabim");
       return true;
     }
   }
@@ -170,11 +225,16 @@ export async function hapSesioninNgaLinku(url: string | null): Promise<boolean> 
   return !!data.session;
 }
 
-/** Vendos fjalëkalimin e ri për llogarinë e hapur nga linku (min. 6 shkronja, si te regjistrimi). */
+/** Vendos fjalëkalimin e ri për llogarinë e hapur nga kodi ose linku (min. 6 shkronja, si te regjistrimi). */
 export async function vendosFjalekaliminERi(fjalekalimi: string): Promise<void> {
-  if (fjalekalimi.length < 6) throw new Error("Fjalëkalimi duhet të ketë të paktën 6 shkronja.");
-  const { error } = await supabase.auth.updateUser({ password: fjalekalimi });
-  if (error) throw new Error(mesazhiIGabimit(error));
+  if (fjalekalimi.length < 6) throw new GabimIRivendosjes("fjalekalimi_i_dobet");
+  let error: unknown = null;
+  try {
+    ({ error } = await supabase.auth.updateUser({ password: fjalekalimi }));
+  } catch (e) {
+    error = e;
+  }
+  if (error) throw new GabimIRivendosjes(llojiIGabimit(error));
 }
 
 /** Dalja: fshin sesionin nga telefoni. */
