@@ -187,11 +187,28 @@ const SHENIMI_I_ZERIT_INTERVISTUESI = `
 
 Kjo përgjigje u tha me zë dhe erdhi nga njohja automatike e zërit: mund të ketë fjalë të gabuara, pa pikësim, gegërisht ose terma në anglisht. Kuptoje kuptimin sa më mirë dhe mos e përmend kurrë transkriptin, mikrofonin ose teknologjinë. Ti flet me zë: fjali të shkurtra, si në të folur, pa kllapa dhe pa shkurtime.`;
 // Te zëri, app-i mund të luajë një pranim të shkurtër (MBUSHESIT te zeri.ts) sa pret kthesën: reagimi s'e përsërit.
-const SHENIMI_I_MBUSHESIT: Record<Gjuha, string> = {
+// App-i i vjetër s'e tregon cilin luajti; ai luan gjithmonë të parin, ndaj shënimi i vjetër mbetet për të.
+const SHENIMI_I_MBUSHESIT_TE_VJETER: Record<Gjuha, string> = {
   sq: ' App-i ndonjëherë thotë "Mirë, e kuptoj." para teje: mos e nis reagimin me "Mirë" ose "E kuptoj".',
   en: ' The app sometimes says "Okay, I see." before you: do not start the reaction with "Okay" or "I see".',
   de: ' Die App sagt manchmal "Gut, verstehe." vor dir: beginne die Reaktion nicht mit "Gut" oder "Verstehe".',
 };
+
+/**
+ * Shënimi për pranimin që app-i sapo luajti (10.12). `undefined` = app i vjetër, `null` = s'luajti asgjë (s'ka shënim).
+ * Me tekstin e saktë, reagimi s'nis me të njëjtat fjalë dhe s'e përsërit pranimin ("Got it." → jo "Got it, …").
+ */
+export function shenimiIMbushesit(gjuha: Gjuha, mbushesi: string | null | undefined): string {
+  if (mbushesi === undefined) return SHENIMI_I_MBUSHESIT_TE_VJETER[gjuha];
+  if (!mbushesi) return "";
+  const t = mbushesi.replace(/"/g, "");
+  const shenimet: Record<Gjuha, string> = {
+    sq: ` App-i sapo tha "${t}" para teje: mos e përsërit dhe mos e nis reagimin me të njëjtat fjalë.`,
+    en: ` The app just said "${t}" before you: do not repeat it and do not start the reaction with the same words.`,
+    de: ` Die App hat gerade "${t}" vor dir gesagt: wiederhole es nicht und beginne die Reaktion nicht mit denselben Worten.`,
+  };
+  return shenimet[gjuha];
+}
 const SHENIMI_I_ZERIT_TRAJNERI = `
 
 Disa përgjigje u thanë me zë dhe erdhën nga njohja automatike e zërit: mos e dëno kandidatin për fjalë të gabuara, pikësim ose dialekt; vlerëso përmbajtjen.`;
@@ -1127,6 +1144,8 @@ export async function gjeneroKthesen(opts: {
   lejohetVazhdim: boolean;
   /** Përgjigjja e fundit erdhi me zë (intervista-zeri). */
   meZe?: boolean;
+  /** Zëri: pranimi që app-i sapo luajti (null = asnjë, undefined = app i vjetër). */
+  mbushesi?: string | null;
   /** Zëri: teksti i "reagimi" sapo mbaron së shkruari (para pyetjes), që TTS të nisë pa pritur gjithë kthesën. */
   onReagimi?: (reagimi: string) => void;
   /** Kandidati (për matësin dhe buxhetin). */
@@ -1153,7 +1172,7 @@ export async function gjeneroKthesen(opts: {
     MODELI_KTHESA,
     PERPJEKJA_KTHESA,
     sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
-      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI + SHENIMI_I_MBUSHESIT[opts.gjuha] : "") +
+      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI + shenimiIMbushesit(opts.gjuha, opts.mbushesi) : "") +
       // Rreshti i gjuhës: për modelet falas dhe Haiku (edhe për rezervën e tij falas); Sonnet s'e ka nevojë.
       // Rreshti i gjuhës: Haiku dhe modelet falas e mbajnë më mirë gjuhën e intervistës me të.
       GJUHA_PER_MODELET_FALAS[opts.gjuha],
@@ -1216,6 +1235,8 @@ export async function gjeneroMbylljen(opts: {
   gjuha: Gjuha;
   kthesat: KthesaDB[]; // me përgjigjen e fundit të plotësuar
   meZe?: boolean;
+  /** Zëri: pranimi që app-i sapo luajti (null = asnjë, undefined = app i vjetër). */
+  mbushesi?: string | null;
   onReagimi?: (reagimi: string) => void;
   userId?: string;
 }): Promise<MbylljaAI> {
@@ -1238,7 +1259,7 @@ ${detyra}${KUJTESA_E_GJUHES[opts.gjuha]}`;
     MODELI_KTHESA,
     PERPJEKJA_KTHESA,
     sistemiIIntervistueses(kategoriaNga(opts.konteksti.puna), opts.gjuha, opts.intervistuesi) +
-      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI : "") +
+      (opts.meZe ? SHENIMI_I_ZERIT_INTERVISTUESI + shenimiIMbushesit(opts.gjuha, opts.mbushesi) : "") +
       GJUHA_PER_MODELET_FALAS[opts.gjuha],
     prompt,
     600,

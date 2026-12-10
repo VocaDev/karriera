@@ -29,7 +29,7 @@ async function mat(emri: string, teksti: string, t0: number) {
 }
 
 let t0 = performance.now();
-await mat("pranimi", MBUSHESIT.sq, t0);
+await mat("pranimi", MBUSHESIT.sq[0], t0);
 
 t0 = performance.now();
 const [r, p] = await Promise.all([mat("reagimi (paralel)", REAGIMI, t0), mat("pyetja (paralel)", PYETJA, t0)]);

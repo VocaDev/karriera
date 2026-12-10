@@ -1,7 +1,8 @@
 // intervista-zeri: e njëjta intervistë si me shkrim, por me zë. Dy veprime:
 //
 // 1) Përgjigjja me zë · POST multipart/form-data: intervista_id, nr, audio (WAV nga expo-audio AudioStream),
-//    sekonda (opsionale: kohëzgjatja sipas orës së telefonit, që një kokë WAV me shkallë të gabuar të korrigjohet)
+//    sekonda (opsionale: kohëzgjatja sipas orës së telefonit, që një kokë WAV me shkallë të gabuar të korrigjohet),
+//    mbushesi (opsionale, 10.12: numri i pranimit që app-i luajti sapo kandidati mbaroi, ose "asnje"; reagimi s'e përsërit)
 //    audio → STT (Groq Whisper, gjuha e intervistës) → perpunoKthesen() (KODI I NJËJTË si intervista-kthesa, transkripti ruhet
 //    te intervista_kthesat.pergjigja si një përgjigje e shkruar) → app-i, PA zë: teksti del menjëherë në ekran dhe
 //    app-i e kërkon zërin me (2), reagimin dhe pyetjen paralelisht (reagimi i shkurtër nis i pari, < 4 s).
@@ -11,11 +12,14 @@
 //           shkurtër ose një fjali që Whisper e shpik në heshtje ("Thank you.") (pyetja s'konsumohet).
 //    Kur kthesa dështon PAS STT-së, gabimi kthehet me "transkripti": app-i e ruan dhe e riprovon me intervista-kthesa.
 //
-// 2) Zëri i pyetjes aktuale · POST JSON { veprimi: "fol", intervista_id, nr, pjesa?: "reagimi" | "pyetja" | "mbushesi" }
+// 2) Zëri i pyetjes aktuale · POST JSON { veprimi: "fol", intervista_id, nr, pjesa?: "reagimi" | "pyetja" | "mbushesi",
+//    varianti? }
 //    Teksti merret nga DB (ose nga lista fikse e mbushësve), jo nga app-i, që funksioni të mos bëhet TTS falas.
-//    Pa "pjesa": reagimi + pyetja në një audio. "mbushesi": një pranim i shkurtër ("Mirë, e kuptoj.") që app-i e luan
-//    sapo kandidati mbaron së foluri, ndërsa pret kthesën.
-//    Dalja: { zeri: { fjalite: [{ teksti, audio_base64, mime }] } } (fjalite bosh kur pjesa s'ka tekst)
+//    Pa "pjesa": reagimi + pyetja në një audio. "mbushesi": një pranim i shkurtër (MBUSHESIT[gjuha][varianti], p.sh.
+//    "Në rregull.") që app-i e luan sapo kandidati mbaron së foluri, ndërsa pret kthesën. "varianti" është numër i plotë
+//    brenda listës (pa të: i pari); çdo vlerë tjetër → 400.
+//    Dalja: { zeri: { fjalite: [{ teksti, audio_base64, mime }], ofruesi?, varianti? } } (fjalite bosh kur pjesa s'ka
+//    tekst; "varianti" vetëm te "mbushesi")
 //
 // 3) Me rrjedhë (24.11): të njëjtat dy veprime, por përgjigjja është `application/x-ndjson` (një JSON për rresht) dhe zëri
 //    vjen në copa PCM sapo Gemini i krijon (byte-i i parë pas ~2 s, jo ~4,5 s pas tekstit). Kërkohet me fushën
@@ -55,7 +59,8 @@ import { CORS_HEADERS, json, kontrolloThirresin, type Thirresi } from "../_share
 import {
   type CopaAudio,
   type Degjuesi,
-  MBUSHESIT,
+  mbushesiMeNumer,
+  mbushesiNgaForma,
   type Folesi,
   GabimIZerit,
   pamjaEGabimitTeZerit,
@@ -369,6 +374,9 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
   if (pjesa !== undefined && pjesa !== "reagimi" && pjesa !== "pyetja" && pjesa !== "mbushesi") {
     return gabim("Kërkesa nuk është e vlefshme.", 400);
   }
+  // Pranimi: app-i dërgon vetëm numrin e variantit; teksti merret nga lista e serverit.
+  const mbushesi = pjesa === "mbushesi" ? mbushesiMeNumer(iv.gjuha, b.varianti) : null;
+  if (pjesa === "mbushesi" && mbushesi === null) return gabim("Kërkesa nuk është e vlefshme.", 400);
   // Pranimi parapërgatitet ndërsa kandidati përgjigjet: vetëm nga kesh-i ose kur ka vend të lirë.
   if (pjesa === "mbushesi") Object.assign(iv, meZinxhir(folesiPer(t, true)));
   // Tekstet fikse të kodit (pyetja e parë me përshëndetjen, pranimi) ruhen: herën tjetër s'kushtojnë kërkesë TTS.
@@ -382,7 +390,7 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
       : pjesa === "pyetja"
         ? [iv.kthesa.pyetja]
         : pjesa === "mbushesi"
-          ? [MBUSHESIT[iv.gjuha]]
+          ? [mbushesi]
           : [iv.kthesa.reagimi, iv.kthesa.pyetja];
   const pershkrimi = { teksti: bashkoTekstet(tekstet), gjuha: iv.gjuha };
   if (b.rrjedhe === true) {
@@ -416,7 +424,9 @@ async function fol(t: Thirresi, b: Objekt): Promise<Response> {
   try {
     const { fjalite, sekonda, ofruesi } = await thuaj(tekstet, iv);
     await regjistro(t, intervistaId, "fol", 0, sekonda);
-    return json({ zeri: { fjalite, ofruesi } });
+    // Pranimi kthen edhe numrin e tij: app-i e ruan vetëm nëse përputhet (një server i vjetër do të kthente të parin).
+    const varianti = pjesa === "mbushesi" ? (typeof b.varianti === "number" ? b.varianti : 0) : undefined;
+    return json({ zeri: { fjalite, ofruesi, ...(varianti === undefined ? {} : { varianti }) } });
   } catch (e) {
     // S'kishte vend të lirë për parapërgatitjen: s'është gabim; app-i e kërkon sërish te pyetja tjetër.
     if (pjesa === "mbushesi" && e instanceof GabimIZerit && e.kuota) return json({ zeri: { fjalite: [] } });
@@ -455,6 +465,8 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
     return gabim("Ky format zëri s'njihet. Provo përsëri ose shkruaje përgjigjen.", 415);
   }
   // Kohëzgjatja sipas orës së telefonit (fusha opsionale "sekonda"): ruan nga një kokë WAV me shkallë të gabuar.
+  // Pranimi që app-i sapo luajti (vetëm numër, kurrë tekst): reagimi i ri s'e përsërit.
+  const mbushesiIThene = mbushesiNgaForma(iv.gjuha, forma.get("mbushesi"));
   const sekondaFusha = Number(forma.get("sekonda"));
   const sekondatNgaOra = forma.get("sekonda") === null || !Number.isFinite(sekondaFusha) ? null : sekondaFusha;
   const sh = shkallaEVertete(wav, sekondatNgaOra);
@@ -537,6 +549,7 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
         perfundo: false,
         pergjigja: transkripti,
         meZe: true,
+        mbushesi: mbushesiIThene,
         nePlan: (p) => nePlan.push(p),
         onReagimi: REAGIMI_I_HERSHEM ? folReagimin : undefined,
       });
@@ -576,7 +589,7 @@ async function pergjigju(t: Thirresi, req: Request): Promise<Response> {
   }
 
   // ---------- Kthesa: i njëjti kod si me shkrim ----------
-  const r = await perpunoKthesen(t, { intervistaId, nr, perfundo: false, pergjigja: transkripti, meZe: true });
+  const r = await perpunoKthesen(t, { intervistaId, nr, perfundo: false, pergjigja: transkripti, meZe: true, mbushesi: mbushesiIThene });
   if (r.status !== 200) {
     await regjistro(t, intervistaId, "pergjigje", sekonda, 0);
     return json({ ...r.trupi, transkripti }, r.status);

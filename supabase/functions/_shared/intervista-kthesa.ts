@@ -51,6 +51,11 @@ export type HyrjaEKthesës = {
   /** Përgjigjja erdhi nga njohja e zërit: prompt-i e di që mund të ketë fjalë të gabuara. */
   meZe?: boolean;
   /**
+   * Vetëm zëri: pranimi që app-i luajti sapo kandidati mbaroi (reagimi s'e përsërit). `null` = s'luajti asgjë,
+   * `undefined` = app i vjetër që s'e tregon.
+   */
+  mbushesi?: string | null;
+  /**
    * Vetëm zëri: pyetja tjetër s'pret vlerësimin e përgjigjes (që s'e përdor askush gjatë intervistës, vetëm raporti).
    * Vlerësimi dhe mbyllja e kthesës vazhdojnë në sfond; ky thirret me premtimin që kërkesa ta presë para se të mbarojë.
    */
@@ -252,7 +257,16 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
 
     if (ePyetjeveTeKandidatit) {
       // ---------- Mbyllja: përgjigje e shkurtër pyetjeve të kandidatit + hapi i radhës ----------
-      const mbylljaP = gjeneroMbylljen({ userId: t.userId, konteksti, intervistuesi, gjuha, kthesat: meKetePergjigje, meZe, onReagimi: hyrja.onReagimi });
+      const mbylljaP = gjeneroMbylljen({
+        userId: t.userId,
+        konteksti,
+        intervistuesi,
+        gjuha,
+        kthesat: meKetePergjigje,
+        meZe,
+        mbushesi: hyrja.mbushesi,
+        onReagimi: hyrja.onReagimi,
+      });
       const [v, m] = nePlan ? [null, (await Promise.allSettled([mbylljaP]))[0]] : await Promise.allSettled([vleresimiP, mbylljaP]);
       vleresimi = v;
       // Pa mbyllje nga AI-ja intervista s'ngec: një fjali e sinqertë rezervë (pa shpikur gjë) dhe raporti.
@@ -285,6 +299,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
         menyra,
         lejohetVazhdim,
         meZe,
+        mbushesi: hyrja.mbushesi,
         onReagimi: hyrja.onReagimi,
       });
       const [v, kthesaAI] = nePlan ? [null, (await Promise.allSettled([kthesaP]))[0]] : await Promise.allSettled([vleresimiP, kthesaP]);

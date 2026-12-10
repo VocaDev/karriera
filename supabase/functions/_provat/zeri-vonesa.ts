@@ -224,7 +224,7 @@ function shtyp(emri: string, m: Matja) {
   );
 }
 
-console.log(`Pranimi nga kesh-i luhet në ~0 ms (${JSON.stringify(MBUSHESIT.sq)}); matjet më poshtë janë për pyetjen.`);
+console.log(`Pranimi nga kesh-i luhet në ~0 ms (${JSON.stringify(MBUSHESIT.sq[0])}); matjet më poshtë janë për pyetjen.`);
 if (modi === "rrjedhe" || modi === "te-dyja") {
   console.log("— rrjedha e re —");
   shtyp("RRJEDHA E RE", await rrjedhaERe());
