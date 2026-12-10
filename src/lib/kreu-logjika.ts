@@ -85,3 +85,34 @@ export function mungesatNeRresht(mungon: readonly { aftesia: string }[], maks = 
   const dukshme = emrat.slice(0, Math.max(1, maks)).join(", ");
   return emrat.length > maks ? `${dukshme} +${emrat.length - Math.max(1, maks)}` : dukshme;
 }
+
+// ---------- Ndërro punën e kartës "Hapi i radhës" (10.12) ----------
+
+type PunaEKartes = { puna_id: string; perqindja: number | null };
+
+/** Punët që mund t'i tregojë karta: vetëm ato me rezultat "A jam gati?" (pa numra të shpikur), pa dyfishe. */
+export function punetPerNderrim<P extends PunaEKartes>(punet: readonly P[]): (P & { perqindja: number })[] {
+  const pare = new Set<string>();
+  return punet.filter((p): p is P & { perqindja: number } => {
+    if (p.perqindja === null || pare.has(p.puna_id)) return false;
+    pare.add(p.puna_id);
+    return true;
+  });
+}
+
+/** Butoni "Ndërro punën" ka kuptim vetëm kur ka të paktën dy punë me rezultat. */
+export function kaNderrim(punet: readonly PunaEKartes[]): boolean {
+  return punetPerNderrim(punet).length > 1;
+}
+
+/**
+ * Puna e kartës: ajo që zgjodhi përdoruesi, nëse është ende në listë dhe ka rezultat; përndryshe zgjedhja automatike
+ * e deritanishme (e para e listës: punët me rezultat, më e reja e para; pastaj të ruajturat pa kontroll).
+ */
+export function punaEHeroit<P extends PunaEKartes>(punet: readonly P[], zgjedhur: string | null): P | null {
+  if (zgjedhur) {
+    const ajo = punet.find((p) => p.puna_id === zgjedhur && p.perqindja !== null);
+    if (ajo) return ajo;
+  }
+  return punet[0] ?? null;
+}
