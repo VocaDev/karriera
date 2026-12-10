@@ -38,7 +38,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { afatiIPunes, etiketaEAfatit } from "@/components/afati";
 import { perputhja } from "@/lib/filtri-punet";
 import { EMRAT_E_KATEGORIVE, kategoriaEPunes } from "@/lib/kategorite";
-import { kaIntervistePerPune, mungesatNeRresht, pershendetja, qeHereEFundit } from "@/lib/kreu-logjika";
+import { kaIntervistePerPune, kaNderrim, mungesatNeRresht, pershendetja, punaEHeroit, punetPerNderrim, qeHereEFundit } from "@/lib/kreu-logjika";
+import { usePunaEZgjedhur, vendosListenPerNderrim } from "@/lib/puna-e-kreut";
 import { useProfiliDetajet } from "@/lib/profili-detajet";
 import { kontekstiNgaProfili } from "@/lib/profili-kontekst";
 import { eshteAferMeje } from "@/lib/qytetet";
@@ -85,7 +86,8 @@ function SotIKerkuesit() {
   const [intervistat, setIntervistat] = useState<Burimi<number>>(null); // 0 ose 1: a ka të paktën një të mbaruar
   const [ditetEPraktikes, setDitetEPraktikes] = useState<string[] | null>(null); // null = ende pa u lexuar
   const [rifreskim, setRifreskim] = useState(false);
-  const [iPunes] = useState(0); // puna e parë në proces (bordi 08 tregon një "Hap të radhës")
+  // Puna e kartës "Hapi i radhës" që zgjodhi përdoruesi me "Ndërro punën" (null = zgjedhja automatike).
+  const punaEZgjedhur = usePunaEZgjedhur(uid);
   // Rezultati i punës kryesore: r/historia undefined = ende po vjen (skeleti mban vendin), null/[] = s'ka ose s'u lexua.
   const [rezultati, setRezultati] = useState<{ puna_id: string; r: Gatishmeria | null | undefined; historia: Prova[] | undefined } | null>(null);
   const [intervistatSipasPunes, setIntervistatSipasPunes] = useState<Map<string, string | null>>(() => new Map());
@@ -203,8 +205,9 @@ function SotIKerkuesit() {
     new Map(kontrolletOk.map((k) => [k.puna_id, k.perqindja])),
     kontrolletOk,
   );
-  const iPuneseZgjedhur = punetNeProces.length ? iPunes % punetNeProces.length : 0;
-  const punaNeProces = punetNeProces[iPuneseZgjedhur] ?? null;
+  // Puna e zgjedhur me "Ndërro punën" nëse ka ende rezultat; përndryshe zgjedhja automatike (e para në listë).
+  const punaNeProces = punaEHeroit(punetNeProces, punaEZgjedhur);
+  const mundTeNderrohet = kaNderrim(punetNeProces);
   // Rezultati i fundit i punës së zgjedhur (për hapin Mëso: çka mungon, dhe a erdhi nga intervista).
   const idEPunes = punaNeProces && punaNeProces.perqindja !== null ? punaNeProces.puna_id : null;
   // Hapi i radhës pret rezultatin dhe intervistën e fundit të kësaj pune (përndryshe hapi do të ndërronte pas pak).
@@ -454,6 +457,21 @@ function SotIKerkuesit() {
               </T>
             </View>
           )}
+          {mundTeNderrohet && uid && (
+            <Prekshme
+              accessibilityRole="button"
+              accessibilityLabel="Ndërro punën"
+              accessibilityHint={punaNeProces ? `Tani: ${punaNeProces.titulli}` : undefined}
+              onPress={() => {
+                prekja.zgjedhje();
+                vendosListenPerNderrim(uid, punetPerNderrim(punetNeProces));
+                router.push("/nderro-punen");
+              }}
+              style={styles.nderro}
+            >
+              <Ikona emri={IKONAT.nderro} madhesia={20} ngjyra={t.teksti} />
+            </Prekshme>
+          )}
         </View>
         {tjeter === null ? (
           cvt === null || teRuajturat === null || kontrollet === null || intervistat === null || rezultatiNePritje ? (
@@ -656,6 +674,8 @@ const styles = StyleSheet.create({
   hapi: { gap: 12 },
   hapiSiper: { flexDirection: "row", alignItems: "center", gap: 8 },
   afati: { flexDirection: "row", alignItems: "center", gap: 4 },
+  // Ikona 20 pt, prekja 44 pt: marzhet negative e mbajnë rreshtin "Hapi i radhës" sa ishte.
+  nderro: { width: 44, height: 44, margin: -12, alignItems: "center", justifyContent: "center", borderRadius: 22 },
   kompania: { marginTop: 4 },
   numriDheVija: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
   numri: { flex: 1, gap: 2 },

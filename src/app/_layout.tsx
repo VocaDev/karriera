@@ -232,6 +232,11 @@ function Navigimi({ t }: { t: Tema }) {
               name="si-funksionon"
               options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
             />
+            {/* "Ndërro punën" (10.12): cilën punë tregon karta "Hapi i radhës" te Kreu. */}
+            <Stack.Screen
+              name="nderro-punen"
+              options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
+            />
             <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
             {/* "Raporto përgjigjen" (Google Play, bordi 15s): fletë me dorezë për tekstin e AI-së. */}
             <Stack.Screen
