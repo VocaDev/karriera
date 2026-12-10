@@ -85,4 +85,7 @@ Deno.test("permireso: profili shqip del në vetën e parë edhe kur AI-ja kalon 
     "Gjatë praktikës punova me Python. Kam ndërtuar aplikacione dhe dëshiroj të punoj si zhvillues.",
   );
   assertEquals(njeZeriNeProfil("Ndërtoj aplikacione me Python.").ndryshuar, false);
+  // Kryefjala pas "që" është një send: s'preket.
+  const sende = "Ndërtova një platformë që ndihmon bizneset e vogla dhe një mjet që automatizon raportet.";
+  assertEquals(njeZeriNeProfil(sende).teksti, sende);
 });

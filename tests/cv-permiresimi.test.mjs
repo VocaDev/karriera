@@ -130,8 +130,13 @@ test("një zë në profil: veta e parë pa \"Unë\", edhe kur AI-ja kalon në ve
   );
   assert.equal(
     z("Studente e Shkencave Kompjuterike që ndërton produkte web. Gjatë praktikës pastroi të dhëna me Python."),
-    "Jam studente e Shkencave Kompjuterike që ndërtoj produkte web. Gjatë praktikës pastrova të dhëna me Python.",
+    "Jam studente e Shkencave Kompjuterike që ndërton produkte web. Gjatë praktikës pastrova të dhëna me Python.",
   );
+  // Pas "që" / "i cili" / "e cila" kryefjala është një send: folja s'preket.
+  const sende = "Ndërtova një platformë që ndihmon bizneset e vogla dhe një mjet që automatizon raportet.";
+  assert.deepEqual(njeZeriNeProfil(sende), { teksti: sende, ndryshuar: false });
+  const tecilat = "Krijova një aplikacion i cili analizon shpenzimet dhe një faqe e cila prezanton menunë, që ka ndihmuar stafin.";
+  assert.equal(z(tecilat), tecilat);
   assert.equal(z("Unë jam student. Unë kam përvojë me Django."), "Jam student. Kam përvojë me Django.");
   // Emrat s'preken ("Python" mbaron me "-on"); profili që është tashmë në vetën e parë mbetet i njëjtë.
   const mire = "Ndërtoj aplikacione me Python dhe dua të punoj në një ekip produkti.";
@@ -142,7 +147,7 @@ test("një zë: pergatitPermiresimin e ndreq profilin shqip; anglishtja s'preket
   const { cv, hequr } = pergatitPermiresimin(AI_SHEMBULL, CV_SHEMBULL, null, "sq");
   assert.match(cv.profili, /^Jam studente /);
   assert.match(cv.profili, /pastrova dhe vizualizova/);
-  assert.doesNotMatch(cv.profili, /(ndërton|pastroi|vizualizoi)/);
+  assert.doesNotMatch(cv.profili, /(?<!\p{L})(pastroi|vizualizoi)(?!\p{L})/u);
   assert.equal(hequr.zeri, 1);
   const en = { ...AI_SHEMBULL, profili: "Computer Science student who builds web apps with Python." };
   assert.equal(pergatitPermiresimin(en, CV_SHEMBULL, null, "en").cv.profili, en.profili);

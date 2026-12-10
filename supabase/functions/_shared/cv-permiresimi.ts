@@ -254,7 +254,9 @@ const FOLJET_OJ = [
   "kërk", "program", "ndihm", "trajn", "prezant", "dokument", "fit", "përfund",
 ];
 const TEMA = `(${FOLJET_OJ.join("|")})`;
-const KUFI_P = "(?<![\\p{L}])";
+// Pas "që" / "i cili"… kryefjala është zakonisht një send ("një platformë që ndihmon bizneset"): folja s'preket.
+const PAS_LIDHORES = "(?<!(?<![\\p{L}])(?:që|qe|i cili|e cila|të cilët|të cilat)\\s+)";
+const KUFI_P = `(?<![\\p{L}])${PAS_LIDHORES}`;
 const KUFI_M = "(?![\\p{L}])";
 
 /** Ruan shkronjën e madhe të fjalës së parë kur fjala zëvendësohet. */
