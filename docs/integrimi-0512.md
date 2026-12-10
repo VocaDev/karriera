@@ -50,7 +50,7 @@ Asnjë sekret i ri. Kontrata me app-in s'ndryshon (`{fund, kthesa, nr_pyetjeve, 
 
 ## 3. EAS Update (Expo Go, kanali `preview`)
 
-Nga një dosje me `node_modules` të vërtetë (jo junction) dhe pa `EXPO_PUBLIC_QUICK_LOGIN`:
+Nga një dosje me `node_modules` të vërtetë (jo junction):
 
 ```powershell
 npx eas-cli update --branch preview --environment preview --message "05.12: Raporto, rolet, intervista më njerëzore, rregullime"

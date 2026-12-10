@@ -28,7 +28,7 @@ Legjenda: ✅ gati (ekziston në `main`), 🟡 pjesërisht, ❌ mungon. "Gati" d
 | Kandidati | Çka është në të vërtetë |
 |---|---|
 | `main` (që nga `b74b6b3`, 11.11, J6) | **Supabase Auth i vërtetë** me email + fjalëkalim: `src/lib/hyrja.ts` (`hyr`, `regjistrohu`, `dil`), `src/lib/sesioni.tsx`, rojet te `src/app/_layout.tsx`, `profiles.lloji` (kerkues / punedhenes / qender), trigger-i `kur_krijohet_llogaria`, `lloji_im()`, RLS te çdo tabelë |
-| `claude/demo-hyrja-9d7bd7` (`fa87ddc`, i bashkuar në `main`) | Hyrja me një prekje për demo, pas flamurit `EXPO_PUBLIC_QUICK_LOGIN`. Hyn me **email dhe fjalëkalim të vërtetë** të tri llogarive demo nga `.env.local`. Ky është "ndërrimi i rolit pa kredenciale" që shihet në `main`: në fakt janë llogari të vërteta |
+| `claude/demo-hyrja-9d7bd7` (`fa87ddc`, i bashkuar në `main`) | Hyrja me një prekje për demo, pas flamurit `EXPO_PUBLIC_QUICK_LOGIN`, me email dhe fjalëkalim të vërtetë të tri llogarive demo. **U hoq nga app-i më 10.12:** app-i ka vetëm hyrjen e vërtetë |
 | `spike/s1-regjistrimi` (`a4fce62`, 15.11, 2 commit-e) | **S'ka lidhje me auth-in.** Është spike-u S1: a e regjistron iPhone-i zërin brenda WebView-it me avatarin dhe kamerën. "Regjistrimi" këtu = incizimi. 171 commit-e prapa `main`; mos e bashko |
 
 Pra rreshti i Manager Log-ut "auth sits on a branch outside main" s'është i saktë. Ajo që mungon nuk është një degë, por pjesët e auth-it që bordi i kërkon dhe që biseda anonime i kërkon patjetër.
@@ -51,7 +51,7 @@ Pra rreshti i Manager Log-ut "auth sits on a branch outside main" s'është i sa
 2. **PP03:** ndiz "Confirm email" në Supabase Auth dhe përdor **kodin 6-shifror (OTP)**, jo linkun: kodi punon në Expo Go pa deep link. `regjistrohu()` sot hedh gabim kur s'kthehet sesion; bëhet hap i ri "Shkruaj kodin". E njëjta rrugë për "Harrova fjalëkalimin" (`verifyOtp` me `type: 'recovery'`, pastaj `updateUser`).
 3. **PP04:** tabela `organizatat` (kompania = 1 llogari, e mban personi i HR-it) dhe gjendja "në pritje të verifikimit". `kandidatet_anonim()`, `numrat_e_pozitave()` dhe çdo funksion i bisedës kontrollojnë `organizata_e_verifikuar()`. Ekipi verifikon me një funksion që e thërret vetëm `service_role` (s'ka panel admini).
 4. **PP05:** Edge Function `fshi-llogarine` (çelësi sekret, `auth.admin.deleteUser`) + rreshti te Cilësimet. Çdo tabelë e re e bisedës ka `on delete cascade` drejt `auth.users`.
-5. Llogaritë demo mbeten pas flamurit dhe **kurrë** në APK (`scripts/demo-env.ps1 -Off` para çdo build-i).
+5. Hyrja demo me një prekje u hoq nga app-i (10.12). Llogaritë demo në Supabase mbeten vetëm për testet e Edge Functions.
 
 Pa hapat 1, 3 dhe 4 biseda s'niset. Hapat 2 dhe 5 duhen para përdoruesve të vërtetë, por s'e bllokojnë kodin e bisedës.
 
