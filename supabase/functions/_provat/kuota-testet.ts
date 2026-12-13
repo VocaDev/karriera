@@ -1,21 +1,24 @@
 // Plani B kur AI-ja është e zënë (kuota.ts): forma e përbashkët e gabimit, Retry-After dhe sekondat që kalojnë
-// nga ofruesi (Groq header, Gemini retryDelay) deri te trupi që merr app-i. Pa rrjet: çdo fetch është i rremë.
-import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
+// nga ofruesi (Groq header ose retryDelay te trupi) deri te trupi që merr app-i. 13.12: buxheti ynë → `gabim: "kufiri"`
+// (asnjë ofrues), dhe PDF-ja pa rezervë: 429 i Claude-it i shkon app-it si "kuota". Pa rrjet: çdo fetch është i rremë.
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { z } from "npm:zod@4.6.7";
 
 import { GabimIAI, gjeneroJSON } from "../_shared/cv-ai.ts";
-import { trupiIGabimit } from "../_shared/intervista-ai.ts";
+import { GabimIntervista, trupiIGabimit, vleresoPergjigjen } from "../_shared/intervista-ai.ts";
 import {
   fushatEKuotes,
   headeratERiprovimit,
+  KODI_I_BUXHETIT,
   lexoRetryAfter,
   lexoRetryDelay,
   pergjigjjaEGabimitAI,
   retryAfterNgaHeaderat,
   riprovoPasMeIShkurtri,
 } from "../_shared/kuota.ts";
-import { GabimLLM, gjeneroFalas } from "../_shared/llm.ts";
+import { GabimLLM, gjeneroFalas, mesazhiIBuxhetit } from "../_shared/llm.ts";
 import { jsonGabimiAI } from "../_shared/thirresi.ts";
+import { me as meHoste } from "./intervista-modi-testet.ts";
 
 // ---------- Leximi i pritjes ----------
 
@@ -120,12 +123,28 @@ function fetchMeRradhe(pergjigjet: (() => Response)[]): typeof fetch {
 }
 
 const groq429 = (sekonda: string) => () => new Response("{}", { status: 429, headers: { "retry-after": sekonda } });
-const gemini429 = (vonesa: string) => () =>
+/** 429 pa Retry-After, me pritjen te trupi (google.rpc.RetryInfo): rezerva e leximit. */
+const groq429Trup = (vonesa: string) => () =>
   new Response(JSON.stringify({ error: { code: 429, details: [{ retryDelay: vonesa }] } }), { status: 429 });
 
-Deno.test("gjeneroFalas: të gjithë 429 → GabimLLM kuota me pritjen më të shkurtër (Groq 40 s, Gemini 12 s)", () =>
+Deno.test("gjeneroFalas: Groq 429 → GabimLLM kuota me pritjen e Groq-ut (header, ose trupi kur header-i mungon)", () =>
   me(CELESAT, async () => {
-    const fn = fetchMeRradhe([groq429("40"), gemini429("12s"), gemini429("50s")]);
+    const trupi = await assertRejects(
+      () =>
+        gjeneroFalas({
+          funksioni: "prova",
+          schema: Skema,
+          system: "s",
+          hyrja: "h",
+          perpjekja: "low",
+          maxTokens: 1000,
+          fetchFn: fetchMeRradhe([groq429Trup("12s")]),
+          matesi: () => Promise.resolve(),
+        }),
+      GabimLLM,
+    );
+    assertEquals(trupi.riprovoPas, 12);
+    const fn = fetchMeRradhe([groq429("40")]);
     const e = await assertRejects(
       () =>
         gjeneroFalas({
@@ -140,13 +159,13 @@ Deno.test("gjeneroFalas: të gjithë 429 → GabimLLM kuota me pritjen më të s
         }),
       GabimLLM,
     );
-    assertEquals([e.lloji, e.status, e.riprovoPas], ["kuota", 429, 12]);
+    assertEquals([e.lloji, e.status, e.riprovoPas], ["kuota", 429, 40]);
   }));
 
 Deno.test("gjeneroFalas: 429 pa pritje të thënë → riprovoPas null (app-i thotë 'pas pak minutash')", () =>
   me(CELESAT, async () => {
     const pa = () => new Response("{}", { status: 429 });
-    const fn = fetchMeRradhe([pa, pa, pa]);
+    const fn = fetchMeRradhe([pa]);
     const e = await assertRejects(
       () =>
         gjeneroFalas({
@@ -167,7 +186,7 @@ Deno.test("gjeneroFalas: 429 pa pritje të thënë → riprovoPas null (app-i th
 Deno.test("cv-ai.gjeneroJSON (falas): kuota kalon si GabimIAI 429 me riprovoPas", () =>
   me({ ...CELESAT, AI_MODE: "falas", SUPABASE_URL: undefined }, async () => {
     const origjinali = globalThis.fetch;
-    globalThis.fetch = fetchMeRradhe([groq429("20"), gemini429("80s"), gemini429("90s")]);
+    globalThis.fetch = fetchMeRradhe([groq429("20")]);
     try {
       const e = await assertRejects(() => gjeneroJSON(Skema, "sys", "prompt", "low", 1000, { funksioni: "prova" }), GabimIAI);
       assertEquals([e.status, e.riprovoPas], [429, 20]);
@@ -180,3 +199,57 @@ Deno.test("GabimLLM: riprovoPas vetëm te kuota", () => {
   assertEquals(new GabimLLM("ofruesi", 30).riprovoPas, null);
   assertEquals(new GabimLLM("kuota", 30).riprovoPas, 30);
 });
+
+// ---------- Buxheti ynë i AI-së → `gabim: "kufiri"` (13.12) ----------
+
+Deno.test("pergjigjjaEGabimitAI: kufiri i buxhetit → 429, gabim 'kufiri', kodi 'buxheti', pa riprovoPas e pa Retry-After", () => {
+  const p = pergjigjjaEGabimitAI({ message: mesazhiIBuxhetit("dita"), status: 429, riprovoPas: 30, kufiri: true });
+  assertEquals(p.status, 429);
+  assertEquals(p.trupi, { error: "AI-ja ka arritur kufirin e saj për sot. Provo përsëri nesër.", kodi: KODI_I_BUXHETIT, gabim: "kufiri" });
+  assertEquals(p.headerat, {});
+  const intervista = trupiIGabimit(mesazhiIBuxhetit("muaji"), 429, KODI_I_BUXHETIT);
+  assertEquals([intervista.trupi.gabim, intervista.trupi.kodi, intervista.headerat], ["kufiri", "buxheti", {}]);
+  assert(!("riprovoPas" in intervista.trupi));
+});
+
+Deno.test("cv-ai.gjeneroJSON: buxheti ditor i mbaruar → GabimIAI kufiri (asnjë ofrues), trupi 'kufiri' te app-i", () =>
+  meHoste({ AI_MODE: "haiku", GEMINI_API_KEY: "test-gemini" }, { groq: () => new Response("{}", { status: 500 }), shpenzimi: { dita_usd: 9, muaji_usd: 9 } }, async (t) => {
+    const e = await assertRejects(() => gjeneroJSON(Skema, "sys", "prompt", "low", 1000, { funksioni: "cv-review" }), GabimIAI);
+    assertEquals([e.status, e.kufiri, e.riprovoPas], [429, true, null]);
+    const trupi = await jsonGabimiAI(e).json();
+    assertEquals([trupi.gabim, trupi.kodi], ["kufiri", "buxheti"]);
+    assertEquals(t.filter((x) => !x.host.endsWith("supabase.co")).length, 0, "asnjë ofrues AI s'thirret");
+  }));
+
+Deno.test("intervista: buxheti mujor i mbaruar → GabimIntervista 429 'buxheti', asnjë ofrues", () =>
+  meHoste({ AI_MODE: "haiku", GEMINI_API_KEY: "test-gemini" }, { shpenzimi: { dita_usd: 0, muaji_usd: 99 } }, async (t) => {
+    const e = await assertRejects(
+      () =>
+        vleresoPergjigjen({
+          konteksti: { puna: { id: "p", titulli: "QA", kompania: "K", qyteti: "Prishtinë", roli: "SWE", pershkrimi: "", aftesite: [] }, cv: null, gatishmeria: null },
+          intervistuesi: "arta",
+          gjuha: "en",
+          kthesa: { reagimi: null, pyetja: "How do you test?", pergjigja: "By hand." },
+        }),
+      GabimIntervista,
+    );
+    assertEquals([e.status, e.kodi, e.message], [429, "buxheti", mesazhiIBuxhetit("muaji")]);
+    assertEquals(t.filter((x) => !x.host.endsWith("supabase.co")).length, 0);
+  }));
+
+Deno.test("PDF: Anthropic 429 → 'kuota' i shkon app-it; asnjë rezervë (Groq s'lexon PDF, Gemini s'merr CV)", () =>
+  meHoste({ AI_MODE: "haiku", GEMINI_API_KEY: "test-gemini" }, {
+    anthropic: () => new Response('{"type":"error","error":{"type":"rate_limit_error","message":"x"}}', { status: 429, headers: { "retry-after": "25" } }),
+    groq: () => new Response("{}", { status: 500 }),
+  }, async (t) => {
+    const pdf = [
+      { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: "JVBERi0=" } },
+      { type: "text" as const, text: "Review this CV." },
+    ];
+    const e = await assertRejects(() => gjeneroJSON(Skema, "sys", pdf, "low", 1000, { funksioni: "cv-review" }), GabimIAI);
+    assertEquals([e.status, e.riprovoPas, e.kufiri], [429, 25, false]);
+    const trupi = await jsonGabimiAI(e).json();
+    assertEquals([trupi.gabim, trupi.riprovoPas], ["kuota", 25]);
+    const ofruesit = t.filter((x) => !x.host.endsWith("supabase.co")).map((x) => x.host);
+    assertEquals(ofruesit, ["api.anthropic.com"]);
+  }));

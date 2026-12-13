@@ -258,7 +258,7 @@ For US, UK and ATS formats, date of birth must be null.
     return json(cvFinal);
   } catch (error) {
     if (error instanceof GabimIAI) {
-      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts)
+      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } ose { gabim: "kufiri" } (_shared/kuota.ts)
     }
 
     console.error("[cv-create] Gabim gjatë krijimit të CV-së.");

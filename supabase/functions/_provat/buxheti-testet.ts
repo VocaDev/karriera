@@ -1,11 +1,11 @@
-// Testet e buxhetit dhe të kesh-it (30.11): kostoja e Haiku, kufiri ditor/mujor → zinxhiri falas pa gabim, leximi i
-// shpenzimit, dhe kesh-i i "A jam gati?" e i lexo-linkun. Pa rrjet.
-import { assert, assertAlmostEquals, assertEquals, assertNotEquals } from "jsr:@std/assert@1.0.19";
+// Testet e buxhetit dhe të kesh-it (30.11): kostoja e Haiku, kufiri ditor/mujor → `gabim: "kufiri"` pa asnjë ofrues
+// (13.12; më parë kalim i heshtur te zinxhiri falas), leximi i shpenzimit, dhe kesh-i i "A jam gati?" e i lexo-linkun. Pa rrjet.
+import { assert, assertAlmostEquals, assertEquals, assertNotEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 
 import { buxhetet, kostoUSD, kufiriIArritur, lejohetClaude, rivendosBuxhetin, shtoShpenzimin } from "../_shared/buxheti.ts";
 import { celesiIKeshit, KESHI_DITE, lexoNgaKeshi, ruajNeKesh } from "../_shared/kesh-ai.ts";
 import { gatiNgaKeshi, KESHI_ORE } from "../gati/kesh.ts";
-import { vleresoPergjigjen } from "../_shared/intervista-ai.ts";
+import { GabimIntervista, trupiIGabimit, vleresoPergjigjen } from "../_shared/intervista-ai.ts";
 import { me } from "./intervista-modi-testet.ts";
 
 const KONTEKSTI = {
@@ -44,24 +44,27 @@ Deno.test("kufijtë: ditor 2 €, mujor 60 €, kursi 0.92; env i ndryshon", () 
   assertEquals(kufiriIArritur({ ditaUsd: 1, muajiUsd: 10 }, { ...b, ditorEur: 0.5 }), "dita");
 });
 
-// ---------- Kufiri → zinxhiri falas, pa gabim ----------
+// ---------- Kufiri → `gabim: "kufiri"`, asnjë ofrues ----------
 
-Deno.test("buxheti ditor i mbaruar: Anthropic s'thirret, përgjigjja vjen nga Groq, matësi shkruan 'buxheti'", () =>
+Deno.test("buxheti ditor i mbaruar: as Anthropic as Groq, gabim 'kufiri' për sot, matësi shkruan 'buxheti'", () =>
   me({ AI_MODE: "haiku" }, { groq: () => groq(VLERESIMI), shpenzimi: { dita_usd: 3, muaji_usd: 3 } }, async (t) => {
-    assertEquals(await vlereso(), VLERESIMI);
-    assertEquals(t.filter((x) => x.host === "api.anthropic.com").length, 0);
-    assertEquals(t.filter((x) => x.host === "api.groq.com").length, 1);
+    const e = await assertRejects(vlereso, GabimIntervista);
+    assertEquals([e.status, e.kodi], [429, "buxheti"]);
+    assertEquals(e.message, "AI-ja ka arritur kufirin e saj për sot. Provo përsëri nesër.");
+    assertEquals(trupiIGabimit(e.message, e.status, e.kodi).trupi.gabim, "kufiri");
+    assertEquals(t.filter((x) => x.host === "api.anthropic.com" || x.host === "api.groq.com").length, 0);
     const rreshtat = t.filter((x) => x.path.endsWith("/perdorimi_ai")).map((x) => x.trupi);
-    assertEquals(rreshtat.map((r) => `${r.ofruesi}:${r.rezultati}`), ["anthropic:buxheti", "groq:ok"]);
+    assertEquals(rreshtat.map((r) => `${r.ofruesi}:${r.rezultati}`), ["anthropic:buxheti"]);
   }));
 
-Deno.test("buxheti mujor i mbaruar: zinxhiri falas", () =>
+Deno.test("buxheti mujor i mbaruar: gabim 'kufiri' për muajin, asnjë ofrues", () =>
   me({ AI_MODE: "haiku" }, { groq: () => groq(VLERESIMI), shpenzimi: { dita_usd: 0, muaji_usd: 70 } }, async (t) => {
-    assertEquals(await vlereso(), VLERESIMI);
-    assertEquals(t.filter((x) => x.host === "api.anthropic.com").length, 0);
+    const e = await assertRejects(vlereso, GabimIntervista);
+    assertEquals(e.message, "AI-ja ka arritur kufirin e saj për këtë muaj. Provo përsëri muajin tjetër.");
+    assertEquals(t.filter((x) => x.host === "api.anthropic.com" || x.host === "api.groq.com").length, 0);
   }));
 
-Deno.test("shpenzimi s'lexohet (migrimi mungon): zinxhiri falas, buxheti s'kalohet pa u parë", () =>
+Deno.test("shpenzimi s'lexohet (migrimi mungon): vetëm Groq, buxheti s'kalohet pa u parë", () =>
   me({ AI_MODE: "haiku" }, { groq: () => groq(VLERESIMI), shpenzimi: null }, async (t) => {
     assertEquals(await vlereso(), VLERESIMI);
     assertEquals(t.filter((x) => x.host === "api.anthropic.com").length, 0);

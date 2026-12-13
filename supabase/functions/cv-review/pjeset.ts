@@ -19,6 +19,9 @@
 //   Thelbësore (kopja, analiza): pa to s'ka notë, ose sugjerimet s'kanë CV ku zbatohen → gabim te app-i.
 //   Jo thelbësore (gabimet, përmirësimet): analiza kthehet pa to, me `mungojne` dhe një shënim të qetë në app.
 //   Kosto: më së shumti +1 thirrje Haiku për analizë (RIPROVIMET_HAIKU); zinxhiri falas s'kushton.
+//
+// 13.12 (privatësia): zinxhiri falas është vetëm Groq, që s'lexon PDF. Pjesët me PDF (gjithë analiza e një CV-je PDF)
+// s'kanë rezervë: gabimi i Haiku-t (p.sh. 429 "kuota") i shkon app-it. Gemini falas s'merr më CV.
 import type Anthropic from "npm:@anthropic-ai/sdk@1.7.0";
 import { z } from "npm:zod@4.6.7";
 
@@ -27,6 +30,7 @@ import {
   AnalizaPjesaSchema,
   type CvStrukturuar,
   CvMeLidhjeSchema,
+  kaRezerveFalas,
   type OpsionetEAI,
   type Perpjekja,
   SugjerimetSchema,
@@ -136,7 +140,8 @@ export type RezultatiIPjeseve = {
  *   1. Haiku, me afatin AFATET.pjesaMs.
  *   2. Gabim kalimtar (jo 429) dhe riprovimi s'është marrë ende: pas AFATET.pritjaMs, Haiku edhe një herë me kufi
  *      të dyfishtë tokenash (përgjigjja e prerë është shkaku i zakonshëm). Një riprovim për gjithë analizën.
- *   3. Ende gabim kalimtar dhe rruga lejon rezervën: zinxhiri falas vetëm për këtë pjesë.
+ *   3. Ende gabim kalimtar, rruga lejon rezervën dhe pjesa s'ka PDF (Groq s'e lexon): zinxhiri falas vetëm për
+ *      këtë pjesë.
  * Një gabim jo kalimtar (p.sh. PDF e palexueshme) s'riprovohet. Pjesët thelbësore e hedhin gabimin; të tjerat mungojnë.
  */
 export async function analizoNePjese(
@@ -191,7 +196,7 @@ export async function analizoNePjese(
       if (!kalimtar(gabimi)) throw gabimi;
     }
 
-    if (rruga.rezerveFalas && mbetur() > AFATET.minMs) {
+    if (rruga.rezerveFalas && kaRezerveFalas(prompt) && mbetur() > AFATET.minMs) {
       console.info(`[cv-review] Pjesa "${emri}" po provohet te zinxhiri falas.`);
       try {
         return await thirr(FALAS, maxTokens, mbetur());

@@ -2,13 +2,16 @@
 //
 // Një formë e vetme për app-in, e ndarë nga çdo gabim tjetër:
 //   HTTP 429 · header Retry-After: <sekonda> · { error: "<fjalia shqip>", gabim: "kuota", riprovoPas: <sekonda>, kodi? }
-//     → ofruesi i AI-së (Anthropic, Groq, Gemini, zëri) ktheu 429 ose kuota e tij mbaroi. I përkohshëm: riprovo.
+//     → ofruesi i AI-së (Anthropic, Groq, zëri) ktheu 429 ose kuota e tij mbaroi. I përkohshëm: riprovo.
 //   HTTP 429 · { error, gabim: "kufiri", kodi? }
-//     → kufiri YNË për përdorues (cv_ai_thirrjet, gati_thirrjet, intervistat, minutat e zërit). Provo nesër, jo pas pak.
+//     → kufiri YNË: për përdorues (cv_ai_thirrjet, gati_thirrjet, intervistat, minutat e zërit) ose buxheti ditor/mujor
+//       i AI-së (buxheti.ts, llm.ts:rrugaEAI; me `kodi: "buxheti"`). Provo nesër, jo pas pak.
 // `error` dhe `kodi` mbeten si më parë, që app-i i vjetër të mos ndryshojë sjellje. Pa importe: testohet me Deno.
 
 export const GABIMI_KUOTES = "kuota" as const;
 export const GABIMI_I_KUFIRIT = "kufiri" as const;
+/** `kodi` i kufirit kur ai vjen nga buxheti ditor/mujor i AI-së, jo nga kufiri i përdoruesit (p.sh. 3 kontrolle "gati"). */
+export const KODI_I_BUXHETIT = "buxheti" as const;
 
 /** Kur ofruesi s'thotë sa të presim. */
 export const RIPROVO_PAS_PARAZGJEDHUR = 60;
@@ -70,17 +73,22 @@ export function headeratERiprovimit(trupi: Record<string, unknown>): Record<stri
     : {};
 }
 
-export type GabimMeStatus = { message: string; status: number; riprovoPas?: number | null };
+/** `kufiri`: 429 nga kufiri ynë (buxheti i AI-së), jo nga ofruesi → `gabim: "kufiri"`, pa Retry-After. */
+export type GabimMeStatus = { message: string; status: number; riprovoPas?: number | null; kufiri?: boolean };
 
 /**
- * Trupi, statusi dhe header-at për app-in nga një gabim AI me status (GabimIAI, GabimIntervista). 429 merr gjithmonë
- * fushat e kuotës dhe Retry-After; 5xx s'mbart kurrë detaje teknike (mesazhi është fjalia shqipe e gabimit).
+ * Trupi, statusi dhe header-at për app-in nga një gabim AI me status (GabimIAI, GabimIntervista). 429 merr fushat e
+ * kuotës dhe Retry-After, përveç kufirit tonë (`kufiri: true` → `gabim: "kufiri"`); 5xx s'mbart kurrë detaje teknike
+ * (mesazhi është fjalia shqipe e gabimit).
  */
 export function pergjigjjaEGabimitAI(
   e: GabimMeStatus,
   shtese: Record<string, unknown> = {},
 ): { trupi: Record<string, unknown>; status: number; headerat: Record<string, string> } {
   if (e.status !== 429) return { trupi: { error: e.message, ...shtese }, status: e.status, headerat: {} };
+  if (e.kufiri) {
+    return { trupi: { error: e.message, ...shtese, kodi: KODI_I_BUXHETIT, gabim: GABIMI_I_KUFIRIT }, status: 429, headerat: {} };
+  }
   const fushat = fushatEKuotes(e.riprovoPas);
   return {
     trupi: { error: e.message, ...shtese, ...fushat },

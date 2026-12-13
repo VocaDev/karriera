@@ -1,22 +1,27 @@
 // Përshtatësi i vetëm i AI-së me tekst (28.11; që nga 30.11 Haiku si parazgjedhje, shih modiAI më poshtë).
 //
 // NJË vend për ta ndërruar: sekreti AI_MODE.
-//   haiku   (parazgjedhja) → Claude Haiku 5.5 me buxhet (buxheti.ts); kur buxheti mbaron ose Anthropic dështon → falas
-//   falas                  → Groq `openai/gpt-oss-120b` → Gemini `gemini-3.8-flash` → Gemini `gemini-3.5-flash-lite`
+//   haiku   (parazgjedhja) → Claude Haiku 5.5 me buxhet (buxheti.ts); kur Anthropic dështon → Groq (vetëm tekst).
+//                            Kur buxheti ditor/mujor mbaron → gabim i qartë `gabim: "kufiri"`, pa asnjë ofrues tjetër.
+//   falas                  → vetëm Groq `openai/gpt-oss-120b` (PDF-ja s'ka ofrues: gabim konfigurimi)
 //   pagese                 → Claude Haiku 5.5 pa buxhet e pa rezervë
 // Çdo gjenerim teksti/JSON-i i funksioneve kalon nga cv-ai.ts:gjeneroJSON ose intervista-ai.ts:pyet; ato pyesin
-// rrugaEAI() dhe thërrasin zinxhirin falas këtu kur duhet. Modelet ndryshohen pa kod me GROQ_MODELI_TEKST, GEMINI_MODELI_TEKST dhe
-// GEMINI_MODELI_TEKST_REZERVE ("0" e heq rezervën).
+// rrugaEAI() dhe thërrasin zinxhirin rezervë këtu kur duhet. Modeli i Groq-ut ndryshohet pa kod me GROQ_MODELI_TEKST.
 //
-// Kufijtë falas (kontrolluar 28.11.2026):
-//   Groq  openai/gpt-oss-120b (Production): 30 RPM · 1K RPD · 8K TPM · 200K TPD (console.groq.com/docs/rate-limits).
-//         Structured outputs: json_schema me strict:true për gpt-oss; pa rrjedhë (console.groq.com/docs/structured-outputs).
-//         S'pranon PDF: CV-ja PDF shkon direkt te Gemini.
-//   Gemini gemini-3.8-flash dhe gemini-3.5-flash-lite: "Free of charge" te çmimet e AI Studio; RPM/RPD falas s'janë
-//         publike (vetëm te aistudio.google.com/rate-limit pas hyrjes). Interactions API (POST /v1beta/interactions),
-//         si zëri (zeri-gemini.ts). KUJDES: në nivelin falas Google i përdor të dhënat për t'i përmirësuar produktet.
+// Privatësia e të dhënave (13.12, Genti; docs/shkallezimi-dhe-siguria.md): CV-të, profili, kërkesat e punës dhe
+// përgjigjet e intervistës shkojnë VETËM te ofruesit që s'trajnojnë me to: Anthropic (Claude API) dhe Groq.
+//   Groq: "Groq is not permitted to use Inputs or Outputs for training or fine-tuning" (Services Agreement §4.2,
+//   console.groq.com/docs/legal/services-agreement, 22.06.2026; pa dallim falas/me pagesë; console.groq.com/docs/your-data).
+//   Gemini falas (AI Studio) NUK përdoret më për tekst: në nivelin falas Google i përdor të dhënat për t'i përmirësuar
+//   produktet. Testi te _provat/llm-testet.ts dështon nëse Gemini rishfaqet në këtë zinxhir. Zëri (zeri-*.ts) është
+//   zinxhir më vete.
 //
-// Rendi: ofruesi i radhës provohet kur i pari kthen 429, gabim, afat ose JSON që s'kalon skemën as pas riparimit.
+// Kufijtë e Groq-ut (kontrolluar 28.11.2026):
+//   openai/gpt-oss-120b (Production): 30 RPM · 1K RPD · 8K TPM · 200K TPD (console.groq.com/docs/rate-limits).
+//   Structured outputs: json_schema me strict:true për gpt-oss; pa rrjedhë (console.groq.com/docs/structured-outputs).
+//   S'pranon PDF: CV-ja PDF ka vetëm Claude-in.
+//
+// Rendi: kur Groq kthen 429, gabim, afat ose JSON që s'kalon skemën as pas riparimit, zinxhiri mbaron.
 // Kur asnjë s'jep përgjigje: GabimLLM me status 429 (kufijtë, me `riprovoPas` nga ofruesi, kuota.ts) ose 5xx.
 //
 // Privatësia: asnjë prompt, CV, përgjigje apo çelës në log. Matësi (matesi-ai.ts) ruan vetëm numra dhe etiketa.
@@ -31,9 +36,9 @@ import { mat, type Matesi, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai
 /**
  * NJË sekret për gjithë AI-në e serverit (30.11, Genti: "Haiku për gjithçka, provë me përdorues të vërtetë"):
  *   haiku   (parazgjedhja) Claude Haiku 5.5 për çdo thirrje (intervista, CV, gati, lexo-linkun, portalet), me buxhet
- *           ditor/mujor (buxheti.ts); kur buxheti mbaron ose Anthropic dështon → zinxhiri falas, pa gabim për përdoruesin
- *   falas   vetëm Groq → Gemini
- *   pagese  Claude Haiku 5.5 pa buxhet dhe pa rezervë falas (gabimi i Anthropic-ut i shkon app-it)
+ *           ditor/mujor (buxheti.ts); kur Anthropic dështon → Groq (vetëm tekst); kur buxheti mbaron → `kufiri`
+ *   falas   vetëm Groq
+ *   pagese  Claude Haiku 5.5 pa buxhet dhe pa rezervë (gabimi i Anthropic-ut i shkon app-it)
  * Sonnet nuk përdoret më askund.
  */
 export type ModiIAI = "haiku" | "falas" | "pagese";
@@ -48,11 +53,24 @@ export function modiAI(): ModiIAI {
 /** Modeli i vetëm me pagesë. */
 export const MODELI_CLAUDE = MODELI_HAIKU;
 
-export type RrugaEAI = { claude: boolean; rezerveFalas: boolean };
+/**
+ * `rezerveFalas`: kur Claude dështon, provohet zinxhiri rezervë (Groq, vetëm për tekst).
+ * `kufiri`: buxheti ynë ditor/mujor për AI-në mbaroi. Thirrësi s'thërret asnjë ofrues: i kthen app-it 429 me
+ * `gabim: "kufiri"` (mesazhiIBuxhetit), jo një kalim i heshtur te një ofrues tjetër.
+ */
+export type RrugaEAI = { claude: boolean; rezerveFalas: boolean; kufiri?: "dita" | "muaji" };
+
+/** Fjalia për përdoruesin kur buxheti i AI-së mbaron (429, `gabim: "kufiri"`). */
+export function mesazhiIBuxhetit(kufiri: "dita" | "muaji"): string {
+  return kufiri === "dita"
+    ? "AI-ja ka arritur kufirin e saj për sot. Provo përsëri nesër."
+    : "AI-ja ka arritur kufirin e saj për këtë muaj. Provo përsëri muajin tjetër.";
+}
 
 /**
- * Ku shkon kjo thirrje: Claude (me ose pa rezervë falas) apo zinxhiri falas. Në modin haiku kontrollon buxhetin; kur
- * kufiri arrihet, shkruan një rresht "buxheti" te matësi dhe e dërgon thirrjen falas.
+ * Ku shkon kjo thirrje: Claude (me ose pa rezervë) apo vetëm zinxhiri rezervë. Në modin haiku kontrollon buxhetin; kur
+ * kufiri arrihet, shkruan një rresht "buxheti" te matësi dhe kthen `kufiri` (asnjë ofrues s'thirret). Kur shpenzimi
+ * s'lexohet dot (migrimi mungon), Claude s'thirret dhe mbetet vetëm Groq: buxheti s'kalohet pa u parë.
  */
 export async function rrugaEAI(opts: { funksioni: string; userId?: string | null; matesi?: Matesi }): Promise<RrugaEAI> {
   const modi = modiAI();
@@ -60,7 +78,12 @@ export async function rrugaEAI(opts: { funksioni: string; userId?: string | null
   if (modi === "pagese") return { claude: true, rezerveFalas: false };
   const g = await lejohetClaude();
   if (g.lejohet) return { claude: true, rezerveFalas: true };
-  console.info(`[buxheti] Kufiri ${g.arsyeja} u arrit: ${opts.funksioni} shkon te zinxhiri falas.`);
+  const kufiri = g.arsyeja === "dita" || g.arsyeja === "muaji" ? g.arsyeja : undefined;
+  console.info(
+    kufiri
+      ? `[buxheti] Kufiri ${kufiri} u arrit: ${opts.funksioni} kthen "kufiri".`
+      : `[buxheti] Shpenzimi s'u lexua: ${opts.funksioni} shkon vetëm te Groq.`,
+  );
   await mat(opts.matesi ?? matesiIParazgjedhur, {
     funksioni: opts.funksioni,
     ofruesi: "anthropic",
@@ -76,35 +99,38 @@ export async function rrugaEAI(opts: { funksioni: string; userId?: string | null
     kosto_usd: 0,
     user_id: opts.userId ?? null,
   });
-  return { claude: false, rezerveFalas: true };
+  return kufiri ? { claude: false, rezerveFalas: false, kufiri } : { claude: false, rezerveFalas: true };
 }
 
 export const MODELI_GROQ = "openai/gpt-oss-120b";
-export const MODELI_GEMINI = "gemini-3.8-flash";
-export const MODELI_GEMINI_REZERVE = "gemini-3.5-flash-lite";
 
 /** Groq falas ka 8K tokena në minutë (hyrja + dalja): dalja kufizohet që një kërkesë e vetme të mos e kalojë. */
 export const GROQ_MAKS_DALJE = 4096;
 
 const URL_GROQ = "https://api.groq.com/openai/v1/chat/completions";
-const URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
-export type HapiIZinxhirit = { ofruesi: "groq" | "gemini"; modeli: string };
+/**
+ * Ofruesit që mund të marrin të dhëna të përdoruesit (CV, profil, punë, përgjigje intervistë) te AI-ja me tekst:
+ * vetëm ata që s'trajnojnë me to. Anthropic thirret nga cv-ai.ts / intervista-ai.ts; Groq nga ky skedar.
+ */
+export const OFRUESIT_E_LEJUAR = ["anthropic", "groq"] as const;
+
+export type HapiIZinxhirit = { ofruesi: "groq"; modeli: string };
 
 const env = (emri: string): string | undefined => {
   const v = Deno.env.get(emri)?.trim();
   return v ? v : undefined;
 };
 
-/** Rendi i ofruesve falas. Me PDF Groq kapërcehet (s'lexon dokumente). */
+/** Zinxhiri rezervë pas Claude-it: vetëm Groq. Me PDF bosh (Groq s'lexon dokumente): vetëm Claude e lexon PDF-në. */
 export function zinxhiriFalas(meDokument: boolean): HapiIZinxhirit[] {
-  const zinxhiri: HapiIZinxhirit[] = [];
-  if (!meDokument) zinxhiri.push({ ofruesi: "groq", modeli: env("GROQ_MODELI_TEKST") ?? MODELI_GROQ });
-  const g1 = env("GEMINI_MODELI_TEKST") ?? MODELI_GEMINI;
-  zinxhiri.push({ ofruesi: "gemini", modeli: g1 });
-  const g2 = env("GEMINI_MODELI_TEKST_REZERVE") ?? MODELI_GEMINI_REZERVE;
-  if (g2 !== "0" && g2 !== g1) zinxhiri.push({ ofruesi: "gemini", modeli: g2 });
-  return zinxhiri;
+  return meDokument ? [] : [{ ofruesi: "groq", modeli: env("GROQ_MODELI_TEKST") ?? MODELI_GROQ }];
+}
+
+/** A ka ofrues rezervë për këtë hyrje? Jo për PDF: atëherë gabimi i Claude-it i shkon app-it ashtu siç është. */
+export function kaRezerve(hyrja: string | PjesaEHyrjes[]): boolean {
+  const meDokument = typeof hyrja !== "string" && hyrja.some((p) => p.lloji === "pdf");
+  return zinxhiriFalas(meDokument).length > 0;
 }
 
 // ---------- Hyrja, dalja, gabimet ----------
@@ -131,11 +157,11 @@ export type KerkesaLLM<T extends z.ZodType> = {
   userId?: string | null;
 };
 
-export type PergjigjjaLLM<T> = { te_dhenat: T; ofruesi: "groq" | "gemini"; modeli: string; riparuar: boolean };
+export type PergjigjjaLLM<T> = { te_dhenat: T; ofruesi: HapiIZinxhirit["ofruesi"]; modeli: string; riparuar: boolean };
 
 export type LlojiIGabimitLLM = "kuota" | "konfigurim" | "dokument" | "format" | "ofruesi";
 
-/** Gabimi kur asnjë ofrues falas s'dha JSON të vlefshëm. Mesazhi është për app-in (shqip). */
+/** Gabimi kur asnjë ofrues i zinxhirit rezervë s'dha JSON të vlefshëm. Mesazhi është për app-in (shqip). */
 export class GabimLLM extends Error {
   readonly lloji: LlojiIGabimitLLM;
   readonly status: number;
@@ -169,7 +195,7 @@ type ThirrjaKeq = { ok: false; deshtimi: Deshtimi; statusi: number | null; ripro
 
 const FJALET_STRIKTE = new Set(["type", "properties", "required", "additionalProperties", "items", "enum", "anyOf", "description", "const"]);
 
-/** JSON Schema nga Zod, pa "$schema" (Gemini dhe Groq s'e duan). */
+/** JSON Schema nga Zod, pa "$schema" (Groq s'e do). */
 export function skemaJSON(schema: z.ZodType): Record<string, unknown> {
   const s = z.toJSONSchema(schema, { unrepresentable: "any" }) as Record<string, unknown>;
   delete s.$schema;
@@ -237,7 +263,6 @@ type ThirrjaOfruesit = {
   system: string;
   hyrja: PjesaEHyrjes[];
   skema: Record<string, unknown>;
-  meSkeme: boolean;
   perpjekja: "low" | "medium";
   maxTokens: number;
   afatiMs: number;
@@ -293,77 +318,9 @@ async function thirrGroq(k: ThirrjaOfruesit): Promise<ThirrjaOK | ThirrjaKeq> {
   return { ok: true, teksti: permbajtja, tokenaHyrje: numer(usage.prompt_tokens), tokenaDalje: numer(usage.completion_tokens) };
 }
 
-/** Kërkon tekstin e fundit në çdo vend të përgjigjes së Interactions API (steps / outputs / content). */
-export function gjejTekstinGemini(v: unknown): string | null {
-  if (Array.isArray(v)) {
-    for (let i = v.length - 1; i >= 0; i--) {
-      const a = gjejTekstinGemini(v[i]);
-      if (a !== null) return a;
-    }
-    return null;
-  }
-  if (typeof v !== "object" || v === null) return null;
-  const o = v as Record<string, unknown>;
-  if (o.type === "text" && typeof o.text === "string" && o.text.trim()) return o.text;
-  for (const k of ["steps", "outputs", "content"]) {
-    const a = gjejTekstinGemini(o[k]);
-    if (a !== null) return a;
-  }
-  return null;
-}
-
-async function thirrGemini(k: ThirrjaOfruesit): Promise<ThirrjaOK | ThirrjaKeq> {
-  const celesi = Deno.env.get("GEMINI_API_KEY") ?? "";
-  if (!celesi) return { ok: false, deshtimi: "konfigurim", statusi: null };
-  const permbajtja = k.hyrja.map((p) =>
-    p.lloji === "tekst"
-      ? { type: "text", text: p.teksti }
-      : { type: "document", data: p.base64, mime_type: "application/pdf" }
-  );
-  const trupi = {
-    model: k.hapi.modeli,
-    system_instruction: k.system,
-    input: [{ type: "user_input", content: permbajtja }],
-    response_format: k.meSkeme
-      ? { type: "text", mime_type: "application/json", schema: k.skema }
-      : { type: "text", mime_type: "application/json" },
-    generation_config: { max_output_tokens: k.maxTokens, thinking_level: k.perpjekja },
-  };
-  let r: Response;
-  try {
-    r = await k.fetchFn(URL_GEMINI, {
-      method: "POST",
-      headers: { "x-goog-api-key": celesi, "Content-Type": "application/json" },
-      body: JSON.stringify(trupi),
-      signal: AbortSignal.timeout(k.afatiMs),
-    });
-  } catch {
-    return { ok: false, deshtimi: "gabim", statusi: null };
-  }
-  if (!r.ok) return await deshtimiIPergjigjes(r);
-  let t: Record<string, unknown>;
-  try {
-    t = (await r.json()) as Record<string, unknown>;
-  } catch {
-    return { ok: false, deshtimi: "gabim", statusi: r.status };
-  }
-  if (typeof t.status === "string" && t.status !== "completed") return { ok: false, deshtimi: "format", statusi: r.status };
-  const teksti = gjejTekstinGemini(t);
-  if (teksti === null) return { ok: false, deshtimi: "format", statusi: r.status };
-  const usage = (t.usage ?? {}) as Record<string, unknown>;
-  return {
-    ok: true,
-    teksti,
-    tokenaHyrje: numer(usage.total_input_tokens),
-    tokenaDalje: numer(usage.total_output_tokens) !== null
-      ? (numer(usage.total_output_tokens) ?? 0) + (numer(usage.total_thought_tokens) ?? 0)
-      : null,
-  };
-}
-
 /**
- * Një përgjigje jo-OK e ofruesit. Te 429 lexohet sa të presim: Groq e thotë me Retry-After, Gemini te trupi
- * (retryDelay). Trupi lexohet vetëm atëherë, vetëm për këtë numër, dhe s'shkon kurrë në log.
+ * Një përgjigje jo-OK e ofruesit. Te 429 lexohet sa të presim: Groq e thotë me Retry-After (rezerva: `retryDelay` te
+ * trupi). Trupi lexohet vetëm atëherë, vetëm për këtë numër, dhe s'shkon kurrë në log.
  */
 async function deshtimiIPergjigjes(r: Response): Promise<ThirrjaKeq> {
   if (r.status !== 429) {
@@ -390,7 +347,7 @@ function deshtimiNgaStatusi(s: number): Deshtimi {
 // ---------- Gjenerimi ----------
 
 /**
- * Gjeneron JSON që kalon `schema`, me ofruesit falas me radhë. Çdo thirrje HTTP shkon te matësi.
+ * Gjeneron JSON që kalon `schema`, me ofruesit e zinxhirit rezervë (Groq) me radhë. Çdo thirrje HTTP shkon te matësi.
  * Hedh GabimLLM kur asnjë ofrues s'dha JSON të vlefshëm.
  */
 export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promise<PergjigjjaLLM<z.infer<T>>> {
@@ -406,7 +363,7 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
   const deshtimet: Deshtimi[] = [];
   const pritjet: (number | null | undefined)[] = [];
 
-  const thirr = async (hapi: HapiIZinxhirit, sys: string, hyr: PjesaEHyrjes[], meSkeme: boolean, riparim: boolean) => {
+  const thirr = async (hapi: HapiIZinxhirit, sys: string, hyr: PjesaEHyrjes[], riparim: boolean) => {
     const mbetur = fundi - Date.now();
     if (mbetur < 3_000) return { ok: false, deshtimi: "gabim", statusi: null } as ThirrjaKeq;
     const nisja = Date.now();
@@ -415,13 +372,12 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
       system: sys,
       hyrja: hyr,
       skema,
-      meSkeme,
       perpjekja: k.perpjekja,
       maxTokens: k.maxTokens,
       afatiMs: Math.min(afati, mbetur),
       fetchFn,
     };
-    const r = hapi.ofruesi === "groq" ? await thirrGroq(kerkesa) : await thirrGemini(kerkesa);
+    const r = await thirrGroq(kerkesa);
     if (!(!r.ok && r.deshtimi === "konfigurim" && r.statusi === null)) {
       // Ofruesi pa çelës s'është thirrje: s'matet.
       await mat(matesi, {
@@ -444,11 +400,7 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
   };
 
   for (const hapi of zinxhiri) {
-    let r = await thirr(hapi, system, hyrja, true, false);
-    // Gemini: një skemë që s'pranohet (400) riprovohet një herë pa skemë; skema mbetet te udhëzimi i sistemit.
-    if (!r.ok && r.deshtimi === "dokument" && hapi.ofruesi === "gemini" && r.statusi === 400) {
-      r = await thirr(hapi, system, hyrja, false, false);
-    }
+    const r = await thirr(hapi, system, hyrja, false);
     if (!r.ok) {
       deshtimet.push(r.deshtimi);
       if (r.deshtimi === "429") pritjet.push(r.riprovoPas);
@@ -465,7 +417,6 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
       hapi,
       SYSTEM_I_RIPARIMIT,
       [{ lloji: "tekst", teksti: promptIRiparimit(skema, gabimet, r.teksti) }],
-      true,
       true,
     );
     if (rr.ok) {

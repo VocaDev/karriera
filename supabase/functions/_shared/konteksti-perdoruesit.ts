@@ -1,9 +1,8 @@
 // "Një tru i vogël për çdo përdorues" (28.11): përgjigjet e "Na trego për veten" (tabela profili_detajet) bëhen një
 // bllok i shkurtër që intervista, raporti dhe "A jam gati?" ia japin AI-së.
 //
-// PRIVATËSIA: ky bllok i shkon ofruesit të AI-së bashkë me prompt-in. Në modin falas (AI_MODE, llm.ts) kjo do të thotë
-// Groq dhe Gemini, dhe niveli falas i Gemini-t mund t'i përdorë të dhënat për t'i përmirësuar produktet. Genti e di dhe e
-// trajton njoftimin e privatësisë para përdoruesve të vërtetë. Prandaj blloku mban vetëm sa duhet për t'i përshtatur
+// PRIVATËSIA: ky bllok i shkon ofruesit të AI-së bashkë me prompt-in: Claude (Anthropic) ose, kur Claude dështon, Groq
+// (llm.ts). Asnjëri s'trajnon me të (13.12: Gemini falas u hoq nga AI-ja me tekst). Prandaj blloku mban vetëm sa duhet për t'i përshtatur
 // pyetjet: nivelin, fushat, aftësitë, pikat e forta, gjuhët, prioritetet, qytetin/remote dhe llojin e punës.
 // KURRË: emrin, email-in, pagën, universitetin, linqet, foton apo user_id (s'lexohen fare nga tabela).
 //

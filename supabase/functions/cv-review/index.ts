@@ -242,7 +242,7 @@ ${KERKESA}`,
     return json({ review_id: review.id, analiza });
   } catch (error) {
     if (error instanceof GabimIAI) {
-      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts)
+      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } ose { gabim: "kufiri" } (_shared/kuota.ts)
     }
 
     // Mos regjistro përmbajtjen e CV-së ose përgjigjet e AI-së.

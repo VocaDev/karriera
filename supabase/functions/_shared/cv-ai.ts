@@ -4,7 +4,16 @@ import { z } from "npm:zod@4.6.7";
 
 import { type CilesiaEDizajnit, normalizoStilin, type StiliCV } from "./cv-stili.ts";
 import { MESAZHI_AI_E_ZENE, retryAfterNgaHeaderat } from "./kuota.ts";
-import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI, type RrugaEAI } from "./llm.ts";
+import {
+  GabimLLM,
+  gjeneroFalas,
+  kaRezerve,
+  matClaude,
+  mesazhiIBuxhetit,
+  type PjesaEHyrjes,
+  rrugaEAI,
+  type RrugaEAI,
+} from "./llm.ts";
 
 import {
   normalizoSugjerimet,
@@ -220,13 +229,16 @@ export class GabimIAI extends Error {
   readonly kalimtar: boolean;
   /** Vetëm te 429 (AI-ja e zënë, kuota.ts): sekondat që tha ofruesi; null = s'e tha. */
   readonly riprovoPas: number | null;
+  /** 429 nga buxheti YNË i AI-së (llm.ts:rrugaEAI), jo nga ofruesi: app-i merr `gabim: "kufiri"`. */
+  readonly kufiri: boolean;
 
-  constructor(mesazhi: string, status: number, kalimtar = false, riprovoPas: number | null = null) {
+  constructor(mesazhi: string, status: number, kalimtar = false, riprovoPas: number | null = null, kufiri = false) {
     super(mesazhi);
     this.name = "GabimIAI";
     this.status = status;
     this.kalimtar = kalimtar;
-    this.riprovoPas = status === 429 ? riprovoPas : null;
+    this.riprovoPas = status === 429 && !kufiri ? riprovoPas : null;
+    this.kufiri = status === 429 && kufiri;
   }
 }
 
@@ -280,7 +292,7 @@ export type OpsionetEAI = {
   afatiMs?: number;
 };
 
-/** Pjesët e prompt-it të Claude-it (tekst + PDF base64) në formën e përshtatësit falas. */
+/** Pjesët e prompt-it të Claude-it (tekst + PDF base64) në formën e përshtatësit rezervë (llm.ts). */
 export function neHyrjeFalas(prompt: string | Anthropic.Messages.ContentBlockParam[]): string | PjesaEHyrjes[] {
   if (typeof prompt === "string") return prompt;
   return prompt.flatMap((b): PjesaEHyrjes[] => {
@@ -292,7 +304,11 @@ export function neHyrjeFalas(prompt: string | Anthropic.Messages.ContentBlockPar
   });
 }
 
-/** Modeli që u përdor: me AI_MODE=falas, "falas:<ofruesi>/<modeli>"; përndryshe MODELI. */
+/** A ka ofrues rezervë (Groq) për këtë prompt? Jo kur ka PDF: vetëm Claude e lexon. */
+export const kaRezerveFalas = (prompt: string | Anthropic.Messages.ContentBlockParam[]): boolean =>
+  kaRezerve(neHyrjeFalas(prompt));
+
+/** Modeli që u përdor nga zinxhiri rezervë: "falas:<ofruesi>/<modeli>"; përndryshe MODELI. */
 export const etiketaEModelit = (ofruesi: string, modeli: string) => `falas:${ofruesi}/${modeli}`.slice(0, 80);
 
 export async function gjeneroJSON<T extends z.ZodType>(
@@ -324,14 +340,17 @@ export async function gjeneroJSON<T extends z.ZodType>(
       throw new GabimIAI("Diçka shkoi keq me AI-në. Provo përsëri.", 500);
     }
   };
-  // AI_MODE (llm.ts): haiku me buxhet dhe rezervë falas · falas · pagese (Haiku pa rezervë).
+  // AI_MODE (llm.ts): haiku me buxhet dhe rezervë Groq · falas (vetëm Groq) · pagese (Haiku pa rezervë).
   const rruga = opsionet.rruga ?? (await rrugaEAI({ funksioni, userId }));
+  // Buxheti ynë mbaroi: asnjë ofrues, gabim i qartë për app-in (kuota.ts, `gabim: "kufiri"`).
+  if (rruga.kufiri) throw new GabimIAI(mesazhiIBuxhetit(rruga.kufiri), 429, false, null, true);
   if (!rruga.claude) return await falas();
   try {
     return await gjeneroMeClaude(schema, system, prompt, perpjekja, maxTokens, opsionet, funksioni, userId);
   } catch (e) {
-    if (!rruga.rezerveFalas) throw e;
-    console.error(`[cv-ai] Haiku dështoi te ${funksioni}; po provohet zinxhiri falas.`);
+    // PDF: Groq s'e lexon, kështu që gabimi i Claude-it (p.sh. 429 "kuota") i shkon app-it ashtu siç është.
+    if (!rruga.rezerveFalas || !kaRezerveFalas(prompt)) throw e;
+    console.error(`[cv-ai] Haiku dështoi te ${funksioni}; po provohet Groq.`);
     return await falas();
   }
 }

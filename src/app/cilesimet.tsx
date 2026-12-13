@@ -268,7 +268,7 @@ export default function CilesimetEkrani() {
           kufi
           ikona={IKONAT.info}
           titulli="AI"
-          teksti={`Kur analizon CV-në, kontrollon "A jam gati?" për një punë ose praktikon intervistën, CV-ja, pjesë të profilit, puna dhe përgjigjet e tua shkojnë te shërbimi i AI-së përmes serverit tonë. Çelësat s'janë kurrë në telefon.`}
+          teksti={`Kur analizon CV-në, kontrollon "A jam gati?" për një punë ose praktikon intervistën, CV-ja, pjesë të profilit, puna dhe përgjigjet e tua shkojnë përmes serverit tonë te Claude (Anthropic). Vetëm kur Claude s'përgjigjet, teksti (jo PDF-ja) shkon te Groq, që s'trajnon modele me të. Çelësat s'janë kurrë në telefon.`}
         />
         <Rreshti
           kufi

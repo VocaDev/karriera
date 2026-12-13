@@ -10,7 +10,7 @@
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
-import { GabimKuote, lexoGabiminAI } from "@/lib/kuota-ai";
+import { GabimKuote, lexoGabiminAI, ngaBuxheti } from "@/lib/kuota-ai";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
 import type { Puna } from "@/lib/punet";
 import { supabase } from "@/lib/supabase";
@@ -142,7 +142,8 @@ async function lexoGabimin(gabimi: unknown): Promise<TrupiIGabimit> {
           mesazhi: trupi.error,
           paCV: trupi.kodi === "pa_cv",
           paKerkesa: paKerkesa || trupi.kodi === "pa_kerkesa",
-          kufiriIArritur: trupi.kodi === "kufiri" || ai.lloji === "kufiri",
+          // Buxheti i AI-së (kodi "buxheti") s'është kufiri i kontrolleve: del si gabim me fjalinë e serverit.
+          kufiriIArritur: trupi.kodi === "kufiri" || (ai.lloji === "kufiri" && !ngaBuxheti(trupi)),
           kufiri: eshteKufi(trupi.kufiri) ? trupi.kufiri : null,
           kuota: ai.lloji === "kuota" ? { riprovoPas: ai.riprovoPas } : null,
         };

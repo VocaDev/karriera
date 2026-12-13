@@ -9,13 +9,13 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
 import { type Kategoria, KATEGORITE, kategoriaNga } from "./kategorite.ts";
-import { GABIMI_I_KUFIRIT, MESAZHI_AI_E_ZENE, pergjigjjaEGabimitAI, retryAfterNgaHeaderat } from "./kuota.ts";
-import { GabimLLM, gjeneroFalas, matClaude, MODELI_CLAUDE, rrugaEAI } from "./llm.ts";
+import { GABIMI_I_KUFIRIT, KODI_I_BUXHETIT, MESAZHI_AI_E_ZENE, pergjigjjaEGabimitAI, retryAfterNgaHeaderat } from "./kuota.ts";
+import { GabimLLM, gjeneroFalas, matClaude, mesazhiIBuxhetit, MODELI_CLAUDE, rrugaEAI } from "./llm.ts";
 import { type FunksioniAI, json } from "./thirresi.ts";
 
 // ---------- Modelet (ndrysho vetëm këtu) ----------
 // 30.11 (Genti: "Haiku për gjithçka, provë me përdorues të vërtetë"): kthesat, vlerësimi dhe raporti me Claude Haiku 5.5.
-// Rruga (Haiku me buxhet dhe rezervë falas · falas · pagese) vendoset nga AI_MODE (llm.ts, rrugaEAI). Sonnet s'përdoret.
+// Rruga (Haiku me buxhet dhe rezervë Groq · falas · pagese) vendoset nga AI_MODE (llm.ts, rrugaEAI). Sonnet s'përdoret.
 export const MODELI_KTHESA = MODELI_CLAUDE;
 export const MODELI_RAPORTI = MODELI_CLAUDE;
 export const PERPJEKJA_KTHESA = "low" as const;
@@ -248,7 +248,8 @@ export class GabimIntervista extends Error {
 
 /**
  * Trupi i gabimit për app-in. 429 "ai" = AI-ja e zënë: merr edhe `gabim: "kuota"` dhe `riprovoPas` (kuota.ts);
- * 429 "kufiri" (3 intervista në 24 orë) merr `gabim: "kufiri"`. Kodi i vjetër (`kodi`) mbetet për app-in e vjetër.
+ * 429 "kufiri" (3 intervista në 24 orë) dhe "buxheti" (buxheti i AI-së mbaroi) marrin `gabim: "kufiri"`. Kodi i vjetër
+ * (`kodi`) mbetet për app-in e vjetër.
  */
 export function trupiIGabimit(
   mesazhi: string,
@@ -258,7 +259,7 @@ export function trupiIGabimit(
 ): { trupi: Record<string, unknown>; status: number; headerat: Record<string, string> } {
   const meKod = kodi ? { kodi } : {};
   if (status === 429 && kodi === "ai") return pergjigjjaEGabimitAI({ message: mesazhi, status, riprovoPas }, meKod);
-  if (status === 429 && (kodi === "kufiri" || kodi === "kufiri_zerit")) {
+  if (status === 429 && (kodi === "kufiri" || kodi === "kufiri_zerit" || kodi === KODI_I_BUXHETIT)) {
     return { trupi: { error: mesazhi, ...meKod, gabim: GABIMI_I_KUFIRIT }, status, headerat: {} };
   }
   return { trupi: { error: mesazhi, ...meKod }, status, headerat: {} };
@@ -328,8 +329,9 @@ async function pyet<T extends z.ZodType>(
   /** Etiketa për matësin dhe (dalje) modeli që u përgjigj. */
   matja: Matja,
 ): Promise<z.infer<T>> {
-  // AI_MODE (llm.ts): haiku → buxheti; kur kufiri arrihet, rruga është falas pa gabim për kandidatin.
+  // AI_MODE (llm.ts): haiku → buxheti; kur kufiri arrihet, kandidati merr 429 `gabim: "kufiri"` (asnjë ofrues tjetër).
   const rruga = await rrugaEAI({ funksioni: matja.funksioni, userId: matja.userId });
+  if (rruga.kufiri) throw new GabimIntervista(mesazhiIBuxhetit(rruga.kufiri), 429, KODI_I_BUXHETIT);
   if (!rruga.claude) {
     return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
@@ -337,11 +339,11 @@ async function pyet<T extends z.ZodType>(
     return await pyetMeClaude(schema, modeli, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
   // haiku: çdo dështim i Anthropic-ut (pa çelës, 429, 5xx, rrjeti, përgjigje e paplotë ose që s'kalon skemën, refuzim)
-  // kalon te zinxhiri falas, që kandidati të mos mbetet pa pyetje. Mbetet vetëm gabimi i zinxhirit falas.
+  // kalon te Groq, që kandidati të mos mbetet pa pyetje. Mbetet vetëm gabimi i Groq-ut (429 → "kuota").
   try {
     return await pyetMeClaude(schema, modeli, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   } catch {
-    console.error("[intervista] Haiku dështoi; po provohet zinxhiri falas.");
+    console.error("[intervista] Haiku dështoi; po provohet Groq.");
     return await pyetFalas(schema, perpjekja, system, prompt, maxTokens, timeout, onReagimi, matja);
   }
 }
@@ -392,9 +394,9 @@ async function pyetMeClaude<T extends z.ZodType>(
 const statusiIClaude = (e: unknown) => (e instanceof Anthropic.APIError ? (e.status ?? null) : null);
 
 /**
- * Modi falas (AI_MODE, llm.ts): Groq → Gemini, pa rrjedhë (structured outputs i Groq-ut s'kanë rrjedhë). Te zëri,
+ * Rezerva (AI_MODE, llm.ts): vetëm Groq, pa rrjedhë (structured outputs i Groq-ut s'kanë rrjedhë). Te zëri,
  * `onReagimi` thirret sapo vjen gjithë kthesa: zëri nis pak më vonë se me Claude, por teksti është i njëjti që ruhet.
- * Buxheti i daljes rritet në 3000: te gpt-oss dhe Gemini edhe mendimi numërohet si dalje.
+ * Buxheti i daljes rritet në 3000: te gpt-oss edhe mendimi numërohet si dalje.
  */
 async function pyetFalas<T extends z.ZodType>(
   schema: T,
@@ -420,7 +422,7 @@ async function pyetFalas<T extends z.ZodType>(
     });
   } catch (e) {
     if (e instanceof GabimLLM) {
-      if (e.lloji === "konfigurim") console.error("[intervista] Asnjë ofrues AI falas s'është konfiguruar.");
+      if (e.lloji === "konfigurim") console.error("[intervista] Groq s'është konfiguruar (GROQ_API_KEY).");
       throw new GabimIntervista(e.message, e.status, "ai", e.riprovoPas);
     }
     throw new GabimIntervista("Diçka shkoi keq me AI-në. Provo përsëri.", 500, "ai");
