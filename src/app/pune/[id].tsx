@@ -25,7 +25,7 @@ import { hiqePunenNgaKeshi, lexoListenEPunes } from "@/lib/punet-kesh";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, pamjaEGabimit, useRrjeti } from "@/lib/rrjeti";
 import { EMRI_I_PORTALIT, fshiPunen, gjePunen, uNdryshuaPuna, type Puna } from "@/lib/punet";
 import { etiketaEAfatit } from "@/components/afati";
-import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
+import ShenjaERuajtjes from "@/components/ShenjaERuajtjes";
 import { listoTeRuajturat, ndryshoYllin, useYjet } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
 import { SHKALLA_TEKSTIT, gjurma, useTema } from "@/lib/tema";
@@ -331,7 +331,7 @@ export default function DetajetEPunes() {
             onPress={() => ylli.kyc("ruaj", null, { lloji: "ruaj", punaId: puna.id })}
             style={styles.butoniKokes}
           >
-            <Ikona emri={IKONA_RUAJ} madhesia={21} ngjyra={t.teksti} />
+            <ShenjaERuajtjes ruajtur={false} madhesia={21} ngjyra={t.teksti} />
           </Prekshme>
         </Animated.View>
       ) : (
@@ -347,7 +347,7 @@ export default function DetajetEPunes() {
             style={styles.butoniKokes}
           >
             <Animated.View style={stiliIShenjes}>
-              <Ikona emri={eRuajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={21} ngjyra={eRuajtur ? t.theksi : t.teksti} />
+              <ShenjaERuajtjes ruajtur={eRuajtur} madhesia={21} ngjyra={eRuajtur ? t.theksi : t.teksti} />
             </Animated.View>
           </Prekshme>
         )

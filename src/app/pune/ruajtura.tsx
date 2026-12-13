@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { etiketaEAfatit } from "@/components/afati";
-import { IKONA_E_RUAJTUR } from "@/components/ikonatERuajtjes";
+import ShenjaERuajtjes from "@/components/ShenjaERuajtjes";
 import Monograma from "@/components/Monograma";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
@@ -155,7 +155,7 @@ export default function PunetERuajtura() {
       <SkeletiIListes />
     ) : (
       <View style={styles.qendra}>
-        <Ikona emri={IKONA_E_RUAJTUR} madhesia={28} ngjyra={t.zbehur} />
+        <ShenjaERuajtjes ruajtur madhesia={28} ngjyra={t.zbehur} />
         <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body} style={styles.qendroj}>
           Ende s&apos;ke ruajtur asnjë punë
         </T>
@@ -277,7 +277,7 @@ function RreshtiIRuajtur({
         accessibilityLabel={`Hiqe ${puna.titulli} nga të ruajturat`}
         onPress={kurHiqet}
       >
-        <Ikona emri={IKONA_E_RUAJTUR} madhesia={20} ngjyra={t.theksi} />
+        <ShenjaERuajtjes ruajtur madhesia={20} ngjyra={t.theksi} />
       </Prekshme>
     </View>
   );
