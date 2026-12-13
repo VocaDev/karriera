@@ -13,7 +13,7 @@ export function afatiIPunes(afati: string, sot = new Date()): { data: string; di
 export type EtiketaEAfatit = { teksti: string; kaloi: boolean; pershkrimi: string; afer?: boolean };
 
 /** "Edhe 5 ditë · 27.11", "Afati: sot", ose "Afati kaloi · 20.11" (kaloi = true). `pershkrimi` = data e plotë për lexuesit e ekranit. */
-export function etiketaEAfatit(puna: Puna, sot = new Date()): EtiketaEAfatit | null {
+export function etiketaEAfatit(puna: Pick<Puna, "aktive" | "afati">, sot = new Date()): EtiketaEAfatit | null {
   if (!puna.aktive) {
     return { teksti: "S'është më aktive", kaloi: true, pershkrimi: "Kjo shpallje s'është më aktive te portali" };
   }

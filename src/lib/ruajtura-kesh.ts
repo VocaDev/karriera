@@ -1,8 +1,10 @@
-// Cache lokale për punët e ruajtura. Çdo llogari ka çelësin e vet.
+// Cache lokale për punët e ruajtura: lista e fundit e lexuar, që ekrani të ketë çka të tregojë pa internet.
+// Çdo llogari ka çelësin e vet; fshihet te dalja (pastroTeDhenatELokale te hyrja.ts).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { PunaERuajtur } from "@/lib/ruajtura";
 import { merrUidLokal } from "@/lib/profili-kesh";
+import { eshtePuneERuajtur } from "@/lib/ruajtura-renditja";
 
 const VERSIONI = 1;
 const PREFIKSI = "kesh:punet-e-ruajtura:";
@@ -11,20 +13,6 @@ type Ruajtja = {
   v: number;
   punet: PunaERuajtur[];
 };
-
-function eshtePuneERuajtur(v: unknown): v is PunaERuajtur {
-  if (typeof v !== "object" || v === null) return false;
-  const p = v as Record<string, unknown>;
-
-  return (
-    typeof p.puna_id === "string" &&
-    typeof p.ruajtur_me === "string" &&
-    typeof p.titulli === "string" &&
-    typeof p.kompania === "string" &&
-    typeof p.qyteti === "string" &&
-    (p.afati === null || typeof p.afati === "string")
-  );
-}
 
 async function celesi(): Promise<string | null> {
   const uid = await merrUidLokal();
