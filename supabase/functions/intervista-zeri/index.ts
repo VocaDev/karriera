@@ -55,6 +55,7 @@ import {
 import { perpunoKthesen } from "../_shared/intervista-kthesa.ts";
 import { eshteJehonaEPromptit, ndertoPromptinSTT } from "../_shared/zeri-fjalori.ts";
 import { eshteHeshtje, eshtePergjigjeBosh, matjaEAudios, type StatistikatSTT } from "../_shared/zeri-pa-ze.ts";
+import { fushatEKuotes, retryAfterNgaHeaderat } from "../_shared/kuota.ts";
 import { CORS_HEADERS, json, kontrolloThirresin, type Thirresi } from "../_shared/thirresi.ts";
 import {
   type CopaAudio,
@@ -136,7 +137,14 @@ type IntervistaEZerit = {
 function ngjarjaEGabimitTeZerit(e: unknown, teksti?: { teksti: string; gjuha: Gjuha }): Objekt {
   const p = pamjaEGabimitTeZerit(e);
   const meTekst = teksti?.teksti ? { teksti: teksti.teksti, gjuha: teksti.gjuha } : {};
-  return { e: "gabim_zerit", mesazhi: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst };
+  return { e: "gabim_zerit", mesazhi: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst, ...fushatEKuotesSeZerit(e, p.kodi) };
+}
+
+/** Kufiri i shërbimit të zërit (kodi "kuota") mban edhe formën e përbashkët `gabim: "kuota"` + `riprovoPas` (kuota.ts). */
+function fushatEKuotesSeZerit(e: unknown, kodi: string): Objekt {
+  if (kodi !== "kuota") return {};
+  const ditor = e instanceof GabimIZerit && e.kufiriDitor;
+  return fushatEKuotes(ditor ? 3600 : e instanceof GabimIZerit ? retryAfterNgaHeaderat(e.detaje?.kufijte) : null);
 }
 
 /**
@@ -148,7 +156,9 @@ function gabimIZerit(e: unknown, teksti?: { teksti: string; gjuha: Gjuha }): Res
   const p = pamjaEGabimitTeZerit(e);
   if (p.kodi === "kuota") console.error(`[intervista-zeri] kuota: asnjë ofrues zëri i lirë (ditor: ${p.ditor}).`);
   const meTekst = teksti?.teksti ? { teksti: teksti.teksti, gjuha: teksti.gjuha } : {};
-  return json({ error: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst }, p.status);
+  const kuota = fushatEKuotesSeZerit(e, p.kodi);
+  const headerat: Record<string, string> = "riprovoPas" in kuota ? { "Retry-After": String(kuota.riprovoPas) } : {};
+  return json({ error: p.mesazhi, kodi: p.kodi, ditor: p.ditor, ...meTekst, ...kuota }, p.status, headerat);
 }
 
 const meZinxhir = (zinxhiri: ZinxhiriIZerit) => ({ folesi: zinxhiri as Folesi, zinxhiri });

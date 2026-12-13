@@ -18,6 +18,7 @@ import {
 import {
   CORS_HEADERS,
   json,
+  jsonGabimiAI,
   kontrolloThirresin,
   regjistroThirrjen,
 } from "../_shared/thirresi.ts";
@@ -257,7 +258,7 @@ For US, UK and ATS formats, date of birth must be null.
     return json(cvFinal);
   } catch (error) {
     if (error instanceof GabimIAI) {
-      return json({ error: error.message }, error.status);
+      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts)
     }
 
     console.error("[cv-create] Gabim gjatë krijimit të CV-së.");

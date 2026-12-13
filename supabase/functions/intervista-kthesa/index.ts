@@ -10,6 +10,7 @@
 // Logjika e kthesës jeton te _shared/intervista-kthesa.ts: e njëjta për përgjigjet me zë (intervista-zeri).
 import { ETIKETA_E_THIRRESIT, gabim, UUID } from "../_shared/intervista-ai.ts";
 import { perpunoKthesen } from "../_shared/intervista-kthesa.ts";
+import { headeratERiprovimit } from "../_shared/kuota.ts";
 import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 type Objekt = Record<string, unknown>;
@@ -39,5 +40,5 @@ Deno.serve(async (req: Request) => {
     perfundo: b.perfundo === true,
     pergjigja: typeof b.pergjigja === "string" ? b.pergjigja : "",
   });
-  return json(r.trupi, r.status);
+  return json(r.trupi, r.status, headeratERiprovimit(r.trupi));
 });

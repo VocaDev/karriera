@@ -20,6 +20,7 @@ import { setAudioModeAsync } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { AppState, Linking } from "react-native";
 
+import { pasGabimitTeDegjimit } from "@/lib/kuota-ai";
 import { paInternet, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { prekja } from "@/lib/prekja";
 
@@ -663,8 +664,10 @@ export function useZeri(opts: {
       } else if (rez.lloji === "gabim_zeri") {
         const k = rez.gabimi.kodi;
         diagnozoZerin("zeri_ngarkimi_deshtoi", k ?? "pa_kod");
-        if (k === "zeri_pa_konfigurim" || k === "kufiri_zerit") kaloTeShkruaj(rez.gabimi.message);
-        else njofto(rez.gabimi.message, "gabim");
+        // Kufiri i njohjes së zërit ("kuota"), minutat ose konfigurimi: te Shkruaj me një fjali (kuota-ai.ts).
+        const pas = pasGabimitTeDegjimit(k, rez.gabimi.message);
+        if (pas.veprimi === "kalo_te_shkruaj") kaloTeShkruaj(pas.mesazhi);
+        else njofto(pas.mesazhi, "gabim");
       }
       // "u_degjua" me zë të dështuar: zëri rezervë e merr përsipër (rrjedhaMbaroi); njoftim vetëm nëse dështon edhe ai.
     } catch {

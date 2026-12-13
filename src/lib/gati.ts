@@ -10,6 +10,7 @@
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { GabimKuote, lexoGabiminAI } from "@/lib/kuota-ai";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
 import type { Puna } from "@/lib/punet";
 import { supabase } from "@/lib/supabase";
@@ -116,6 +117,8 @@ type TrupiIGabimit = {
   paKerkesa: boolean;
   kufiriIArritur: boolean;
   kufiri: Kufiri | null;
+  /** AI-ja e zënë (429 i ofruesit, kuota-ai.ts): sekondat e pritjes, ose null kur s'dihen. */
+  kuota: { riprovoPas: number | null } | null;
 };
 
 async function lexoGabimin(gabimi: unknown): Promise<TrupiIGabimit> {
@@ -125,19 +128,23 @@ async function lexoGabimin(gabimi: unknown): Promise<TrupiIGabimit> {
     paKerkesa: false,
     kufiriIArritur: false,
     kufiri: null,
+    kuota: null,
   };
   if (gabimi instanceof FunctionsHttpError) {
+    const pergjigjja = gabimi.context as Response;
     // 422 = shpallja pa kërkesa të mjaftueshme (edhe funksioni i vjetër, që s'dërgonte "kodi", e kthen këtë status)
-    const paKerkesa = (gabimi.context as Response).status === 422;
+    const paKerkesa = pergjigjja.status === 422;
     try {
-      const trupi: unknown = await (gabimi.context as Response).json();
+      const trupi: unknown = await pergjigjja.json();
       if (eshteObjekt(trupi) && eshteTekst(trupi.error)) {
+        const ai = lexoGabiminAI(pergjigjja.status, trupi, pergjigjja.headers?.get("retry-after"));
         return {
           mesazhi: trupi.error,
           paCV: trupi.kodi === "pa_cv",
           paKerkesa: paKerkesa || trupi.kodi === "pa_kerkesa",
-          kufiriIArritur: trupi.kodi === "kufiri",
+          kufiriIArritur: trupi.kodi === "kufiri" || ai.lloji === "kufiri",
           kufiri: eshteKufi(trupi.kufiri) ? trupi.kufiri : null,
+          kuota: ai.lloji === "kuota" ? { riprovoPas: ai.riprovoPas } : null,
         };
       }
     } catch {
@@ -170,8 +177,9 @@ async function thirrGati<T>(body: Record<string, string>, lexo: (data: unknown) 
   }
 
   if (error) {
-    const { mesazhi, paCV, paKerkesa, kufiriIArritur, kufiri } = await lexoGabimin(error);
+    const { mesazhi, paCV, paKerkesa, kufiriIArritur, kufiri, kuota } = await lexoGabimin(error);
     if (kufiriIArritur) throw new GabimKufiri(mesazhi, kufiri);
+    if (kuota) throw new GabimKuote(kuota.riprovoPas); // ekrani tregon "AI-ja është e zënë" me "Provo përsëri"
     if (paKerkesa) throw new GabimPaKerkesa(mesazhi);
     throw paCV ? new GabimPaCV(mesazhi) : new Error(mesazhi);
   }

@@ -7,6 +7,8 @@
 // 3. Kufiri ditor i thirrjeve të AI-së për përdorues (tabela cv_ai_thirrjet) → 429
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 
+import { GABIMI_I_KUFIRIT, type GabimMeStatus, pergjigjjaEGabimitAI } from "./kuota.ts";
+
 export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -14,8 +16,17 @@ export const CORS_HEADERS = {
   "Content-Type": "application/json",
 };
 
-export function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
+export function json(data: unknown, status = 200, headerat: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), { status, headers: { ...CORS_HEADERS, ...headerat } });
+}
+
+/**
+ * Gabimi i AI-së për app-in (kuota.ts): 429 = AI-ja e zënë → `gabim: "kuota"`, `riprovoPas` dhe Retry-After.
+ * Çdo status tjetër: vetëm fjalia shqipe e gabimit, kurrë stack ose tekst i ofruesit.
+ */
+export function jsonGabimiAI(e: GabimMeStatus, shtese: Record<string, unknown> = {}): Response {
+  const p = pergjigjjaEGabimitAI(e, shtese);
+  return json(p.trupi, p.status, p.headerat);
 }
 
 // "gati" dhe "intervista" kanë kufijtë e tyre (gati_thirrjet, intervistat): ato i japin kontrolloThirresin
@@ -110,7 +121,7 @@ export async function kontrolloThirresin(
   }
   if ((count ?? 0) >= kufiriDitor) {
     return json(
-      { error: `Ke arritur kufirin: ${kufiriDitor} herë në 24 orë. Provo përsëri nesër.` },
+      { error: `Ke arritur kufirin: ${kufiriDitor} herë në 24 orë. Provo përsëri nesër.`, gabim: GABIMI_I_KUFIRIT },
       429,
     );
   }

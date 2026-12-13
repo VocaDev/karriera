@@ -5,6 +5,7 @@ import { filtriIAfatit } from "@/lib/afati";
 import { ngjarje } from "@/lib/analitika";
 import { etiketaEBurimit } from "@/lib/etiketat";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { GabimKuote, lexoGabiminAI } from "@/lib/kuota-ai";
 import { eshteFaqeJoShpallje, shpalljaNgaLinku, type ShpalljaEPortalit } from "@/lib/linku-portalit";
 import { emriUnikIKanalit } from "@/lib/kanalet";
 import { PA_INTERNET_SHKURT } from "@/lib/mesazhet";
@@ -371,10 +372,12 @@ export async function lexoShpalljenNgaLinku(linku: string, roli?: Puna["roli"] |
   const { data, error } = await supabase.functions.invoke("lexo-linkun", { body });
   if (error) {
     if (error instanceof FunctionsHttpError) {
-      const mesazhi = await (error.context as Response).json().then(
-        (trupi: unknown) => (trupi && typeof trupi === "object" ? tekst((trupi as Record<string, unknown>).error) : null),
-        () => null, // përgjigje pa JSON
-      );
+      const pergjigjja = error.context as Response;
+      const trupi: unknown = await pergjigjja.json().catch(() => null); // null = përgjigje pa JSON
+      // AI-ja e zënë (kuota-ai.ts): fjalia e kuotës; formulari mbetet për t'u plotësuar me dorë.
+      const ai = lexoGabiminAI(pergjigjja.status, trupi, pergjigjja.headers?.get("retry-after"));
+      if (ai.lloji === "kuota") throw new GabimKuote(ai.riprovoPas, "Mund t'i plotësosh fushat vetë.");
+      const mesazhi = trupi && typeof trupi === "object" ? tekst((trupi as Record<string, unknown>).error) : null;
       if (mesazhi) throw new Error(mesazhi);
     }
     if (error instanceof FunctionsFetchError) throw new Error(PA_INTERNET_SHKURT);

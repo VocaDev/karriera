@@ -17,6 +17,7 @@ import {
   type Gjatesia,
   type Gjuha,
   gjeneroKthesen,
+  trupiIGabimit,
   intervistuesiNga,
   type Konteksti,
   type KthesaDB,
@@ -68,10 +69,12 @@ export type HyrjaEKthesës = {
 export type RezultatiIKthesës = { status: number; trupi: Record<string, unknown> };
 
 const ok = (trupi: Record<string, unknown>): RezultatiIKthesës => ({ status: 200, trupi });
-const gabimi = (mesazhi: string, status: number, kodi?: string): RezultatiIKthesës => ({
-  status,
-  trupi: kodi ? { error: mesazhi, kodi } : { error: mesazhi },
-});
+const gabimi = (mesazhi: string, status: number, kodi?: string, riprovoPas: number | null = null): RezultatiIKthesës => {
+  const p = trupiIGabimit(mesazhi, status, kodi, riprovoPas);
+  return { status: p.status, trupi: p.trupi };
+};
+/** AI-ja dështoi: 429 "ai" mbart `gabim: "kuota"` dhe `riprovoPas` (kuota.ts) deri te app-i, edhe te rrjedha e zërit. */
+const gabimiNga = (e: GabimIntervista): RezultatiIKthesës => gabimi(e.message, e.status, e.kodi, e.riprovoPas);
 
 /**
  * Pyetjet kryesore me përgjigje të vërtetë, duke llogaritur edhe përgjigjen që po vjen (ajo s'është bosh: rojet e
@@ -307,7 +310,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
       if (kthesaAI.status === "rejected") {
         await liroQirane();
         const e = kthesaAI.reason;
-        if (e instanceof GabimIntervista) return gabimi(e.message, e.status, e.kodi);
+        if (e instanceof GabimIntervista) return gabimiNga(e);
         throw e;
       }
 
@@ -403,7 +406,7 @@ export async function perpunoKthesen(t: Thirresi, hyrja: HyrjaEKthesës): Promis
     return ok({ fund: true, reagimi, nr_pyetjeve: nrIRi });
   } catch (e) {
     await liroQirane().catch(() => {});
-    if (e instanceof GabimIntervista) return gabimi(e.message, e.status, e.kodi);
+    if (e instanceof GabimIntervista) return gabimiNga(e);
     // Pa detaje: mund të përmbajnë përgjigjen e kandidatit.
     console.error("[intervista-kthesa] Gabim i papritur.");
     return gabimi("Diçka shkoi keq. Provo përsëri.", 500);

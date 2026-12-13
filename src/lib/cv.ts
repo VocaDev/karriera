@@ -24,6 +24,7 @@ import { emriPerRuajtje, gabimiIBajteve, gabimiIZgjedhjes, MESAZHET_E_SKEDARIT }
 import { ngjarje } from "@/lib/analitika";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
+import { GabimKuote, mesazhiPerEkranin } from "@/lib/kuota-ai";
 import { hiqCvNgaSnapshot } from "@/lib/snapshot";
 import { supabase } from "@/lib/supabase";
 import { pastroZgjedhjet } from "@/lib/zgjedhjet";
@@ -252,20 +253,23 @@ export function eshteCvStrukturuar(v: unknown): v is CvStrukturuar {
   );
 }
 
-// Mesazhi i Edge Function-it (shqip) kur kthen 4xx/5xx; përndryshe një fjali e përgjithshme.
-async function mesazhiIFunksionit(gabimi: unknown, rezerva: string): Promise<string> {
+// Gabimi i Edge Function-it për ekranin: mesazhi i serverit (shqip) kur kthen 4xx/5xx, përndryshe një fjali e
+// përgjithshme. AI-ja e zënë (429, kuota-ai.ts) bëhet GabimKuote me fjalinë tonë dhe me atë që mbetet e sigurt.
+async function gabimiIFunksionit(gabimi: unknown, rezerva: string, mbetet: string): Promise<Error> {
   if (gabimi instanceof FunctionsHttpError) {
+    const pergjigjja = gabimi.context as Response;
+    let trupi: unknown = null;
     try {
-      const trupi: unknown = await (gabimi.context as Response).json();
-      if (eshteObjekt(trupi) && eshteTekst(trupi.error)) return trupi.error;
+      trupi = await pergjigjja.json();
     } catch {
       // përgjigje pa JSON
     }
-    return rezerva;
+    const m = mesazhiPerEkranin(pergjigjja.status, trupi, rezerva, { retryAfter: pergjigjja.headers?.get("retry-after"), mbetet });
+    return m.lloji === "kuota" ? new GabimKuote(m.riprovoPas, mbetet) : new Error(m.mesazhi);
   }
-  if (gabimi instanceof FunctionsFetchError) return PA_INTERNET_SHKURT;
-  if (gabimi instanceof FunctionsRelayError) return VONON.pergjithshme;
-  return rezerva;
+  if (gabimi instanceof FunctionsFetchError) return new Error(PA_INTERNET_SHKURT);
+  if (gabimi instanceof FunctionsRelayError) return new Error(VONON.pergjithshme);
+  return new Error(rezerva);
 }
 
 function eshte401(gabimi: unknown): boolean {
@@ -276,7 +280,12 @@ function eshte401(gabimi: unknown): boolean {
 // 401 = serveri s'e njeh më sesionin, edhe pse tokeni në telefon duket ende i vlefshëm
 // (p.sh. dikush doli nga llogaria në një pajisje tjetër me "global sign-out", ose sesioni u fshi).
 // Atëherë: një rifreskim; nëse edhe ai dështon, dalim nga llogaria këtu, që roja të hapë hyrjen.
-async function thirrFunksionin(emri: "cv-review" | "cv-create", body: object, rezerva: string): Promise<unknown> {
+async function thirrFunksionin(
+  emri: "cv-review" | "cv-create",
+  body: object,
+  rezerva: string,
+  mbetet: string,
+): Promise<unknown> {
   let { data, error } = await supabase.functions.invoke(emri, { body });
 
   if (error && eshte401(error)) {
@@ -288,7 +297,7 @@ async function thirrFunksionin(emri: "cv-review" | "cv-create", body: object, re
     ({ data, error } = await supabase.functions.invoke(emri, { body }));
   }
 
-  if (error) throw new Error(await mesazhiIFunksionit(error, rezerva));
+  if (error) throw await gabimiIFunksionit(error, rezerva, mbetet);
   return data;
 }
 
@@ -395,7 +404,12 @@ async function ruajPdf(skedari: SkedariPDF, rruga: string): Promise<CvRresht> {
  * (versioni i vjetër kthen "Analizohen vetëm CV-të e ngarkuara si PDF.").
  */
 export async function analizoCV(cvId: string): Promise<AnalizaERuajtur> {
-  const data = await thirrFunksionin("cv-review", { cv_id: cvId }, "Analiza e CV-së dështoi. Provo përsëri.");
+  const data = await thirrFunksionin(
+    "cv-review",
+    { cv_id: cvId },
+    "Analiza e CV-së dështoi. Provo përsëri.",
+    "CV-ja jote është ruajtur.",
+  );
   const analiza = lexoAnalizen(eshteObjekt(data) ? data.analiza : null);
   const reviewId = eshteObjekt(data) && eshteTekst(data.review_id) ? data.review_id : null;
   if (!analiza || !reviewId) throw new Error("AI-ja ktheu një përgjigje të paplotë. Provo përsëri.");
@@ -492,6 +506,7 @@ export async function permiresoCV(
     "cv-create",
     { burimi: { permireso: { cv, ...(puna ? { puna } : {}) } }, formati: "ks", gjuha },
     "Përmirësimi i CV-së dështoi. Provo përsëri.",
+    "CV-ja jote s'ndryshoi.",
   );
   const d = eshteObjekt(data) ? data : {};
   if (!eshteCvStrukturuar(d.cv)) throw new Error("AI-ja ktheu një CV të paplotë. Provo përsëri.");
@@ -504,7 +519,12 @@ export async function krijoCV(
   formati: FormatiCV,
   gjuha: GjuhaCV,
 ): Promise<CvStrukturuar> {
-  const data = await thirrFunksionin("cv-create", { burimi, formati, gjuha }, "Krijimi i CV-së dështoi. Provo përsëri.");
+  const data = await thirrFunksionin(
+    "cv-create",
+    { burimi, formati, gjuha },
+    "Krijimi i CV-së dështoi. Provo përsëri.",
+    "Përgjigjet e tua mbeten aty.",
+  );
   if (!eshteCvStrukturuar(data)) throw new Error("AI-ja ktheu një CV të paplotë. Provo përsëri.");
   return data;
 }

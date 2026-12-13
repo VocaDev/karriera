@@ -14,6 +14,7 @@ import {
   ETIKETA_E_THIRRESIT,
   gabim,
   GabimIntervista,
+  gabimNga,
   type Gjuha,
   gjeneroRaportin,
   intervistuesiNga,
@@ -154,7 +155,7 @@ Deno.serve(async (req: Request) => {
       ai = await gjeneroRaportin({ userId: t.userId, konteksti, intervistuesi, gjuha, kthesat, rezultati: perdorur });
     } catch (e) {
       await liro();
-      if (e instanceof GabimIntervista) return gabim(e.message, e.status, e.kodi);
+      if (e instanceof GabimIntervista) return gabimNga(e);
       throw e;
     }
     // Nota dhe gatishmëria mbështeten te citimet e vërteta nga përgjigjet (tokezoRaportin, 30.11).
@@ -269,7 +270,7 @@ Deno.serve(async (req: Request) => {
     return json({ raporti });
   } catch (e) {
     await liro().catch(() => {});
-    if (e instanceof GabimIntervista) return gabim(e.message, e.status, e.kodi);
+    if (e instanceof GabimIntervista) return gabimNga(e);
     // Pa detaje: mund të përmbajnë përgjigjet e kandidatit.
     console.error("[intervista-raporti] Gabim i papritur.");
     return gabim("Raporti s'u bë. Provo përsëri.", 500);

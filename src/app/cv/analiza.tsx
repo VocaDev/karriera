@@ -18,6 +18,7 @@ import { shenimiIMungesave } from "@/lib/cv-mungesat";
 import { KOHA, LEHTESIMI } from "@/lib/levizja";
 import { prekja } from "@/lib/prekja";
 import { ruajCv } from "@/lib/snapshot";
+import { eshteTekstKuote, TITULLI_AI_E_ZENE } from "@/lib/kuota-ai";
 import { paInternet as mesazhiPaInternet, PA_INTERNET_SHKURT, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_ANALIZES_CV, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import {
@@ -268,11 +269,12 @@ export default function Analiza() {
   if (!id || gjendja.lloji === "gabim") {
     const paInternet = gjendja.lloji === "gabim" && eshteGabimRrjeti(gjendja.mesazhi);
     const vonon = gjendja.lloji === "gabim" && !paInternet && eshteGabimKohe(gjendja.mesazhi);
+    const eZene = gjendja.lloji === "gabim" && eshteTekstKuote(gjendja.mesazhi); // AI-ja e zënë: riprovo pas pak
     return (
       <Faqja>
         <View style={styles.qender}>
           <Ikona emri={IKONAT.alarm} madhesia={34} ngjyra={t.keq} />
-          <Titulli>{paInternet ? "Pa internet" : vonon ? VONON.titulli : "Analiza nuk u bë"}</Titulli>
+          <Titulli>{paInternet ? "Pa internet" : vonon ? VONON.titulli : eZene ? TITULLI_AI_E_ZENE : "Analiza nuk u bë"}</Titulli>
           <T zbehur style={styles.qenderTekst} accessibilityLiveRegion="polite">
             {paInternet
               ? tekstiIPlote(mesazhiPaInternet("analiza nuk u mbaroi", false))
