@@ -9,6 +9,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
 import { type Kategoria, KATEGORITE, kategoriaNga } from "./kategorite.ts";
+import { GABIMI_I_KUFIRIT, MESAZHI_AI_E_ZENE, pergjigjjaEGabimitAI, retryAfterNgaHeaderat } from "./kuota.ts";
 import { GabimLLM, gjeneroFalas, matClaude, MODELI_CLAUDE, rrugaEAI } from "./llm.ts";
 import { type FunksioniAI, json } from "./thirresi.ts";
 
@@ -233,23 +234,48 @@ SPRACHE: Schreibe "reagimi" und "pyetja" NUR auf Deutsch, niemals auf Albanisch.
 export class GabimIntervista extends Error {
   readonly status: number;
   readonly kodi: string | undefined;
+  /** Vetëm te 429 "ai" (AI-ja e zënë, kuota.ts): sekondat që tha ofruesi; null = s'e tha. */
+  readonly riprovoPas: number | null;
 
-  constructor(mesazhi: string, status: number, kodi?: string) {
+  constructor(mesazhi: string, status: number, kodi?: string, riprovoPas: number | null = null) {
     super(mesazhi);
     this.name = "GabimIntervista";
     this.status = status;
     this.kodi = kodi;
+    this.riprovoPas = status === 429 ? riprovoPas : null;
   }
 }
 
-export function gabim(mesazhi: string, status: number, kodi?: string): Response {
-  return json(kodi ? { error: mesazhi, kodi } : { error: mesazhi }, status);
+/**
+ * Trupi i gabimit për app-in. 429 "ai" = AI-ja e zënë: merr edhe `gabim: "kuota"` dhe `riprovoPas` (kuota.ts);
+ * 429 "kufiri" (3 intervista në 24 orë) merr `gabim: "kufiri"`. Kodi i vjetër (`kodi`) mbetet për app-in e vjetër.
+ */
+export function trupiIGabimit(
+  mesazhi: string,
+  status: number,
+  kodi?: string,
+  riprovoPas: number | null = null,
+): { trupi: Record<string, unknown>; status: number; headerat: Record<string, string> } {
+  const meKod = kodi ? { kodi } : {};
+  if (status === 429 && kodi === "ai") return pergjigjjaEGabimitAI({ message: mesazhi, status, riprovoPas }, meKod);
+  if (status === 429 && (kodi === "kufiri" || kodi === "kufiri_zerit")) {
+    return { trupi: { error: mesazhi, ...meKod, gabim: GABIMI_I_KUFIRIT }, status, headerat: {} };
+  }
+  return { trupi: { error: mesazhi, ...meKod }, status, headerat: {} };
 }
+
+export function gabim(mesazhi: string, status: number, kodi?: string, riprovoPas: number | null = null): Response {
+  const p = trupiIGabimit(mesazhi, status, kodi, riprovoPas);
+  return json(p.trupi, p.status, p.headerat);
+}
+
+/** Response nga një GabimIntervista (me `riprovoPas` kur AI-ja është e zënë). */
+export const gabimNga = (e: GabimIntervista): Response => gabim(e.message, e.status, e.kodi, e.riprovoPas);
 
 function perktheGabimin(e: unknown): GabimIntervista {
   if (e instanceof GabimIntervista) return e;
   if (e instanceof Anthropic.RateLimitError) {
-    return new GabimIntervista("AI-ja është shumë e zënë tani. Provo pas një minute.", 429, "ai");
+    return new GabimIntervista(MESAZHI_AI_E_ZENE, 429, "ai", retryAfterNgaHeaderat(e.headers));
   }
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
     console.error("[intervista] Çelësi i AI-së u refuzua.");
@@ -395,7 +421,7 @@ async function pyetFalas<T extends z.ZodType>(
   } catch (e) {
     if (e instanceof GabimLLM) {
       if (e.lloji === "konfigurim") console.error("[intervista] Asnjë ofrues AI falas s'është konfiguruar.");
-      throw new GabimIntervista(e.message, e.status, "ai");
+      throw new GabimIntervista(e.message, e.status, "ai", e.riprovoPas);
     }
     throw new GabimIntervista("Diçka shkoi keq me AI-në. Provo përsëri.", 500, "ai");
   }

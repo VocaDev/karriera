@@ -17,7 +17,7 @@
 // Teksti i faqes s'ruhet dhe s'regjistrohet në log; as linku i përdoruesit.
 import { GabimIAI } from "../_shared/cv-ai.ts";
 import { celesiIKeshit as celesiINgaLinku, lexoNgaKeshi, ruajNeKesh } from "../_shared/kesh-ai.ts";
-import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
+import { CORS_HEADERS, json, jsonGabimiAI, kontrolloThirresin } from "../_shared/thirresi.ts";
 import { bashkoAftesite, gjejAftesite, gjejRolin, pershkrimiNgaKerkesat, type Roli } from "../portalet/harta.ts";
 import { lexoMeAI, type FaktetEAI } from "./ai.ts";
 import { merrFaqen, type FaqjaELexuar } from "./faqja.ts";
@@ -128,8 +128,9 @@ Deno.serve(async (req: Request) => {
     } catch (e) {
       // Pa JobPosting s'kemi asgjë të sigurt për të kthyer; me JobPosting kthejmë të paktën titullin, kompaninë, qytetin.
       if (nx.burimi === "faqja") {
-        const mesazhi = e instanceof GabimIAI ? e.message : "AI-ja s'e lexoi dot shpalljen.";
-        return json({ error: mesazhi, kodi: "ai" }, e instanceof GabimIAI ? e.status : 502);
+        // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts): app-i thotë "AI-ja e zënë" dhe formulari mbetet.
+        if (e instanceof GabimIAI) return jsonGabimiAI(e, { kodi: "ai" });
+        return json({ error: "AI-ja s'e lexoi dot shpalljen.", kodi: "ai" }, 502);
       }
       console.error(`[lexo-linkun] AI-ja dështoi; kthejmë faktet e strukturuara (${nx.burimi}).`);
     }

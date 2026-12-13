@@ -13,6 +13,7 @@ import { File } from "expo-file-system";
 import { fetch as fetchMeRrjedhe } from "expo/fetch";
 
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
+import { mesazhiPerEkranin } from "@/lib/kuota-ai";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
 import { KOHA_E_AI, meKohe } from "@/lib/rrjeti";
 import { supabase } from "@/lib/supabase";
@@ -59,6 +60,8 @@ export class GabimIIntervistes extends Error {
   readonly kodi: KodiIGabimit;
   /** Vetëm te "kuota": asnjë ofrues s'do të ketë zë sot (s'ka kuptim të kërkohet sërish). */
   kufiriDitor = false;
+  /** AI-ja e tekstit e zënë (kodi "ai" + 429, kuota-ai.ts): sekondat e pritjes, ose null kur s'dihen. */
+  riprovoPas: number | null = null;
   readonly status: number | null;
   /** Kur serveri thotë "jashte_radhe", kthen edhe pyetjen aktuale. */
   readonly kthesa: Kthesa | null;
@@ -107,6 +110,29 @@ const KODET: readonly string[] = [
   "kuota",
 ];
 
+/**
+ * GabimIIntervistes nga trupi i gabimit të serverit. AI-ja e zënë (kodi "ai" me 429 / `gabim: "kuota"`) merr fjalinë e
+ * kuotës (kuota-ai.ts) dhe kodi mbetet "ai", që ekrani ta ofrojë "Provo përsëri" me përgjigjen e ruajtur.
+ * Kodi "kuota" i zërit s'preket: ai ka rrugën e vet (zëri i telefonit, zeriLokal.ts).
+ */
+function gabimNgaTrupi(
+  trupi: Record<string, unknown> & { error: string },
+  kodi: KodiIGabimit,
+  status: number | null,
+  transkripti: string | null,
+  retryAfter?: string | null,
+): GabimIIntervistes {
+  const ai =
+    kodi === "ai" || kodi === "tjeter"
+      ? mesazhiPerEkranin(status, trupi, trupi.error, { retryAfter, mbetet: "Asgjë nuk humbi." })
+      : null;
+  const eZene = ai?.lloji === "kuota";
+  const g = new GabimIIntervistes(eZene ? ai.mesazhi : trupi.error, eZene ? "ai" : kodi, status, lexoKthesen(trupi.kthesa), transkripti);
+  g.kufiriDitor = trupi.ditor === true;
+  if (eZene) g.riprovoPas = ai.riprovoPas;
+  return g;
+}
+
 async function perktheGabimin(gabimi: unknown, rezerva: string): Promise<GabimIIntervistes> {
   if (gabimi instanceof FunctionsHttpError) {
     const pergjigjja = gabimi.context as Response;
@@ -121,9 +147,7 @@ async function perktheGabimin(gabimi: unknown, rezerva: string): Promise<GabimII
               ? "sesioni"
               : "tjeter";
         const transkripti = typeof trupi.transkripti === "string" && trupi.transkripti.trim() ? trupi.transkripti : null;
-        const g = new GabimIIntervistes(trupi.error, kodi, status, lexoKthesen(trupi.kthesa), transkripti);
-        g.kufiriDitor = trupi.ditor === true;
-        return g;
+        return gabimNgaTrupi({ ...trupi, error: trupi.error }, kodi, status, transkripti, pergjigjja.headers?.get("retry-after"));
       }
     } catch {
       // përgjigje pa JSON
@@ -411,15 +435,13 @@ async function hapRrjedhen(trupi: string | Uint8Array<ArrayBuffer>, tipi: string
   if (eshteObjekt(trupiIGabimit) && typeof trupiIGabimit.error === "string") {
     const transkripti =
       typeof trupiIGabimit.transkripti === "string" && trupiIGabimit.transkripti.trim() ? trupiIGabimit.transkripti : null;
-    const g = new GabimIIntervistes(
-      trupiIGabimit.error,
+    throw gabimNgaTrupi(
+      { ...trupiIGabimit, error: trupiIGabimit.error },
       r.status === 401 ? "sesioni" : kodiIGabimit(trupiIGabimit.kodi),
       r.status,
-      lexoKthesen(trupiIGabimit.kthesa),
       transkripti,
+      r.headers.get("retry-after"),
     );
-    g.kufiriDitor = trupiIGabimit.ditor === true;
-    throw g;
   }
   throw new GabimIIntervistes(rezerva, r.status === 401 ? "sesioni" : "tjeter", r.status);
 }
@@ -523,11 +545,10 @@ export async function dergoZerinMeRrjedhe(
           ng.onGabimZerit(typeof n.mesazhi === "string" ? n.mesazhi : "Zëri s'u krijua.", kuotaNga(n));
           break;
         case "gabim":
-          throw new GabimIIntervistes(
-            typeof n.error === "string" ? n.error : "Diçka shkoi keq. Provo përsëri.",
+          throw gabimNgaTrupi(
+            { ...n, error: typeof n.error === "string" ? n.error : "Diçka shkoi keq. Provo përsëri." },
             kodiIGabimit(n.kodi),
             typeof n.status === "number" ? n.status : null,
-            lexoKthesen(n.kthesa),
             gj.transkripti || null,
           );
         case "mbaroi":

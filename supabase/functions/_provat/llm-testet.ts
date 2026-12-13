@@ -152,7 +152,7 @@ Deno.test("të gjithë 429 → GabimLLM kuota (429, fjalia që app-i e njeh)", (
     const { fn } = fetchIRreme([status(429), status(429), status(429)]);
     const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, [])), GabimLLM);
     assertEquals([e.lloji, e.status], ["kuota", 429]);
-    assertEquals(e.message, "AI-ja është shumë e zënë tani. Provo pas një minute.");
+    assertEquals(e.message, "AI-ja është e zënë tani. Provo përsëri pas pak minutash.");
   }));
 
 Deno.test("pa GROQ_API_KEY: Groq kapërcehet pa thirrje dhe pa matje", () =>

@@ -5,6 +5,7 @@
 // Kufiri: POST { "veprimi": "kufiri" } kthen vetëm { "kufiri": Kufiri } (pa AI, pa e shtuar thirrjen).
 //         Kufiri = { perdorur, maks, rivendoset }: rivendoset = ISO kur del nga dritarja thirrja më e vjetër (ose null).
 // Gabim:  { "error": "<fjali në shqip>", "kodi"?: "pa_cv" | "pa_kerkesa" | "kufiri", "kufiri"?: Kufiri }
+//         429 me "gabim": "kufiri" (kufiri ynë ditor) ose "kuota" + "riprovoPas" (AI-ja e zënë, _shared/kuota.ts)
 //         "pa_kerkesa" (422) = shpallja s'ka çka të krahasohet; kontrollohet para se të numërohet thirrja, s'harxhon kufirin.
 //
 // 1. Thirrësi: sesion i vërtetë dhe llogari "kerkues" (_shared/thirresi.ts), maksimumi KUFIRI_DITOR thirrje në 24 orë
@@ -21,7 +22,8 @@ import { GabimIAI, gjeneroJSON, MODELI, type Perpjekja } from "../_shared/cv-ai.
 import { KATEGORITE, kategoriaEPunes } from "../_shared/kategorite.ts";
 import { lexoKontekstin } from "../_shared/konteksti-perdoruesit.ts";
 import { gatiNgaKeshi } from "./kesh.ts";
-import { CORS_HEADERS, json, kontrolloThirresin } from "../_shared/thirresi.ts";
+import { GABIMI_I_KUFIRIT } from "../_shared/kuota.ts";
+import { CORS_HEADERS, json, jsonGabimiAI, kontrolloThirresin } from "../_shared/thirresi.ts";
 
 const KUFIRI_DITOR = 10;
 const PERPJEKJA: Perpjekja = "medium";
@@ -258,7 +260,7 @@ Deno.serve(async (req: Request) => {
     }
     if (kufiriPara.perdorur >= KUFIRI_DITOR) {
       return json(
-        { error: `Ke arritur kufirin: ${KUFIRI_DITOR} herë në 24 orë.`, kodi: "kufiri", kufiri: kufiriPara },
+        { error: `Ke arritur kufirin: ${KUFIRI_DITOR} herë në 24 orë.`, kodi: "kufiri", gabim: GABIMI_I_KUFIRIT, kufiri: kufiriPara },
         429,
       );
     }
@@ -430,7 +432,7 @@ Write all text fields in ${GJUHET[gjuha]}.`,
     return json({ gatishmeria: rreshti, kufiri: kufiriPas });
   } catch (error) {
     if (error instanceof GabimIAI) {
-      return json({ error: error.message }, error.status);
+      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts)
     }
     // Mos regjistro përmbajtjen e CV-së, të punës ose përgjigjet e AI-së.
     console.error("[gati] Gabim gjatë llogaritjes.");

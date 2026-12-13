@@ -57,6 +57,7 @@ import { prekja } from "@/lib/prekja";
 import { lexoGatinPerPune, ruajGatin, type SnapshotGati } from "@/lib/snapshot";
 import { gjePunen, type Puna } from "@/lib/punet";
 import { lexoListenEPunes } from "@/lib/punet-kesh";
+import { eshteTekstKuote, TITULLI_AI_E_ZENE } from "@/lib/kuota-ai";
 import { paInternet as mesazhiPaInternet, PA_INTERNET_SHKURT, tekstiIPlote, VONON } from "@/lib/mesazhet";
 import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_AI, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { eshteNumriIPare, fjaliaENdryshimit as fjaliaENdryshimitPer, fjaliaENumritTePare } from "@/lib/gati-momentet";
@@ -516,7 +517,13 @@ function GatiPerPune({ id }: { id: string }) {
             <Ikona emri={IKONAT.alarm} madhesia={30} ngjyra={t.keq} />
           </View>
           <T pesha="trashe" madhesia={18} style={styles.qendroj}>
-            {paInternet ? pa.titulli : vonon ? VONON.titulli : "S'u llogarit gatishmëria"}
+            {paInternet
+              ? pa.titulli
+              : vonon
+                ? VONON.titulli
+                : eshteTekstKuote(gjendja.mesazhi)
+                  ? TITULLI_AI_E_ZENE
+                  : "S'u llogarit gatishmëria"}
           </T>
           <T zbehur madhesia={14} style={styles.qendroj} accessibilityLiveRegion="polite">
             {paInternet ? tekstiIPlote(pa) : vonon ? `${gjendja.mesazhi} ${VONON.bere}` : gjendja.mesazhi}

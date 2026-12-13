@@ -28,6 +28,7 @@ import {
 import { rrugaEAI } from "../_shared/llm.ts";
 import {
   json,
+  jsonGabimiAI,
   CORS_HEADERS,
   kontrolloThirresin,
   regjistroThirrjen,
@@ -241,7 +242,7 @@ ${KERKESA}`,
     return json({ review_id: review.id, analiza });
   } catch (error) {
     if (error instanceof GabimIAI) {
-      return json({ error: error.message }, error.status);
+      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts)
     }
 
     // Mos regjistro përmbajtjen e CV-së ose përgjigjet e AI-së.

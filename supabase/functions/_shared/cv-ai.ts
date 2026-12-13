@@ -3,6 +3,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.7.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 
 import { type CilesiaEDizajnit, normalizoStilin, type StiliCV } from "./cv-stili.ts";
+import { MESAZHI_AI_E_ZENE, retryAfterNgaHeaderat } from "./kuota.ts";
 import { GabimLLM, gjeneroFalas, matClaude, type PjesaEHyrjes, rrugaEAI, type RrugaEAI } from "./llm.ts";
 
 import {
@@ -217,12 +218,15 @@ export class GabimIAI extends Error {
   readonly status: number;
   /** I përkohshëm (rrjeti, 5xx, 429, përgjigje e prerë ose jo në format): një riprovim mund t'ia dalë. */
   readonly kalimtar: boolean;
+  /** Vetëm te 429 (AI-ja e zënë, kuota.ts): sekondat që tha ofruesi; null = s'e tha. */
+  readonly riprovoPas: number | null;
 
-  constructor(mesazhi: string, status: number, kalimtar = false) {
+  constructor(mesazhi: string, status: number, kalimtar = false, riprovoPas: number | null = null) {
     super(mesazhi);
     this.name = "GabimIAI";
     this.status = status;
     this.kalimtar = kalimtar;
+    this.riprovoPas = status === 429 ? riprovoPas : null;
   }
 }
 
@@ -241,7 +245,7 @@ function merrKlientin(): Anthropic {
 // Gabimet e SDK-së sipas tipit (jo sipas tekstit të mesazhit), nga më i veçanti te më i përgjithshmi.
 function perktheGabimin(e: unknown): GabimIAI {
   if (e instanceof Anthropic.RateLimitError) {
-    return new GabimIAI("AI-ja është shumë e zënë tani. Provo pas një minute.", 429, true);
+    return new GabimIAI(MESAZHI_AI_E_ZENE, 429, true, retryAfterNgaHeaderat(e.headers));
   }
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
     console.error("[cv-ai] Çelësi i AI-së u refuzua.");
@@ -316,7 +320,7 @@ export async function gjeneroJSON<T extends z.ZodType>(
       if (opsionet.rezultati) opsionet.rezultati.modeli = etiketaEModelit(p.ofruesi, p.modeli);
       return p.te_dhenat;
     } catch (e) {
-      if (e instanceof GabimLLM) throw new GabimIAI(e.message, e.status);
+      if (e instanceof GabimLLM) throw new GabimIAI(e.message, e.status, false, e.riprovoPas);
       throw new GabimIAI("Diçka shkoi keq me AI-në. Provo përsëri.", 500);
     }
   };

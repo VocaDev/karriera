@@ -17,12 +17,13 @@
 //         si zëri (zeri-gemini.ts). KUJDES: në nivelin falas Google i përdor të dhënat për t'i përmirësuar produktet.
 //
 // Rendi: ofruesi i radhës provohet kur i pari kthen 429, gabim, afat ose JSON që s'kalon skemën as pas riparimit.
-// Kur asnjë s'jep përgjigje: GabimLLM me status 429 (kufijtë) ose 5xx, që app-i i trajton njësoj si më parë.
+// Kur asnjë s'jep përgjigje: GabimLLM me status 429 (kufijtë, me `riprovoPas` nga ofruesi, kuota.ts) ose 5xx.
 //
 // Privatësia: asnjë prompt, CV, përgjigje apo çelës në log. Matësi (matesi-ai.ts) ruan vetëm numra dhe etiketa.
 import { z } from "npm:zod@4.6.7";
 
 import { kostoUSD, lejohetClaude, MODELI_HAIKU, shtoShpenzimin } from "./buxheti.ts";
+import { lexoRetryAfter, lexoRetryDelay, MESAZHI_AI_E_ZENE, riprovoPasMeIShkurtri } from "./kuota.ts";
 import { mat, type Matesi, matesiIParazgjedhur, rezultatiNga } from "./matesi-ai.ts";
 
 // ---------- Modi dhe zinxhiri ----------
@@ -138,18 +139,21 @@ export type LlojiIGabimitLLM = "kuota" | "konfigurim" | "dokument" | "format" | 
 export class GabimLLM extends Error {
   readonly lloji: LlojiIGabimitLLM;
   readonly status: number;
-  constructor(lloji: LlojiIGabimitLLM) {
+  /** Vetëm te "kuota": sa sekonda tha ofruesi që të presim (Retry-After / retryDelay); null = s'e tha. */
+  readonly riprovoPas: number | null;
+  constructor(lloji: LlojiIGabimitLLM, riprovoPas: number | null = null) {
     const [mesazhi, status] = MESAZHET[lloji];
     super(mesazhi);
     this.name = "GabimLLM";
     this.lloji = lloji;
     this.status = status;
+    this.riprovoPas = lloji === "kuota" ? riprovoPas : null;
   }
 }
 
 // Të njëjtat fjali dhe statuse që app-i i njeh nga rruga me Claude (cv-ai.ts / intervista-ai.ts).
 const MESAZHET: Record<LlojiIGabimitLLM, [string, number]> = {
-  kuota: ["AI-ja është shumë e zënë tani. Provo pas një minute.", 429],
+  kuota: [MESAZHI_AI_E_ZENE, 429],
   konfigurim: ["Shërbimi i AI-së s'është konfiguruar ende.", 500],
   dokument: ["AI-ja s'e lexoi dot këtë PDF. Provo një PDF tjetër (pa fjalëkalim).", 422],
   format: ["AI-ja nuk ktheu përgjigje në formatin e kërkuar. Provo përsëri.", 502],
@@ -159,7 +163,7 @@ const MESAZHET: Record<LlojiIGabimitLLM, [string, number]> = {
 type Deshtimi = "429" | "konfigurim" | "dokument" | "format" | "gabim";
 
 type ThirrjaOK = { ok: true; teksti: string; tokenaHyrje: number | null; tokenaDalje: number | null };
-type ThirrjaKeq = { ok: false; deshtimi: Deshtimi; statusi: number | null };
+type ThirrjaKeq = { ok: false; deshtimi: Deshtimi; statusi: number | null; riprovoPas?: number | null };
 
 // ---------- JSON Schema dhe leximi i JSON-it ----------
 
@@ -271,10 +275,7 @@ async function thirrGroq(k: ThirrjaOfruesit): Promise<ThirrjaOK | ThirrjaKeq> {
   } catch {
     return { ok: false, deshtimi: "gabim", statusi: null };
   }
-  if (!r.ok) {
-    await r.body?.cancel();
-    return { ok: false, deshtimi: deshtimiNgaStatusi(r.status), statusi: r.status };
-  }
+  if (!r.ok) return await deshtimiIPergjigjes(r);
   let t: Record<string, unknown>;
   try {
     t = (await r.json()) as Record<string, unknown>;
@@ -339,10 +340,7 @@ async function thirrGemini(k: ThirrjaOfruesit): Promise<ThirrjaOK | ThirrjaKeq> 
   } catch {
     return { ok: false, deshtimi: "gabim", statusi: null };
   }
-  if (!r.ok) {
-    await r.body?.cancel();
-    return { ok: false, deshtimi: deshtimiNgaStatusi(r.status), statusi: r.status };
-  }
+  if (!r.ok) return await deshtimiIPergjigjes(r);
   let t: Record<string, unknown>;
   try {
     t = (await r.json()) as Record<string, unknown>;
@@ -361,6 +359,25 @@ async function thirrGemini(k: ThirrjaOfruesit): Promise<ThirrjaOK | ThirrjaKeq> 
       ? (numer(usage.total_output_tokens) ?? 0) + (numer(usage.total_thought_tokens) ?? 0)
       : null,
   };
+}
+
+/**
+ * Një përgjigje jo-OK e ofruesit. Te 429 lexohet sa të presim: Groq e thotë me Retry-After, Gemini te trupi
+ * (retryDelay). Trupi lexohet vetëm atëherë, vetëm për këtë numër, dhe s'shkon kurrë në log.
+ */
+async function deshtimiIPergjigjes(r: Response): Promise<ThirrjaKeq> {
+  if (r.status !== 429) {
+    await r.body?.cancel();
+    return { ok: false, deshtimi: deshtimiNgaStatusi(r.status), statusi: r.status };
+  }
+  let riprovoPas = lexoRetryAfter(r.headers.get("retry-after"));
+  if (riprovoPas === null) {
+    const trupi = await r.text().catch(() => "");
+    riprovoPas = lexoRetryDelay(trupi.slice(0, 20_000));
+  } else {
+    await r.body?.cancel();
+  }
+  return { ok: false, deshtimi: "429", statusi: 429, riprovoPas };
 }
 
 function deshtimiNgaStatusi(s: number): Deshtimi {
@@ -387,6 +404,7 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
   const afati = k.afatiMs ?? 60_000;
   const fundi = Date.now() + (k.afatiTotalMs ?? 130_000);
   const deshtimet: Deshtimi[] = [];
+  const pritjet: (number | null | undefined)[] = [];
 
   const thirr = async (hapi: HapiIZinxhirit, sys: string, hyr: PjesaEHyrjes[], meSkeme: boolean, riparim: boolean) => {
     const mbetur = fundi - Date.now();
@@ -433,6 +451,7 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
     }
     if (!r.ok) {
       deshtimet.push(r.deshtimi);
+      if (r.deshtimi === "429") pritjet.push(r.riprovoPas);
       continue;
     }
 
@@ -457,7 +476,7 @@ export async function gjeneroFalas<T extends z.ZodType>(k: KerkesaLLM<T>): Promi
     deshtimet.push("format");
   }
 
-  throw new GabimLLM(gabimiPerfundimtar(deshtimet, meDokument));
+  throw new GabimLLM(gabimiPerfundimtar(deshtimet, meDokument), riprovoPasMeIShkurtri(pritjet));
 }
 
 /** Cili gabim i shkon app-it pasi gjithë zinxhiri dështoi. */
