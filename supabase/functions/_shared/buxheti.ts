@@ -4,8 +4,9 @@
 // thirrjeje, lejohetClaude() krahason shpenzimin e sotëm dhe të këtij muaji (UTC) me dy kufij:
 //   AI_BUXHETI_DITOR_EUR  (parazgjedhja 2.0)
 //   AI_BUXHETI_MUJOR_EUR  (parazgjedhja 60)
-// Kur njëri arrihet, thirrja shkon te zinxhiri falas (Groq → Gemini) pa asnjë gabim për përdoruesin, dhe matësi shkruan
-// një rresht me rezultatin "buxheti" (që kufiri i goditur të shihet te supabase/sql/perdorimi.sql).
+// Kur njëri arrihet, asnjë ofrues s'thirret: app-i merr 429 `gabim: "kufiri"`, `kodi: "buxheti"` (llm.ts:rrugaEAI,
+// kuota.ts; 13.12, pa kalim të heshtur te një ofrues falas), dhe matësi shkruan një rresht me rezultatin "buxheti"
+// (që kufiri i goditur të shihet te supabase/sql/perdorimi.sql).
 //
 // Çmimet: Claude Haiku 5.5, $0.10 hyrje / $0.50 dalje për 1M tokena (prompt-e deri në 100K tokena; mbi to $0.50 /
 // $2.50). Mendimi (thinking) faturohet si dalje dhe vjen brenda usage.output_tokens. Burimi: tabela e modeleve te
@@ -100,7 +101,7 @@ export type GjendjaEBuxhetit = { lejohet: boolean; arsyeja: "lokal" | "ok" | "di
 
 /**
  * A lejohet një thirrje me pagesë tani? Pa SUPABASE_URL (skripte lokale) po. Kur shpenzimi s'lexohet dot nga DB-ja
- * (p.sh. migrimi 20261130100000 s'është aplikuar): JO, që buxheti të mos kalohet pa u parë (thirrja shkon falas).
+ * (p.sh. migrimi 20261130100000 s'është aplikuar): JO, që buxheti të mos kalohet pa u parë (thirrja shkon vetëm te Groq).
  */
 export async function lejohetClaude(opts: { fetchFn?: typeof fetch; tani?: Date } = {}): Promise<GjendjaEBuxhetit> {
   const url = Deno.env.get("SUPABASE_URL");
@@ -129,7 +130,7 @@ export async function lejohetClaude(opts: { fetchFn?: typeof fetch; tani?: Date 
     } catch {
       if (!paralajmeruar) {
         paralajmeruar = true;
-        console.error("[buxheti] Shpenzimi s'u lexua (a është aplikuar 20261130100000_buxheti_ai?). AI-ja shkon falas.");
+        console.error("[buxheti] Shpenzimi s'u lexua (a është aplikuar 20261130100000_buxheti_ai?). AI-ja shkon vetëm te Groq.");
       }
       return { lejohet: false, arsyeja: "pa_lexim" };
     }

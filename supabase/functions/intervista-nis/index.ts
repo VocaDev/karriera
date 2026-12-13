@@ -252,7 +252,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // "Na trego për veten" (profili_detajet) i thirrësit të verifikuar; ngrihet si CV-ja. Shih privatësinë te
-    // _shared/konteksti-perdoruesit.ts: blloku u shkon ofruesve të AI-së (në modin falas Groq/Gemini).
+    // _shared/konteksti-perdoruesit.ts: blloku u shkon ofruesve të AI-së (Claude, rezerva Groq).
     const blokuIProfilit = await lexoKontekstin(t.klienti, t.userId);
 
     const konteksti: Konteksti = {

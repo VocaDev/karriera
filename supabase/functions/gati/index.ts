@@ -374,7 +374,7 @@ Deno.serve(async (req: Request) => {
     ].join("\n");
 
     // "Na trego për veten" i thirrësit të verifikuar (aftësitë dhe gjuhët e deklaruara, pa emër apo pagë).
-    // Privatësia: shih _shared/konteksti-perdoruesit.ts (blloku u shkon ofruesve të AI-së; në modin falas Groq/Gemini).
+    // Privatësia: shih _shared/konteksti-perdoruesit.ts (blloku u shkon ofruesve të AI-së: Claude, rezerva Groq).
     const blokuIProfilit = await lexoKontekstin(thirresi.klienti, thirresi.userId);
 
     const perdorur: { modeli?: string } = {};
@@ -432,7 +432,7 @@ Write all text fields in ${GJUHET[gjuha]}.`,
     return json({ gatishmeria: rreshti, kufiri: kufiriPas });
   } catch (error) {
     if (error instanceof GabimIAI) {
-      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } (_shared/kuota.ts)
+      return jsonGabimiAI(error); // 429 → { gabim: "kuota", riprovoPas } ose { gabim: "kufiri" } (_shared/kuota.ts)
     }
     // Mos regjistro përmbajtjen e CV-së, të punës ose përgjigjet e AI-së.
     console.error("[gati] Gabim gjatë llogaritjes.");

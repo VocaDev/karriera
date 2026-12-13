@@ -9,6 +9,7 @@ import {
   lexoGabiminAI,
   mesazhiIKuotes,
   mesazhiPerEkranin,
+  ngaBuxheti,
   pasGabimitTeDegjimit,
   sekondatERiprovimit,
 } from "../src/lib/kuota-ai.ts";
@@ -118,4 +119,15 @@ test("pasGabimitTeDegjimit: minutat dhe konfigurimi → te Shkruaj me fjalinë e
   assert.equal(pasGabimitTeDegjimit("zeri_pa_konfigurim", "x").veprimi, "kalo_te_shkruaj");
   assert.deepEqual(pasGabimitTeDegjimit("zeri", "Zëri dështoi."), { veprimi: "njofto", mesazhi: "Zëri dështoi." });
   assert.equal(pasGabimitTeDegjimit(null, "x").veprimi, "njofto");
+});
+
+// ---------- Buxheti i AI-së (13.12): kufi për të gjithë, jo kufiri i përdoruesit ----------
+
+test("buxheti i AI-së: lloji kufiri me fjalinë e serverit; ngaBuxheti e ndan nga kufiri i kontrolleve", () => {
+  const trupi = { error: "AI-ja ka arritur kufirin e saj për sot. Provo përsëri nesër.", kodi: "buxheti", gabim: "kufiri" };
+  assert.deepEqual(lexoGabiminAI(429, trupi), { lloji: "kufiri", riprovoPas: null });
+  assert.equal(mesazhiPerEkranin(429, trupi, "rezerva").mesazhi, trupi.error);
+  assert.equal(ngaBuxheti(trupi), true);
+  assert.equal(ngaBuxheti({ error: "Ke arritur kufirin: 3 herë në 24 orë.", kodi: "kufiri", gabim: "kufiri" }), false);
+  assert.equal(ngaBuxheti(null), false);
 });

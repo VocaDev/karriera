@@ -1,4 +1,5 @@
 // Testet e modit falas (28.11): rendi i ofruesve, riparimi i JSON-it, flamuri "vetëm anglisht" dhe rreshti i matësit.
+// 13.12: Gemini falas s'merr më të dhëna përdoruesi. Testet "privatësia" më poshtë dështojnë nëse rishfaqet.
 // Pa rrjet: çdo fetch është i rremë. Komanda: npm run test:deno (ose deno test --allow-env --allow-read këtë skedar).
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
 import { z } from "npm:zod@4.6.7";
@@ -10,9 +11,10 @@ import {
   GabimLLM,
   gabimiPerfundimtar,
   gjeneroFalas,
-  gjejTekstinGemini,
+  kaRezerve,
   lexoJSON,
   modiAI,
+  OFRUESIT_E_LEJUAR,
   skemaJSON,
   zinxhiriFalas,
 } from "../_shared/llm.ts";
@@ -41,12 +43,6 @@ const groqOK = (permbajtja: string) => () =>
     choices: [{ message: { content: permbajtja }, finish_reason: "stop" }],
     usage: { prompt_tokens: 900, completion_tokens: 210 },
   });
-const geminiOK = (teksti: string) => () =>
-  Response.json({
-    status: "completed",
-    steps: [{ type: "model_output", content: [{ type: "text", text: teksti }] }],
-    usage: { total_input_tokens: 1000, total_output_tokens: 300, total_thought_tokens: 50 },
-  });
 const status = (s: number) => () => new Response("{}", { status: s });
 
 function me<T>(env: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
@@ -65,6 +61,7 @@ function me<T>(env: Record<string, string | undefined>, fn: () => Promise<T>): P
 }
 
 const CELESAT = { GROQ_API_KEY: "test-groq", GEMINI_API_KEY: "test-gemini", SUPABASE_URL: undefined };
+// GEMINI_API_KEY mbetet i vendosur qëllimisht: AI-ja me tekst s'duhet ta përdorë edhe kur ekziston (e përdor vetëm zëri).
 const kerkesa = (fetchFn: typeof fetch, matjet: MatjaAI[], hyrja: string | Parameters<typeof gjeneroFalas>[0]["hyrja"] = "Lexo këtë.") => ({
   funksioni: "prova",
   schema: Skema,
@@ -93,18 +90,79 @@ Deno.test("AI_MODE: parazgjedhja haiku (30.11); falas dhe pagese/paid zgjidhen m
     await Promise.resolve();
   }));
 
-Deno.test("zinxhiri: Groq → Gemini 3.8 Flash → Flash-Lite; me PDF pa Groq; rezerva hiqet me 0", () =>
-  me({ GROQ_MODELI_TEKST: undefined, GEMINI_MODELI_TEKST: undefined, GEMINI_MODELI_TEKST_REZERVE: undefined }, async () => {
-    assertEquals(zinxhiriFalas(false), [
-      { ofruesi: "groq", modeli: "openai/gpt-oss-120b" },
-      { ofruesi: "gemini", modeli: "gemini-3.8-flash" },
-      { ofruesi: "gemini", modeli: "gemini-3.5-flash-lite" },
-    ]);
-    assertEquals(zinxhiriFalas(true).map((h) => h.ofruesi), ["gemini", "gemini"]);
-    Deno.env.set("GEMINI_MODELI_TEKST_REZERVE", "0");
-    assertEquals(zinxhiriFalas(false).length, 2);
+Deno.test("zinxhiri: vetëm Groq; me PDF bosh (Groq s'lexon PDF, Claude është i vetmi); GROQ_MODELI_TEKST e ndryshon", () =>
+  me({ GROQ_MODELI_TEKST: undefined }, async () => {
+    assertEquals(zinxhiriFalas(false), [{ ofruesi: "groq", modeli: "openai/gpt-oss-120b" }]);
+    assertEquals(zinxhiriFalas(true), []);
+    assertEquals([kaRezerve("tekst"), kaRezerve([{ lloji: "pdf", base64: "AAA" }])], [true, false]);
+    Deno.env.set("GROQ_MODELI_TEKST", "openai/gpt-oss-20b");
+    assertEquals(zinxhiriFalas(false)[0].modeli, "openai/gpt-oss-20b");
     await Promise.resolve();
   }));
+
+// ---------- Privatësia: Gemini falas s'merr kurrë të dhëna përdoruesi (13.12) ----------
+
+/** Variablat e vjetra të Gemini-t të vendosura: edhe me to, zinxhiri s'duhet ta përfshijë kurrë. */
+const ME_GEMINI = {
+  GEMINI_API_KEY: "test-gemini",
+  GEMINI_MODELI_TEKST: "gemini-3.8-flash",
+  GEMINI_MODELI_TEKST_REZERVE: "gemini-3.5-flash-lite",
+};
+
+Deno.test("privatësia: zinxhiri i AI-së me tekst ka vetëm ofrues që s'trajnojnë (Anthropic, Groq), kurrë Gemini", () =>
+  me({ ...ME_GEMINI, AI_MODE: undefined }, async () => {
+    assertEquals([...OFRUESIT_E_LEJUAR], ["anthropic", "groq"]);
+    for (const meDokument of [false, true]) {
+      for (const hapi of zinxhiriFalas(meDokument)) {
+        assert((OFRUESIT_E_LEJUAR as readonly string[]).includes(hapi.ofruesi), `ofrues i palejuar: ${hapi.ofruesi}`);
+        assert(!/gemini|google/i.test(`${hapi.ofruesi} ${hapi.modeli}`), `Gemini te zinxhiri: ${hapi.modeli}`);
+      }
+    }
+    await Promise.resolve();
+  }));
+
+Deno.test("privatësia: Groq dështon (429, 500, JSON i keq) → asnjë thirrje te Google, edhe me GEMINI_API_KEY", () =>
+  me({ ...CELESAT, ...ME_GEMINI }, async () => {
+    for (const pergjigjet of [[status(429)], [status(500)], [groqOK("x"), groqOK("x")]]) {
+      const { fn, thirrjet } = fetchIRreme(pergjigjet);
+      await assertRejects(() => gjeneroFalas(kerkesa(fn, [])), GabimLLM);
+      assert(thirrjet.length > 0 && thirrjet.every((t) => new URL(t.url).host === "api.groq.com"), thirrjet.map((t) => t.url).join(", "));
+    }
+    // PDF: asnjë ofrues rezervë, asnjë thirrje.
+    const pdf = fetchIRreme([]);
+    await assertRejects(() => gjeneroFalas(kerkesa(pdf.fn, [], [{ lloji: "pdf", base64: "JVBERi0=" }])), GabimLLM);
+    assertEquals(pdf.thirrjet.length, 0);
+  }));
+
+/** Skedarët që mbajnë CV, profil, punë ose përgjigje interviste drejt AI-së me tekst (pa zërin: zeri-*.ts, intervista-zeri). */
+const SKEDARET_ME_TE_DHENA = [
+  "_shared/llm.ts",
+  "_shared/cv-ai.ts",
+  "_shared/intervista-ai.ts",
+  "_shared/intervista-kthesa.ts",
+  "_shared/konteksti-perdoruesit.ts",
+  "cv-review/index.ts",
+  "cv-review/pjeset.ts",
+  "cv-create/index.ts",
+  "gati/index.ts",
+  "lexo-linkun/index.ts",
+  "lexo-linkun/ai.ts",
+  "intervista-nis/index.ts",
+  "intervista-kthesa/index.ts",
+  "intervista-raporti/index.ts",
+];
+
+Deno.test("privatësia: asnjë skedar i AI-së me tekst s'thërret Gemini (URL, çelës apo import i zeri-gemini)", async () => {
+  for (const rruga of SKEDARET_ME_TE_DHENA) {
+    const kodi = (await Deno.readTextFile(new URL(`../${rruga}`, import.meta.url)))
+      .split("\n")
+      .filter((r) => !/^\s*(\/\/|\*|\/\*)/.test(r)) // komentet mund ta përmendin historikun
+      .join("\n");
+    for (const shenja of ["generativelanguage.googleapis.com", "GEMINI_API_KEY", "zeri-gemini", "GEMINI_MODELI_TEKST"]) {
+      assert(!kodi.includes(shenja), `${rruga} përmban ${shenja}`);
+    }
+  }
+});
 
 // ---------- Rendi i ofruesve ----------
 
@@ -126,69 +184,31 @@ Deno.test("Groq përgjigjet: një thirrje, JSON i vlefshëm, skema strikte, dalj
     assertEquals([matjet[0].ofruesi, matjet[0].rezultati, matjet[0].tokena_hyrje, matjet[0].tokena_dalje], ["groq", "ok", 900, 210]);
   }));
 
-Deno.test("Groq 429 → Gemini 3.8 Flash; çdo thirrje matet me radhë", () =>
+Deno.test("Groq 429 → GabimLLM kuota (429, fjalia që app-i e njeh), një thirrje e matur", () =>
   me(CELESAT, async () => {
-    const { fn, thirrjet } = fetchIRreme([status(429), geminiOK(JSON.stringify(VLEFSHEM))]);
+    const { fn, thirrjet } = fetchIRreme([status(429)]);
     const matjet: MatjaAI[] = [];
-    const p = await gjeneroFalas(kerkesa(fn, matjet));
-    assertEquals([p.ofruesi, p.modeli], ["gemini", "gemini-3.8-flash"]);
-    assert(thirrjet[1].url.endsWith("/v1beta/interactions"));
-    assertEquals(thirrjet[1].headers["x-goog-api-key"], "test-gemini");
-    assertEquals((thirrjet[1].trupi.response_format as { mime_type: string }).mime_type, "application/json");
-    assertEquals(matjet.map((m) => `${m.ofruesi}:${m.rezultati}:${m.statusi_http}`), ["groq:429:429", "gemini:ok:200"]);
-    assertEquals(matjet[1].tokena_dalje, 350); // dalja + mendimi
-  }));
-
-Deno.test("Groq 500, Gemini 429 → Flash-Lite", () =>
-  me(CELESAT, async () => {
-    const { fn, thirrjet } = fetchIRreme([status(500), status(429), geminiOK(JSON.stringify(VLEFSHEM))]);
-    const p = await gjeneroFalas(kerkesa(fn, []));
-    assertEquals(p.modeli, "gemini-3.5-flash-lite");
-    assertEquals(thirrjet.map((t) => t.trupi.model), ["openai/gpt-oss-120b", "gemini-3.8-flash", "gemini-3.5-flash-lite"]);
-  }));
-
-Deno.test("të gjithë 429 → GabimLLM kuota (429, fjalia që app-i e njeh)", () =>
-  me(CELESAT, async () => {
-    const { fn } = fetchIRreme([status(429), status(429), status(429)]);
-    const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, [])), GabimLLM);
+    const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, matjet)), GabimLLM);
     assertEquals([e.lloji, e.status], ["kuota", 429]);
     assertEquals(e.message, "AI-ja është e zënë tani. Provo përsëri pas pak minutash.");
-  }));
-
-Deno.test("pa GROQ_API_KEY: Groq kapërcehet pa thirrje dhe pa matje", () =>
-  me({ ...CELESAT, GROQ_API_KEY: undefined }, async () => {
-    const { fn, thirrjet } = fetchIRreme([geminiOK(JSON.stringify(VLEFSHEM))]);
-    const matjet: MatjaAI[] = [];
-    const p = await gjeneroFalas(kerkesa(fn, matjet));
-    assertEquals(p.ofruesi, "gemini");
     assertEquals(thirrjet.length, 1);
-    assertEquals(matjet.map((m) => m.ofruesi), ["gemini"]);
+    assertEquals(matjet.map((m) => `${m.ofruesi}:${m.rezultati}:${m.statusi_http}`), ["groq:429:429"]);
   }));
 
-Deno.test("pa asnjë çelës → GabimLLM konfigurim (500), asnjë thirrje", () =>
-  me({ GROQ_API_KEY: undefined, GEMINI_API_KEY: undefined }, async () => {
-    const { fn, thirrjet } = fetchIRreme([]);
-    const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, [])), GabimLLM);
-    assertEquals([e.lloji, e.status], ["konfigurim", 500]);
-    assertEquals(thirrjet.length, 0);
-  }));
-
-Deno.test("PDF: shkon direkt te Gemini si document base64; 400 dy herë → 'dokument' (422)", () =>
+Deno.test("Groq 500 → GabimLLM ofruesi (503)", () =>
   me(CELESAT, async () => {
-    const hyrja = [
-      { lloji: "pdf" as const, base64: "JVBERi0=" },
-      { lloji: "tekst" as const, teksti: "Review this CV." },
-    ];
-    const ok = fetchIRreme([geminiOK(JSON.stringify(VLEFSHEM))]);
-    await gjeneroFalas(kerkesa(ok.fn, [], hyrja));
-    const input = ok.thirrjet[0].trupi.input as { content: Record<string, unknown>[] }[];
-    assertEquals(input[0].content[0], { type: "document", data: "JVBERi0=", mime_type: "application/pdf" });
+    const { fn } = fetchIRreme([status(500)]);
+    const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, [])), GabimLLM);
+    assertEquals([e.lloji, e.status], ["ofruesi", 503]);
+  }));
 
-    // 400 me skemë → riprovim pa skemë → 400 sërish, për të dy modelet
-    const keq = fetchIRreme([status(400), status(400), status(400), status(400)]);
-    const e = await assertRejects(() => gjeneroFalas(kerkesa(keq.fn, [], hyrja)), GabimLLM);
-    assertEquals([e.lloji, e.status], ["dokument", 422]);
-    assert(!("schema" in (keq.thirrjet[1].trupi.response_format as object)), "riprovimi shkon pa skemë");
+Deno.test("pa GROQ_API_KEY → GabimLLM konfigurim (500), asnjë thirrje dhe asnjë matje", () =>
+  me({ ...CELESAT, GROQ_API_KEY: undefined }, async () => {
+    const { fn, thirrjet } = fetchIRreme([]);
+    const matjet: MatjaAI[] = [];
+    const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, matjet)), GabimLLM);
+    assertEquals([e.lloji, e.status], ["konfigurim", 500]);
+    assertEquals([thirrjet.length, matjet.length], [0, 0]);
   }));
 
 // ---------- Riparimi i JSON-it ----------
@@ -214,15 +234,12 @@ Deno.test("JSON që s'kalon skemën → një riparim te i njëjti ofrues → rip
     assertEquals(matjet.map((m) => m.riparim), [false, true]);
   }));
 
-Deno.test("riparimi dështon → ofruesi tjetër; gjithë zinxhiri pa JSON → 'format' (502)", () =>
+Deno.test("riparimi dështon → 'format' (502), pa ofrues tjetër", () =>
   me(CELESAT, async () => {
-    const { fn } = fetchIRreme([groqOK("jo json"), groqOK("ende jo"), geminiOK(JSON.stringify(VLEFSHEM))]);
-    const p = await gjeneroFalas(kerkesa(fn, []));
-    assertEquals(p.ofruesi, "gemini");
-
-    const keq = fetchIRreme([groqOK("x"), groqOK("x"), geminiOK("x"), geminiOK("x"), geminiOK("x"), geminiOK("x")]);
-    const e = await assertRejects(() => gjeneroFalas(kerkesa(keq.fn, [])), GabimLLM);
+    const { fn, thirrjet } = fetchIRreme([groqOK("jo json"), groqOK("ende jo")]);
+    const e = await assertRejects(() => gjeneroFalas(kerkesa(fn, [])), GabimLLM);
     assertEquals([e.lloji, e.status], ["format", 502]);
+    assertEquals(thirrjet.length, 2);
   }));
 
 Deno.test("gabimiPerfundimtar: 429 ka përparësi; vetëm konfigurim → konfigurim", () => {
@@ -236,7 +253,6 @@ Deno.test("skemat e projektit: JSON Schema pa $schema dhe e pranueshme si strikt
   assert(!("$schema" in s));
   assert(eshteStrikte(s));
   assert(!eshteStrikte(skemaJSON(z.object({ n: z.number().min(0) }))), "minimum → best effort");
-  assertEquals(gjejTekstinGemini({ outputs: [{ type: "text", text: "{}" }] }), "{}");
 });
 
 // ---------- cv-ai.gjeneroJSON në modin falas ----------
@@ -251,7 +267,7 @@ Deno.test("cv-ai.gjeneroJSON (falas): blloqet e Claude-it bëhen hyrje falas; ga
       [{ lloji: "pdf", base64: "AAA" }, { lloji: "tekst", teksti: "hi" }],
     );
     const origjinali = globalThis.fetch;
-    const { fn } = fetchIRreme([status(429), status(429), status(429)]);
+    const { fn } = fetchIRreme([status(429)]);
     globalThis.fetch = fn;
     try {
       const e = await assertRejects(() => gjeneroJSON(Skema, "sys", "prompt", "low", 4000, { funksioni: "prova" }), GabimIAI);

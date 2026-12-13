@@ -4,6 +4,7 @@
 // Serveri (supabase/functions/_shared/kuota.ts) e ndan 429-n në dy lloje:
 //   { gabim: "kuota", riprovoPas }  ofruesi i AI-së është i zënë ose kuota mbaroi → "AI-ja është e zënë", riprovo pas pak
 //   { gabim: "kufiri" }             kufiri ynë ditor për përdoruesin → mesazhi i serverit ("Provo përsëri nesër")
+//   { gabim: "kufiri", kodi: "buxheti" }  buxheti ditor/mujor i AI-së mbaroi (për të gjithë) → mesazhi i serverit
 // Serveri i vjetër (para deploy-t) s'e dërgon `gabim`: 429 pa kod kufiri llogaritet "kuota".
 
 export type LlojiIGabimitAI = "kuota" | "kufiri" | "tjeter";
@@ -17,6 +18,12 @@ const FILLIMI_I_KUFIRIT = "Ke arritur kufirin";
 
 const objekt = (v: unknown): Record<string, unknown> | null =>
   typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+
+/**
+ * A vjen ky kufi nga buxheti i AI-së (për të gjithë), jo nga kufiri i përdoruesit? Ekranet që kanë pamjen e vet për
+ * kufirin e përdoruesit (p.sh. "Ke përdorur të gjitha kontrollet" te gati) e tregojnë këtë si gabim të zakonshëm.
+ */
+export const ngaBuxheti = (trupi: unknown): boolean => objekt(trupi)?.kodi === "buxheti";
 
 /** Sekondat nga `riprovoPas` i trupit ose nga header-i Retry-After; null kur s'dihen. */
 export function sekondatERiprovimit(trupi: unknown, retryAfter?: string | null): number | null {

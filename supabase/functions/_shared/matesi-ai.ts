@@ -17,7 +17,7 @@ export type MatjaAI = {
   funksioni: string;
   ofruesi: OfruesiAI;
   modeli: string;
-  /** Klasa e çmimit të OFRUESIT (pagese = Anthropic, falas = Groq/Gemini), jo AI_MODE: me AI_MODE "haiku" (parazgjedhja)
+  /** Klasa e çmimit të OFRUESIT (pagese = Anthropic, falas = Groq; Gemini vetëm te zëri), jo AI_MODE: me AI_MODE "haiku" (parazgjedhja)
    *  rreshtat e Haiku-t janë "pagese" dhe buxheti ditor/mujor VLEN (rrugaEAI te llm.ts). Kufiri i DB-së: falas | pagese. */
   modi: ModiAI;
   rezultati: RezultatiThirrjes;

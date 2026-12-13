@@ -90,6 +90,8 @@ function oraERreme(): Ora & { pritjet: number[]; shty: (ms: number) => void } {
 }
 
 const HAIKU_ME_REZERVE = { funksioni: "cv-review", rruga: { claude: true, rezerveFalas: true } };
+/** CV e krijuar në app (tekst): ka rezervë Groq. PDF-ja s'ka (13.12: Groq s'lexon PDF, Gemini s'merr më CV). */
+const KRIJUAR = { lloji: "json" as const, cv: CV };
 
 Deno.test("pa gabime: 4 kërkesa Haiku, asnjë riprovim, analiza e plotë (pa `mungojne`)", async () => {
   const g = gjenerues(() => null);
@@ -120,9 +122,9 @@ Deno.test("rasti live: përmirësimet dështojnë një herë → vetëm ato ripr
   assertEquals(r.ai.nota, 62);
 });
 
-Deno.test("Haiku dështon dy herë te një pjesë → vetëm ajo pjesë te zinxhiri falas", async () => {
+Deno.test("CV e krijuar: Haiku dështon dy herë te një pjesë → vetëm ajo pjesë te zinxhiri falas (Groq)", async () => {
   const g = gjenerues((p, claude) => (p === "permiresimet" && claude ? kalimtar() : null));
-  const r = await analizoNePjese(g.gjenero, PDF, HAIKU_ME_REZERVE, oraERreme());
+  const r = await analizoNePjese(g.gjenero, KRIJUAR, HAIKU_ME_REZERVE, oraERreme());
   assertEquals(g.falas().map((t) => t.pjesa), ["permiresimet"]);
   assertEquals(g.falas()[0].maxTokens, TOKENAT.permiresimet);
   assertEquals(r.mungojne, []);
@@ -148,12 +150,23 @@ Deno.test("të dyja pjesët e sugjerimeve mungojnë → analiza mbetet, `mungojn
   assertEquals(r.ai.sugjerimet, []);
 });
 
-Deno.test("kosto: edhe kur dështojnë të katër pjesët, më së shumti +1 thirrje Haiku", async () => {
+Deno.test("kosto: edhe kur dështojnë të katër pjesët, më së shumti +1 thirrje Haiku; PDF-ja s'shkon kurrë te falas", async () => {
   const g = gjenerues(() => kalimtar());
   await assertRejects(() => analizoNePjese(g.gjenero, PDF, HAIKU_ME_REZERVE, oraERreme()), GabimIAI);
   assertEquals(g.haiku().length, 4 + RIPROVIMET_HAIKU);
-  // Çdo pjesë provohet te falas vetëm një herë: kurrë "gjithë analiza nga e para".
-  assertEquals(g.falas().map((t) => t.pjesa).sort(), ["analiza", "gabimet", "kopja", "permiresimet"]);
+  assertEquals(g.falas().length, 0, "pjesët me PDF s'kanë rezervë");
+
+  // CV e krijuar: çdo pjesë provohet te falas vetëm një herë, kurrë "gjithë analiza nga e para".
+  const k = gjenerues(() => kalimtar());
+  await assertRejects(() => analizoNePjese(k.gjenero, KRIJUAR, HAIKU_ME_REZERVE, oraERreme()), GabimIAI);
+  assertEquals(k.falas().map((t) => t.pjesa).sort(), ["analiza", "gabimet", "permiresimet"]);
+});
+
+Deno.test("PDF: Haiku 429 te analiza → 429 i Haiku-t i shkon app-it, asnjë pjesë te falas", async () => {
+  const g = gjenerues((p, claude) => (p === "analiza" && claude ? new GabimIAI("E zënë.", 429, true, 30) : null));
+  const e = await assertRejects(() => analizoNePjese(g.gjenero, PDF, HAIKU_ME_REZERVE, oraERreme()), GabimIAI);
+  assertEquals([e.status, e.riprovoPas], [429, 30]);
+  assertEquals(g.falas().length, 0);
 });
 
 Deno.test("pjesë thelbësore (analiza) dështon kudo → gabim te app-i, pa rinisur pjesët e mira", async () => {
@@ -178,11 +191,11 @@ Deno.test("gabim jo kalimtar (PDF e palexueshme, 422) → s'riprovohet as te fal
   assertEquals(g.falas().length, 0);
 });
 
-Deno.test("429 nga Anthropic → pa riprovim me Haiku, direkt te falas", async () => {
+Deno.test("CV e krijuar: 429 nga Anthropic → pa riprovim me Haiku, direkt te falas", async () => {
   const g = gjenerues((p, claude) => (p === "gabimet" && claude ? new GabimIAI("E zënë.", 429, true) : null));
   const ora = oraERreme();
-  const r = await analizoNePjese(g.gjenero, PDF, HAIKU_ME_REZERVE, ora);
-  assertEquals(g.haiku().length, 4);
+  const r = await analizoNePjese(g.gjenero, KRIJUAR, HAIKU_ME_REZERVE, ora);
+  assertEquals(g.haiku().length, 3);
   assertEquals(g.falas().map((t) => t.pjesa), ["gabimet"]);
   assertEquals(ora.pritjet, []);
   assertEquals(r.mungojne, []);
