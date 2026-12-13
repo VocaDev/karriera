@@ -9,6 +9,7 @@ import ButoniDil from "@/components/ButoniDil";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import DukshmeriaRreshti from "@/components/DukshmeriaRreshti";
 import KujtesatRreshtat from "@/components/KujtesatRreshtat";
+import Prekshme from "@/components/Prekshme";
 import PushRreshti from "@/components/PushRreshti";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -26,6 +27,7 @@ import { neMesTeFjalise } from "@/lib/etiketat";
 import { useIntervistuesiIZgjedhur } from "@/lib/intervista/intervistuesi";
 import { PRAGU_GATI } from "@/lib/kandidatet";
 import { MBESHTETEN_NJOFTIMET } from "@/lib/kujtesat";
+import { hapFaqenLigjore } from "@/lib/ligjore";
 import { PAMJA_E_INTERVISTUESIT, VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { ZgjidhIntervistuesin } from "@/lib/intervista/ui";
 import { prekja } from "@/lib/prekja";
@@ -65,14 +67,26 @@ function Grupi({ titulli, shenimi, children }: { titulli: string; shenimi?: stri
   );
 }
 
-/** Rresht informues (pa prekje): ikonë, titull, tekst. `kufi` vë vijën e hollë sipër. */
-function Rreshti({ ikona, titulli, teksti, kufi = false }: { ikona: EmriIkones; titulli: string; teksti: string; kufi?: boolean }) {
+/** Rresht informues: ikonë, titull, tekst. `kufi` vë vijën e hollë sipër; me `onPress` bëhet rresht që hap diçka (shigjetë djathtas). */
+function Rreshti({
+  ikona,
+  titulli,
+  teksti,
+  kufi = false,
+  onPress,
+}: {
+  ikona: EmriIkones;
+  titulli: string;
+  teksti: string;
+  kufi?: boolean;
+  onPress?: () => void;
+}) {
   const t = useTema();
-  return (
+  const brenda = (
     <View
       style={[styles.rreshti, kufi && { borderTopColor: t.vija, borderTopWidth: StyleSheet.hairlineWidth }]}
-      accessible
-      accessibilityLabel={`${titulli}. ${teksti}`}
+      accessible={!onPress}
+      accessibilityLabel={onPress ? undefined : `${titulli}. ${teksti}`}
     >
       <Ikona emri={ikona} madhesia={18} ngjyra={t.theksi} />
       <View style={styles.rreshtiTeksti}>
@@ -83,7 +97,14 @@ function Rreshti({ ikona, titulli, teksti, kufi = false }: { ikona: EmriIkones; 
           {teksti}
         </T>
       </View>
+      {onPress && <Ikona emri={IKONAT.shigjeta} madhesia={14} ngjyra={t.zbehur} />}
     </View>
+  );
+  if (!onPress) return brenda;
+  return (
+    <Prekshme onPress={onPress} accessibilityRole="link" accessibilityLabel={`${titulli}. ${teksti}`} shkalla={1}>
+      {brenda}
+    </Prekshme>
   );
 }
 
@@ -229,13 +250,13 @@ export default function CilesimetEkrani() {
           kufi
           ikona={IKONAT.dokumenti}
           titulli="Çka ruhet"
-          teksti="Emri, email-i, lloji i llogarisë, roli dhe gjuha, CV-ja që ngarkon, punët që ruan, çka na tregon për veten, progresi i mësimit te Mëso dhe certifikatat që shton."
+          teksti={`Emri, email-i, lloji i llogarisë, roli dhe gjuha, CV-ja që ngarkon, punët që ruan, rezultatet e "A jam gati?", pyetjet dhe përgjigjet e intervistave (të shkruara ose të kthyera nga zëri në tekst) me notat dhe feedback-un, çka na tregon për veten, progresi i mësimit te Mëso dhe certifikatat që shton.`}
         />
         <Rreshti
           kufi
           ikona={IKONAT.mikrofoni}
           titulli="Çka nuk ruhet"
-          teksti="Video dhe zëri i intervistës: vetëm notat dhe feedback-u. Teksti i plotë i shpalljeve nga portalet: vetëm faktet, një përmbledhje dhe linku."
+          teksti="Zëri dhe video e intervistës: zëri kthehet në tekst dhe ruhet vetëm teksti; kamera përpunohet në këtë telefon. Teksti i plotë i shpalljeve nga portalet: vetëm faktet, një përmbledhje dhe linku."
         />
         <Rreshti
           kufi
@@ -247,7 +268,16 @@ export default function CilesimetEkrani() {
           kufi
           ikona={IKONAT.info}
           titulli="AI"
-          teksti="Kur kërkon analizën e CV-së, teksti i saj shkon te shërbimi i AI-së përmes shërbimit tonë. Çelësat s'janë kurrë në telefon."
+          teksti={`Kur analizon CV-në, kontrollon "A jam gati?" për një punë ose praktikon intervistën, CV-ja, pjesë të profilit, puna dhe përgjigjet e tua shkojnë te shërbimi i AI-së përmes serverit tonë. Çelësat s'janë kurrë në telefon.`}
+        />
+        <Rreshti
+          kufi
+          ikona={IKONAT.linku}
+          titulli="Politika e privatësisë"
+          teksti="E plota: çka ruajmë, cilat shërbime e përpunojnë dhe si fshihet llogaria."
+          onPress={() => {
+            hapFaqenLigjore("privatesia").catch(() => njofto("S'u hap faqja. Provo përsëri.", "gabim"));
+          }}
         />
       </Grupi>
 
