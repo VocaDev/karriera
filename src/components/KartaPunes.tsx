@@ -12,7 +12,7 @@ import Animated, {
 import { burimiIPunes, etiketaEAfatit } from "@/components/afati";
 import Prekshme from "@/components/Prekshme";
 import { RrugaEVogel } from "@/components/RrugaEGatishmerise";
-import { IKONA_E_RUAJTUR, IKONA_RUAJ } from "@/components/ikonatERuajtjes";
+import ShenjaERuajtjes from "@/components/ShenjaERuajtjes";
 import { Chip, IKONAT, Ikona, NumriIGatishmerise, Shiriti, T } from "@/components/ui";
 import { useNjoftim } from "@/components/Njoftimet";
 import { LEHTESIMI, useDridhja } from "@/lib/levizja";
@@ -231,7 +231,7 @@ export default function KartaPunes({
             }}
           >
             <Animated.View style={[stiliIYllit, dridhja.stili]}>
-              <Ikona emri={ruajtur ? IKONA_E_RUAJTUR : IKONA_RUAJ} madhesia={20} ngjyra={ruajtur ? t.theksi : t.zbehur} />
+              <ShenjaERuajtjes ruajtur={ruajtur} madhesia={20} ngjyra={ruajtur ? t.theksi : t.zbehur} />
             </Animated.View>
           </Prekshme>
         )}
