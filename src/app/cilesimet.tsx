@@ -250,13 +250,13 @@ export default function CilesimetEkrani() {
           kufi
           ikona={IKONAT.dokumenti}
           titulli="Çka ruhet"
-          teksti="Emri, email-i, lloji i llogarisë, roli dhe gjuha, CV-ja që ngarkon, punët që ruan, çka na tregon për veten, progresi i mësimit te Mëso dhe certifikatat që shton."
+          teksti={`Emri, email-i, lloji i llogarisë, roli dhe gjuha, CV-ja që ngarkon, punët që ruan, rezultatet e "A jam gati?", pyetjet dhe përgjigjet e intervistave (të shkruara ose të kthyera nga zëri në tekst) me notat dhe feedback-un, çka na tregon për veten, progresi i mësimit te Mëso dhe certifikatat që shton.`}
         />
         <Rreshti
           kufi
           ikona={IKONAT.mikrofoni}
           titulli="Çka nuk ruhet"
-          teksti="Video dhe zëri i intervistës: vetëm notat dhe feedback-u. Teksti i plotë i shpalljeve nga portalet: vetëm faktet, një përmbledhje dhe linku."
+          teksti="Zëri dhe video e intervistës: zëri kthehet në tekst dhe ruhet vetëm teksti; kamera përpunohet në këtë telefon. Teksti i plotë i shpalljeve nga portalet: vetëm faktet, një përmbledhje dhe linku."
         />
         <Rreshti
           kufi
@@ -268,7 +268,7 @@ export default function CilesimetEkrani() {
           kufi
           ikona={IKONAT.info}
           titulli="AI"
-          teksti="Kur kërkon analizën e CV-së, teksti i saj shkon te shërbimi i AI-së përmes shërbimit tonë. Çelësat s'janë kurrë në telefon."
+          teksti={`Kur analizon CV-në, kontrollon "A jam gati?" për një punë ose praktikon intervistën, CV-ja, pjesë të profilit, puna dhe përgjigjet e tua shkojnë te shërbimi i AI-së përmes serverit tonë. Çelësat s'janë kurrë në telefon.`}
         />
         <Rreshti
           kufi
