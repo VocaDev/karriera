@@ -13,6 +13,7 @@ import { Platform } from "react-native";
 
 import Ngarkimi from "@/components/Ngarkimi";
 import { NjoftimetProvider } from "@/components/Njoftimet";
+import { opsionetETabit } from "@/components/TabEkrani";
 import { rrugaNgaSegmentet, shenoEkranin, vendosPerdoruesin } from "@/lib/analitika";
 import { fikTeGjitha, useHapjaNgaNjoftimi } from "@/lib/kujtesat";
 import { useKthimi } from "@/lib/mysafiri";
@@ -196,7 +197,8 @@ function Navigimi({ t }: { t: Tema }) {
             />
           </Stack.Protected>
           <Stack.Protected guard={kerkues} redirectTo={kreu}>
-            <Stack.Screen name="pune/ruajtura" options={{ title: "" }} />
+            {/* Punët e ruajtura (Edonik, #23): titulli i madh i sistemit, si te tab-at (AGENTS.md, "Native feel" #1). */}
+            <Stack.Screen name="pune/ruajtura" options={{ ...opsionetETabit(t), title: "Punët e ruajtura" }} />
             {/* CV-ja: vetëm kërkuesi. Titulli i madh është në ekran, prandaj koka mbetet pa tekst. */}
             <Stack.Screen name="cv/index" options={{ title: "" }} />
             <Stack.Screen name="cv/analiza" options={{ title: "" }} />

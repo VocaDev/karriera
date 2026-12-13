@@ -1,6 +1,7 @@
 // Profili (bordi, ekrani 18): kush je dhe sa e ke plotësuar profilin, "Kjo javë", çka ke gati për aplikim (rreshtat tregojnë
-// vlerën tënde, jo përshkrime), kompanitë dhe "Dil". Për kërkuesin edhe ⭐ të ruajturat: lista private që e kthen RLS-i,
-// pa asnjë filtër në kod (dëshmia e J6 "secili sheh të vetat"). Shkëndija (Genti, 03.12): vetëm të dhëna që app-i i ruan.
+// vlerën tënde, jo përshkrime), kompanitë dhe "Dil". Për kërkuesin edhe rreshti "Punët e ruajtura" me numrin; lista private
+// që e kthen RLS-i (dëshmia e J6 "secili sheh të vetat") ka ekranin e vet, src/app/pune/ruajtura.tsx.
+// Shkëndija (Genti, 03.12): vetëm të dhëna që app-i i ruan.
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
@@ -127,11 +128,6 @@ function EtiketaEGrupit({ children }: { children: string }) {
   );
 }
 
-/** Skeleti i listës së ruajtur: i njëjti formë si rreshtat e vërtetë (titulli + kompania, qyteti). */
-
-
-
-
 export default function ProfiliIm() {
   const t = useTema();
   const router = useRouter();
@@ -176,7 +172,6 @@ export default function ProfiliIm() {
   useRrjeti(() => {
     lexo();
   });
-
 
   if (!profili) return null;
   const ikona = profili.lloji === "kerkues" ? IKONAT.personi : profili.lloji === "qender" ? IKONAT.shkolla : IKONAT.canta;
@@ -446,7 +441,4 @@ const styles = StyleSheet.create({
   vlera: { alignItems: "flex-end", flexShrink: 0 },
   numra: { fontVariant: ["tabular-nums"] },
   rreshtiLista: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-
-
-
 });
