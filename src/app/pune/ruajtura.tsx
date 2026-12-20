@@ -271,13 +271,15 @@ function RreshtiIRuajtur({
       </Pressable>
       <Prekshme
         hitSlop={6}
-        shkalla={0.85}
-        style={styles.hiqe}
+        shkalla={0.95}
+        style={[styles.hiqe, { backgroundColor: t.karta2 }]}
         accessibilityRole="button"
         accessibilityLabel={`Hiqe ${puna.titulli} nga të ruajturat`}
         onPress={kurHiqet}
       >
-        <ShenjaERuajtjes ruajtur madhesia={20} ngjyra={t.theksi} />
+        <T pesha="gjysme" madhesia={SHKALLA_TEKSTIT.caption} ngjyra={t.theksi}>
+          Hiqe
+        </T>
       </Prekshme>
     </View>
   );
@@ -324,7 +326,7 @@ const styles = StyleSheet.create({
   iFundit: { borderBottomLeftRadius: RREZJA.vogel, borderBottomRightRadius: RREZJA.vogel },
   rreshti: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 4, paddingVertical: 12, minHeight: 64 },
   afati: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 2 },
-  hiqe: { width: MIN_PREKJA, height: MIN_PREKJA, alignItems: "center", justifyContent: "center" },
+  hiqe: { minWidth: MIN_PREKJA, height: MIN_PREKJA, paddingHorizontal: 10, borderRadius: RREZJA.kapsule, alignItems: "center", justifyContent: "center" },
   skeletiTekst: { gap: 7 },
   qendra: { alignItems: "center", gap: 8, paddingTop: 56, paddingHorizontal: 12 },
   qendroj: { textAlign: "center" },
