@@ -1,5 +1,6 @@
 // Punët e ruajtura (Edonik, #23): kontrolli i cache-it dhe renditja sipas afatit. I pastër: pa React, pa Supabase,
 // pa AsyncStorage, që testet e node-it ta lexojnë vetëm këtë skedar. Testet: tests/ruajtura-renditja.test.mjs.
+import { afatiIHapur, dataLokale } from "./afati.ts";
 import type { PunaERuajtur } from "./ruajtura";
 
 /** A është një rresht i lexuar nga cache-i vërtet PunaERuajtur (cache-i mund të jetë i vjetër ose i prishur). */
@@ -17,16 +18,9 @@ export function eshtePuneERuajtur(v: unknown): v is PunaERuajtur {
   );
 }
 
-/** Data e sotme lokale si "YYYY-MM-DD", në të njëjtën formë si `afati` te tabela `punet`. */
-export function dataESotme(sot: Date): string {
-  const m = String(sot.getMonth() + 1).padStart(2, "0");
-  const d = String(sot.getDate()).padStart(2, "0");
-  return `${sot.getFullYear()}-${m}-${d}`;
-}
-
-/** Puna s'pranon më aplikime: afati kaloi (para sot) ose shpallja s'është më aktive. Sot vetë s'ka kaluar ende. */
+/** Puna s'pranon më aplikime: afati ka kaluar ose shpallja s'është më aktive. */
 export function kaKaluar(puna: Pick<PunaERuajtur, "afati" | "aktive">, sot: Date): boolean {
-  return !puna.aktive || (puna.afati !== null && puna.afati < dataESotme(sot));
+  return !puna.aktive || !afatiIHapur(puna.afati, dataLokale(sot));
 }
 
 /**

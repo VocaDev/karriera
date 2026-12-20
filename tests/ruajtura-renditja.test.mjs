@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dataESotme, eshtePuneERuajtur, kaKaluar, renditSipasAfatit } from "../src/lib/ruajtura-renditja.ts";
-
+import { eshtePuneERuajtur, kaKaluar, renditSipasAfatit } from "../src/lib/ruajtura-renditja.ts";
+import { afatiIHapur, dataLokale } from "../src/lib/afati.ts";
 const SOT = new Date(2026, 11, 13, 18, 0); // 13 dhjetor 2026, mbrëmja
 const p = (puna_id, afati, aktive = true) => ({
   puna_id,
@@ -13,8 +13,15 @@ const p = (puna_id, afati, aktive = true) => ({
   aktive,
 });
 
-test("dataESotme: data lokale me zero përpara", () => {
-  assert.equal(dataESotme(new Date(2026, 0, 5)), "2026-01-05");
+test("afatiIHapur: dje jo, sot po, nesër po, pa afat po", () => {
+  assert.equal(afatiIHapur("2026-12-12", "2026-12-13"), false);
+  assert.equal(afatiIHapur("2026-12-13", "2026-12-13"), true);
+  assert.equal(afatiIHapur("2026-12-14", "2026-12-13"), true);
+  assert.equal(afatiIHapur(null, "2026-12-13"), true);
+});
+
+test("dataLokale: data lokale me zero përpara", () => {
+  assert.equal(dataLokale(new Date(2026, 0, 5)), "2026-01-05");
 });
 
 test("kaKaluar: dje po, sot jo, pa afat jo, joaktive po", () => {
