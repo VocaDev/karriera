@@ -10,7 +10,7 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments, typ
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
-
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Ngarkimi from "@/components/Ngarkimi";
 import { NjoftimetProvider } from "@/components/Njoftimet";
 import { opsionetETabit } from "@/components/TabEkrani";
@@ -61,7 +61,8 @@ export default function RootLayout() {
   };
 
   return (
-    <ThemeProvider value={temaENavigimit}>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={temaENavigimit}>
       <NjoftimetProvider>
         <SesioniProvider>
           <GjuhaProvider>
@@ -69,7 +70,8 @@ export default function RootLayout() {
           </GjuhaProvider>
         </SesioniProvider>
       </NjoftimetProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 
