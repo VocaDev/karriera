@@ -9,6 +9,7 @@
 // Pa filtër për përdoruesin në kod: RLS-i kthen vetëm rreshtat e mi.
 import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 
+import { paEmoji } from "@/lib/emoji";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { GabimKuote, lexoGabiminAI, ngaBuxheti } from "@/lib/kuota-ai";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
@@ -299,7 +300,7 @@ export async function kontrolletEFundit(sa = 3): Promise<KontrollEFundit[]> {
     return [
       {
         puna_id: id,
-        titulli: puna.titulli,
+        titulli: paEmoji(puna.titulli),
         kompania: puna.kompania,
         perqindja: iRi.perqindja,
         delta: iMeparshmi ? iRi.perqindja - iMeparshmi.perqindja : null,

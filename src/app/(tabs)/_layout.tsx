@@ -15,6 +15,11 @@ import { useSesioni } from "@/lib/sesioni";
 import { useSesioniSkaduar } from "@/lib/sesioni-skaduar";
 import { useTema } from "@/lib/tema";
 
+// Android: ndërrimi i tab-it ndërsa një ekran po shtohet në stack e mbyllte app-in në hapjen e parë ("FragmentManager is
+// already executing transactions", 1 në 8 hapje, 23.12). Prandaj tab-at vizatohen, pastaj ndërrohet tab-i, pastaj hapet
+// mirëseardhja, secili më vete. Të dyja pritjet mbeten poshtë ekranit të hapjes (Ngarkimi).
+const PRITJA_MES_KALIMEVE = 200;
+
 // Tab-at e Kërkuesit të punës (bordi): Sot · Punët · Stërvitja · Profili; Mëso është brenda Stërvitjes. I sheh edhe mysafiri (pa llogari).
 // Kur një punëdhënës poston, kërkuesi merr njoftimin dhe shenjën me numrin e vërtetë te "Punët".
 export default function TabLayout() {
@@ -43,16 +48,23 @@ export default function TabLayout() {
   useEffect(() => {
     if (!mysafir) return;
     let aktiv = true;
+    let ora: ReturnType<typeof setTimeout> | undefined;
+    const pastaj = (veprimi: () => void) => {
+      ora = setTimeout(() => aktiv && veprimi(), PRITJA_MES_KALIMEVE);
+    };
     AsyncStorage.getItem(CELESI_I_MIRESEARDHJES)
+      .catch(() => "1")
       .then((v) => {
         if (!aktiv) return;
-        // Punët poshtë, mirëseardhja sipër: "Shiko punët" thjesht e mbyll.
-        router.navigate("/pune");
-        if (v !== "1") router.push("/mirese-vjen" as Href);
-      })
-      .catch(() => aktiv && router.navigate("/pune"));
+        // Punët poshtë, mirëseardhja sipër: "Shiko punët" thjesht e mbyll. Një kalim në një kohë (PRITJA_MES_KALIMEVE).
+        pastaj(() => {
+          router.navigate("/pune");
+          if (v !== "1") pastaj(() => router.push("/mirese-vjen" as Href));
+        });
+      });
     return () => {
       aktiv = false;
+      clearTimeout(ora);
     };
   }, [mysafir, router]);
 

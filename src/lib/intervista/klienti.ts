@@ -12,6 +12,7 @@ import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@s
 import { File } from "expo-file-system";
 import { fetch as fetchMeRrjedhe } from "expo/fetch";
 
+import { paEmoji } from "@/lib/emoji";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { mesazhiPerEkranin } from "@/lib/kuota-ai";
 import { HYR_PERSERI, PA_INTERNET_SHKURT, VONON } from "@/lib/mesazhet";
@@ -226,6 +227,7 @@ export async function nisIntervisten(opts: {
     "Intervista s'u nis. Provo përsëri.",
   );
   const intervista = eshteObjekt(data) ? lexoInfon(data.intervista) : null;
+  if (intervista?.puna) intervista.puna.titulli = paEmoji(intervista.puna.titulli);
   const kthesa = eshteObjekt(data) ? lexoKthesen(data.kthesa) : null;
   if (!intervista || !kthesa) throw new GabimIIntervistes(PERGJIGJE_E_PAPLOTE, "tjeter");
   // Chat-i lexon emrin nga këtu (kolona konteksti s'është e lexueshme nga app-i).
@@ -630,7 +632,7 @@ export async function lexoIntervisten(intervistaId: string): Promise<IntervistaE
   const punet = r.punet as { titulli?: unknown; kompania?: unknown } | null;
   const puna =
     typeof r.puna_id === "string" && punet && typeof punet.titulli === "string" && typeof punet.kompania === "string"
-      ? { id: r.puna_id, titulli: punet.titulli, kompania: punet.kompania }
+      ? { id: r.puna_id, titulli: paEmoji(punet.titulli), kompania: punet.kompania }
       : null;
   const raporti = eshteRaport(r.raporti) ? r.raporti : null;
   // Raporti e mban vetë emrin; përndryshe ai i ruajtur në telefon; përndryshe "Arta" (intervistat e vjetra).
@@ -687,8 +689,8 @@ export async function lexoHistorikun(kufiri = 50): Promise<RreshtiIHistorikut[]>
         puna:
           punet && typeof punet.titulli === "string"
             ? typeof punet.kompania === "string"
-              ? `${punet.titulli} · ${punet.kompania}`
-              : punet.titulli
+              ? `${paEmoji(punet.titulli)} · ${punet.kompania}`
+              : paEmoji(punet.titulli)
             : null,
         gjuha: rreshti.gjuha,
         nrPyetjeve: typeof rreshti.nr_pyetjeve === "number" ? rreshti.nr_pyetjeve : 0,
@@ -764,8 +766,8 @@ export async function listoIntervistatEPerfunduara(kufiri = 10): Promise<PerMble
         puna:
           punet && typeof punet.titulli === "string"
             ? typeof punet.kompania === "string"
-              ? `${punet.titulli} · ${punet.kompania}`
-              : punet.titulli
+              ? `${paEmoji(punet.titulli)} · ${punet.kompania}`
+              : paEmoji(punet.titulli)
             : null,
       },
     ];
