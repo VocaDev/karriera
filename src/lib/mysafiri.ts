@@ -29,7 +29,7 @@ export const ARSYET = {
   },
   ruaj: {
     folja: "ruash punët",
-    arsyeja: "Punët me ⭐ ruhen te llogaria jote, që t'i gjesh sërish dhe të shohësh sa je gati për secilën.",
+    arsyeja: "Punët e ruajtura mbeten te llogaria jote, që t'i gjesh sërish dhe të shohësh sa je gati për secilën.",
   },
   linku: {
     folja: "shtosh një punë me link",

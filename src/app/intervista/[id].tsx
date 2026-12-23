@@ -375,6 +375,8 @@ function Intervista() {
             placeholder={radha === "ti" ? "Shkruaj përgjigjen tënde…" : `Prit pyetjen e ${pamja.gjenitivi}…`}
             placeholderTextColor={t.zbehur}
             multiline
+            // Tastiera anglisht e "korrigjonte" shqipen ("ende" → "ended"): korrigjimi mbetet vetëm te intervista anglisht.
+            autoCorrect={info?.gjuha === "en"}
             maxLength={MAKS_PERGJIGJJA}
             editable={gjendja.faza !== "gati"}
             style={[styles.fusha, { backgroundColor: t.karta, color: t.teksti, borderColor: t.vija }]}

@@ -682,6 +682,46 @@ export function profiliNga(konteksti: { profili?: unknown } | null | undefined):
   return typeof v === "string" && v.startsWith("<candidate_profile") && v.length <= 600 ? v : "";
 }
 
+// ---------- Gjuhët që kërkon puna: i lexon kodi, jo modeli ----------
+// Te një shpallje me "klientë nga Gjermania" dhe kërkesën "Anglisht e mirë" modeli thoshte se duhet gjermanishtja
+// (provat 24.12). Kompania është e vërtetë, ndaj fakti del nga teksti i shpalljes. "Gjermania"/"Germany" s'është gjuhë.
+const GJUHET_NE_SHPALLJE: readonly [string, RegExp][] = [
+  ["shqip", /\b(shqip|gjuh[ae]n? shqipe|albanian|albanisch)/iu],
+  ["anglisht", /\b(anglisht|gjuh[ae]n? angleze|english|englisch)/iu],
+  ["gjermanisht", /\b(gjermanisht|gjuh[ae]n? gjermane|german(?=[\s,;:.()/-]*(language|speak|skills|level|fluen|[abc][12]\b|and english|or english|is |required|$))|german-speaking|(fluent|good|basic|native) german\b|deutsch(?!land)|deutschkenntnisse)/imu],
+  ["serbisht", /\b(serbisht|gjuh[ae]n? serbe|serbian|serbisch)/iu],
+  ["frëngjisht", /(^|[^\p{L}])(frëngjisht|frengjisht|french|französisch)/iu],
+  ["italisht", /\b(italisht|italian|italienisch)/iu],
+  ["turqisht", /\b(turqisht|turkish|türkisch)/iu],
+];
+
+/** Gjuhët që shpallja i përmend me emër (kërkesat, aftësitë dhe përshkrimi). */
+export function gjuhetNeShpallje(p: Pick<Konteksti["puna"], "aftesite" | "kerkesat" | "pershkrimi">): string[] {
+  const teksti = [...p.aftesite, ...(p.kerkesat ?? []), p.pershkrimi ?? ""].join("\n");
+  return GJUHET_NE_SHPALLJE.filter(([, re]) => re.test(teksti)).map(([emri]) => emri);
+}
+
+function faktiIGjuheve(p: Konteksti["puna"]): string {
+  const gjuhet = gjuhetNeShpallje(p);
+  return gjuhet.length
+    ? `Gjuhët që përmend shpallja: ${gjuhet.join(", ")}. Asnjë gjuhë tjetër nuk kërkohet: mos thuaj se duhet ose se është e rëndësishme.`
+    : "Shpallja nuk përmend asnjë gjuhë: mos thuaj se duhet ndonjë; këtë ia sqaron ekipi në hapin e radhës.";
+}
+
+/** A pyeti kandidati cila gjuhë duhet në punë? (sq / en / de) */
+export function pyetPerGjuhen(pergjigja: string): boolean {
+  return pergjigja
+    .split(/(?<=[.!?])\s+/u)
+    .some((f) => f.trim().endsWith("?") && /(?<!\p{L})(gjuh[ëae]n?|gjermanisht(ja|en)?|anglisht(ja|en)?|serbisht(ja|en)?|languages?|german|english|sprachen?|deutsch|englisch)(?!\p{L})/iu.test(f));
+}
+
+/** Kur kandidati pyet për gjuhën, përgjigjja jepet në këtë kthesë, nga fakti i mësipërm. */
+function tekstiIGjuhes(k: Konteksti, pergjigja: string): string {
+  return pyetPerGjuhen(pergjigja)
+    ? `\n\nKandidati sapo pyeti për gjuhën. "reagimi" i kësaj kthese është përgjigjja për këtë, një fjali, pa e shtyrë për më vonë (nëse ia ke thënë tashmë te biseda, mos e përsërit). ${faktiIGjuheve(k.puna)}`
+    : "";
+}
+
 function tekstiIKontekstit(k: Konteksti, per: "intervista" | "raporti" = "intervista"): string {
   const p = k.puna;
   const puna = [
@@ -694,6 +734,7 @@ function tekstiIKontekstit(k: Konteksti, per: "intervista" | "raporti" = "interv
     .filter(Boolean)
     .join("\n");
   const pjeset = [etiketo("shpallja", puna)];
+  if (per === "intervista") pjeset.push(faktiIGjuheve(p));
   pjeset.push(k.cv ? etiketo("cv", k.cv) : "CV: kandidati s'ka ngarkuar ende CV.");
   const profili = profiliNga(k);
   if (profili) pjeset.push(`${profili}
@@ -875,7 +916,7 @@ export function ndertoPromptinEKthesës(opts: {
     ? `\n\nReagimet e tua të fundit nisën kështu: ${fillimet.map((f) => `"${f}…"`).join(", ")}. Nise reagimin e ri ndryshe (fjalë dhe formë tjetër).`
     : "";
   // Pyetjet e bëra janë te biseda: lista e dyfishtë hiqet (30.11) që prompt-i të nxërë në 8K tokena/minutë të Groq-ut.
-  return `${tekstiIKontekstit(opts.konteksti)}\n\nBiseda deri tani (këto pyetje janë bërë tashmë: mos i përsërit, as me fjalë të tjera):\n${biseda(opts.kthesat)}\n\n${opts.detyra}${opts.qasjet}${variacioni}${tekstiIShenjave(shenjatEPergjigjes(eFundit))}${tekstiIShenjaveTeBisedes(shenjatEBisedes(eFundit))}${tekstiIPages(opts.kthesat, eFundit)}`;
+  return `${tekstiIKontekstit(opts.konteksti)}\n\nBiseda deri tani (këto pyetje janë bërë tashmë: mos i përsërit, as me fjalë të tjera):\n${biseda(opts.kthesat)}\n\n${opts.detyra}${opts.qasjet}${variacioni}${tekstiIShenjave(shenjatEPergjigjes(eFundit))}${tekstiIShenjaveTeBisedes(shenjatEBisedes(eFundit))}${tekstiIPages(opts.kthesat, eFundit)}${tekstiIGjuhes(opts.konteksti, eFundit)}`;
 }
 
 // ---------- Gjuha e përgjigjes (30.11) ----------
@@ -1007,7 +1048,7 @@ Raste të vështira:
 - Kandidat i nervozuar (e thotë vetë, kërkon falje, ngurron, përgjigje shumë të shkurtra): fillo me një fjali të shkurtër qetësuese ("S'ka problem, merreni me qetësi.", "S'ka përgjigje të gabuar këtu."), pastaj një pyetje më e lehtë dhe konkrete. Qasja "qetesim".
 - Përgjigje e paqartë ose plot fjalë të mëdha: kërko me mirësjellje një shembull konkret ("A mund të më jepni një shembull konkret?").
 - Përgjigje jashtë teme: prano shkurt atë që tha (gjysmë fjalie, pa u zgjatur për temën e tij), pastaj ktheje me mirësjellje ("Le të kthehemi te puna...") te pyetja, më thjeshtë, ose te një pyetje tjetër për punën. Reagimi kap pjesën e përgjigjes që lidhet me punën, jo temën jashtë saj; nëse kandidati të pyet diçka jashtë teme (futboll, jeta private), mos u fut në të.
-- Kandidati të bën pyetje gjatë intervistës: mos e injoro. Nëse përgjigja është te shpallja, jepe në një fjali. Paga, orari, puna nga shtëpia e pushimet: thuaje NJË herë, shkurt, se detajet ua jep ekipi në hapin e radhës, dhe vazhdo me pyetjen tënde; mos e shty "për në fund". Nëse e pyet sërish, mos e përsërit: vazhdo drejt me pyetjen. Për pyetje të tjera që s'i di, thuaj një herë se do t'i flisni në fund. Kurrë mos shpik paga, orare, numra a fakte që s'janë në shpallje.
+- Kandidati të bën pyetje gjatë intervistës: mos e injoro. Nëse përgjigja është te shpallja, jepe menjëherë te "reagimi" i kësaj kthese (në vend të komentit për përgjigjen), në një fjali, saktësisht siç është aty; mos i thuaj se do t'i përgjigjesh më vonë. Cila gjuhë duhet në punë: thuaj vetëm gjuhën që kërkesat e përmendin me emër (klientë nga Gjermania s'do të thotë se duhet gjermanishtja). Paga, orari, puna nga shtëpia e pushimet: thuaje NJË herë, shkurt, se detajet ua jep ekipi në hapin e radhës, dhe vazhdo me pyetjen tënde; mos e shty "për në fund". Nëse e pyet sërish, mos e përsërit: vazhdo drejt me pyetjen. Për pyetje të tjera që s'i di, thuaj një herë se do t'i flisni në fund. Kurrë mos shpik paga, orare, numra a fakte që s'janë në shpallje, dhe mos nxirr përfundime prej saj: kompania është e vërtetë dhe kandidati do t'i besojë.
 - Fol si dikush nga kompania: mos thuaj "shpallja s'e thotë" ose "s'e di, s'jam nga kompania"; për detajet që s'i ke, thuaj se i sqaron ekipi në hapin e radhës.
 
 Si e drejton intervistën:
@@ -1270,9 +1311,9 @@ export async function gjeneroMbylljen(opts: {
 }): Promise<MbylljaAI> {
   const detyra = `Kjo është fundi i intervistës. Sapo e pyete kandidatin nëse ka pyetje për ju; përgjigjja e tij është e fundit te biseda.
 Shkruaj "reagimi": 1 deri në 2 fjali të shkurtra, gjithsej deri në 30 fjalë, si në të folur:
-1. Nëse kandidati bëri pyetje (edhe ato që i le për në fund më herët te biseda): përgjigju shkurt e sinqerisht secilës, si dikush nga kompania, vetëm me atë që shpallja e thotë qartë (p.sh. mentori, madhësia e ekipit, detyrat); mos nxirr përfundime prej saj (p.sh. sa recensues ka një pull request, ose që duhet një gjuhë që shpallja s'e kërkon). Për gjërat që s'janë aty (paga, orari i saktë, puna nga shtëpia, pushimet) mos shpik dhe mos thuaj "shpallja s'e thotë": bashkoji në një fjali, p.sh. "${SHEMBUJT_E_MBYLLJES[opts.gjuha].tjerat}"${pagaUTha(opts.kthesat) ? " Për pagën e orarin e ke thënë tashmë gjatë intervistës: mos e përsërit." : ""} Nëse s'ka pyetje, një fjali e shkurtër dhe e ngrohtë, pa e lavdëruar tepër.
+1. Nëse kandidati bëri pyetje (edhe ato që i le për në fund më herët te biseda): përgjigju shkurt e sinqerisht secilës, si dikush nga kompania, vetëm me atë që shpallja e thotë qartë (detyrat, kërkesat, vendi, afati). Kurrë mos përmend numra, madhësi ekipi, mentor, trajnim a përfitime që s'janë të shkruara aty: kompania është e vërtetë dhe kandidati do t'i besojë. Mos nxirr përfundime prej saj (p.sh. sa recensues ka një pull request, ose që duhet një gjuhë që shpallja s'e kërkon). Për gjithçka tjetër që s'është aty (si është ekipi, si nis muaji i parë, paga, orari i saktë, puna nga shtëpia, pushimet) mos shpik dhe mos thuaj "shpallja s'e thotë": bashkoji në një fjali, p.sh. "${SHEMBUJT_E_MBYLLJES[opts.gjuha].tjerat}"${pagaUTha(opts.kthesat) ? " Për pagën e orarin e ke thënë tashmë gjatë intervistës: mos e përsërit." : ""} Nëse s'ka pyetje, një fjali e shkurtër dhe e ngrohtë, pa e lavdëruar tepër.
 2. Thuaj çka ndodh tani, pa data dhe pa premtime, p.sh. "${SHEMBUJT_E_MBYLLJES[opts.gjuha].hapi}"
-Mos e thirr kandidatin me emër dhe mos e përmend shpalljen: fol si dikush nga kompania ("Ekipi ka pesë veta"), jo "shpallja thotë" ose "s'e kam në shpallje".
+Mos e thirr kandidatin me emër dhe mos e përmend shpalljen: fol si dikush nga kompania (p.sh. "Këtë jua sqaron ekipi në hapin e radhës."), jo "shpallja thotë" ose "s'e kam në shpallje".
 Mos e nis me "${SHEMBUJT_E_MBYLLJES[opts.gjuha].mos}" ose me një përgjigje ndaj mënyrës si pyeti; nise drejt me përgjigjen.
 Pa pyetje të reja, pa falënderim për kohën dhe pa përshëndetje lamtumire: menjëherë pas teje app-i thotë "${MBYLLJA_E_FUNDIT[opts.gjuha]}".
 "shprehja": zakonisht "buzeqeshje".`;

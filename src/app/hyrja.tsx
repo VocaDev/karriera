@@ -79,7 +79,7 @@ const LLOJET: {
   {
     lloji: "kerkues",
     titulli: "Kërkoj punë",
-    pershkrimi: "Shpalljet, ⭐ të ruajturat, gatishmëria",
+    pershkrimi: "Shpalljet, të ruajturat, gatishmëria",
     ikona: IKONAT.personi,
   },
   {

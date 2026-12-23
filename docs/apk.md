@@ -1,5 +1,7 @@
 # APK-ja për Android (WP22a)
 
+**APK-ja e gatshme:** [karriera.apk](https://github.com/VocaDev/karriera/releases/latest/download/karriera.apk) (versioni i fundit te [Releases](https://github.com/VocaDev/karriera/releases)). Hapat më poshtë janë për të ndërtuar një të re.
+
 - `android.package`: `com.vocadev.karriera` (te `app.json`). Pas APK-së së parë që u jepet testuesve s'ndryshohet më: Android-i e trajton si app tjetër.
 - `eas.json`: profili `preview` jep **APK** që instalohet direkt; `production` jep AAB (për dyqan, jo për testues).
 - Keystore-i menaxhohet nga EAS. Asnjë `.jks` s'futet në git.

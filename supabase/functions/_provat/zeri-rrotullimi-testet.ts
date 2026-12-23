@@ -259,7 +259,9 @@ Deno.test("kesh: për shqip ruhet vetëm audio e 3.8 Flash TTS", async () => {
 });
 
 Deno.test("TTS_RPM_LIMITS: parazgjedhjet falas, zëvendësimet, fikja me 0 dhe hyrjet e gabuara", () => {
-  assertEquals(lexoKufijte(undefined), [pa(F, 3, 10), pa(T31), pa(L)]);
+  // 3.1 është i fikur si parazgjedhje (HTTP 400 në çdo kërkesë, 23.12) dhe ndizet me sekretin.
+  assertEquals(lexoKufijte(undefined), [pa(F, 3, 10), pa(T31, 0), pa(L)]);
+  assertEquals(lexoKufijte(`${T31}=3`)[1], pa(T31, 3));
   assertEquals(lexoKufijte(`${F}=100/5000, ${T31}=0 ,${L} = 20 / 200`), [pa(F, 100, 5000), pa(T31, 0), pa(L, 20, 200)]);
   assertEquals(lexoKufijte(`${F}=10`)[0], pa(F, 10)); // pa "/rpd": pa kufi ditor
   assertEquals(lexoKufijte("tjeter=5, abc, =3, " + `${F}=x`), lexoKufijte(""));

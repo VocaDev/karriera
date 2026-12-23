@@ -79,6 +79,7 @@ import {
 import { azure, KUFIRI_MUJOR_SHKRONJA } from "../_shared/zeri-azure.ts";
 import { groq } from "../_shared/zeri-groq.ts";
 import { depoNeDB, meKesh } from "../_shared/zeri-keshi.ts";
+import { openrouter } from "../_shared/zeri-openrouter.ts";
 import { kufizuesiNeDB, kufizuesiNeKujtese } from "../_shared/zeri-kufizuesi.ts";
 import { geminiMeRradhe, lexoKufijte } from "../_shared/zeri-rrotullimi.ts";
 import { type ZinxhiriIZerit, zinxhiriIZerit } from "../_shared/zeri-zinxhiri.ts";
@@ -96,8 +97,8 @@ const degjuesi: Degjuesi = groq();
 const kufizuesiRezerve = kufizuesiNeKujtese();
 
 /**
- * Zëri i intervistuesit: Azure → Gemini TTS me rradhë mes modeleve falas → teksti me fjalinë e kufirit.
- * Pa sekretet e Azure-s, zinxhiri fillon te Gemini. Numëruesi mujor i Azure-s rezervon shkronjat para çdo kërkese.
+ * Zëri i intervistuesit: Azure → Gemini TTS me pagesë (OpenRouter) → Gemini TTS falas me rradhë → teksti me fjalinë e kufirit.
+ * Ofruesi pa sekretin e vet kapërcehet. Numëruesi mujor i Azure-s rezervon shkronjat para çdo kërkese.
  * Kufijtë e Gemini-t (RPM / RPD për çdo model) vijnë nga sekreti TTS_RPM_LIMITS; pa të, ata të nivelit falas.
  * `ulet` (parapërgatitja e pranimit): s'pret për vend të lirë dhe i lë të paktën një vend pyetjes së radhës.
  */
@@ -115,7 +116,7 @@ function folesiPer(t: Thirresi, ulet = false): ZinxhiriIZerit {
     kufijte: lexoKufijte(Deno.env.get("TTS_RPM_LIMITS")),
     ...(ulet ? { maksPritjaMs: 0, lerTeLira: 1 } : {}),
   });
-  return zinxhiriIZerit([azure(rezervo), gemini]);
+  return zinxhiriIZerit([azure(rezervo), openrouter(), gemini]);
 }
 
 type Objekt = Record<string, unknown>;

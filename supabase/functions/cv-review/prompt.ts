@@ -74,6 +74,13 @@ ALBANIAN QUALITY (for every Albanian sentence you write):
 - Short, clear sentences. Address the candidate as "ti" ("shto", "shkruaj").
 
 `;
+// Te një CV anglisht AI-ja i kthente rishkrimet në shqip (23.12): rregulli i shqipes më sipër fitonte mbi "same language".
+const GJUHA_E_CV_SE = `
+LANGUAGE OF "pas" (this rule wins over the Albanian rule above): "pas" goes into the CV itself, so it is written in the
+language of the CV: English CV, English "pas"; German CV, German "pas"; Albanian CV, Albanian "pas". Never translate
+the CV. Only "arsyeja" and the text inside [square brackets] are Albanian.
+`;
+
 const ROAST = `For each section, use a short, concrete comment.
 The roast must be funny and blunt about the CV itself,
 never about the candidate as a person.
@@ -90,7 +97,7 @@ Do not invent facts about the candidate.
 Only recommend improvements supported by the supplied CV.
 `;
 
-export const SYSTEM_PROMPT = [ROLI, RUBRIKA, KOPJA, SUGJERIMET + NUMRI_I_SUGJERIMEVE, SHQIPJA, ROAST, SIGURIA].join("");
+export const SYSTEM_PROMPT = [ROLI, RUBRIKA, KOPJA, SUGJERIMET + NUMRI_I_SUGJERIMEVE, SHQIPJA, GJUHA_E_CV_SE, ROAST, SIGURIA].join("");
 
 // ---------- Kërkesat paralele (pjeset.ts) ----------
 
@@ -114,7 +121,7 @@ export const SYSTEM_ANALIZA = ROLI + RUBRIKA + SHQIPJA + ROAST + SIGURIA + `
 Suggestions are produced separately: return only the fields of the output format.
 `;
 
-const SUGJERIMET_BAZA = ROLI + SUGJERIMET + SHQIPJA + SIGURIA;
+const SUGJERIMET_BAZA = ROLI + SUGJERIMET + SHQIPJA + GJUHA_E_CV_SE + SIGURIA;
 
 /** 3. Vetëm gabimet drejtshkrimore. */
 export const SYSTEM_GABIMET = SUGJERIMET_BAZA + `

@@ -30,7 +30,7 @@ export function eshteHeshtje(maja: number | null): boolean {
 
 /** Çka kontrollohet në telefon kur mikrofoni ndalet ose s'jep zë (në iPhone-in e Gentit e zgjidhën këto cilësime). */
 export const KONTROLLI_I_MIKROFONIT =
-  "Kontrollo: Bluetooth-in (kufje, orë, makinë), lejen e mikrofonit te Cilësimet dhe Sound Recognition te Accessibility";
+  "Kontrollo: Bluetooth-in (kufje, orë, makinë), lejen e mikrofonit te Cilësimet dhe, në iPhone, Sound Recognition te Accessibility";
 
 /**
  * Regjistrimi u ndërpre: skedari ka shumë më pak zë se sa zgjati regjistrimi (mikrofoni u ndal në mes, p.sh. kur
