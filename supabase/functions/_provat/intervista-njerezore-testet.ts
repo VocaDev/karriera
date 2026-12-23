@@ -5,12 +5,14 @@ import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.19";
 import {
   eshteKthesaEPyetjeveTeKandidatit,
   fillimetEReagimeve,
+  gjuhetNeShpallje,
   kaloTePyetjetEKandidatit,
   njePyetje,
   pagaUTha,
   paEmrinEVet,
   paPyetjeNeReagim,
   pastro,
+  pyetPerGjuhen,
   pyetPerPagen,
   type KthesaEVendosur,
   type Konteksti,
@@ -202,4 +204,21 @@ Deno.test("mbyllja s'e thërret intervistuesen me emrin e vet", () => {
   assertEquals(paEmrinEVet("Arta, ekipi ka pesë veta.", "Arta"), "Ekipi ka pesë veta.");
   assertEquals(paEmrinEVet("Unë jam Arta dhe punoj këtu.", "Arta"), "Unë jam Arta dhe punoj këtu.");
   assertEquals(paEmrinEVet("Danke, Arbër.", "Arbër"), "Danke.");
+});
+
+// ---------- Gjuhët që kërkon puna (24.12) ----------
+
+Deno.test("gjuhët: vetëm ato që shpallja i përmend me emër; klientët nga Gjermania s'janë gjermanishtja", () => {
+  const p = (kerkesat: string[], pershkrimi = "", aftesite: string[] = []) => gjuhetNeShpallje({ kerkesat, pershkrimi, aftesite });
+  assertEquals(p(["Anglisht e mirë (dokumentacion, klientë nga Gjermania)"], "Aplikacione web për Kosovën dhe Gjermaninë."), ["anglisht"]);
+  assertEquals(p(["React", "Git"], "Klientë gjermanë."), []);
+  assertEquals(p(["Very good English and German skills"]), ["anglisht", "gjermanisht"]);
+  assertEquals(p([], "We work with German clients in Germany."), []);
+  assertEquals(p(["Gute Deutschkenntnisse"], "Kunden in Deutschland"), ["gjermanisht"]);
+  assertEquals(p([], "", ["Gjermanisht B2", "Shqip"]), ["shqip", "gjermanisht"]);
+});
+
+Deno.test("gjuhët: pyetja e kandidatit kapet në tri gjuhë, përmendja pa pyetje jo", () => {
+  for (const f of ["Brauchen Sie im Job Deutsch?", "Ok. A duhet gjermanishtja, apo mjafton anglisht?", "Do I need German for this job?", "Cila gjuhë përdoret në ekip?"]) assert(pyetPerGjuhen(f), f);
+  for (const f of ["Mein Deutsch ist noch nicht so gut.", "Flas anglisht çdo ditë. A keni mentor?", "What does the team look like?"]) assertFalse(pyetPerGjuhen(f), f);
 });
