@@ -33,13 +33,13 @@ export const MODELI_TTS = "gemini-3.8-flash-tts";
 export const MODELI_TTS_LITE = "gemini-3.8-flash-lite-tts";
 const gjuhetELite = (): readonly Gjuha[] => (Deno.env.get("GEMINI_LITE_SQ") === "0" ? ["en", "de"] : ["sq", "en", "de"]);
 const URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const SHKALLA_TTS = 24_000; // e vetmja shkallë e pranuar (matur: WAV pa rrjedhë dhe audio/l16 me rrjedhë)
+export const SHKALLA_TTS = 24_000; // e vetmja shkallë e pranuar (matur: WAV pa rrjedhë dhe audio/l16 me rrjedhë)
 
 /** Zëri sipas intervistuesit; i njëjti zë për sq / en / de (gjuha zbulohet nga teksti). Prova e dëgjimit vendos. */
 export const ZERAT: Record<Intervistuesi, string> = { arta: "Kore", arber: "Charon" };
 
 /** Stili i të folurit për të gjitha kthesat (s'përmban gjini, moshë apo theks, si thonë docs). */
-const STILI: Record<Gjuha, string> = {
+export const STILI: Record<Gjuha, string> = {
   sq: "Calm, warm and professional job interviewer speaking standard Albanian at a natural, unhurried pace.",
   en: "Calm, warm and professional job interviewer at a natural, unhurried pace.",
   de: "Calm, warm and professional job interviewer speaking standard German at a natural, unhurried pace.",
@@ -59,7 +59,7 @@ export function minimumiIBajteve(teksti: string): number {
 }
 
 /** Gabim i modelit: rradha (zeri-rrotullimi.ts) e bllokon dhe kalon te tjetri. `arsyeja` është teknike, pa tekst. */
-function audioEPavlefshme(modeli: string, arsyeja: string): GabimIZerit {
+export function audioEPavlefshme(modeli: string, arsyeja: string): GabimIZerit {
   console.error(`[zeri-gemini] ${modeli}: audio e pavlefshme (${arsyeja}).`);
   const e = new GabimIZerit("Zëri doli i dëmtuar. Provo përsëri.");
   e.pavlefshem = true;
@@ -81,14 +81,14 @@ function formatiIGabuar(a: Record<string, unknown>): string | null {
 /** Fillimi i një skedari audio të paketuar (jo PCM i zhveshur): po të lexohej si PCM, do të dilte zhurmë. */
 const ePaketuar = (b: Uint8Array) => ["RIFF", "OggS", "ID3", "fLaC"].some((m) => [...m].every((c, i) => b[i] === c.charCodeAt(0)));
 
-function kaTingull(b: Uint8Array): boolean {
+export function kaTingull(b: Uint8Array): boolean {
   for (let i = 0; i + 1 < b.length; i += 2) {
     if (Math.abs(((b[i] | (b[i + 1] << 8)) << 16) >> 16) >= PRAGU_I_TINGULLIT) return true;
   }
   return false;
 }
 
-function dekodo(modeli: string, b64: string): Uint8Array {
+export function dekodo(modeli: string, b64: string): Uint8Array {
   try {
     return ngaBase64(b64);
   } catch {
@@ -96,7 +96,7 @@ function dekodo(modeli: string, b64: string): Uint8Array {
   }
 }
 
-const sekondat = (bajt: number) => (bajt / 2 / SHKALLA_TTS).toFixed(1);
+export const sekondat = (bajt: number) => (bajt / 2 / SHKALLA_TTS).toFixed(1);
 
 /** Kërkon një audio në çdo vend të përgjigjes (forma e saktë e "steps" mund të ndryshojë mes versioneve). */
 function gjejAudion(v: unknown): (Record<string, unknown> & { data: string }) | null {

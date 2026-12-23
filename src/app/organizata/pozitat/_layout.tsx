@@ -2,7 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
-import { useOpsionetETabit } from "@/components/TabEkrani";
+import { useOpsionetETabit, usePaTitullTeMadh } from "@/components/TabEkrani";
 import { IKONAT, Ikona } from "@/components/ui";
 import { useSesioni } from "@/lib/sesioni";
 
@@ -10,11 +10,12 @@ import { useSesioni } from "@/lib/sesioni";
 // "+" në kokë hap "Shto një punë" (butonat e kokës shkojnë në kokë, jo në përmbajtje).
 export default function PozitatLayout() {
   const opsionet = useOpsionetETabit();
+  const paTitull = usePaTitullTeMadh();
   const { profili } = useSesioni();
   return (
     <Stack screenOptions={opsionet}>
       <Stack.Screen name="index" options={{ title: profili?.lloji === "qender" ? "Thirrjet" : "Pozitat", headerRight: () => <ButoniShto /> }} />
-      <Stack.Screen name="[id]" options={{ title: "", headerLargeTitleEnabled: false }} />
+      <Stack.Screen name="[id]" options={{ title: "", ...paTitull }} />
       {/* Forma e gjatë: fletë me dorezë, X-i i rrumbullakët brenda ekranit (AGENTS.md "Native feel" #2). */}
       <Stack.Screen
         name="ndrysho"
