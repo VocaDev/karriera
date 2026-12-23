@@ -464,7 +464,7 @@ export default function ZgjidhIntervisten() {
             mundesite={MENYRAT.map((m) => ({
               vlera: m,
               emri: EMRAT_E_MENYRAVE[m],
-              pershkrimi: m === "fol" ? `Me zë, me ${emriIntervistuesit}` : "Me shkrim, si në chat",
+              pershkrimi: m === "fol" ? "Me zë, si në bisedë" : "Me shkrim, si në chat",
               ikona: IKONAT_E_MENYRAVE[m],
             }))}
             vlera={menyra}
