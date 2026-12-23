@@ -441,7 +441,7 @@ export default function ZgjidhIntervisten() {
       {GJUHET_E_INTERVISTES.length > 1 && (
         <ZgjedhjaMeKarta
           titulli="Në cilën gjuhë?"
-          mundesite={GJUHET_E_INTERVISTES.map((g) => ({ vlera: g, emri: EMRAT_E_GJUHEVE[g], pershkrimi: PERSHKRIMI_I_GJUHES[g] }))}
+          mundesite={GJUHET_E_INTERVISTES.map((g) => ({ vlera: g, emri: EMRAT_E_GJUHEVE[g] }))}
           vlera={gjuha}
           onZgjidh={setGjuha}
         />
@@ -491,7 +491,6 @@ export default function ZgjidhIntervisten() {
 }
 
 const LIMITI_I_LISTES = 3;
-const PERSHKRIMI_I_GJUHES: Record<Gjuha, string> = { sq: "Shqipja", en: "Anglishtja", de: "Gjermanishtja" };
 
 /** "2 përgjigje deri tani · vazhdon te pyetja 3 · English · E shkurtër" */
 function pershkrimiIVazhdimit(v: IntervistaEPambaruar): string {
