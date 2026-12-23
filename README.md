@@ -2,7 +2,7 @@
 
 AI job-market prep app for students (302-CSE Mobile App Development, UMIB).
 
-CV review · job & internship listings from Kosovo portals · "Am I a fit for this job?" · AI interview with a 3D avatar (camera + voice, in English) · learning links.
+CV review · job & internship listings from Kosovo portals · "Am I a fit for this job?" · AI interview with a 3D avatar (camera + voice, Albanian / English / German) · learning links.
 
 ## Shkarko për Android
 
