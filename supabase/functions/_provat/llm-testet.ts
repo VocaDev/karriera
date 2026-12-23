@@ -292,17 +292,18 @@ Deno.test("cv-ai.gjeneroJSON (falas): kthen modelin e përdorur për kolonën mo
 
 // ---------- Intervista vetëm anglisht ----------
 
-Deno.test("INTERVISTA_VETEM_EN: parazgjedhja true → gjithmonë en; false → kërkesa, profili, pastaj sq", () =>
+Deno.test("INTERVISTA_VETEM_EN: parazgjedhja false → kërkesa, profili, pastaj sq; true → gjithmonë en", () =>
   me({ INTERVISTA_VETEM_EN: undefined }, async () => {
-    assertEquals(vetemAnglisht(), true);
-    assertEquals(zgjidhGjuhen("sq", "de"), "en");
-    assertEquals(zgjidhGjuhen(undefined, undefined), "en");
+    assertEquals(vetemAnglisht(), false);
+    assertEquals(zgjidhGjuhen("sq", "de"), "sq");
+    assertEquals(zgjidhGjuhen(undefined, undefined), "sq");
     Deno.env.set("INTERVISTA_VETEM_EN", "false");
     assertEquals(vetemAnglisht(), false);
     assertEquals(zgjidhGjuhen("de", "sq"), "de");
     assertEquals(zgjidhGjuhen(undefined, "sq"), "sq");
     assertEquals(zgjidhGjuhen("xx", null), "sq");
     Deno.env.set("INTERVISTA_VETEM_EN", "true");
+    assertEquals(vetemAnglisht(), true);
     assertEquals(zgjidhGjuhen("sq", "sq"), "en");
     await Promise.resolve();
   }));

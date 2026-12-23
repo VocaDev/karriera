@@ -23,9 +23,9 @@ import { listoVersionet } from "@/lib/cv";
 import { listoDokumentet } from "@/lib/dokumentet";
 import { etiketaELlogarise } from "@/lib/etiketat";
 import { kontrolletEFundit } from "@/lib/gati";
-import { EMRAT_E_GJUHEVE, EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
+import { EMRAT_E_LLOJEVE, EMRAT_E_ROLEVE } from "@/lib/hyrja";
 import { lexoHistorikun } from "@/lib/intervista/klienti";
-import { VETEM_ANGLISHT } from "@/lib/intervista/tipet";
+import { NE_CILEN_GJUHE, VETEM_ANGLISHT } from "@/lib/intervista/tipet";
 import { GabimMesoIMbyllur, listoCertifikatat } from "@/lib/meso";
 import { useLeximin } from "@/lib/meso-leximi";
 import { PROFILI_BOSH, plotesimiIProfilit, SHTO_HAPIN, useProfiliDetajet } from "@/lib/profili-detajet";
@@ -216,7 +216,7 @@ export default function ProfiliIm() {
               {/* Roli dhe gjuha: vetëm për kërkuesin (punëdhënësi dhe qendra s'i kanë). */}
               {profili.roli_synuar && (
                 <T zbehur madhesia={SHKALLA_TEKSTIT.caption}>
-                  {EMRAT_E_ROLEVE[profili.roli_synuar].titulli} · intervista në {VETEM_ANGLISHT ? "anglisht" : EMRAT_E_GJUHEVE[profili.gjuha]}
+                  {EMRAT_E_ROLEVE[profili.roli_synuar].titulli} · intervista në {NE_CILEN_GJUHE[VETEM_ANGLISHT ? "en" : profili.gjuha]}
                 </T>
               )}
               {teRuajturat !== null && teRuajturat.length > 0 && (

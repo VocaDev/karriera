@@ -100,11 +100,12 @@ test("kodiIGjuhes dhe sekondaTeFoluara", () => {
   assert.ok(sekondaTeFoluara(PYETJA) >= 7);
 });
 
-// 4. Vetëm anglisht (VETEM_ANGLISHT te tipet.ts)
+// 4. Gjuhët e intervistës (VETEM_ANGLISHT te tipet.ts)
 
-test("gjuhaEIntervistes: me VETEM_ANGLISHT çdo dëshirë bëhet anglisht", () => {
-  assert.equal(VETEM_ANGLISHT, true);
-  assert.deepEqual([...GJUHET_E_INTERVISTES], ["en"]);
-  assert.equal(gjuhaEIntervistes("sq", "de"), "en");
-  assert.equal(gjuhaEIntervistes(undefined), "en");
+test("gjuhaEIntervistes: e para e vlefshme fiton (parametri, pastaj profili), pa asnjë është shqip", () => {
+  assert.equal(VETEM_ANGLISHT, false);
+  assert.deepEqual([...GJUHET_E_INTERVISTES], ["sq", "en", "de"]);
+  assert.equal(gjuhaEIntervistes("en", "sq"), "en");
+  assert.equal(gjuhaEIntervistes(undefined, "de"), "de");
+  assert.equal(gjuhaEIntervistes("xx", undefined), "sq");
 });

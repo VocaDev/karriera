@@ -43,6 +43,11 @@ export async function folLokalisht(
     await Speech.stop(); // asnjë fjali e vjetër s'flet mbi të renë
     const voice = await zeriIGjuhes(gjuha);
     if (id !== eFundit) return;
+    // Shqip pa zë shqip në telefon (iPhone-i s'ka): zëri i sistemit do ta lexonte si anglisht. Pyetja mbetet me shkrim.
+    if (gjuha === "sq" && !voice) {
+      mbyll("gabim");
+      return;
+    }
     Speech.speak(teksti, {
       language: kodiIGjuhes(gjuha),
       voice,

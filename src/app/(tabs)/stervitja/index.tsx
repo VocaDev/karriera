@@ -13,7 +13,7 @@ import { ecuriaENotave, hapatERadhes, minutatERreth, theniaEIntervistuesit } fro
 import { useIntervistuesiIZgjedhur } from "@/lib/intervista/intervistuesi";
 import { lexoHistorikun, type RreshtiIHistorikut } from "@/lib/intervista/klienti";
 import { lexoRrugen, type RrugaEPunes } from "@/lib/intervista/rruga";
-import { EMRAT_E_GJUHEVE, GJATESITE, GJUHET_E_INTERVISTES, PAMJA_E_INTERVISTUESIT } from "@/lib/intervista/tipet";
+import { EMRAT_E_GJUHEVE, GJATESITE, gjuhaEIntervistes, PAMJA_E_INTERVISTUESIT } from "@/lib/intervista/tipet";
 import { useDridhja } from "@/lib/levizja";
 import { useKycja } from "@/lib/mysafiri";
 import { rrugaPraktikes } from "@/lib/praktika";
@@ -41,7 +41,7 @@ type Puna = { puna_id: string; titulli: string; kompania: string };
 // Mysafiri: intervista kërkon llogari; praktika dhe këshillat janë të hapura.
 export default function Stervitja() {
   const router = useRouter();
-  const { mysafir } = useSesioni();
+  const { mysafir, profili } = useSesioni();
   const dridhja = useDridhja();
   const kycja = useKycja();
   const stili = mysafir ? kycja.stili : dridhja.stili;
@@ -89,7 +89,7 @@ export default function Stervitja() {
   const hapat = hapatERadhes(rreshtat ?? []);
   const eFundit = rreshtat?.[0];
   const { min, max } = GJATESITE.shkurter;
-  const faktet = `${min}–${max} pyetje · rreth ${minutatERreth(max)} min · ${EMRAT_E_GJUHEVE[GJUHET_E_INTERVISTES[0]]}`;
+  const faktet = `${min}–${max} pyetje · rreth ${minutatERreth(max)} min · ${EMRAT_E_GJUHEVE[gjuhaEIntervistes(profili?.gjuha)]}`;
 
   function nis() {
     if (mysafir) {
