@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_URL: ${{ inputs.app_url || 'https://expo.dev/artifacts/eas/dYAjj4kMU1oX0Ga8Dm8SBxkwd04GTGWD6dYJGD6t3YI.tar.gz' }}
+  APP_URL: ${{ inputs.app_url || 'https://expo.dev/artifacts/eas/zCddlhknEyUkH0yObTztIO1_PsBqrsuoI21LO7gl2Cs.tar.gz' }}
   MAESTRO_VERSIONI: "2.14.0"
   MAESTRO_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
   MAESTRO_CLI_NO_ANALYTICS: "1"
