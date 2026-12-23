@@ -7,6 +7,7 @@ import { z } from "npm:zod@4.6.7";
 import { type CvStrukturuar, gjeneroJSON } from "../_shared/cv-ai.ts";
 import { NGJYRA_PARAZGJEDHUR, normalizoStilin } from "../_shared/cv-stili.ts";
 import { analizoNePjese, type Gjeneruesi, KopjaSchema, pershtatShenjen, TOKENAT } from "../cv-review/pjeset.ts";
+import { SYSTEM_ANALIZA, SYSTEM_GABIMET, SYSTEM_PERMIRESIMET, SYSTEM_PROMPT } from "../cv-review/prompt.ts";
 import { me } from "./intervista-modi-testet.ts";
 
 const CV: CvStrukturuar = {
@@ -222,4 +223,13 @@ Deno.test("stili: vlerat e këqija marrin parazgjedhjet e app-it; e pavlefshme k
   const { pergatitAnalizen } = await import("../_shared/cv-ai.ts");
   const { analiza } = pergatitAnalizen({ ...ANALIZA, sugjerimet: [] }, CV);
   assertEquals([analiza.stili, analiza.cilesia_e_dizajnit, analiza.arsyeja_e_dizajnit], [null, null, null]);
+});
+
+Deno.test("gjuha e sugjerimeve: rregulli i CV-së vjen pas atij të shqipes, te çdo prompt që kthen sugjerime", () => {
+  for (const prompti of [SYSTEM_GABIMET, SYSTEM_PERMIRESIMET, SYSTEM_PROMPT]) {
+    const shqipja = prompti.indexOf("All review text");
+    const gjuhaECv = prompti.indexOf('LANGUAGE OF "pas" (this rule wins');
+    assert(shqipja > 0 && gjuhaECv > shqipja);
+  }
+  assert(!SYSTEM_ANALIZA.includes('LANGUAGE OF "pas"')); // nota s'kthen sugjerime
 });
