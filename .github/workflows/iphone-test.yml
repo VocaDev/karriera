@@ -66,6 +66,17 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl list devices booted
 
+      - name: Hape app-in (a hapet dhe a mbetet hapur?)
+        run: |
+          R="$RUNNER_TEMP/rezultati"; mkdir -p "$R"
+          (xcrun simctl launch --console-pty "$UDID" com.vocadev.karriera > "$R/hapja.log" 2>&1 &)
+          sleep 25
+          xcrun simctl io "$UDID" screenshot "$R/hapja.png"
+          cp ~/Library/Logs/DiagnosticReports/Karriera* "$R/" 2>/dev/null || true
+          tail -c 6000 "$R/hapja.log"
+          for f in "$R"/Karriera*; do [ -f "$f" ] && head -c 9000 "$f"; done
+          xcrun simctl spawn "$UDID" launchctl list | grep com.vocadev.karriera
+
       - name: Testi
         run: maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/rezultati" --format junit --output "$RUNNER_TEMP/rezultati/raporti.xml" .maestro
 
