@@ -1,0 +1,66 @@
+# Rrëshqitja te ekranet me titull të madh (iOS 26): lista lëviz poshtë, kthehet lart dhe titulli mbetet.
+appId: com.vocadev.karriera
+name: Rreshqitja
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Shiko punët"
+    timeout: 60000
+- tapOn: "Shiko punët"
+- extendedWaitUntil:
+    visible: "Filtro"
+    timeout: 45000
+- waitForAnimationToEnd
+- startRecording: rreshqitja
+- takeScreenshot: r1-punet
+- swipe:
+    start: "50%,70%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd
+- takeScreenshot: r2-punet-1
+- swipe:
+    start: "50%,70%"
+    end: "50%,30%"
+    duration: 400
+- waitForAnimationToEnd
+- takeScreenshot: r3-punet-2
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: r4-punet-3
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: r5-punet-lart
+- tapOn:
+    text: "Stërvitja"
+    index: 0
+- waitForAnimationToEnd
+- swipe:
+    start: "50%,70%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd
+- takeScreenshot: r6-stervitja-poshte
+- tapOn:
+    text: "Mëso.*"
+    index: 0
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: r7-meso
+- swipe:
+    start: "50%,70%"
+    end: "50%,30%"
+    duration: 600
+- waitForAnimationToEnd
+- takeScreenshot: r8-meso-poshte
+- tapOn:
+    point: "50%,50%"
+- waitForAnimationToEnd
+- takeScreenshot: r9-meso-brenda
+- stopRecording

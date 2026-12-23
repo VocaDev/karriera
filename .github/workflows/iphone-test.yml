@@ -78,7 +78,7 @@ jobs:
           xcrun simctl spawn "$UDID" launchctl list | grep com.vocadev.karriera
 
       - name: Testi
-        run: maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/rezultati" --format junit --output "$RUNNER_TEMP/rezultati/raporti.xml" .maestro
+        run: maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/rezultati" --format junit --output "$RUNNER_TEMP/rezultati/raporti.xml" .maestro/rreshqitja.yml
 
       - uses: actions/upload-artifact@v7
         if: always()
