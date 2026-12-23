@@ -8,6 +8,7 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -62,6 +63,8 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* Ora dhe bateria ndjekin temën e app-it: në Android dilnin të bardha mbi sfondin e çelët. */}
+      <StatusBar style={t.errët ? "light" : "dark"} />
       <ThemeProvider value={temaENavigimit}>
       <NjoftimetProvider>
         <SesioniProvider>

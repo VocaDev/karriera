@@ -7,6 +7,7 @@ import type { Href } from "expo-router";
 
 import { KATALOGU } from "@/data/meso/katalogu";
 import type { AftesiaQeMungon } from "@/lib/gati";
+import { paEmoji } from "@/lib/emoji";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import {
   mesoPerPunenMe,
@@ -136,7 +137,7 @@ export async function punetESynuara(sa = 5, edhe?: string): Promise<PunaESynuar[
 
   const punet = await supabase.from("punet").select("id, titulli").in("id", idte);
   if (punet.error) throw new Error(mesazhiIGabimit(punet.error));
-  const titujt = new Map(((punet.data ?? []) as { id: string; titulli: string }[]).map((p) => [p.id, p.titulli]));
+  const titujt = new Map(((punet.data ?? []) as { id: string; titulli: string }[]).map((p) => [p.id, paEmoji(p.titulli)]));
 
   return idte.flatMap((id) => {
     const titulli = titujt.get(id);

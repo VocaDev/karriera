@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 import { ngjarje } from "@/lib/analitika";
+import { paEmoji } from "@/lib/emoji";
 import { mesazhiIGabimit } from "@/lib/hyrja-offline";
 import { gjePunen } from "@/lib/punet";
 import { krijoRadheSipasCelesit } from "@/lib/radha-sipas-celesit";
@@ -101,7 +102,7 @@ export async function listoTeRuajturatMePune(pronari?: string): Promise<PunaERua
   const aktuale = g.gjendja().ids;
   const lista = [...shtuar.filter((r) => r !== null), ...rreshtat
     .filter((r) => r.punet !== null)
-    .map((r) => ({ puna_id: r.puna_id, ruajtur_me: r.ruajtur_me, ...r.punet! }))]
+    .map((r) => ({ puna_id: r.puna_id, ruajtur_me: r.ruajtur_me, ...r.punet!, titulli: paEmoji(r.punet!.titulli) }))]
     .filter((r) => aktuale.has(r.puna_id));
   return renditSipasAfatit(lista, new Date());
 }

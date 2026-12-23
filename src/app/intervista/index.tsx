@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { CkaNdodh, PunaEZgjedhur, ZgjedhjaEIntervistuesit } from "@/components/intervista/ParaNisjes";
+import { ZgjedhjaMeKarta } from "@/components/intervista/ZgjedhjaMeKarta";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
@@ -12,7 +13,7 @@ import { Pulsi, Vije } from "@/components/Skeleti";
 import { Faqja, IKONAT, Karta, T, Titulli } from "@/components/ui";
 import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { gatishmeriaPerPune } from "@/lib/gati";
-import { ckaNdodh } from "@/lib/intervista/heroi";
+import { ckaNdodh, minutatERreth } from "@/lib/intervista/heroi";
 import { lexoIntervistenEPambaruar, nisIntervisten } from "@/lib/intervista/klienti";
 import type { IntervistaEPambaruar } from "@/lib/intervista/vazhdimi";
 import {
@@ -54,6 +55,14 @@ const GJATESITE_RENDI: Gjatesia[] = ["shkurter", "plote"];
 type Menyra = "shkruaj" | "fol";
 const MENYRAT: Menyra[] = ["shkruaj", "fol"];
 const EMRAT_E_MENYRAVE: Record<Menyra, string> = { shkruaj: "Shkruaj", fol: "Fol" };
+const IKONAT_E_MENYRAVE: Record<Menyra, { ios: string; android: string }> = {
+  shkruaj: { ios: "keyboard", android: "keyboard" },
+  fol: IKONAT.mikrofoni,
+};
+const IKONAT_E_GJATESISE: Record<Gjatesia, { ios: string; android: string }> = {
+  shkurter: { ios: "bolt.fill", android: "bolt" },
+  plote: { ios: "list.bullet", android: "format_list_bulleted" },
+};
 // Sa punë të reja lexohen si kandidate; renditja sipas profilit i nxjerr më të përshtatshmet lart (Flutura, 30.11:
 // mori "Viva Fresh" në vend të IT-së, sepse lista ishin thjesht 8 punët më të reja).
 const SA_TE_REJA = 60;
@@ -418,19 +427,16 @@ export default function ZgjidhIntervisten() {
         </T>
       )}
 
-      <SegmentedControl
-        values={GJATESITE_RENDI.map((g) => `${GJATESITE[g].emri} · ${GJATESITE[g].min}–${GJATESITE[g].max}`)}
-        selectedIndex={GJATESITE_RENDI.indexOf(gjatesia)}
-        onChange={(e) => {
-          const g = GJATESITE_RENDI[e.nativeEvent.selectedSegmentIndex];
-          if (g) {
-            prekja.zgjedhje();
-            setGjatesia(g);
-          }
-        }}
-        appearance={t.errët ? "dark" : "light"}
-        tintColor={ngjyraESegmentit(t)}
-        accessibilityLabel="Gjatësia e intervistës"
+      <ZgjedhjaMeKarta
+        titulli="Sa e gjatë?"
+        mundesite={GJATESITE_RENDI.map((g) => ({
+          vlera: g,
+          emri: GJATESITE[g].emri,
+          pershkrimi: `${GJATESITE[g].min}–${GJATESITE[g].max} pyetje · rreth ${minutatERreth(GJATESITE[g].max)} min`,
+          ikona: IKONAT_E_GJATESISE[g],
+        }))}
+        vlera={gjatesia}
+        onZgjidh={setGjatesia}
       />
 
       {/* Me një gjuhë të vetme (VETEM_ANGLISHT te tipet.ts) s'ka kontroll: gjuha thuhet te "Çka ndodh". */}
@@ -453,19 +459,16 @@ export default function ZgjidhIntervisten() {
 
       {mbeshtetetZeri ? (
         <>
-          <SegmentedControl
-            values={MENYRAT.map((m) => EMRAT_E_MENYRAVE[m])}
-            selectedIndex={MENYRAT.indexOf(menyra)}
-            onChange={(e) => {
-              const m = MENYRAT[e.nativeEvent.selectedSegmentIndex];
-              if (m) {
-                prekja.zgjedhje();
-                setMenyra(m);
-              }
-            }}
-            appearance={t.errët ? "dark" : "light"}
-            tintColor={ngjyraESegmentit(t)}
-            accessibilityLabel="Si përgjigjesh: me shkrim ose me zë"
+          <ZgjedhjaMeKarta
+            titulli="Si përgjigjesh?"
+            mundesite={MENYRAT.map((m) => ({
+              vlera: m,
+              emri: EMRAT_E_MENYRAVE[m],
+              pershkrimi: m === "fol" ? `Me zë, me ${emriIntervistuesit}` : "Me shkrim, si në chat",
+              ikona: IKONAT_E_MENYRAVE[m],
+            }))}
+            vlera={menyra}
+            onZgjidh={setMenyra}
           />
           <T zbehur madhesia={12.5}>
             {menyra === "fol"
