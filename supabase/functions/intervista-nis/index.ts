@@ -1,7 +1,7 @@
 // intervista-nis: nis një intervistë me tekst për një punë konkrete dhe kthen pyetjen e parë.
 //
 // Hyrja:  POST { "puna_id": "p1", "gjuha"?: "sq" | "en" | "de", "gjatesia"?: "shkurter" | "plote",
-//         (me INTERVISTA_VETEM_EN, parazgjedhja true, "gjuha" injorohet dhe intervista është gjithmonë "en")
+//         (me sekretin INTERVISTA_VETEM_EN=true "gjuha" injorohet dhe intervista është gjithmonë "en")
 //                "intervistuesi"?: "arta" | "arber",   (pa të: "arta"; ruhet te intervistat.konteksti)
 //                "e_re"?: true }   ("Fillo një të re", bordi 34b: s'vazhdohet intervista e nisur; pa të: si më parë)
 // Dalja:  { "intervista": IntervistaInfo (me "intervistuesi"), "kthesa": { nr, lloji, reagimi, pyetja, shprehja }, "rifilluar": boolean }
@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!puna) return gabim("Kjo punë nuk u gjet.", 404);
 
-    // INTERVISTA_VETEM_EN (parazgjedhja true): çdo intervistë e re është në anglisht, çfarëdo që kërkon app-i.
+    // INTERVISTA_VETEM_EN=true: çdo intervistë e re është në anglisht, çfarëdo që kërkon app-i. Përndryshe: kërkesa, profili.
     const vetemEn = vetemAnglisht();
     const profili = vetemEn
       ? null

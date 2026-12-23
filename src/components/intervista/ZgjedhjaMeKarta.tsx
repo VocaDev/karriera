@@ -1,4 +1,5 @@
-// Zgjedhja mes dy mundësive para intervistës (gjatësia, Shkruaj · Fol): dy karta me ikonë, emër dhe një rresht shpjegim.
+// Zgjedhja mes 2–3 mundësive para intervistës (gjuha, gjatësia, Shkruaj · Fol): karta me emër, një rresht shpjegim dhe ikonë
+// (gjuhët janë pa ikonë).
 // S'është SegmentedControl: në Android ai del me ✓ dhe vijë në mes dhe lexohet si "ndize / fike" (Ass. Agon, 23.12).
 // Portokallia këtu shënon zgjedhjen me vendim të Gentit (23.12), përjashtim nga rregulli "vetëm për progres".
 import { StyleSheet, View } from "react-native";
@@ -12,7 +13,7 @@ export type Mundesia<V extends string> = {
   vlera: V;
   emri: string;
   pershkrimi: string;
-  ikona: { ios: string; android: string };
+  ikona?: { ios: string; android: string };
 };
 
 export function ZgjedhjaMeKarta<V extends string>({
@@ -53,9 +54,11 @@ export function ZgjedhjaMeKarta<V extends string>({
                   : { backgroundColor: t.karta, borderColor: "transparent", boxShadow: hijaEKartes(t) },
               ])}
             >
-              <View style={[styles.ikona, { backgroundColor: zgjedhur ? t.theksi : t.karta2 }]}>
-                <Ikona emri={m.ikona} madhesia={20} ngjyra={zgjedhur ? t.tekstiShenjes : t.zbehur} />
-              </View>
+              {m.ikona && (
+                <View style={[styles.ikona, { backgroundColor: zgjedhur ? t.theksi : t.karta2 }]}>
+                  <Ikona emri={m.ikona} madhesia={20} ngjyra={zgjedhur ? t.tekstiShenjes : t.zbehur} />
+                </View>
+              )}
               <View>
                 <T pesha="trashe" madhesia={SHKALLA_TEKSTIT.body}>
                   {m.emri}

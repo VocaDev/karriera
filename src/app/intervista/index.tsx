@@ -1,4 +1,3 @@
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -11,7 +10,6 @@ import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Faqja, IKONAT, Karta, T, Titulli } from "@/components/ui";
-import { ngjyraESegmentit } from "@/components/ngjyratESistemit";
 import { gatishmeriaPerPune } from "@/lib/gati";
 import { ckaNdodh, minutatERreth } from "@/lib/intervista/heroi";
 import { lexoIntervistenEPambaruar, nisIntervisten } from "@/lib/intervista/klienti";
@@ -439,21 +437,13 @@ export default function ZgjidhIntervisten() {
         onZgjidh={setGjatesia}
       />
 
-      {/* Me një gjuhë të vetme (VETEM_ANGLISHT te tipet.ts) s'ka kontroll: gjuha thuhet te "Çka ndodh". */}
+      {/* Parazgjedhja vjen nga profili. Me një gjuhë të vetme (VETEM_ANGLISHT te tipet.ts) s'ka çka të zgjidhet. */}
       {GJUHET_E_INTERVISTES.length > 1 && (
-        <SegmentedControl
-          values={GJUHET_E_INTERVISTES.map((g) => EMRAT_E_GJUHEVE[g])}
-          selectedIndex={GJUHET_E_INTERVISTES.indexOf(gjuha)}
-          onChange={(e) => {
-            const g = GJUHET_E_INTERVISTES[e.nativeEvent.selectedSegmentIndex];
-            if (g) {
-              prekja.zgjedhje();
-              setGjuha(g);
-            }
-          }}
-          appearance={t.errët ? "dark" : "light"}
-          tintColor={ngjyraESegmentit(t)}
-          accessibilityLabel="Gjuha e intervistës"
+        <ZgjedhjaMeKarta
+          titulli="Në cilën gjuhë?"
+          mundesite={GJUHET_E_INTERVISTES.map((g) => ({ vlera: g, emri: EMRAT_E_GJUHEVE[g], pershkrimi: PERSHKRIMI_I_GJUHES[g] }))}
+          vlera={gjuha}
+          onZgjidh={setGjuha}
         />
       )}
 
@@ -501,6 +491,7 @@ export default function ZgjidhIntervisten() {
 }
 
 const LIMITI_I_LISTES = 3;
+const PERSHKRIMI_I_GJUHES: Record<Gjuha, string> = { sq: "Shqipja", en: "Anglishtja", de: "Gjermanishtja" };
 
 /** "2 përgjigje deri tani · vazhdon te pyetja 3 · English · E shkurtër" */
 function pershkrimiIVazhdimit(v: IntervistaEPambaruar): string {

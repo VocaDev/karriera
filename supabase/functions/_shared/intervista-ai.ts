@@ -1524,12 +1524,12 @@ export function eshteGjuhe(v: unknown): v is Gjuha {
 }
 
 /**
- * INTERVISTA_VETEM_EN (parazgjedhja: true, vendimi i Gentit 28.11): intervista bëhet vetëm në anglisht, sepse s'ka
- * zë shqip falas dhe të besueshëm. "false" / "0" / "jo" e kthen zgjedhjen sq / en / de.
+ * INTERVISTA_VETEM_EN (parazgjedhja: false, 23.12): intervista bëhet në gjuhën që zgjedh kandidati (sq / en / de).
+ * "true" / "1" / "po" e kthen vetëm në anglisht (kështu ishte nga 28.11, kur s'kishte zë shqip të besueshëm).
  */
 export function vetemAnglisht(): boolean {
   const v = (Deno.env.get("INTERVISTA_VETEM_EN") ?? "").trim().toLowerCase();
-  return !(v === "false" || v === "0" || v === "jo");
+  return v === "true" || v === "1" || v === "po";
 }
 
 /** Gjuha e intervistës së re: anglisht kur flamuri është ndezur; përndryshe kërkesa, profili, pastaj shqip. */

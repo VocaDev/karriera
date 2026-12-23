@@ -28,8 +28,10 @@ test("QA: saved jobs filter intersects open status, city and bookmarks", () => {
   assert.deepEqual(filtroPunet(jobs, filters, context).map(({ id }) => id), ["eligible"]);
 });
 
-test("QA: new interviews stay in English even when the profile or link requests another language", () => {
-  assert.equal(gjuhaEIntervistes("de", "sq"), "en");
+test("QA: a new interview uses the language of the link, then the profile, then Albanian", () => {
+  assert.equal(gjuhaEIntervistes("de", "sq"), "de");
+  assert.equal(gjuhaEIntervistes(undefined, "en"), "en");
+  assert.equal(gjuhaEIntervistes(undefined, undefined), "sq");
 });
 
 test("QA: a missing mic reading alone never marks the answer silent, and an unavailable English voice falls back to the system", () => {
