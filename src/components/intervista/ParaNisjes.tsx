@@ -32,7 +32,11 @@ export function ZgjedhjaEIntervistuesit({ vlera, onZgjidh }: { vlera: Intervistu
               !zgjedhur && { boxShadow: hijaEKartes(t) },
             ])}
           >
-            <View style={styles.unaza} />
+            <View style={styles.unaza}>
+              <T pesha="trashe" madhesia={17} maxFontSizeMultiplier={1.2}>
+                {emri.charAt(0)}
+              </T>
+            </View>
             {/* Kur "intervistuesja" s'hyn pranë fytyrës (shkronja të mëdha), blloku bie poshtë saj; fjala s'ndahet (QA 130%). */}
             <View style={styles.emri}>
               <T pesha="trashe" madhesia={14.5}>
@@ -109,7 +113,15 @@ const styles = StyleSheet.create({
   zgjedhja: { flexDirection: "row", gap: 10 },
   karta: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", alignContent: "center", columnGap: 10, rowGap: 4, borderRadius: 18, borderWidth: 2, paddingVertical: 8, paddingHorizontal: 10, minHeight: 64 },
   emri: { flexGrow: 1 },
-  unaza: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: "#A8A29E" },
+  unaza: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 4,
+    borderColor: "#A8A29E",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   puna: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, minHeight: 60 },
   cka: { borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 },
   hapi: { flexDirection: "row", gap: 12 },

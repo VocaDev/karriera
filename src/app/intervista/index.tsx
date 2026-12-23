@@ -280,7 +280,7 @@ export default function ZgjidhIntervisten() {
           S&apos;ka ende punë
         </T>
         <T zbehur madhesia={14}>
-          Ruaj me ⭐ një punë te &quot;Punët&quot; dhe kthehu këtu për ta praktikuar intervistën për të.
+          Ruaj një punë te &quot;Punët&quot; dhe kthehu këtu për ta praktikuar intervistën për të.
         </T>
       </Karta>
     ) : (

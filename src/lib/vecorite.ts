@@ -26,7 +26,7 @@ export const VECORITE: Vecoria[] = [
   {
     celesi: "punet",
     titulli: "Punët",
-    pershkrimi: "Shpallje nga punëdhënësit; ⭐ i ruan për vete",
+    pershkrimi: "Shpallje nga punëdhënësit; i ruan për vete",
     href: "/pune",
     gjendja: { lloji: "gati" },
   },
