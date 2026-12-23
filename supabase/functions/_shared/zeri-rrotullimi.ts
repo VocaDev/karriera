@@ -25,7 +25,8 @@ export const RADHA_E_MODELEVE = [MODELI_TTS, MODELI_TTS_31, MODELI_TTS_LITE] as 
  */
 export const KUFIJTE_FALAS: Record<string, { rpm: number; rpd: number | null }> = {
   [MODELI_TTS]: { rpm: 3, rpd: 10 },
-  [MODELI_TTS_31]: { rpm: 3, rpd: null },
+  // I fikur (23.12): Google-i e refuzon çdo kërkesë tonën me HTTP 400. Ndizet me TTS_RPM_LIMITS.
+  [MODELI_TTS_31]: { rpm: 0, rpd: null },
   [MODELI_TTS_LITE]: { rpm: 3, rpd: null },
 };
 
