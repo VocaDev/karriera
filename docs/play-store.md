@@ -52,7 +52,7 @@ Versioni i parë për testim: punët, CV-ja, "A jam gati?", intervista me AI në
 |---|---|---|
 | Ikona | 512 × 512, PNG | gati: `docs/play/ikona-512.png` |
 | Banneri | 1024 × 500, pa transparencë | gati: `docs/play/banneri-1024x500.png` |
-| Pamjet e telefonit | së paku 2, PNG ose JPEG, 320–3840 px | nga APK-ja e re: Punët, detajet, A jam gati?, Intervista, Rezultatet, CV |
+| Pamjet e telefonit | së paku 2, PNG ose JPEG, 320–3840 px | gati: 6 pamje 1080×1920 te [`docs/play/pamjet/`](play/pamjet/), nga APK-ja `8b751df`, me CV të shpikur |
 
 ## 3. Data safety (përgjigjet)
 
