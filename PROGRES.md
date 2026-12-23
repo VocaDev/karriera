@@ -1,5 +1,35 @@
 # Progresi · Karriera
 
+## Gjendja · 24.12.2026 · Beta
+
+**Rrjedha kryesore punon nga fillimi në fund në APK:** CV → Punët → A jam gati? → Intervista → Rezultatet. Tabela e plotë me provat: [README](README.md#gjendja-më-24122026).
+
+### Çka u shtua pas J6
+
+| Kur | Çka | Ku |
+|---|---|---|
+| J7–J8 · 18–25.11 | Punë të vërteta nga portalet, "Sill linkun tënd", profili, "A jam gati?" dhe intervista me AI | [#9](https://github.com/VocaDev/karriera/pull/9) |
+| 28–30.11 | Pamja e re, Mëso, njoftimet, fshirja e llogarisë, zëri në iPhone; raundi 1 me 5 testues | [#10](https://github.com/VocaDev/karriera/pull/10)–[#19](https://github.com/VocaDev/karriera/pull/19) |
+| J9–J10 · 03–10.12 | Intervista më njerëzore, rolet, CV-ja në PDF, rivendosja e fjalëkalimit; raundi 2 me 2 testues | [#21](https://github.com/VocaDev/karriera/pull/21)–[#40](https://github.com/VocaDev/karriera/pull/40) |
+| 13–21.12 | Faqja e privatësisë, plani B kur AI-ja është e zënë, punët e ruajtura dhe menyja me shtypje të gjatë (Edonik) | [#41](https://github.com/VocaDev/karriera/pull/41)–[#48](https://github.com/VocaDev/karriera/pull/48) |
+| J12 · 23–24.12 | Intervista në tri gjuhë, APK-ja publike, materialet për Google Play, ditari i testimeve, zëri pa kufirin falas | [#49](https://github.com/VocaDev/karriera/pull/49)–[#57](https://github.com/VocaDev/karriera/pull/57) |
+
+### Feedback-u i Ass. Agon (23.12) dhe çka bëmë
+
+| Kërkesa | Gjendja |
+|---|---|
+| Bashkoni degët dhe publikoni APK-në; linku jepte 404 | bërë: [release-i](https://github.com/VocaDev/karriera/releases/latest) dhe linku te README |
+| Kthejeni intervistën në shqip | bërë: shqip, anglisht dhe gjermanisht ([#51](https://github.com/VocaDev/karriera/pull/51)) |
+| 5 studentë jashtë ekipit kryejnë një intervistë; shkruani çka gjetën | në vazhdim: 3 nga 5, gjetjet te [TESTIMET.md](TESTIMET.md) |
+| Ngarkoni build-in në Play me ikonën dhe pamjet | materialet gati te [docs/play-store.md](docs/play-store.md); ngarkimi mbetet (deri më 06.01) |
+
+### Provat e APK-së (23.12)
+
+- 32 nga 32 hapje të pastra pa rrëzim; përditësimi mbi versionin e vjetër e ruan hyrjen.
+- Pa internet dhe me fusha bosh ose të gabuara te hyrja: mesazh i qartë, pa rrëzim.
+- CV-ja 72/100 për rreth 21 sekonda, "A jam gati?" 55 %, dy intervista të plota në shqip, me shkrim dhe me zë.
+- **Pa u provuar ende:** mikrofoni dhe kamera të refuzuara, në telefon.
+
 ## J6 · 11.11.2026 · Hyrja në llogari dhe RLS
 
 **Qëllimi:** dy llogari që nuk i shohin të dhënat e njëra-tjetrës. Tri lloje llogarie: kërkues pune, punëdhënës, qendër karriere.

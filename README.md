@@ -1,8 +1,6 @@
 # Karriera
 
-AI job-market prep app for students (302-CSE Mobile App Development, UMIB).
-
-CV review · job & internship listings from Kosovo portals · "Am I a fit for this job?" · AI interview with a 3D avatar (camera + voice, Albanian / English / German) · learning links.
+**Karriera të tregon sa je gati për një punë konkrete dhe të ushtron për intervistën derisa të bëhesh gati.** Për studentë dhe kandidatë të rinj në Kosovë. Projekt i lëndës 302-CSE, Zhvillimi i Aplikacioneve Mobile, UMIB.
 
 ## Shkarko për Android
 
@@ -12,25 +10,106 @@ CV review · job & internship listings from Kosovo portals · "Am I a fit for th
 2. Hape skedarin dhe, nëse Android-i pyet, lejo instalimin nga ky burim.
 3. Punët shihen pa llogari; për CV-në, "A jam gati?" dhe intervistën krijo një llogari falas.
 
+Në iPhone provohet me Expo Go, me ftesë nga ekipi.
+
 [Të gjitha versionet](https://github.com/VocaDev/karriera/releases) · [Politika e privatësisë](https://vocadev.github.io/karriera/privatesia.html) · [Si ta fshish llogarinë](https://vocadev.github.io/karriera/fshi-llogarine.html)
+
+## Provoje: rrjedha kryesore
+
+1. **CV:** ngarko CV-në në PDF, ose ndërtoje në app. AI-ja e lexon dhe jep notë me këshilla.
+2. **Punët:** kërko ose filtro shpalljet nga portalet e Kosovës, dhe hape njërën.
+3. **A jam gati?:** sheh përqindjen, çka ke dhe çka të mungon për atë punë.
+4. **Intervista:** zgjidh Artën ose Arbërin, gjuhën (shqip, anglisht, gjermanisht) dhe përgjigju me zë ose me shkrim.
+5. **Rezultatet:** nota, komenti për çdo përgjigje dhe hapat për herën tjetër.
+
+| CV-ja | Punët | Zgjedhjet e intervistës | Rezultatet |
+|---|---|---|---|
+| <img src="docs/play/pamjet/2-cv-1.png" width="190" alt="Analiza e CV-së"> | <img src="docs/play/pamjet/3-filtri.png" width="190" alt="Filtrat e punëve"> | <img src="docs/play/pamjet/5-zgjedhjet.png" width="190" alt="Zgjedhjet para intervistës"> | <img src="docs/play/pamjet/6-rez-2.png" width="190" alt="Rezultatet e intervistës"> |
+
+Personi dhe CV-ja në pamje janë të shpikur.
+
+## Gjendja më 24.12.2026
+
+| Pjesa | Gjendja | Si u provua |
+|---|---|---|
+| Punët: lista, kërkimi, filtrat, ruajtja | punon | në APK, me dhe pa internet |
+| Analiza e CV-së me AI | punon | në APK, me CV në PDF: analiza për rreth 21 sekonda |
+| "A jam gati?" për një punë | punon | në APK, me shpallje të vërtetë |
+| Intervista në shqip | punon | dy intervista të plota në APK, me shkrim dhe me zë, pa rrëzim |
+| Intervista në anglisht | punon | e kryer me zë nga një testues jashtë ekipit |
+| Intervista në gjermanisht | punon te testet tona | intervista të simuluara dhe zëri i kontrolluar; ende pa përdorues |
+| Llogaritë e punëdhënësit dhe të qendrës së karrierës | punojnë | testet e lejeve (RLS) |
+
+**Çka mbetet:** 5 testues jashtë ekipit me intervistë të kryer (tani janë 3), prova me mikrofon dhe kamerë të refuzuar në telefon, ngarkimi në Google Play për testim të brendshëm dhe videoja 2-minutëshe.
+
+Historia javë pas jave: [PROGRES.md](PROGRES.md)
 
 ## Testimet me përdorues
 
-7 persona jashtë ekipit e provuan app-in në telefonat e tyre. Çka gjetën dhe 6 rregullimet pas tyre: **[TESTIMET.md](TESTIMET.md)**
+7 persona jashtë ekipit e provuan app-in në telefonat e tyre; 3 e kryen një intervistë deri në fund. Çka gjetën dhe 7 rregullimet pas tyre: **[TESTIMET.md](TESTIMET.md)**
 
-## Stack
+## Kur diçka s'shkon
 
-React Native + Expo (SDK 58, TypeScript, expo-router) · Supabase (Auth, Postgres + RLS, Storage, Edge Functions) · AI through Edge Functions only.
+| Rasti | Çka ndodh | Kodi |
+|---|---|---|
+| Pa internet | shiriti "pa internet", punët e fundit nga kujtesa e telefonit, "Provo përsëri" | [`rrjeti.ts`](src/lib/rrjeti.ts), [`punet-kesh.ts`](src/lib/punet-kesh.ts) |
+| Fusha bosh ose e gabuar | mesazh pranë fushës, fokusi te e para që mungon | [`Forma.tsx`](src/components/Forma.tsx) |
+| Leja e mikrofonit ose e kamerës e refuzuar | shpjegim dhe hapja e Cilësimeve; intervista vazhdon me shkrim | [`LejaModal.tsx`](src/lib/intervista/LejaModal.tsx), [`useKamera.ts`](src/lib/intervista/useKamera.ts) |
+| AI-ja e zënë ose kuota e mbaruar | mesazh i qartë, pa rrëzim; përgjigjet s'humbin | [`kuota-ai.ts`](src/lib/kuota-ai.ts) |
+| Zëri i serverit mungon | ofruesi rezervë, pastaj zëri i telefonit ose teksti në ekran | [`zeri-zinxhiri.ts`](supabase/functions/_shared/zeri-zinxhiri.ts) |
 
-## Run
+## Si është ndërtuar
+
+```mermaid
+flowchart LR
+  A["App-i<br/>React Native + Expo"] -->|"çelësi publik + RLS"| B[("Supabase<br/>Auth, Postgres, Storage")]
+  A -->|"me llogari"| C["Edge Functions"]
+  C --> B
+  C --> D["Claude<br/>CV, përputhja, intervista"]
+  C --> E["Whisper<br/>zëri në tekst"]
+  C --> F["Gemini TTS<br/>zëri i Artës dhe Arbërit"]
+```
+
+- **App-i:** Expo SDK 58, TypeScript, expo-router. Avatari 3D punon në WebView.
+- **Të dhënat:** secili sheh vetëm të vetat; rregullat i zbaton databaza (RLS), jo app-i. Modeli: [MODELI.md](MODELI.md), [ER-Diagram.md](ER-Diagram.md)
+- **AI-ja:** vetëm përmes serverit. Çelësat s'janë as në app, as në këtë repo.
+
+| Ku | Çka gjen |
+|---|---|
+| `src/app/` | ekranet (një skedar për ekran) |
+| `src/components/` | pjesët e përbashkëta të pamjes |
+| `src/lib/` | logjika dhe lidhja me Supabase |
+| `supabase/functions/` | funksionet e serverit dhe AI-ja |
+| `supabase/migrations/` | tabelat dhe rregullat RLS |
+| `tests/`, `supabase/functions/_provat/` | testet |
+
+## Nise lokalisht
 
 ```bash
 npm install
 npx expo start
 ```
 
-Open with Expo Go (same WiFi), or `npx expo start --tunnel` on networks that block LAN.
+Duhet një `.env` me `EXPO_PUBLIC_SUPABASE_URL` dhe `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Hape me Expo Go në të njëjtin WiFi; në rrjete që e bllokojnë, `npx expo start --tunnel`.
 
-## Team
+```bash
+npx tsc --noEmit        # tipet
+npx expo lint           # stili
+npm run test:node       # 515 teste të logjikës së app-it
+npm run test:deno       # testet e serverit (duhet Deno)
+```
 
-Genti · Edonik
+## Dokumentet
+
+| Dokumenti | Për çka |
+|---|---|
+| [HARTA.md](HARTA.md) · [PITCH.md](PITCH.md) | ideja, rrjedha dhe çka është brenda e jashtë |
+| [BISEDAT.md](BISEDAT.md) | bisedat me kandidatë para se ta ndërtonim |
+| [TESTIMET.md](TESTIMET.md) | testuesit, gjetjet dhe rregullimet |
+| [docs/play-store.md](docs/play-store.md) | tekstet, pamjet dhe hapat për Google Play |
+| [docs/apk.md](docs/apk.md) | si ndërtohet APK-ja |
+| [docs/shkallezimi-dhe-siguria.md](docs/shkallezimi-dhe-siguria.md) | siguria dhe kufijtë kur rriten përdoruesit |
+
+## Ekipi
+
+Genti ([@VocaDev](https://github.com/VocaDev)) · Edonik ([@ed0n1k](https://github.com/ed0n1k))
