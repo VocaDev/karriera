@@ -1,0 +1,77 @@
+# Testi automatik në iPhone (simulator) me Maestro, me video të ekranit. Pa llogari dhe pa të dhëna personale.
+# App-i vjen i ndërtuar nga EAS: npx eas-cli build -p ios --profile iphone-test
+# Nisja: Actions → "Testi në iPhone" → Run workflow, me linkun e build-it (.tar.gz).
+name: Testi në iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Linku i build-it të simulatorit nga EAS (.tar.gz)"
+        required: true
+  push:
+    branches: ["test/iphone-**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-test
+  cancel-in-progress: true
+
+env:
+  APP_URL: ${{ inputs.app_url || 'https://expo.dev/artifacts/eas/dYAjj4kMU1oX0Ga8Dm8SBxkwd04GTGWD6dYJGD6t3YI.tar.gz' }}
+  MAESTRO_VERSIONI: "2.14.0"
+  MAESTRO_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .maestro
+
+      - name: Merr app-in
+        run: |
+          mkdir -p "$RUNNER_TEMP/app"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/app.tar.gz" "$APP_URL"
+          tar -xzf "$RUNNER_TEMP/app.tar.gz" -C "$RUNNER_TEMP/app"
+          APP=$(find "$RUNNER_TEMP/app" -maxdepth 3 -name "*.app" -type d | head -1)
+          test -n "$APP"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+
+      - name: Instalo Maestro
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSIONI}/maestro.zip"
+          echo "${MAESTRO_SHA256}  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Ndize iPhone-in
+        run: |
+          UDID=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          gj = [(k, x) for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")]
+          pro = [x for k, x in gj if k == gj[-1][0] and x["name"].endswith("Pro")]
+          print((pro or [gj[-1][1]])[-1]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl list devices booted
+
+      - name: Testi
+        run: maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/rezultati" --format junit --output "$RUNNER_TEMP/rezultati/raporti.xml" .maestro
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone-rezultati
+          path: ${{ runner.temp }}/rezultati
+          retention-days: 14

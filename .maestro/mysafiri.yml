@@ -1,0 +1,48 @@
+# Mysafiri: hapja e parë, punët, kërkimi, një punë, tab-at. Pa llogari dhe pa të dhëna personale.
+appId: com.vocadev.karriera
+name: Mysafiri
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Shiko punët"
+    timeout: 60000
+- startRecording: mysafiri
+- takeScreenshot: 01-mireseardhja
+- tapOn: "Shiko punët"
+- extendedWaitUntil:
+    visible: "Punët"
+    timeout: 30000
+- tapOn:
+    text: "Punët"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible: "Ruaje"
+    timeout: 45000
+- takeScreenshot: 02-punet
+- scroll
+- takeScreenshot: 03-punet-poshte
+- tapOn:
+    text: "Stërvitja"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: 04-stervitja
+- tapOn:
+    text: "Profili"
+    index: 0
+- extendedWaitUntil:
+    visible: "Krijo llogari që të.*"
+    timeout: 15000
+- takeScreenshot: 05-profili
+- tapOn:
+    text: "Sot"
+    index: 0
+- extendedWaitUntil:
+    visible: "Shiko një shembull"
+    timeout: 15000
+- takeScreenshot: 06-sot
+- tapOn: "Shiko një shembull"
+- waitForAnimationToEnd
+- takeScreenshot: 07-shembulli
+- stopRecording

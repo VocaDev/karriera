@@ -11,6 +11,7 @@
     "scheme": "karriera",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.vocadev.karriera",
       "icon": "./assets/images/icon.png"
     },
     "android": {

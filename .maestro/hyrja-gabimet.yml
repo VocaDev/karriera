@@ -1,0 +1,26 @@
+# Fushat bosh dhe email-i i gabuar te hyrja: udhëzim nën fushë, app-i nuk bie. Asnjë llogari nuk krijohet.
+appId: com.vocadev.karriera
+name: Hyrja me gabime
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Kam llogari"
+    timeout: 60000
+- startRecording: hyrja-gabimet
+- tapOn: "Kam llogari"
+- extendedWaitUntil:
+    visible: "Fjalëkalimi yt"
+    timeout: 20000
+- takeScreenshot: 01-hyrja
+- tapOn:
+    text: "emri@shembull.com"
+- inputText: "jo-email"
+# Enter i parë kalon te fjalëkalimi, i dyti e dërgon formularin bosh.
+- pressKey: Enter
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Shkruaj një email të saktë."
+    timeout: 10000
+- takeScreenshot: 02-gabimi
+- stopRecording
