@@ -40,7 +40,7 @@ Personi dhe CV-ja në pamje janë të shpikur.
 | Intervista në gjermanisht | punon te testet tona | intervista të simuluara dhe zëri i kontrolluar; ende pa përdorues |
 | Llogaritë e punëdhënësit dhe të qendrës së karrierës | punojnë | testet e lejeve (RLS) |
 
-**Çka mbetet:** 5 testues jashtë ekipit me intervistë të kryer (tani janë 3), prova me mikrofon dhe kamerë të refuzuar në telefon, ngarkimi në Google Play për testim të brendshëm dhe videoja 2-minutëshe.
+**Çka mbetet:** APK-ja në telefonin e një ekipi tjetër, prova me mikrofon dhe kamerë të refuzuar në telefon, ngarkimi në Google Play për testim të brendshëm dhe videoja 2-minutëshe.
 
 Historia javë pas jave: [PROGRES.md](PROGRES.md)
 

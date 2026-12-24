@@ -20,7 +20,7 @@
 |---|---|
 | Bashkoni degët dhe publikoni APK-në; linku jepte 404 | bërë: [release-i](https://github.com/VocaDev/karriera/releases/latest) dhe linku te README |
 | Kthejeni intervistën në shqip | bërë: shqip, anglisht dhe gjermanisht ([#51](https://github.com/VocaDev/karriera/pull/51)) |
-| 5 studentë jashtë ekipit kryejnë një intervistë; shkruani çka gjetën | në vazhdim: 3 nga 5, gjetjet te [TESTIMET.md](TESTIMET.md) |
+| 5 studentë jashtë ekipit kryejnë një intervistë; shkruani çka gjetën | bërë më 24.12: 5 persona, gjetjet te [TESTIMET.md](TESTIMET.md) |
 | Ngarkoni build-in në Play me ikonën dhe pamjet | materialet gati te [docs/play-store.md](docs/play-store.md); ngarkimi mbetet (deri më 06.01) |
 
 ### Provat e APK-së së publikuar (24.12)
