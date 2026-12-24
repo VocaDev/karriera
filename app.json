@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "com.vocadev.karriera",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -51,7 +52,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Karriera e përdor mikrofonin vetëm kur prek butonin për t'iu përgjigjur intervistës me zë. Zëri kthehet në tekst dhe nuk ruhet."
+          "microphonePermission": "Karriera e përdor mikrofonin vetëm kur prek butonin për t'iu përgjigjur intervistës me zë. Zëri kthehet në tekst dhe nuk ruhet.",
+          "enableBackgroundPlayback": false
         }
       ],
       [
