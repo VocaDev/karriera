@@ -23,6 +23,17 @@
 | 5 studentë jashtë ekipit kryejnë një intervistë; shkruani çka gjetën | në vazhdim: 3 nga 5, gjetjet te [TESTIMET.md](TESTIMET.md) |
 | Ngarkoni build-in në Play me ikonën dhe pamjet | materialet gati te [docs/play-store.md](docs/play-store.md); ngarkimi mbetet (deri më 06.01) |
 
+### Provat e APK-së së publikuar (24.12)
+
+[Release-i i 24 dhjetorit](https://github.com/VocaDev/karriera/releases/tag/v1.0.0-24.12), nga commit-i `bb879c3`, u provua në emulator (Android 17) para publikimit:
+
+- instalimi përsipër versionit të vjetër: hyrja mbetet;
+- hapja si përdorues i ri: 6 nga 6 herë, pa rrëzim;
+- Punët, një shpallje, Stërvitja dhe Profili: pa rrëzim;
+- pa internet: Punët shfaq listën e fundit dhe rifreskohet vetë kur kthehet lidhja. Prova gjeti një gabim ("Ngarko CV-në" edhe kur CV-ja ekziston), që u rregullua para publikimit ([#59](https://github.com/VocaDev/karriera/pull/59)).
+
+S'është provuar ende: telefoni i një ekipi tjetër, dhe refuzimi i mikrofonit ose i kamerës në telefon.
+
 ### Provat e APK-së (23.12)
 
 - 32 nga 32 hapje të pastra pa rrëzim; përditësimi mbi versionin e vjetër e ruan hyrjen.
