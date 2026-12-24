@@ -18,7 +18,7 @@ Tetë persona jashtë ekipit e provuan app-in. Shtatë krijuan llogari vetë dhe
 | Kanë CV në app | 7 (T1–T7) |
 | Provuan "A jam gati?" | 4 |
 | Nisën një intervistë | 6 |
-| E kryen intervistën deri në fund | 4 |
+| E kryen intervistën deri në fund | 5 |
 
 ## Çka gjetën dhe çka ndreqëm
 
@@ -36,7 +36,7 @@ Pas feedback-ut të Ass. Agon (23.12): zgjedhjet para intervistës u bënë kart
 
 ## Çka mbetet
 
-- 4 nga 8 e kryen intervistën. Synimi i raundit 3: së paku 5 persona jashtë ekipit me intervistë të plotë.
+- Synimi u arrit më 24.12: 5 persona jashtë ekipit e kryen një intervistë të plotë. Vazhdojmë me testues nga ekipe të tjera.
 - Intervista me zë në shqip dhe gjermanisht s'është provuar ende nga një përdorues jashtë ekipit.
 
 ## Raundi 3 (në vazhdim)
@@ -50,6 +50,7 @@ Pas feedback-ut të Ass. Agon (23.12): zgjedhjet para intervistës u bënë kart
 | Testuesi | Telefoni | Data | Intervista (gjuha, e kryer?) | Çka gjeti |
 |---|---|---|---|---|
 | T6 ose T7 | | 23.12 | anglisht, me zë, e kryer (9 përgjigje, nota 25/100); provën e parë e la në mes | zëri mbaroi në mes (gjetja 7) |
+| një nga T1–T5 | | 24.12 | anglisht, e shkurtër, e kryer (nota 35/100); hera e parë që e mbaron | presim përgjigjet |
 | T8 | Samsung, APK | 10.12 | anglisht, e kryer | pa shënime të ruajtura |
 | T9 | | | | |
 | T10 | | | | |
