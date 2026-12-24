@@ -70,6 +70,7 @@ jobs:
         run: |
           R="$RUNNER_TEMP/rezultati"; mkdir -p "$R"
           (xcrun simctl launch --console-pty "$UDID" com.vocadev.karriera > "$R/hapja.log" 2>&1 &)
+          for i in $(seq 1 30); do xcrun simctl spawn "$UDID" launchctl list | grep -q com.vocadev.karriera && break; sleep 5; done
           sleep 25
           xcrun simctl io "$UDID" screenshot "$R/hapja.png"
           cp ~/Library/Logs/DiagnosticReports/Karriera* "$R/" 2>/dev/null || true
