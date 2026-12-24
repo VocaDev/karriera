@@ -4,19 +4,20 @@ Ditari i provave me njerëz jashtë ekipit: çka provuan, çka gjetën dhe çka 
 
 ## Kush e provoi
 
-Shtatë persona jashtë ekipit krijuan llogari vetë dhe e përdorën app-in në telefonat e tyre (Expo Go, me ftesë nga ekipi). Numrat janë nga databaza, më 23.12.2026.
+Shtatë persona jashtë ekipit krijuan llogari vetë dhe e përdorën app-in në telefonat e tyre (Expo Go, me ftesë nga ekipi). Numrat janë nga databaza, më 24.12.2026.
 
 | Raundi | Testues | Çka bënë |
 |---|---|---|
 | 1 · 30.11.2026 | T1–T5 | CV, "A jam gati?", intervista |
 | 2 · 09.12.2026 | T6–T7 | CV-ja (ngarkimi, ndërtimi dhe analiza) |
+| 3 · nga 23.12.2026 | një nga T6–T7, vazhdon | intervistë e plotë me zë, në anglisht |
 
 | Hapi | Sa testues |
 |---|---|
 | Kanë CV në app | 7 nga 7 |
 | Provuan "A jam gati?" | 4 |
-| Nisën një intervistë | 4 |
-| E kryen intervistën deri në fund | 2 |
+| Nisën një intervistë | 5 |
+| E kryen intervistën deri në fund | 3 |
 
 ## Çka gjetën dhe çka ndreqëm
 
@@ -28,15 +29,16 @@ Shtatë persona jashtë ekipit krijuan llogari vetë dhe e përdorën app-in në
 | 4 | 30.11 | Intervista propozoi një punë jashtë fushës së zgjedhur | Punët renditen sipas profilit: [`9b06ac5`](https://github.com/VocaDev/karriera/commit/9b06ac5) |
 | 5 | 09.12 | Në një Samsung s'ngarkohej PDF-ja dhe CV-ja s'ndërtohej pa emër | Zgjedhësi i skedarit dhe emri në CV: [`e87c61e`](https://github.com/VocaDev/karriera/commit/e87c61e) |
 | 6 | 09.12 | "Analiza nuk u bë · AI-ja s'u përgjigj" | Pjesa që dështon riprovohet vetë: [`8c7c1cd`](https://github.com/VocaDev/karriera/commit/8c7c1cd) |
+| 7 | 23.12 | Në mes të intervistës zëri i Artës mbaroi: kufiri falas i shërbimit u mbush për të gjithë | Zëri kalon te një shërbim me pagesë, me atë falas si rezervë: [#57](https://github.com/VocaDev/karriera/pull/57) |
 
 Pas feedback-ut të Ass. Agon (23.12): zgjedhjet para intervistës u bënë karta të qarta ([#50](https://github.com/VocaDev/karriera/pull/50)) dhe intervista bëhet përsëri edhe në shqip ([#51](https://github.com/VocaDev/karriera/pull/51)).
 
 ## Çka mbetet
 
-- Vetëm 2 nga 7 e kryen intervistën. Raundi 3: së paku 5 studentë jashtë ekipit e bëjnë një intervistë të plotë me APK-në e re.
-- Intervista në shqip me zë s'është provuar ende nga një përdorues jashtë ekipit.
+- 3 nga 7 e kryen intervistën. Synimi i raundit 3: së paku 5 persona jashtë ekipit me intervistë të plotë.
+- Intervista me zë në shqip dhe gjermanisht s'është provuar ende nga një përdorues jashtë ekipit.
 
-## Raundi 3 (për t'u plotësuar)
+## Raundi 3 (në vazhdim)
 
 Çdo testues: instalon APK-në, ngarkon CV-në, zgjedh një punë, e kryen intervistën dhe u përgjigjet tri pyetjeve.
 
@@ -46,6 +48,7 @@ Pas feedback-ut të Ass. Agon (23.12): zgjedhjet para intervistës u bënë kart
 
 | Testuesi | Telefoni | Data | Intervista (gjuha, e kryer?) | Çka gjeti |
 |---|---|---|---|---|
+| T6 ose T7 | | 23.12 | anglisht, me zë, e kryer (9 përgjigje, nota 25/100); provën e parë e la në mes | zëri mbaroi në mes (gjetja 7) |
 | T8 | | | | |
 | T9 | | | | |
 | T10 | | | | |
