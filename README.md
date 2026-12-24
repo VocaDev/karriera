@@ -46,7 +46,7 @@ Historia javë pas jave: [PROGRES.md](PROGRES.md)
 
 ## Testimet me përdorues
 
-7 persona jashtë ekipit e provuan app-in në telefonat e tyre; 3 e kryen një intervistë deri në fund. Çka gjetën dhe 7 rregullimet pas tyre: **[TESTIMET.md](TESTIMET.md)**
+8 persona jashtë ekipit e provuan app-in; 4 e kryen një intervistë deri në fund, një prej tyre me APK në Samsung. Çka gjetën dhe 7 rregullimet pas tyre: **[TESTIMET.md](TESTIMET.md)**
 
 ## Kur diçka s'shkon
 

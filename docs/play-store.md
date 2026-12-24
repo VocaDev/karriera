@@ -90,6 +90,8 @@ Burimi: [ligjore/te-dhenat.md](ligjore/te-dhenat.md). Ofruesit e AI-së përpuno
 npx eas-cli@27.11.0 build -p android --profile production
 ```
 
+   Profili `production` i merr çelësat publikë nga mjedisi `preview` i EAS-it: `production` është bosh atje, dhe pa ta app-i rrëzohet sapo hapet.
+
 3. Testing → Internal testing → Create release → ngarko AAB-në → shto testuesit me email → dërgo linkun.
 4. Plotëso faqen, pamjet dhe Data safety me tekstet më lart.
 5. Pamja e ekranit nga Play Console është prova për kriterin 4.

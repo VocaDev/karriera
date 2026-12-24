@@ -24,7 +24,7 @@
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production",
+      "environment": "preview",
       "android": {
         "image": "latest"
       },
