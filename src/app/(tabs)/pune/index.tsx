@@ -111,7 +111,8 @@ export default function Punet() {
   }
   // "A jam gati?" te kartat: përqindja e fundit për çdo punë dhe a ka CV. Shtesë: pa internet kartat mbeten si më parë.
   const [gatiPerPune, setGatiPerPune] = useState<Map<string, number>>(() => new Map());
-  const [kaCv, setKaCv] = useState(false);
+  // null = ende s'dihet (po lexohet ose pa internet): shiriti "Ngarko CV-në" del vetëm kur dihet që s'ka CV.
+  const [kaCv, setKaCv] = useState<boolean | null>(null);
   // "Afër meje" (J10): qyteti ruhet vetëm në telefon; filtri vlen derisa ta fikësh ose të mbyllet app-i.
   const router = useRouter();
   const qytetiIm = useQytetiIm();
@@ -329,7 +330,7 @@ export default function Punet() {
       />
       <GradientiSiper brenda={HAPESIRA.ekrani} />
       {/* Pa CV: një shirit i vetëm sipër listës, jo e njëjta "Tani: CV" te çdo kartë (UX #6). */}
-      {!mysafir && !kaCv && punet !== null && punet.length > 0 && (
+      {!mysafir && kaCv === false && punet !== null && punet.length > 0 && (
         <Link href="/cv" asChild>
           <Prekshme accessibilityRole="button" accessibilityLabel="Ngarko CV-në dhe shih sa je gati për secilën punë">
             <View style={[styles.shiritiICv, { backgroundColor: t.karta, borderColor: t.vija }]}>
@@ -581,7 +582,7 @@ export default function Punet() {
               puna={item}
               ruajtur={teRuajturat.has(item.id)}
               gatishmeria={gatiPerPune.get(item.id) ?? null}
-              kaCv={kaCv}
+              kaCv={kaCv === true}
               arsyet={perputhjet.get(item.id)?.arsyet}
               ylliIKycur={mysafir}
               kurNdryshonRuajtja={(ruaje) =>
