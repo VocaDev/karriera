@@ -14,6 +14,12 @@ Në iPhone provohet me Expo Go, me ftesë nga ekipi.
 
 [Të gjitha versionet](https://github.com/VocaDev/karriera/releases) · [Politika e privatësisë](https://vocadev.github.io/karriera/privatesia.html) · [Si ta fshish llogarinë](https://vocadev.github.io/karriera/fshi-llogarine.html)
 
+## Videoja
+
+**[Shiko videon e Karrierës](https://github.com/VocaDev/karriera/releases/download/v1.0.0-24.12/karriera-video.mp4)** (2:20, 24 MB) · [në 1080p](https://github.com/VocaDev/karriera/releases/download/v1.0.0-24.12/karriera-video-1080p.mp4) (61 MB)
+
+Anila, kandidatja në video, është fiktive; zëri i saj dhe i telefonuesit janë gjeneruar me AI.
+
 ## Provoje: rrjedha kryesore
 
 1. **CV:** ngarko CV-në në PDF, ose ndërtoje në app. AI-ja e lexon dhe jep notë me këshilla.
@@ -40,7 +46,7 @@ Personi dhe CV-ja në pamje janë të shpikur.
 | Intervista në gjermanisht | punon te testet tona | intervista të simuluara dhe zëri i kontrolluar; ende pa përdorues |
 | Llogaritë e punëdhënësit dhe të qendrës së karrierës | punojnë | testet e lejeve (RLS) |
 
-**Çka mbetet:** APK-ja në telefonin e një ekipi tjetër, prova me mikrofon dhe kamerë të refuzuar në telefon, ngarkimi në Google Play për testim të brendshëm dhe videoja 2-minutëshe.
+**Çka mbetet:** APK-ja në telefonin e një ekipi tjetër, prova me mikrofon dhe kamerë të refuzuar në telefon dhe ngarkimi në Google Play për testim të brendshëm.
 
 Historia javë pas jave: [PROGRES.md](PROGRES.md)
 
