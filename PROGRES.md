@@ -1,8 +1,8 @@
 # Progresi · Karriera
 
-## Gjendja · 24.12.2026 · Beta
+## Gjendja · 27.12.2026 · Beta
 
-**Rrjedha kryesore punon nga fillimi në fund në APK:** CV → Punët → A jam gati? → Intervista → Rezultatet. Tabela e plotë me provat: [README](README.md#gjendja-më-24122026).
+**Rrjedha kryesore punon nga fillimi në fund në APK:** CV → Punët → A jam gati? → Intervista → Rezultatet. Tabela e plotë me provat: [README](README.md#gjendja-më-27122026).
 
 ### Çka u shtua pas J6
 
@@ -13,6 +13,7 @@
 | J9–J10 · 03–10.12 | Intervista më njerëzore, rolet, CV-ja në PDF, rivendosja e fjalëkalimit; raundi 2 me 2 testues | [#21](https://github.com/VocaDev/karriera/pull/21)–[#40](https://github.com/VocaDev/karriera/pull/40) |
 | 13–21.12 | Faqja e privatësisë, plani B kur AI-ja është e zënë, punët e ruajtura dhe menyja me shtypje të gjatë (Edonik) | [#41](https://github.com/VocaDev/karriera/pull/41)–[#48](https://github.com/VocaDev/karriera/pull/48) |
 | J12 · 23–24.12 | Intervista në tri gjuhë, APK-ja publike, materialet për Google Play, ditari i testimeve, zëri pa kufirin falas | [#49](https://github.com/VocaDev/karriera/pull/49)–[#57](https://github.com/VocaDev/karriera/pull/57) |
+| 27.12 | Hyrja dhe regjistrimi me pamje të re, faqja "Mirë se erdhe" për kandidatët dhe kompanitë, email-i i mirëseardhjes | [#65](https://github.com/VocaDev/karriera/pull/65), [#66](https://github.com/VocaDev/karriera/pull/66) |
 
 ### Feedback-u i Ass. Agon (23.12) dhe çka bëmë
 
@@ -23,7 +24,20 @@
 | 5 studentë jashtë ekipit kryejnë një intervistë; shkruani çka gjetën | bërë më 24.12: 5 persona, gjetjet te [TESTIMET.md](TESTIMET.md) |
 | Ngarkoni build-in në Play me ikonën dhe pamjet | materialet gati te [docs/play-store.md](docs/play-store.md); ngarkimi mbetet (deri më 06.01) |
 
-### Provat e APK-së së publikuar (24.12)
+### Provat e APK-së së publikuar (27.12)
+
+[Release-i i 27 dhjetorit](https://github.com/VocaDev/karriera/releases/tag/v1.0.0-27.12), nga commit-i `085b69a`, u provua në emulator (Android 17) para publikimit:
+
+- instalimi përsipër versionit të vjetër, pastaj 6 nga 6 hapje; hapja si përdorues i ri 4 nga 4 herë, pa rrëzim;
+- hyrja dhe regjistrimi me fusha bosh: mesazh te secila fushë;
+- Punët, një shpallje, Stërvitja dhe Profili; pa internet dhe kthimi i lidhjes; pamja e errët;
+- prova gjeti tri gabime të vogla te mirëseardhja dhe te llogaria e kompanisë. U rregulluan ([#66](https://github.com/VocaDev/karriera/pull/66)) dhe vijnë si përditësim: APK-ja i merr vetë dhe i shfaq nga hapja e dytë (e provuar).
+
+Regjistrimi i plotë i kërkuesit dhe i kompanisë, deri te faqja "Mirë se erdhe", u provua në emulator me Expo Go, server lokal dhe të dhëna të shpikura.
+
+S'është provuar ende: email-i i mirëseardhjes me një regjistrim të vërtetë, telefoni i një ekipi tjetër, dhe refuzimi i mikrofonit ose i kamerës në telefon.
+
+### Provat e APK-së së 24 dhjetorit
 
 [Release-i i 24 dhjetorit](https://github.com/VocaDev/karriera/releases/tag/v1.0.0-24.12), nga commit-i `bb879c3`, u provua në emulator (Android 17) para publikimit:
 

@@ -55,6 +55,14 @@ Herën e parë pyet për keystore: përgjigju **po** që ta krijojë EAS. Në fu
 
 Plani falas i Expo-s ka kufi ndërtimesh në muaj dhe radhë pritjeje, ndaj mos e nis APK-në e parë ditën e fundit.
 
+## Versioni i ri pa APK të re (Expo Go dhe APK-të e instaluara)
+
+Ndryshimet vetëm në JavaScript dërgohen si përditësim në kanalin `preview`. Ndërtohen te serverët e Expo-s, sepse Smart App Control i Windows-it e bllokon `hermesc.exe` në laptop:
+
+```powershell
+npx eas-cli workflow:run .eas/workflows/publiko-preview.yml -F mesazhi="çka ndryshoi"
+```
+
 ## 4. Kontrolli në telefon (një Android që s'është i yni)
 
 - [ ] Instalohet dhe hapet; ikona është Unaza (edhe te "ikonat me temë" të Android-it, nëse telefoni i ka).
