@@ -10,7 +10,7 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments, typ
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Ngarkimi from "@/components/Ngarkimi";
 import { NjoftimetProvider } from "@/components/Njoftimet";
@@ -150,169 +150,172 @@ function Navigimi({ t }: { t: Tema }) {
   return (
     <>
       {(!duke_ngarkuar || hapja_mbaroi) && (
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: t.theksiButë },
-            headerShadowVisible: false,
-            headerTintColor: t.teksti,
-            headerTitleStyle: { fontFamily: SHKRONJAT.trashe },
-            // Shigjeta "‹ Prapa" e dukshme në çdo ekran të shtyrë (Flutura, 30.11: s'gjente dot rrugën mbrapa).
-            headerBackTitle: "Prapa",
-            headerBackButtonDisplayMode: "default",
-            contentStyle: { backgroundColor: t.sfondi },
-          }}
-        >
-          {/* Fjalëkalimi i ri (linku i rivendosjes nga email-i): jashtë rojeve, që hapet me sesionin e përkohshëm të linkut. */}
-          <Stack.Screen name="fjalekalimi-i-ri" options={{ headerShown: false }} />
-          {/* Hyrja mbetet e hapur edhe derisa të lexohet profili pas hyrjes, dhe për mysafirin derisa ta kthejë atje nga erdhi. */}
-          <Stack.Protected guard={!sesioni || !profili || (kerkues && kthimi !== null)} redirectTo={kreu}>
-            <Stack.Screen name="hyrja" options={{ headerShown: false }} />
-          </Stack.Protected>
-          {/* E hapur edhe për mysafirin: tab-at (Punët, Sot e mysafirit) dhe praktika pa internet me të dhëna në telefon. */}
-          <Stack.Protected guard={tabat} redirectTo={kreu}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="praktika/index" options={{ title: "" }} />
-            <Stack.Screen name="praktika/kartat" options={{ title: "" }} />
-            <Stack.Screen name="praktika/keshillat/index" options={{ title: "" }} />
-            <Stack.Screen name="praktika/keshillat/[id]" options={{ title: "" }} />
-            {/* "Afër meje" (J10): vendndodhja një herë ose qyteti me dorë. Pa llogari: qyteti mbetet vetëm në telefon. */}
-            <Stack.Screen
-              name="pune/qyteti"
-              options={{
-                presentation: "formSheet",
-                headerShown: false,
-                sheetGrabberVisible: true,
-                sheetAllowedDetents: [0.75, 1],
-                sheetCornerRadius: 24,
-              }}
-            />
-          </Stack.Protected>
-          {/* Vetëm mysafiri: "Krijo llogari që të …", kur prek një veçori që kërkon llogari. */}
-          <Stack.Protected guard={mysafir} redirectTo={kreu}>
-            {/* Mirëseardhja (bordi 01): hapja e parë pa llogari, para punëve. */}
-            <Stack.Screen name="mirese-vjen" options={{ headerShown: false, gestureEnabled: false }} />
-            {/* "Shiko një shembull": rezultati shembull për mysafirin, pa AI (UX #2). */}
-            <Stack.Screen name="shembull" options={{ title: "Shembull" }} />
-            <Stack.Screen
-              name="kycja"
-              options={{
-                presentation: "formSheet",
-                headerShown: false,
-                sheetGrabberVisible: true,
-                sheetAllowedDetents: "fitToContents",
-                sheetCornerRadius: 24,
-              }}
-            />
-          </Stack.Protected>
-          <Stack.Protected guard={kerkues} redirectTo={kreu}>
-            {/* Punët e ruajtura (Edonik, #23): titulli i madh i sistemit, si te tab-at (AGENTS.md, "Native feel" #1). */}
-            <Stack.Screen name="pune/ruajtura" options={{ ...opsionetETabit(t), title: "Punët e ruajtura" }} />
-            {/* CV-ja: vetëm kërkuesi. Titulli i madh është në ekran, prandaj koka mbetet pa tekst. */}
-            <Stack.Screen name="cv/index" options={{ title: "" }} />
-            <Stack.Screen name="cv/analiza" options={{ title: "" }} />
-            {/* Ndërtuesi i CV-së del tani (vendimi i Gentit, 11.11). */}
-            <Stack.Screen name="cv/ndertoje" options={{ title: "" }} />
-            <Stack.Screen name="cv/dokumenti" options={{ title: "" }} />
-            {/* Rrugët e javës (placeholder-at): A jam gati?, Intervista, Cilësimet. */}
-            {/* "A jam gati?" për punët e ruajtura (Genti, 28.11). */}
-            <Stack.Screen name="gati/index" options={{ title: "A jam gati?" }} />
-            <Stack.Screen name="gati/[id]" options={{ title: "A jam gati?" }} />
-            <Stack.Screen name="intervista/index" options={{ title: "" }} />
-            <Stack.Screen name="intervista/[id]" options={{ title: "Intervista" }} />
-            <Stack.Screen name="intervista/rezultatet" options={{ title: "Rezultatet" }} />
-            <Stack.Screen name="intervista/historiku" options={{ title: "" }} />
-            <Stack.Screen name="cilesimet" options={{ title: "Cilësimet" }} />
-            {/* Pa internet (J7): rezultatet e fundit të ruajtura. Praktika është më lart (e hapur edhe për mysafirin). */}
-            <Stack.Screen name="permbledhja" options={{ title: "" }} />
-            {/* Dosja ime dhe "Përgatit dokumentet" (bordi 51–52): dokumentet private të kërkuesit (RLS: vetëm pronari). */}
-            <Stack.Screen name="dosja/index" options={{ title: "" }} />
-            <Stack.Screen name="dosja/pakoja" options={{ title: "" }} />
-            {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
-            <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
-            {/* Përmirësoje CV-në: AI-ja e rishkruan, kandidati sheh çka ndryshoi dhe plotëson numrat (10.12). */}
-            <Stack.Screen name="cv/permireso" options={{ title: "" }} />
-            {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}
-            <Stack.Screen name="njohja/index" options={{ presentation: "modal", headerShown: false }} />
-            <Stack.Screen name="profili/ndrysho" options={{ title: "" }} />
-            {/* Ftesat dhe biseda anonime me kompanitë, dhe qendra e karrierës (vetëm kërkuesi; RLS e mbron në server). */}
-            <Stack.Screen name="ftesat/index" options={{ title: "Ftesat dhe bisedat" }} />
-            <Stack.Screen name="ftesat/[id]" options={{ title: "" }} />
-            <Stack.Screen name="njoftimet" options={{ title: "Njoftimet" }} />
-            {/* "Si funksionon Karriera?" (UX #14): fletë e shkurtër nga Kreu. */}
-            <Stack.Screen
-              name="si-funksionon"
-              options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
-            />
-            {/* "Ndërro punën" (10.12): cilën punë tregon karta "Hapi i radhës" te Kreu. */}
-            <Stack.Screen
-              name="nderro-punen"
-              options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
-            />
-            <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
-            {/* "Raporto përgjigjen" (Google Play, bordi 15s): fletë me dorezë për tekstin e AI-së. */}
-            <Stack.Screen
-              name="raporto"
-              options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: [0.75, 1], sheetCornerRadius: 24 }}
-            />
-            {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
-            <Stack.Screen
-              name="pune/sill-linkun"
-              options={{
-                presentation: "formSheet",
-                headerShown: false,
-                sheetGrabberVisible: true,
-                sheetAllowedDetents: [0.75, 1],
-                sheetCornerRadius: 24,
-              }}
-            />
-            {/* Teksti i shpalljes së një pune private (J7): fletë e gjatë, e njëjta formë. */}
-            <Stack.Screen
-              name="pune/teksti"
-              options={{
-                presentation: "formSheet",
-                headerShown: false,
-                sheetGrabberVisible: true,
-                sheetAllowedDetents: [0.75, 1],
-                sheetCornerRadius: 24,
-              }}
-            />
-          </Stack.Protected>
-          {/* Pas Demo Day-t: karta "Ndaje" për rrjetet sociale. Kodi mbetet, ekrani s'hapet. */}
-          <Stack.Protected guard={kerkues && CV_PAS_DEMO_DAY_HAPUR} redirectTo={kreu}>
-            <Stack.Screen name="cv/ndaje" options={{ title: "" }} />
-          </Stack.Protected>
-          <Stack.Protected guard={organizate} redirectTo={kreu}>
-            <Stack.Screen name="organizata" options={{ headerShown: false }} />
-            {/* Fletë me dorezë (AGENTS.md "Native feel" #2); formular i gjatë, prandaj hapet e plotë dhe ulet te gjysma.
-                Vetëm në iPhone: aty fleta e mban kokën me titullin dhe X-in e pune/shto. Në Android, react-native-screens
-                s'vizaton kokë te "formSheet" (X-i dhe titulli do të zhdukeshin), prandaj mbetet "modal" derisa
-                pune/shto t'i ketë brenda përmbajtjes. */}
-            <Stack.Screen
-              name="pune/shto"
-              options={{
-                title: "Shto një punë",
-                headerStyle: { backgroundColor: t.karta },
-                ...(Platform.OS === "ios"
-                  ? {
-                      presentation: "formSheet" as const,
-                      sheetGrabberVisible: true,
-                      sheetAllowedDetents: [0.5, 1],
-                      sheetInitialDetentIndex: "last" as const,
-                      sheetCornerRadius: 24,
-                    }
-                  : { presentation: "modal" as const }),
-              }}
-            />
-          </Stack.Protected>
-          {/* Raporti anonim i kandidatit: vetëm punëdhënësi (serveri, kandidatet_anonim, e refuzon çdo lloj tjetër llogarie). */}
-          <Stack.Protected guard={lloji === "punedhenes"} redirectTo={kreu}>
-            <Stack.Screen name="kandidati/[kodi]" options={{ title: "" }} />
-          </Stack.Protected>
-          {/* Detajet e punës: çdo llogari dhe mysafiri (RLS-i i jep anon vetëm punët publike aktive). */}
-          <Stack.Protected guard={!!profili || mysafir || nePritjeTeKthimit} redirectTo={kreu}>
-            <Stack.Screen name="pune/[id]" options={{ title: "" }} />
-          </Stack.Protected>
-        </Stack>
+        // Sa është hapur "Mirë se erdhe", TalkBack-u s'e lexon ekranin poshtë tij (në iPhone e bën accessibilityViewIsModal).
+        <View style={styles.flex} importantForAccessibility={sesioni && prezantimi ? "no-hide-descendants" : "auto"}>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: t.theksiButë },
+              headerShadowVisible: false,
+              headerTintColor: t.teksti,
+              headerTitleStyle: { fontFamily: SHKRONJAT.trashe },
+              // Shigjeta "‹ Prapa" e dukshme në çdo ekran të shtyrë (Flutura, 30.11: s'gjente dot rrugën mbrapa).
+              headerBackTitle: "Prapa",
+              headerBackButtonDisplayMode: "default",
+              contentStyle: { backgroundColor: t.sfondi },
+            }}
+          >
+            {/* Fjalëkalimi i ri (linku i rivendosjes nga email-i): jashtë rojeve, që hapet me sesionin e përkohshëm të linkut. */}
+            <Stack.Screen name="fjalekalimi-i-ri" options={{ headerShown: false }} />
+            {/* Hyrja mbetet e hapur edhe derisa të lexohet profili pas hyrjes, dhe për mysafirin derisa ta kthejë atje nga erdhi. */}
+            <Stack.Protected guard={!sesioni || !profili || (kerkues && kthimi !== null)} redirectTo={kreu}>
+              <Stack.Screen name="hyrja" options={{ headerShown: false }} />
+            </Stack.Protected>
+            {/* E hapur edhe për mysafirin: tab-at (Punët, Sot e mysafirit) dhe praktika pa internet me të dhëna në telefon. */}
+            <Stack.Protected guard={tabat} redirectTo={kreu}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="praktika/index" options={{ title: "" }} />
+              <Stack.Screen name="praktika/kartat" options={{ title: "" }} />
+              <Stack.Screen name="praktika/keshillat/index" options={{ title: "" }} />
+              <Stack.Screen name="praktika/keshillat/[id]" options={{ title: "" }} />
+              {/* "Afër meje" (J10): vendndodhja një herë ose qyteti me dorë. Pa llogari: qyteti mbetet vetëm në telefon. */}
+              <Stack.Screen
+                name="pune/qyteti"
+                options={{
+                  presentation: "formSheet",
+                  headerShown: false,
+                  sheetGrabberVisible: true,
+                  sheetAllowedDetents: [0.75, 1],
+                  sheetCornerRadius: 24,
+                }}
+              />
+            </Stack.Protected>
+            {/* Vetëm mysafiri: "Krijo llogari që të …", kur prek një veçori që kërkon llogari. */}
+            <Stack.Protected guard={mysafir} redirectTo={kreu}>
+              {/* Mirëseardhja (bordi 01): hapja e parë pa llogari, para punëve. */}
+              <Stack.Screen name="mirese-vjen" options={{ headerShown: false, gestureEnabled: false }} />
+              {/* "Shiko një shembull": rezultati shembull për mysafirin, pa AI (UX #2). */}
+              <Stack.Screen name="shembull" options={{ title: "Shembull" }} />
+              <Stack.Screen
+                name="kycja"
+                options={{
+                  presentation: "formSheet",
+                  headerShown: false,
+                  sheetGrabberVisible: true,
+                  sheetAllowedDetents: "fitToContents",
+                  sheetCornerRadius: 24,
+                }}
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={kerkues} redirectTo={kreu}>
+              {/* Punët e ruajtura (Edonik, #23): titulli i madh i sistemit, si te tab-at (AGENTS.md, "Native feel" #1). */}
+              <Stack.Screen name="pune/ruajtura" options={{ ...opsionetETabit(t), title: "Punët e ruajtura" }} />
+              {/* CV-ja: vetëm kërkuesi. Titulli i madh është në ekran, prandaj koka mbetet pa tekst. */}
+              <Stack.Screen name="cv/index" options={{ title: "" }} />
+              <Stack.Screen name="cv/analiza" options={{ title: "" }} />
+              {/* Ndërtuesi i CV-së del tani (vendimi i Gentit, 11.11). */}
+              <Stack.Screen name="cv/ndertoje" options={{ title: "" }} />
+              <Stack.Screen name="cv/dokumenti" options={{ title: "" }} />
+              {/* Rrugët e javës (placeholder-at): A jam gati?, Intervista, Cilësimet. */}
+              {/* "A jam gati?" për punët e ruajtura (Genti, 28.11). */}
+              <Stack.Screen name="gati/index" options={{ title: "A jam gati?" }} />
+              <Stack.Screen name="gati/[id]" options={{ title: "A jam gati?" }} />
+              <Stack.Screen name="intervista/index" options={{ title: "" }} />
+              <Stack.Screen name="intervista/[id]" options={{ title: "Intervista" }} />
+              <Stack.Screen name="intervista/rezultatet" options={{ title: "Rezultatet" }} />
+              <Stack.Screen name="intervista/historiku" options={{ title: "" }} />
+              <Stack.Screen name="cilesimet" options={{ title: "Cilësimet" }} />
+              {/* Pa internet (J7): rezultatet e fundit të ruajtura. Praktika është më lart (e hapur edhe për mysafirin). */}
+              <Stack.Screen name="permbledhja" options={{ title: "" }} />
+              {/* Dosja ime dhe "Përgatit dokumentet" (bordi 51–52): dokumentet private të kërkuesit (RLS: vetëm pronari). */}
+              <Stack.Screen name="dosja/index" options={{ title: "" }} />
+              <Stack.Screen name="dosja/pakoja" options={{ title: "" }} />
+              {/* Rindërto CV-në: sugjerimet e pranuara të analizës, të zbatuara pa AI (14.11). */}
+              <Stack.Screen name="cv/rindertoje" options={{ title: "" }} />
+              {/* Përmirësoje CV-në: AI-ja e rishkruan, kandidati sheh çka ndryshoi dhe plotëson numrat (10.12). */}
+              <Stack.Screen name="cv/permireso" options={{ title: "" }} />
+              {/* "Na trego për veten" (Njohja): koka e vet (hapi, progresi, X), pa kokën e Stack-ut. */}
+              <Stack.Screen name="njohja/index" options={{ presentation: "modal", headerShown: false }} />
+              <Stack.Screen name="profili/ndrysho" options={{ title: "" }} />
+              {/* Ftesat dhe biseda anonime me kompanitë, dhe qendra e karrierës (vetëm kërkuesi; RLS e mbron në server). */}
+              <Stack.Screen name="ftesat/index" options={{ title: "Ftesat dhe bisedat" }} />
+              <Stack.Screen name="ftesat/[id]" options={{ title: "" }} />
+              <Stack.Screen name="njoftimet" options={{ title: "Njoftimet" }} />
+              {/* "Si funksionon Karriera?" (UX #14): fletë e shkurtër nga Kreu. */}
+              <Stack.Screen
+                name="si-funksionon"
+                options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
+              />
+              {/* "Ndërro punën" (10.12): cilën punë tregon karta "Hapi i radhës" te Kreu. */}
+              <Stack.Screen
+                name="nderro-punen"
+                options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: "fitToContents", sheetCornerRadius: 24 }}
+              />
+              <Stack.Screen name="qendra/index" options={{ title: "Qendra e karrierës" }} />
+              {/* "Raporto përgjigjen" (Google Play, bordi 15s): fletë me dorezë për tekstin e AI-së. */}
+              <Stack.Screen
+                name="raporto"
+                options={{ presentation: "formSheet", headerShown: false, sheetGrabberVisible: true, sheetAllowedDetents: [0.75, 1], sheetCornerRadius: 24 }}
+              />
+              {/* "Sill linkun tënd" (J7): fletë me dorezë; X-i i rrumbullakët është brenda ekranit. */}
+              <Stack.Screen
+                name="pune/sill-linkun"
+                options={{
+                  presentation: "formSheet",
+                  headerShown: false,
+                  sheetGrabberVisible: true,
+                  sheetAllowedDetents: [0.75, 1],
+                  sheetCornerRadius: 24,
+                }}
+              />
+              {/* Teksti i shpalljes së një pune private (J7): fletë e gjatë, e njëjta formë. */}
+              <Stack.Screen
+                name="pune/teksti"
+                options={{
+                  presentation: "formSheet",
+                  headerShown: false,
+                  sheetGrabberVisible: true,
+                  sheetAllowedDetents: [0.75, 1],
+                  sheetCornerRadius: 24,
+                }}
+              />
+            </Stack.Protected>
+            {/* Pas Demo Day-t: karta "Ndaje" për rrjetet sociale. Kodi mbetet, ekrani s'hapet. */}
+            <Stack.Protected guard={kerkues && CV_PAS_DEMO_DAY_HAPUR} redirectTo={kreu}>
+              <Stack.Screen name="cv/ndaje" options={{ title: "" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={organizate} redirectTo={kreu}>
+              <Stack.Screen name="organizata" options={{ headerShown: false }} />
+              {/* Fletë me dorezë (AGENTS.md "Native feel" #2); formular i gjatë, prandaj hapet e plotë dhe ulet te gjysma.
+                  Vetëm në iPhone: aty fleta e mban kokën me titullin dhe X-in e pune/shto. Në Android, react-native-screens
+                  s'vizaton kokë te "formSheet" (X-i dhe titulli do të zhdukeshin), prandaj mbetet "modal" derisa
+                  pune/shto t'i ketë brenda përmbajtjes. */}
+              <Stack.Screen
+                name="pune/shto"
+                options={{
+                  title: "Shto një punë",
+                  headerStyle: { backgroundColor: t.karta },
+                  ...(Platform.OS === "ios"
+                    ? {
+                        presentation: "formSheet" as const,
+                        sheetGrabberVisible: true,
+                        sheetAllowedDetents: [0.5, 1],
+                        sheetInitialDetentIndex: "last" as const,
+                        sheetCornerRadius: 24,
+                      }
+                    : { presentation: "modal" as const }),
+                }}
+              />
+            </Stack.Protected>
+            {/* Raporti anonim i kandidatit: vetëm punëdhënësi (serveri, kandidatet_anonim, e refuzon çdo lloj tjetër llogarie). */}
+            <Stack.Protected guard={lloji === "punedhenes"} redirectTo={kreu}>
+              <Stack.Screen name="kandidati/[kodi]" options={{ title: "" }} />
+            </Stack.Protected>
+            {/* Detajet e punës: çdo llogari dhe mysafiri (RLS-i i jep anon vetëm punët publike aktive). */}
+            <Stack.Protected guard={!!profili || mysafir || nePritjeTeKthimit} redirectTo={kreu}>
+              <Stack.Screen name="pune/[id]" options={{ title: "" }} />
+            </Stack.Protected>
+          </Stack>
+        </View>
       )}
       {/* Pas regjistrimit: prezantimi i shkurtër, një herë, mbi ekranin ku të çoi roja. */}
       {!!sesioni && prezantimi && <MireSeErdhe prezantimi={prezantimi} onVazhdo={mbyllPrezantimin} />}
@@ -328,3 +331,5 @@ function Navigimi({ t }: { t: Tema }) {
     </>
   );
 }
+
+const styles = StyleSheet.create({ flex: { flex: 1 } });

@@ -54,7 +54,8 @@ export default function OrganizataLayout() {
       <NativeTabs.Trigger name="ftesat" hidden={!punedhenes}>
         <NativeTabs.Trigger.Label>Ftesat</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "bubble.left.and.bubble.right", selected: "bubble.left.and.bubble.right.fill" }} md="forum" />
-        <NativeTabs.Trigger.Badge hidden={teReja === 0}>{String(teReja)}</NativeTabs.Trigger.Badge>
+        {/* Me 0 duhet `undefined`: me tekst brenda, NativeTabs e shfaq shenjën edhe kur është `hidden`. */}
+        <NativeTabs.Trigger.Badge hidden={teReja === 0}>{teReja === 0 ? undefined : teReja > 9 ? "9+" : String(teReja)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="kompania" hidden={!punedhenes}>
         <NativeTabs.Trigger.Label>Kompania</NativeTabs.Trigger.Label>
