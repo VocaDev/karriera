@@ -1,0 +1,18 @@
+# Versioni i ri për Expo Go dhe për APK-të e instaluara (kanali "preview"), i ndërtuar te serverët e Expo-s.
+# Niset vetëm me dorë: npx eas-cli workflow:run .eas/workflows/publiko-preview.yml -F mesazhi="..."
+# environment: preview është i detyrueshëm; "production" s'ka variabla dhe app-i do të rrëzohej.
+name: Publiko te preview
+on:
+  workflow_dispatch:
+    inputs:
+      mesazhi:
+        type: string
+        required: true
+jobs:
+  publiko:
+    type: update
+    environment: preview
+    params:
+      channel: preview
+      platform: all
+      message: ${{ inputs.mesazhi }}

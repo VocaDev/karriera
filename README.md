@@ -34,10 +34,11 @@ Anila, kandidatja në video, është fiktive; zëri i saj dhe i telefonuesit jan
 
 Personi dhe CV-ja në pamje janë të shpikur.
 
-## Gjendja më 24.12.2026
+## Gjendja më 27.12.2026
 
 | Pjesa | Gjendja | Si u provua |
 |---|---|---|
+| Hyrja, regjistrimi dhe faqja "Mirë se erdhe" | punojnë | në emulator: ekranet në APK; regjistrimi i plotë i kërkuesit dhe i kompanisë me server lokal |
 | Punët: lista, kërkimi, filtrat, ruajtja | punon | në APK, me dhe pa internet |
 | Analiza e CV-së me AI | punon | në APK, me CV në PDF: analiza për rreth 21 sekonda |
 | "A jam gati?" për një punë | punon | në APK, me shpallje të vërtetë |
