@@ -18,6 +18,7 @@ import Unaza from "@/components/Unaza";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { perkthe } from "@/i18n/tekstet";
 import {
+  dergoMireseardhjen,
   dil,
   EMRAT_E_LLOJEVE,
   hyr,
@@ -31,6 +32,7 @@ import { useDridhja } from "@/lib/levizja";
 import { filloKthimin, kthehuISigurt, pastroKthimin, useKthimi, veprimiNgaParametri } from "@/lib/mysafiri";
 import { RRUGA_E_SOT, kuPasHyrjes } from "@/lib/pas-hyrjes";
 import { prekja } from "@/lib/prekja";
+import { hapPrezantimin } from "@/lib/prezantimi";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { ruajPunen } from "@/lib/ruajtura";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit } from "@/lib/rrjeti";
@@ -274,8 +276,9 @@ export default function Hyrja() {
           setDukePunuar(false);
           return;
         }
-        // Momenti i suksesit (Flutura, 30.11): pastaj vjen njohja ("Na trego për veten").
-        njofto("Llogaria u krijua", "sukses");
+        // Momenti i suksesit (Flutura, 30.11): prezantimi "Mirë se erdhe", pastaj "Çfarë pune kërkon?" dhe njohja.
+        hapPrezantimin({ lloji, emri: lloji === "punedhenes" ? organizata : emri });
+        void dergoMireseardhjen();
       } else {
         await hyr(email, fjalekalimi);
       }

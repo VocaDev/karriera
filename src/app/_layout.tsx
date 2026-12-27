@@ -15,9 +15,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Ngarkimi from "@/components/Ngarkimi";
 import { NjoftimetProvider } from "@/components/Njoftimet";
 import { opsionetETabit } from "@/components/TabEkrani";
+import MireSeErdhe from "@/components/MireSeErdhe";
 import { rrugaNgaSegmentet, shenoEkranin, vendosPerdoruesin } from "@/lib/analitika";
 import { fikTeGjitha, useHapjaNgaNjoftimi } from "@/lib/kujtesat";
 import { useKthimi } from "@/lib/mysafiri";
+import { mbyllPrezantimin, usePrezantimi } from "@/lib/prezantimi";
 import { duhetHapurNjohja } from "@/lib/profili-detajet";
 import { regjistroNeHeshtje } from "@/lib/push";
 import { SesioniProvider, useSesioni } from "@/lib/sesioni";
@@ -85,6 +87,7 @@ function Navigimi({ t }: { t: Tema }) {
   const { sesioni, mysafir, profili, profiliPaRol, duke_ngarkuar } = useSesioni();
   const kthimi = useKthimi();
   const [hapja_mbaroi, setHapjaMbaroi] = useState(false);
+  const prezantimi = usePrezantimi();
   const lloji = profili?.lloji;
   const organizate = lloji === "punedhenes" || lloji === "qender";
   const kerkues = lloji === "kerkues";
@@ -311,6 +314,8 @@ function Navigimi({ t }: { t: Tema }) {
           </Stack.Protected>
         </Stack>
       )}
+      {/* Pas regjistrimit: prezantimi i shkurtër, një herë, mbi ekranin ku të çoi roja. */}
+      {!!sesioni && prezantimi && <MireSeErdhe prezantimi={prezantimi} onVazhdo={mbyllPrezantimin} />}
       {!hapja_mbaroi && (
         <Ngarkimi
           gati={!duke_ngarkuar}

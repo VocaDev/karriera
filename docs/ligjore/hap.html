@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Hape Karrierën</title>
+  <!-- Butoni i email-it të mirëseardhjes vjen këtu: Gmail-i i heq linqet "karriera://", prandaj app-i hapet nga kjo faqe. -->
+  <style>
+    :root { color-scheme: light dark; --s: #F5F5F4; --t: #141414; --z: #66635E; --k: #F2611D; }
+    @media (prefers-color-scheme: dark) { :root { --s: #0E0E0F; --t: #F4F4F5; --z: #A9A9B0; --k: #FF7A3D; } }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--s); color: var(--t); font: 17px/1.55 system-ui, sans-serif; }
+    main { max-width: 22rem; padding: 2rem 1.5rem; text-align: center; }
+    h1 { font-size: 1.7rem; line-height: 1.2; margin: 1rem 0 .5rem; }
+    p { color: var(--z); margin: 0 0 1.5rem; }
+    a { color: inherit; }
+    .b { display: block; background: var(--t); color: var(--s); text-decoration: none; font-weight: 700; padding: 1rem; border-radius: 99px; margin-bottom: 1.25rem; }
+    a:focus-visible { outline: 3px solid var(--k); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+<main>
+  <svg width="84" height="84" viewBox="0 0 100 100" fill="none" role="img" aria-label="Karriera"><circle cx="50" cy="50" r="36" stroke="var(--z)" stroke-opacity=".3" stroke-width="13"/><circle cx="50" cy="50" r="36" stroke="var(--k)" stroke-width="13" stroke-linecap="round" stroke-dasharray="176 227" transform="rotate(-90 50 50)"/><path d="M36 51l9 9 19-20" stroke="var(--t)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Po e hapim Karrierën</h1>
+  <p>Nëse s'u hap vetë, prek butonin. Duhet ta kesh app-in në këtë telefon.</p>
+  <a class="b" href="karriera:///">Hape app-in</a>
+  <a href="https://github.com/VocaDev/karriera/releases/latest/download/karriera.apk">S'e ke? Shkarkoje për Android</a>
+</main>
+<script>
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) location.href = "karriera:///";
+</script>
+</body>
+</html>
