@@ -326,7 +326,7 @@ export default function Hyrja() {
         ? ["Mirë se u ktheve", "Ruaj punët dhe shih sa je gati."]
         : hapi === 1
           ? ["Krijo llogarinë", "Falas: CV, punë dhe intervistë."]
-          : ["Të dhënat e tua", "I sheh vetëm ti."];
+          : ["Të dhënat e tua", lloji === "punedhenes" ? "Emri i kompanisë del te shpalljet e tua." : "I sheh vetëm ti."];
 
   return (
     // Tastiera (bordi 54f): edhe në Android (edge-to-edge) faqja ngushtohet dhe fusha e fokusuar del mbi tastierë.
