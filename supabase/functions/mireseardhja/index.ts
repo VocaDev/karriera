@@ -28,7 +28,6 @@ function celesi(emriIRi: string, emriIVjeter: string): string {
 
 function varesite(): Varesite {
   const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const fjalekalimi = (Deno.env.get("GMAIL_APP_PASSWORD") ?? "").replace(/\s+/g, "");
   const auth = { persistSession: false, autoRefreshToken: false };
   const admin = createClient(url, celesi("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"), { auth });
   return {
@@ -58,12 +57,12 @@ function varesite(): Varesite {
       if (error) throw error;
     },
     async dergo(te, e) {
-      if (!fjalekalimi) throw new Error("Mungon GMAIL_APP_PASSWORD.");
+      if (!Deno.env.get("GMAIL_APP_PASSWORD")) throw new Error("Mungon GMAIL_APP_PASSWORD.");
       const posta = nodemailer.createTransport({
         host: "smtp.gmail.com",
         port: 465,
         secure: true,
-        auth: { user: DERGUESI, pass: fjalekalimi },
+        auth: { user: DERGUESI, pass: Deno.env.get("GMAIL_APP_PASSWORD")?.replace(/\s+/g, "") },
         connectionTimeout: 10_000,
         socketTimeout: 20_000,
       });
