@@ -105,6 +105,14 @@ export async function regjistrohu(d: TeDhenatERegjistrimit): Promise<PasRegjistr
 }
 
 /**
+ * Email-i i mirëseardhjes (Edge Function "mireseardhja"): serveri e dërgon vetëm një herë për llogari dhe vetëm te email-i
+ * i vet. S'e pret askush: pa internet ose pa funksionin e vendosur, regjistrimi vazhdon njësoj.
+ */
+export async function dergoMireseardhjen(): Promise<void> {
+  await supabase.functions.invoke("mireseardhja", { body: {} }).catch(() => {});
+}
+
+/**
  * Fshin gjithçka që app-i ruan në telefon për llogaritë: lista e punëve, profili dhe drafti i tij, Përmbledhja ime (snapshot),
  * progresi i praktikës, ditët e streak-ut, radha e analitikës, zgjedhjet e CV-së, shenjat e hapave, qyteti i
  * "Afër meje" dhe intervistuesi. Thirret kur dilet (dil), kur sesioni mbaron vetë (SIGNED_OUT te sesioni.tsx) dhe pas

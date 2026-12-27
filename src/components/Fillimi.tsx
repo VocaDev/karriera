@@ -97,9 +97,6 @@ export default function Fillimi({ profili }: { profili: Profili }) {
         contentContainerStyle={[styles.faqja, { paddingTop: kufijte.top + 28, paddingBottom: kufijte.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <T zbehur madhesia={13.5}>
-          Mirë se vjen{profili.emri ? `, ${profili.emri.split(" ")[0]}` : ""}
-        </T>
         <T pesha="trashe" madhesia={28} style={styles.titulli} accessibilityRole="header">
           Çfarë pune kërkon?
         </T>

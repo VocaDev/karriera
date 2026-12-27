@@ -1,25 +1,24 @@
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
-  Platform,
   StyleSheet,
   View,
   type TextInputInstance,
 } from "react-native";
 import Animated, { useSharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
 import Fillimi from "@/components/Fillimi";
+import { ZgjedhjaMeKarta, type Mundesia } from "@/components/intervista/ZgjedhjaMeKarta";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
-import { MbiTastiere, ScrollMeFusha } from "@/components/Tastiera";
+import { MbiTastiere, ScrollMeFusha, useKufijte } from "@/components/Tastiera";
 import Unaza from "@/components/Unaza";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { perkthe } from "@/i18n/tekstet";
 import {
+  dergoMireseardhjen,
   dil,
   EMRAT_E_LLOJEVE,
   hyr,
@@ -33,12 +32,13 @@ import { useDridhja } from "@/lib/levizja";
 import { filloKthimin, kthehuISigurt, pastroKthimin, useKthimi, veprimiNgaParametri } from "@/lib/mysafiri";
 import { RRUGA_E_SOT, kuPasHyrjes } from "@/lib/pas-hyrjes";
 import { prekja } from "@/lib/prekja";
+import { hapPrezantimin } from "@/lib/prezantimi";
 import { HYR_PERSERI } from "@/lib/mesazhet";
 import { ruajPunen } from "@/lib/ruajtura";
 import { KOHA_E_LEXIMIT, meKohe, pamjaEGabimit } from "@/lib/rrjeti";
 import { useSesioni } from "@/lib/sesioni";
 import { useSesioniSkaduar } from "@/lib/sesioni-skaduar";
-import { useTema } from "@/lib/tema";
+import { GRADIENTI, SHKALLA_TEKSTIT, gjurma, useTema } from "@/lib/tema";
 
 type Menyra = "hyr" | "regjistrohu";
 type LlojiIZgjedhur = TeDhenatERegjistrimit["lloji"];
@@ -69,77 +69,70 @@ function SyriIFjalekalimit({ shfaq, onPress }: { shfaq: boolean; onPress: () => 
   );
 }
 
-// Zgjedhja e llogarisë si në bord (ekrani 57): ikona, titulli, një rresht shpjegim, radio.
-const LLOJET: {
-  lloji: LlojiIZgjedhur;
-  titulli: string;
-  pershkrimi: string;
-  ikona: { ios: string; android: string };
-}[] = [
+/** Fushë me ikonë majtas; korniza errësohet kur fusha ka fokusin (e kuqja e gabimit mbetet mbi të). */
+function FushaMeIkone({
+  ikona,
+  gabim,
+  style,
+  onFocus,
+  onBlur,
+  ...props
+}: ComponentProps<typeof Fusha> & { ikona: { ios: string; android: string } }) {
+  const t = useTema();
+  const [fokusi, setFokusi] = useState(false);
+  return (
+    <View style={styles.fushaMeIkone}>
+      <Fusha
+        {...props}
+        gabim={gabim}
+        onFocus={(e) => {
+          setFokusi(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFokusi(false);
+          onBlur?.(e);
+        }}
+        style={[styles.fushaPerIkonen, !gabim && { borderColor: fokusi ? t.teksti : t.vija }, style]}
+      />
+      <View style={styles.ikonaEFushes} pointerEvents="none">
+        <Ikona emri={ikona} madhesia={19} ngjyra={t.zbehur} />
+      </View>
+    </View>
+  );
+}
+
+const LLOJET: readonly Mundesia<LlojiIZgjedhur>[] = [
   {
-    lloji: "kerkues",
-    titulli: "Kërkoj punë",
-    pershkrimi: "Shpalljet, të ruajturat, gatishmëria",
+    vlera: "kerkues",
+    emri: "Kërkoj punë",
+    pershkrimi: "Gjej punë dhe ushtro intervistën",
     ikona: IKONAT.personi,
   },
   {
-    lloji: "punedhenes",
-    titulli: "Punëdhënës",
-    pershkrimi: "Posto punë dhe menaxho shpalljet e tua",
+    vlera: "punedhenes",
+    emri: "Punëdhënës",
+    pershkrimi: "Posto punë dhe menaxho shpalljet",
     ikona: IKONAT.canta,
   },
 ];
 
-// Regjistrimi hap pas hapi, si rruga e gatishmërisë: 1 Lloji · 2 Të dhënat. Këtu shfaqen vetëm hapat që punojnë:
-// verifikimi me kod shtohet kur ndizet "Confirm email".
-const HAPAT = ["Lloji", "Të dhënat"] as const;
+// Regjistrimi hap pas hapi: 1 Lloji · 2 Të dhënat. Këtu shfaqen vetëm hapat që punojnë: verifikimi me kod shtohet kur
+// ndizet "Confirm email".
+const HAPAT = ["Lloji i llogarisë", "Të dhënat"] as const;
 
 function HapatERegjistrimit({ hapi }: { hapi: 1 | 2 }) {
   const t = useTema();
   return (
-    <View
-      style={styles.hapat}
-      accessible
-      accessibilityLabel={`Hapi ${hapi} nga ${HAPAT.length}: ${HAPAT[hapi - 1]}`}
-    >
-      {HAPAT.map((h, i) => {
-        const nr = i + 1;
-        const kryer = nr < hapi;
-        const tani = nr === hapi;
-        return (
-          <View key={h} style={styles.hapiKolona}>
-            <View style={styles.hapiRreshti}>
-              <View
-                style={[
-                  styles.hapiPika,
-                  { backgroundColor: kryer ? t.theksi : t.karta, borderColor: kryer || tani ? t.theksi : t.vija },
-                ]}
-              >
-                {kryer ? (
-                  <Ikona emri={IKONAT.check} madhesia={11} ngjyra="#fff" />
-                ) : (
-                  <T pesha="trashe" madhesia={12} ngjyra={tani ? t.theksi : t.zbehur}>
-                    {nr}
-                  </T>
-                )}
-              </View>
-              {i < HAPAT.length - 1 && (
-                <View
-                  style={[
-                    styles.hapiVija,
-                    kryer
-                      ? { borderColor: t.theksi, borderStyle: "solid" }
-                      : { borderColor: t.vija, borderStyle: Platform.OS === "ios" ? "dotted" : "dashed" },
-                  ]}
-                />
-              )}
-            </View>
-            <T pesha={tani ? "trashe" : "mesme"} madhesia={12} ngjyra={tani ? t.teksti : t.zbehur}>
-              {h}
-            </T>
-          </View>
-        );
-      })}
+    <View style={styles.hapat} accessible accessibilityLabel={`Hapi ${hapi} nga ${HAPAT.length}: ${HAPAT[hapi - 1]}`}>
+      <View style={styles.hapatShiritat}>
+        {HAPAT.map((h, i) => (
+          <View key={h} style={[styles.hapiShiriti, { backgroundColor: i < hapi ? t.theksi : t.vija }]} />
+        ))}
+      </View>
+      <T zbehur pesha="mesme" madhesia={13}>
+        {`Hapi ${hapi} nga ${HAPAT.length} · ${HAPAT[hapi - 1]}`}
+      </T>
     </View>
   );
 }
@@ -150,7 +143,7 @@ export default function Hyrja() {
   const t = useTema();
   const router = useRouter();
   const njofto = useNjoftim();
-  const kufijte = useSafeAreaInsets();
+  const kufijte = useKufijte();
   const { sesioni, mysafir, profili, profiliPaRol, gabimiIProfilit, rifreskoProfilin } = useSesioni();
   const params = useLocalSearchParams<{ menyra?: string; kthehu?: string; veprimi?: string }>();
   const { stili: stiliIButonit, dridhu } = useDridhja();
@@ -283,8 +276,9 @@ export default function Hyrja() {
           setDukePunuar(false);
           return;
         }
-        // Momenti i suksesit (Flutura, 30.11): pastaj vjen njohja ("Na trego për veten").
-        njofto("Llogaria u krijua", "sukses");
+        // Momenti i suksesit (Flutura, 30.11): prezantimi "Mirë se erdhe", pastaj "Çfarë pune kërkon?" dhe njohja.
+        hapPrezantimin({ lloji, emri: lloji === "punedhenes" ? organizata : emri });
+        void dergoMireseardhjen();
       } else {
         await hyr(email, fjalekalimi);
       }
@@ -324,11 +318,27 @@ export default function Hyrja() {
     );
   }
 
+  const meX = ngaMysafiri && !sesioni && router.canGoBack();
+  const [titulli, nentitulli] =
+    rivendosja !== "jo"
+      ? ["Fjalëkalim i ri", "Shkruaj email-in e llogarisë. Të dërgojmë një kod me 6 shifra."]
+      : !regjistrim
+        ? ["Mirë se u ktheve", "Ruaj punët dhe shih sa je gati."]
+        : hapi === 1
+          ? ["Krijo llogarinë", "Falas: CV, punë dhe intervistë."]
+          : ["Të dhënat e tua", "I sheh vetëm ti."];
+
   return (
     // Tastiera (bordi 54f): edhe në Android (edge-to-edge) faqja ngushtohet dhe fusha e fokusuar del mbi tastierë.
     <MbiTastiere style={{ backgroundColor: t.sfondi }}>
       <LinearGradient colors={[t.theksiButë, t.sfondi]} style={styles.gradienti} pointerEvents="none" />
-      <ScrollMeFusha contentContainerStyle={styles.faqja} contentInsetAdjustmentBehavior="automatic">
+      <ScrollMeFusha
+        contentContainerStyle={[
+          styles.faqja,
+          { paddingTop: kufijte.top + (meX ? 62 : 36), paddingBottom: kufijte.bottom + 20 },
+        ]}
+        contentInsetAdjustmentBehavior="never"
+      >
         {sesioniSkaduar && (
           <Karta style={styles.karta}>
             <T pesha="trashe" madhesia={17} accessibilityRole="header">
@@ -350,76 +360,22 @@ export default function Hyrja() {
         )}
 
         <View style={styles.koka}>
-          <View style={[styles.pllaka, { backgroundColor: t.karta, shadowColor: t.hija }]}>
-            <Unaza madhesia={56} progresi={unaza} ngjyrat={{ gjurma: t.karta2, harku: t.theksi, shenja: t.teksti }} />
+          <View style={styles.unaza}>
+            <Unaza madhesia={52} progresi={unaza} ngjyrat={{ gjurma: t.vija, harku: t.theksi, shenja: t.teksti }} />
           </View>
-          <T pesha="trashe" madhesia={28} style={styles.titulli}>
-            {regjistrim ? (hapi === 1 ? "Krijo llogarinë" : "Të dhënat e tua") : "Mirë se u ktheve"}
+          <T pesha="trashe" madhesia={32} style={styles.titulli} accessibilityRole="header">
+            {titulli}
           </T>
-          <T zbehur madhesia={15} style={styles.qendroj}>
-            {regjistrim
-              ? hapi === 1
-                ? "Zgjidh si do ta përdorësh Karrierën."
-                : "Të dhënat e tua i sheh vetëm ti."
-              : "Hyr për të ruajtur punët dhe për të parë sa je gati."}
-          </T>
+          <T zbehur madhesia={SHKALLA_TEKSTIT.body}>{nentitulli}</T>
         </View>
-
-        <SegmentedControl
-          values={["Hyr", "Krijo llogari"]}
-          selectedIndex={regjistrim ? 1 : 0}
-          onValueChange={(v) => ndryshoMenyren(v === "Hyr" ? "hyr" : "regjistrohu")}
-          enabled={!duke_punuar}
-          style={styles.segmenti}
-        />
 
         {regjistrim && <HapatERegjistrimit hapi={hapi} />}
 
         {regjistrim && hapi === 1 && (
           <>
-            <Etiketa>Si do ta përdorësh Karrierën?</Etiketa>
-            <View style={styles.llojet} accessibilityRole="radiogroup">
-              {LLOJET.map((l) => {
-                const zgjedhur = lloji === l.lloji;
-                return (
-                  <Prekshme
-                    key={l.lloji}
-                    onPress={() => {
-                      if (zgjedhur) return;
-                      prekja.zgjedhje();
-                      setLloji(l.lloji);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: zgjedhur }}
-                    style={[
-                      styles.opsioni,
-                      {
-                        backgroundColor: t.karta,
-                        shadowColor: t.hija,
-                        borderColor: zgjedhur ? t.teksti : "transparent",
-                      },
-                    ]}
-                  >
-                    <View style={[styles.ikonaEOpsionit, { backgroundColor: zgjedhur ? t.theksiButë : t.karta2 }]}>
-                      <Ikona emri={l.ikona} madhesia={18} ngjyra={zgjedhur ? t.theksi : t.teksti} />
-                    </View>
-                    <View style={styles.flex}>
-                      <T pesha="trashe" madhesia={15.5}>
-                        {l.titulli}
-                      </T>
-                      <T zbehur madhesia={13}>
-                        {l.pershkrimi}
-                      </T>
-                    </View>
-                    <View style={[styles.radio, { borderColor: zgjedhur ? t.teksti : t.vija }]}>
-                      {zgjedhur && <View style={[styles.radioPika, { backgroundColor: t.teksti }]} />}
-                    </View>
-                  </Prekshme>
-                );
-              })}
-            </View>
+            <ZgjedhjaMeKarta titulli="Si do ta përdorësh?" mundesite={LLOJET} vlera={lloji} onZgjidh={setLloji} />
             <T zbehur madhesia={12.5} style={styles.shenimi}>
-              Qendrat e karrierës: llogarinë jua hap ekipi i Karrierës.
+              Qendër karriere? Llogarinë e hap ekipi ynë, pastaj hyni te «Hyr».
             </T>
             <ButoniKryesor
               teksti="Vazhdo"
@@ -456,7 +412,8 @@ export default function Hyrja() {
             </Prekshme>
 
             <Etiketa>{lloji === "punedhenes" ? "Emri yt (personi i kontaktit)" : "Emri yt"}</Etiketa>
-            <Fusha
+            <FushaMeIkone
+              ikona={IKONAT.personi}
               value={emri}
               onChangeText={setEmri}
               placeholder="p.sh. Arta Krasniqi"
@@ -474,7 +431,8 @@ export default function Hyrja() {
             {lloji === "punedhenes" && (
               <>
                 <Etiketa>Kompania</Etiketa>
-                <Fusha
+                <FushaMeIkone
+                  ikona={IKONAT.canta}
                   value={organizata}
                   onChangeText={setOrganizata}
                   placeholder="p.sh. Dardania Soft"
@@ -492,14 +450,9 @@ export default function Hyrja() {
 
         {!regjistrim && rivendosja !== "jo" && (
           <>
-            <T pesha="trashe" madhesia={18} accessibilityRole="header" style={styles.titulliRivendosjes}>
-              Fjalëkalim i ri
-            </T>
-            <T zbehur madhesia={14}>
-              Shkruaj email-in e llogarisë. Të dërgojmë një kod me 6 shifra për të vendosur fjalëkalim të ri.
-            </T>
             <Etiketa>Email</Etiketa>
-            <Fusha
+            <FushaMeIkone
+              ikona={IKONAT.email}
               value={email}
               onChangeText={setEmail}
               placeholder="emri@shembull.com"
@@ -527,7 +480,6 @@ export default function Hyrja() {
                 teksti="Dërgo kodin"
                 onPress={dergoRivendosjen}
                 duke_punuar={duke_punuar}
-                joValid={mungon.email}
               />
             </Animated.View>
             <Prekshme
@@ -551,7 +503,8 @@ export default function Hyrja() {
         {(!regjistrim || hapi === 2) && rivendosja === "jo" && (
           <>
             <Etiketa>Email</Etiketa>
-            <Fusha
+            <FushaMeIkone
+              ikona={IKONAT.email}
               ref={emailRef}
               value={email}
               onChangeText={setEmail}
@@ -571,7 +524,8 @@ export default function Hyrja() {
 
             <Etiketa>Fjalëkalimi</Etiketa>
             <View style={styles.fushaMeSy}>
-              <Fusha
+              <FushaMeIkone
+                ikona={IKONAT.kycja}
                 ref={fjalekalimiRef}
                 value={fjalekalimi}
                 onChangeText={setFjalekalimi}
@@ -632,29 +586,33 @@ export default function Hyrja() {
                 teksti={regjistrim ? "Krijo llogarinë" : "Hyr"}
                 onPress={dergo}
                 duke_punuar={duke_punuar}
-                joValid={!valide}
                 accessibilityHint={valide ? undefined : "Plotëso fushat që mungojnë"}
               />
             </Animated.View>
           </>
         )}
 
-        <Prekshme
-          onPress={() => ndryshoMenyren(regjistrim ? "hyr" : "regjistrohu")}
-          accessibilityRole="button"
-          style={styles.lidhja}
-          accessibilityLabel={regjistrim ? "Ke llogari? Hyr" : "S'ke llogari? Krijo një"}
-        >
-          <T zbehur madhesia={14}>
-            {regjistrim ? "Ke llogari? " : "S'ke llogari? "}
-            <T pesha="trashe" madhesia={14}>
-              {regjistrim ? "Hyr" : "Krijo një"}
+        {rivendosja === "jo" && (
+          <View style={styles.fundi}>
+            <T zbehur madhesia={14} style={styles.qendroj}>
+              {regjistrim ? "Ke llogari?" : "S'ke llogari?"}
             </T>
-          </T>
-        </Prekshme>
+            <Prekshme
+              onPress={() => ndryshoMenyren(regjistrim ? "hyr" : "regjistrohu")}
+              disabled={duke_punuar}
+              accessibilityRole="button"
+              accessibilityLabel={regjistrim ? "Ke llogari? Hyr" : "S'ke llogari? Krijo llogari"}
+              style={[styles.butoniDyte, { borderColor: t.vija, backgroundColor: t.karta }]}
+            >
+              <T pesha="trashe" madhesia={16}>
+                {regjistrim ? "Hyr" : "Krijo llogari"}
+              </T>
+            </Prekshme>
+          </View>
+        )}
       </ScrollMeFusha>
       {/* Mysafiri mund të kthehet te app-i pa hyrë (edhe me gjestin "mbrapa" të sistemit). */}
-      {ngaMysafiri && !sesioni && router.canGoBack() && (
+      {meX && (
         <Prekshme
           accessibilityRole="button"
           accessibilityLabel="Mbyll dhe vazhdo pa llogari"
@@ -674,48 +632,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   qender: { justifyContent: "center", padding: 20 },
   karta: { gap: 8 },
-  gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 360 },
-  faqja: { padding: 22, paddingTop: 48, gap: 6, paddingBottom: 60 },
-  koka: { alignItems: "center", gap: 6, marginBottom: 14 },
-  pllaka: {
-    width: 72,
-    height: 72,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-    marginBottom: 8,
-  },
-  titulli: { letterSpacing: -0.6, textAlign: "center" },
+  gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: GRADIENTI },
+  faqja: { flexGrow: 1, paddingHorizontal: 22, gap: 6 },
+  koka: { gap: 6, marginBottom: 14 },
+  unaza: { alignSelf: "flex-start", marginLeft: -9, marginBottom: 6 },
+  titulli: { letterSpacing: gjurma(32), lineHeight: 38 },
   qendroj: { textAlign: "center" },
-  segmenti: { marginBottom: 4, minHeight: 36 },
-  llojet: { gap: 8 },
-  opsioni: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    padding: 12,
-    minHeight: 64,
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  ikonaEOpsionit: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  radioPika: { width: 10, height: 10, borderRadius: 5 },
-  shenimi: { marginTop: 2 },
+  shenimi: { marginTop: 6 },
   gabimi: { flexDirection: "row", gap: 8, alignItems: "center", borderRadius: 14, padding: 12, marginTop: 12 },
-  hapat: { flexDirection: "row", marginTop: 14, marginBottom: 2 },
-  hapiKolona: { flex: 1, gap: 3 },
-  hapiRreshti: { flexDirection: "row", alignItems: "center", marginBottom: 2 },
-  hapiPika: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  hapiVija: { flex: 1, borderTopWidth: 2, marginHorizontal: 4 },
+  hapat: { gap: 8, marginBottom: 16 },
+  hapatShiritat: { flexDirection: "row", gap: 6 },
+  hapiShiriti: { flex: 1, height: 4, borderRadius: 2 },
   zgjedhja: {
     flexDirection: "row",
     alignItems: "center",
@@ -723,13 +650,17 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 12,
     minHeight: 44,
-    marginTop: 10,
   },
   lidhja: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12, marginTop: 6 },
   fushaMeSy: { justifyContent: "center" },
   fushaPerSyrin: { paddingRight: 52 },
   syri: { position: "absolute", right: 4, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   harrove: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  titulliRivendosjes: { marginTop: 4 },
+  fushaMeIkone: { justifyContent: "center" },
+  fushaPerIkonen: { paddingLeft: 44 },
+  ikonaEFushes: { position: "absolute", left: 14 },
+  // Fundi i faqes: marginTop "auto" e zbret te fundi i ekranit kur ka vend; me tastierë rrëshqet me faqen.
+  fundi: { marginTop: "auto", paddingTop: 28, gap: 10 },
+  butoniDyte: { minHeight: 54, borderRadius: 999, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   mbyll: { position: "absolute", left: 14, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: "flex-start", justifyContent: "center" },
 });
