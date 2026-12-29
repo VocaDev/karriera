@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import Prekshme from "@/components/Prekshme";
+import { KOKA_E_TEJDUKSHME } from "@/components/TabEkrani";
 import { T } from "@/components/ui";
 import { rrugaEHyrjes } from "@/lib/mysafiri";
 import { prekja } from "@/lib/prekja";
@@ -26,9 +27,9 @@ export default function ButoniHyr() {
         prekja.zgjedhje();
         router.push(rrugaEHyrjes());
       }}
-      style={[styles.butoni, { backgroundColor: t.teksti }]}
+      style={KOKA_E_TEJDUKSHME ? styles.neXham : [styles.butoni, { backgroundColor: t.teksti }]}
     >
-      <T pesha="trashe" madhesia={14} ngjyra={t.sfondi}>
+      <T pesha="trashe" madhesia={KOKA_E_TEJDUKSHME ? 16 : 14} ngjyra={KOKA_E_TEJDUKSHME ? t.teksti : t.sfondi}>
         Hyr
       </T>
     </Prekshme>
@@ -36,6 +37,8 @@ export default function ButoniHyr() {
 }
 
 const styles = StyleSheet.create({
+  // iOS 26: kapsulën prej xhami e vizaton sistemi (si te zilja), ndaj pa sfond tonin: ndryshe dalin dy kapsula.
+  neXham: { minHeight: 44, minWidth: 60, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
   // Kapsulë e vogël; zona e prekjes arrin 44 pt me hitSlop.
   butoni: { minHeight: 32, minWidth: 52, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
 });
