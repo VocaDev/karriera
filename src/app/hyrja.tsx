@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import {
+  Platform,
   StyleSheet,
   View,
   type TextInputInstance,
@@ -9,6 +10,7 @@ import {
 import Animated, { useSharedValue } from "react-native-reanimated";
 
 import { ButoniKryesor, Etiketa, Fusha, Udhezimi } from "@/components/Forma";
+import ButoniGoogle from "@/components/ButoniGoogle";
 import Fillimi from "@/components/Fillimi";
 import { ZgjedhjaMeKarta, type Mundesia } from "@/components/intervista/ZgjedhjaMeKarta";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -17,6 +19,7 @@ import { MbiTastiere, ScrollMeFusha, useKufijte } from "@/components/Tastiera";
 import Unaza from "@/components/Unaza";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { perkthe } from "@/i18n/tekstet";
+import { hyrMeGoogle } from "@/lib/google";
 import {
   dergoMireseardhjen,
   dil,
@@ -44,6 +47,9 @@ type Menyra = "hyr" | "regjistrohu";
 type LlojiIZgjedhur = TeDhenatERegjistrimit["lloji"];
 
 const EMAIL_I_SAKTE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// Google kthen te app-i me "karriera://"; versioni web është vetëm për zhvillim.
+const KA_GOOGLE = Platform.OS !== "web";
 
 const IKONA_SHFAQ = { ios: "eye", android: "visibility" } as const;
 const IKONA_FSHIH = { ios: "eye.slash", android: "visibility_off" } as const;
@@ -165,6 +171,7 @@ export default function Hyrja() {
   const [rivendosja, setRivendosja] = useState<"jo" | "forma">("jo");
   const [provoi, setProvoi] = useState(false);
   const [duke_punuar, setDukePunuar] = useState(false);
+  const [meGoogle, setMeGoogle] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
   // Konfirmimi i email-it i ndezur: llogaria u krijua, por pa sesion. Informacion, jo gabim.
   const [konfirmo, setKonfirmo] = useState<string | null>(null);
@@ -289,6 +296,35 @@ export default function Hyrja() {
       dridhu();
       setGabimi(e instanceof Error ? e.message : "Diçka shkoi keq. Provo përsëri.");
       setDukePunuar(false);
+    }
+  }
+
+  async function vazhdoMeGoogle() {
+    if (duke_punuar) return;
+    prekja.zgjedhje();
+    setDukePunuar(true);
+    setMeGoogle(true);
+    setProvoi(false);
+    setGabimi(null);
+    setKonfirmo(null);
+    try {
+      const h = await hyrMeGoogle();
+      if (h.gjendja === "anuluar") {
+        setDukePunuar(false);
+        setMeGoogle(false);
+        return;
+      }
+      // Llogaria e re me Google është gjithmonë kërkues (krijo_profilin): njësoj si pas regjistrimit me email.
+      if (h.eRe) {
+        hapPrezantimin({ lloji: "kerkues", emri: h.emri });
+        void dergoMireseardhjen();
+      }
+      prekja.sukses();
+    } catch (e) {
+      prekja.gabim();
+      setGabimi(e instanceof Error ? e.message : "Diçka shkoi keq. Provo përsëri.");
+      setDukePunuar(false);
+      setMeGoogle(false);
     }
   }
 
@@ -585,10 +621,20 @@ export default function Hyrja() {
               <ButoniKryesor
                 teksti={regjistrim ? "Krijo llogarinë" : "Hyr"}
                 onPress={dergo}
-                duke_punuar={duke_punuar}
+                duke_punuar={duke_punuar && !meGoogle}
                 accessibilityHint={valide ? undefined : "Plotëso fushat që mungojnë"}
               />
             </Animated.View>
+
+            {/* Kompania regjistrohet me email: Google s'na jep emrin e saj. */}
+            {KA_GOOGLE && (!regjistrim || lloji === "kerkues") && (
+              <ButoniGoogle
+                onPress={vazhdoMeGoogle}
+                duke_punuar={meGoogle}
+                joAktiv={duke_punuar}
+                shenimi={regjistrim ? undefined : "Llogaria e re me Google është për kërkues pune."}
+              />
+            )}
           </>
         )}
 

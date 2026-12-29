@@ -41,7 +41,7 @@ function varesite(): Varesite {
         id: u.id,
         email: u.email ?? null,
         krijuarMe: u.created_at,
-        emri: u.user_metadata?.emri,
+        emri: u.user_metadata?.emri ?? u.user_metadata?.full_name, // full_name: llogaria me Google
         organizata: u.user_metadata?.organizata,
         lloji: p?.lloji === "kerkues" || p?.lloji === "punedhenes" ? p.lloji : null,
         derguar: !!u.app_metadata?.[SHENJA],
