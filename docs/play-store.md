@@ -60,7 +60,7 @@ Burimi: [ligjore/te-dhenat.md](ligjore/te-dhenat.md). Ofruesit e AI-së përpuno
 
 | Të dhënat | Mblidhen | Pse | E detyrueshme? |
 |---|---|---|---|
-| Emri, email-i, ID e përdoruesit | po | llogaria | po |
+| Emri, email-i, ID e përdoruesit | po (nga formulari ose nga Google) | llogaria | po |
 | CV-ja, dokumentet (Files and docs) | po | funksioni i app-it | jo |
 | Fotoja e profilit | po | profili | jo |
 | Zëri (Voice recordings) | po, për ta kthyer në tekst; app-i s'e ruan audion | intervista me zë | jo |
@@ -76,7 +76,7 @@ Burimi: [ligjore/te-dhenat.md](ligjore/te-dhenat.md). Ofruesit e AI-së përpuno
 
 ## 4. Deklaratat e tjera
 
-- **Qasja (App access):** punët shihen pa llogari; CV-ja, "A jam gati?" dhe intervista kërkojnë llogari. Jep një llogari prove te Play Console, jo në repo.
+- **Qasja (App access):** punët shihen pa llogari; CV-ja, "A jam gati?" dhe intervista kërkojnë llogari. Jep një llogari prove me email dhe fjalëkalim te Play Console, jo në repo; rishikuesi s'duhet të përdorë "Vazhdo me Google".
 - **Përmbajtje nga AI:** po. Vlerësimet raportohen brenda app-it.
 - **Mosha:** 18 vjeç e lart (kërkues pune, studentë).
 - **Content rating:** pa dhunë, pa kumar, pa përmbajtje seksuale; ka biseda mes përdoruesve (punëdhënësi dhe kandidati), me raportim dhe bllokim.

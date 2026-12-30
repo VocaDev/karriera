@@ -10,7 +10,7 @@
 2. Hape skedarin dhe, nëse Android-i pyet, lejo instalimin nga ky burim.
 3. Punët shihen pa llogari; për CV-në, "A jam gati?" dhe intervistën krijo një llogari falas.
 
-Në iPhone provohet me Expo Go, me ftesë nga ekipi.
+Në iPhone provohet me Expo Go, me ftesë nga ekipi: Expo Go i hap vetëm për anëtarët e ftuar.
 
 [Të gjitha versionet](https://github.com/VocaDev/karriera/releases) · [Politika e privatësisë](https://vocadev.github.io/karriera/privatesia.html) · [Si ta fshish llogarinë](https://vocadev.github.io/karriera/fshi-llogarine.html)
 
@@ -34,11 +34,12 @@ Anila, kandidatja në video, është fiktive; zëri i saj dhe i telefonuesit jan
 
 Personi dhe CV-ja në pamje janë të shpikur.
 
-## Gjendja më 27.12.2026
+## Gjendja më 30.12.2026
 
 | Pjesa | Gjendja | Si u provua |
 |---|---|---|
 | Hyrja, regjistrimi dhe faqja "Mirë se erdhe" | punojnë | në emulator: ekranet në APK; regjistrimi i plotë i kërkuesit dhe i kompanisë me server lokal |
+| "Vazhdo me Google" (vetëm kërkuesit) | punon në iPhone | me një llogari ekzistuese, në Expo Go; në Android dhe me llogari krejt të re ende e paprovuar |
 | Punët: lista, kërkimi, filtrat, ruajtja | punon | në APK, me dhe pa internet |
 | Analiza e CV-së me AI | punon | në APK, me CV në PDF: analiza për rreth 21 sekonda |
 | "A jam gati?" për një punë | punon | në APK, me shpallje të vërtetë |
@@ -90,6 +91,23 @@ flowchart LR
 | `supabase/migrations/` | tabelat dhe rregullat RLS |
 | `tests/`, `supabase/functions/_provat/` | testet |
 
+## Deklarimi i AI-së
+
+**Brenda app-it**, AI-ja përdoret për këto:
+
+| Ku | Çka bën AI-ja | Shërbimi |
+|---|---|---|
+| CV-ja | e lexon, jep notë dhe këshilla, propozon tekst | Claude (Anthropic) |
+| A jam gati? | e krahason CV-në me kërkesat e punës | Claude |
+| Intervista | bën pyetjet, u përgjigjet dhe i vlerëson përgjigjet | Claude; Groq si rezervë për tekst |
+| Zëri | e kthen zërin në tekst dhe e lexon intervistuesin me zë | Whisper (Groq); Gemini TTS |
+
+- Vlerësimet janë për ushtrim: mund të gabojnë dhe nuk garantojnë punësim. Përgjigjen e AI-së mund ta raportosh brenda app-it.
+- Artën dhe Arbërin i luan AI-ja; nuk janë njerëz të vërtetë.
+- Çka i dërgohet secilit shërbim shkruan te [Politika e privatësisë](https://vocadev.github.io/karriera/privatesia.html).
+
+**Gjatë punës** përdorëm Claude Code (Anthropic) si asistent programimi: shkroi një pjesë të madhe të kodit, të testeve dhe të dokumenteve sipas kërkesave tona. Ideja, bisedat me kandidatë, vendimet, provat në telefon dhe testimet me përdorues janë tonat. Zërat në video janë gjeneruar me AI.
+
 ## Nise lokalisht
 
 ```bash
@@ -102,7 +120,7 @@ Duhet një `.env` me `EXPO_PUBLIC_SUPABASE_URL` dhe `EXPO_PUBLIC_SUPABASE_PUBLIS
 ```bash
 npx tsc --noEmit        # tipet
 npx expo lint           # stili
-npm run test:node       # 515 teste të logjikës së app-it
+npm run test:node       # 519 teste të logjikës së app-it
 npm run test:deno       # testet e serverit (duhet Deno)
 ```
 
