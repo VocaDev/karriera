@@ -43,19 +43,19 @@ Personi dhe CV-ja në pamje janë të shpikur.
 | Punët: lista, kërkimi, filtrat, ruajtja | punon | në APK, me dhe pa internet |
 | Analiza e CV-së me AI | punon | në APK, me CV në PDF: analiza për rreth 21 sekonda |
 | "A jam gati?" për një punë | punon | në APK, me shpallje të vërtetë |
-| Intervista në shqip | punon | dy intervista të plota në APK, me shkrim dhe me zë, pa rrëzim |
+| Intervista në shqip | punon | e kryer me zë nga një student i një ekipi tjetër, me APK në Samsung-un e vet ([30.12](TESTIMET.md)) |
 | Intervista në anglisht | punon | e kryer me zë nga një testues jashtë ekipit |
 | Intervista në gjermanisht | punon te testet tona | intervista të simuluara dhe zëri i kontrolluar; ende pa përdorues |
 | Mikrofoni dhe kamera të refuzuara | intervista vazhdon me shkrim | në iPhone, nga një student i një ekipi tjetër ([30.12](TESTIMET.md)) |
 | Llogaritë e punëdhënësit dhe të qendrës së karrierës | punojnë | testet e lejeve (RLS) |
 
-**Çka mbetet:** APK-ja në telefonin e një ekipi tjetër dhe ngarkimi në Google Play për testim të brendshëm.
+**Çka mbetet:** ngarkimi në Google Play për testim të brendshëm.
 
 Historia javë pas jave: [PROGRES.md](PROGRES.md)
 
 ## Testimet me përdorues
 
-8 persona jashtë ekipit e provuan app-in; 5 e kryen një intervistë deri në fund, një prej tyre me APK në Samsung. Çka gjetën dhe 7 rregullimet pas tyre: **[TESTIMET.md](TESTIMET.md)**
+8 persona jashtë ekipit e provuan app-in; 5 e kryen një intervistë deri në fund, dy prej tyre me APK në Samsung. Çka gjetën dhe 7 rregullimet pas tyre: **[TESTIMET.md](TESTIMET.md)**
 
 ## Kur diçka s'shkon
 
