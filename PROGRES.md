@@ -8,8 +8,9 @@
 - **APK-ja në telefonin e një ekipi tjetër:** u instalua në një Samsung dhe intervista me zë në shqip u krye deri në fund ([TESTIMET.md](TESTIMET.md)).
 - **Mikrofoni dhe kamera të refuzuara, në telefon:** i provoi një student nga një ekip tjetër në iPhone-in tonë; app-i e shpjegoi dhe intervista vazhdoi me shkrim ([TESTIMET.md](TESTIMET.md)).
 - Dy gabime të gjetura në iPhone dhe të rregulluara: sfondi i zi te Profili dhe një buton bosh te Mëso ([#71](https://github.com/VocaDev/karriera/pull/71)).
-- Të gjitha dolën si përditësim nga interneti (EAS Update), pa APK të re.
-- Testet: node 519/519, tsc dhe lint pa gabime.
+- **Pa internet dhe pa leje, çdo ekran:** përgjigje e qartë ose kopja e fundit brenda rreth 3 sekondash, dhe leja mund të jepet sërish pas "Jo tani" ([#74](https://github.com/VocaDev/karriera/pull/74), provat te [TESTIMET.md](TESTIMET.md)).
+- Të gjitha dalin si përditësim nga interneti (EAS Update), pa APK të re.
+- Testet: node 523/523, tsc dhe lint pa gabime.
 
 ## Gjendja · 27.12.2026 · Beta
 
@@ -46,7 +47,9 @@
 
 Regjistrimi i plotë i kërkuesit dhe i kompanisë, deri te faqja "Mirë se erdhe", u provua në emulator me Expo Go, server lokal dhe të dhëna të shpikura.
 
-S'është provuar ende: email-i i mirëseardhjes me një regjistrim të vërtetë, telefoni i një ekipi tjetër, dhe refuzimi i mikrofonit ose i kamerës në telefon.
+S'është provuar ende: email-i i mirëseardhjes me një regjistrim të vërtetë.
+
+Telefoni i një ekipi tjetër dhe refuzimi i mikrofonit e i kamerës në telefon u provuan më 30.12 ([TESTIMET.md](TESTIMET.md)).
 
 ### Provat e APK-së së 24 dhjetorit
 
@@ -57,7 +60,7 @@ S'është provuar ende: email-i i mirëseardhjes me një regjistrim të vërtet�
 - Punët, një shpallje, Stërvitja dhe Profili: pa rrëzim;
 - pa internet: Punët shfaq listën e fundit dhe rifreskohet vetë kur kthehet lidhja. Prova gjeti një gabim ("Ngarko CV-në" edhe kur CV-ja ekziston), që u rregullua para publikimit ([#59](https://github.com/VocaDev/karriera/pull/59)).
 
-S'është provuar ende: telefoni i një ekipi tjetër, dhe refuzimi i mikrofonit ose i kamerës në telefon.
+Telefoni i një ekipi tjetër dhe refuzimi i mikrofonit e i kamerës në telefon u provuan më 30.12 ([TESTIMET.md](TESTIMET.md)).
 
 ### Provat e APK-së (23.12)
 
