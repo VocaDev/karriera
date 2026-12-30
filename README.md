@@ -46,9 +46,10 @@ Personi dhe CV-ja në pamje janë të shpikur.
 | Intervista në shqip | punon | dy intervista të plota në APK, me shkrim dhe me zë, pa rrëzim |
 | Intervista në anglisht | punon | e kryer me zë nga një testues jashtë ekipit |
 | Intervista në gjermanisht | punon te testet tona | intervista të simuluara dhe zëri i kontrolluar; ende pa përdorues |
+| Mikrofoni dhe kamera të refuzuara | intervista vazhdon me shkrim | në iPhone, nga një student i një ekipi tjetër ([30.12](TESTIMET.md)) |
 | Llogaritë e punëdhënësit dhe të qendrës së karrierës | punojnë | testet e lejeve (RLS) |
 
-**Çka mbetet:** APK-ja në telefonin e një ekipi tjetër, prova me mikrofon dhe kamerë të refuzuar në telefon dhe ngarkimi në Google Play për testim të brendshëm.
+**Çka mbetet:** APK-ja në telefonin e një ekipi tjetër dhe ngarkimi në Google Play për testim të brendshëm.
 
 Historia javë pas jave: [PROGRES.md](PROGRES.md)
 
