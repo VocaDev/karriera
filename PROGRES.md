@@ -5,6 +5,8 @@
 - **"Vazhdo me Google"** për kërkuesit e punës, te hyrja dhe te regjistrimi ([#68](https://github.com/VocaDev/karriera/pull/68)). Kur Google lidhet për herë të parë me një llogari ekzistuese, fjalëkalimi i vjetër fshihet dhe pajisjet e tjera dalin. U provua në iPhone; në Android ende jo.
 - **Pa llogari, app-i hapet te Sot**, ku është shembulli "Sa je gati?" ([#69](https://github.com/VocaDev/karriera/pull/69)).
 - Butoni "Hyr" në kokë s'ka më kapsulë të dyfishtë në iOS 26.
+- **Mikrofoni dhe kamera të refuzuara, në telefon:** i provoi një student nga një ekip tjetër në iPhone-in tonë; app-i e shpjegoi dhe intervista vazhdoi me shkrim ([TESTIMET.md](TESTIMET.md)).
+- Dy gabime të gjetura në iPhone dhe të rregulluara: sfondi i zi te Profili dhe një buton bosh te Mëso ([#71](https://github.com/VocaDev/karriera/pull/71)).
 - Të gjitha dolën si përditësim nga interneti (EAS Update), pa APK të re.
 - Testet: node 519/519, tsc dhe lint pa gabime.
 
