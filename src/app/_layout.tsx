@@ -96,9 +96,9 @@ function Navigimi({ t }: { t: Tema }) {
   const nePritjeTeKthimit = !!sesioni && kthimi !== null && !organizate && (profiliPaRol?.lloji ?? lloji ?? "kerkues") === "kerkues";
   // Kërkuesi dhe mysafiri: tab-at, praktika pa internet.
   const tabat = mysafir || kerkues || nePritjeTeKthimit;
-  // Ku shkon secili kur një ekran i mbyllet: mysafiri → Punët; kush ka sesion pa profil → hyrja;
+  // Ku shkon secili kur një ekran i mbyllet: mysafiri → Sot; kush ka sesion pa profil → hyrja;
   // kërkuesi → tab-at; organizata → Punët e mia.
-  const kreu = mysafir ? "/pune" : !profili ? "/hyrja" : organizate ? "/organizata" : "/";
+  const kreu = mysafir ? "/" : !profili ? "/hyrja" : organizate ? "/organizata" : "/";
 
   // Prekja e një njoftimi (kujtesat, J10) hap Punët ose nisjen e intervistës, pasi ekrani i hapjes mbaron.
   useHapjaNgaNjoftimi(!duke_ngarkuar && hapja_mbaroi);
@@ -191,7 +191,7 @@ function Navigimi({ t }: { t: Tema }) {
             </Stack.Protected>
             {/* Vetëm mysafiri: "Krijo llogari që të …", kur prek një veçori që kërkon llogari. */}
             <Stack.Protected guard={mysafir} redirectTo={kreu}>
-              {/* Mirëseardhja (bordi 01): hapja e parë pa llogari, para punëve. */}
+              {/* Mirëseardhja (bordi 01): hapja e parë pa llogari, mbi Sot. */}
               <Stack.Screen name="mirese-vjen" options={{ headerShown: false, gestureEnabled: false }} />
               {/* "Shiko një shembull": rezultati shembull për mysafirin, pa AI (UX #2). */}
               <Stack.Screen name="shembull" options={{ title: "Shembull" }} />

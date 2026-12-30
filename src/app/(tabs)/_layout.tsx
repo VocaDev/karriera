@@ -9,6 +9,7 @@ import { useNjoftim } from "@/components/Njoftimet";
 import { prekja } from "@/lib/prekja";
 import { HYR_PERSERI, tekstiIPlote } from "@/lib/mesazhet";
 import { useNjoftimiIFtesaveTeReja, useNjoftimiIPuneveTeReja } from "@/lib/kujtesat";
+import { RRUGA_E_SOT } from "@/lib/pas-hyrjes";
 import { degjoPunetERe } from "@/lib/punet";
 import { CELESI_I_MIRESEARDHJES } from "@/lib/mireseardhja";
 import { useSesioni } from "@/lib/sesioni";
@@ -43,8 +44,8 @@ export default function TabLayout() {
     if (neListe) setTeReja(0);
   }
 
-  // Mysafiri hapet te Punët (hapja e parë pa llogari, ose pas daljes nga llogaria): ato janë çka mund të shohë menjëherë.
-  // Hapja e parë pa llogari: mirëseardhja (bordi 01) para punëve; pastaj gjithmonë drejt te Punët.
+  // Mysafiri hapet te Sot (Genti, 30.12), ku është shembulli "Sa je gati?"; edhe pas daljes nga llogaria.
+  // Hapja e parë pa llogari: mirëseardhja (bordi 01) sipër tij.
   useEffect(() => {
     if (!mysafir) return;
     let aktiv = true;
@@ -56,9 +57,9 @@ export default function TabLayout() {
       .catch(() => "1")
       .then((v) => {
         if (!aktiv) return;
-        // Punët poshtë, mirëseardhja sipër: "Shiko punët" thjesht e mbyll. Një kalim në një kohë (PRITJA_MES_KALIMEVE).
+        // Sot poshtë, mirëseardhja sipër: "Fillo" thjesht e mbyll. Një kalim në një kohë (PRITJA_MES_KALIMEVE).
         pastaj(() => {
-          router.navigate("/pune");
+          router.navigate(RRUGA_E_SOT);
           if (v !== "1") pastaj(() => router.push("/mirese-vjen" as Href));
         });
       });

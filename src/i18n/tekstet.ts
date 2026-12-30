@@ -9,7 +9,7 @@
 export const SHQIP = {
   "mireseardhja.titulli": "Dije sa je gati për punën që do.",
   "mireseardhja.rreshti": "Gjej punë, përmirëso CV-në dhe ushtrohu për intervistë.",
-  "mireseardhja.shikoPunet": "Shiko punët",
+  "mireseardhja.fillo": "Fillo",
   "mireseardhja.kamLlogari": "Kam llogari",
   "mireseardhja.gati": "gati",
   "mireseardhja.shembull": "Shembull",
@@ -102,7 +102,7 @@ export type CelesiITekstit = keyof typeof SHQIP;
 export const ANGLISHT: Record<CelesiITekstit, string> = {
   "mireseardhja.titulli": "Know how ready you are for the job you want.",
   "mireseardhja.rreshti": "Find jobs, improve your CV and practise for the interview.",
-  "mireseardhja.shikoPunet": "See jobs",
+  "mireseardhja.fillo": "Start",
   "mireseardhja.kamLlogari": "I have an account",
   "mireseardhja.gati": "ready",
   "mireseardhja.shembull": "Example",
