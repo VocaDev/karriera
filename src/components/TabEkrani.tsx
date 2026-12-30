@@ -11,7 +11,7 @@ import { GRADIENTI, HAPESIRA, SHKRONJAT, useTema, type Tema } from "@/lib/tema";
  * Në iOS 26 titulli i madh s'shihet fare kur koka ka ngjyrë sfondi (react-native-screens #3100, parë te testi në iPhone
  * 23.12). Atje koka lihet e tejdukshme dhe ngjyrën e jep GradientiSiper, i zgjatur mbi përmbajtjen.
  */
-const KOKA_E_TEJDUKSHME = Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 26;
+export const KOKA_E_TEJDUKSHME = Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 26;
 /** Sa zgjatet ngjyra mbi përmbajtje: koka me titull të madh dhe tërheqja poshtë. */
 const MBI_PERMBAJTJE = 600;
 
