@@ -1,5 +1,5 @@
-// Mirëseardhja (bordi 01; Flutura/Genti 30.11): një ekran i shkurtër para punëve, vetëm në hapjen e parë pa llogari.
-// "Karriera", gjuha lart djathtas, 78% "gati" (shembulli i bordit), një fjali dhe "Shiko punët" / "Kam llogari".
+// Mirëseardhja (bordi 01; Flutura/Genti 30.11): një ekran i shkurtër mbi Sot, vetëm në hapjen e parë pa llogari.
+// "Karriera", gjuha lart djathtas, 78% "gati" (shembulli i bordit), një fjali dhe "Fillo" / "Kam llogari".
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useRouter, type Href } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -18,13 +18,13 @@ export default function MireSeVjen() {
   const kufijte = useSafeAreaInsets();
   const { gjuha, vendos, t: tr } = useGjuha();
 
-  /** Punët janë poshtë këtij ekrani (tab-at e mysafirit): "Shiko punët" e mbyll; "Kam llogari" e zëvendëson me hyrjen. */
-  function vazhdo(ku: "punet" | "hyrja") {
+  /** Sot është poshtë këtij ekrani (tab-at e mysafirit): "Fillo" e mbyll; "Kam llogari" e zëvendëson me hyrjen. */
+  function vazhdo(ku: "sot" | "hyrja") {
     prekja.zgjedhje();
     AsyncStorage.setItem(CELESI_I_MIRESEARDHJES, "1").catch(() => {});
     if (ku === "hyrja") router.replace("/hyrja" as Href);
     else if (router.canGoBack()) router.back();
-    else router.replace("/pune");
+    else router.replace("/");
   }
 
   return (
@@ -71,7 +71,7 @@ export default function MireSeVjen() {
       </View>
 
       <View style={styles.butonat}>
-        <Butoni teksti={tr("mireseardhja.shikoPunet")} onPress={() => vazhdo("punet")} />
+        <Butoni teksti={tr("mireseardhja.fillo")} onPress={() => vazhdo("sot")} />
         <Butoni teksti={tr("mireseardhja.kamLlogari")} lloji="ghost" onPress={() => vazhdo("hyrja")} />
       </View>
     </View>
