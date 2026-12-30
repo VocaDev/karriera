@@ -2,7 +2,6 @@
 // vlerën tënde, jo përshkrime), kompanitë dhe "Dil". Për kërkuesin edhe rreshti "Punët e ruajtura" me numrin; lista private
 // që e kthen RLS-i (dëshmia e J6 "secili sheh të vetat") ka ekranin e vet, src/app/pune/ruajtura.tsx.
 // Shkëndija (Genti, 03.12): vetëm të dhëna që app-i i ruan.
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -13,6 +12,7 @@ import { useFtesatETeReja } from "@/components/ftesat/useFtesatETeReja";
 import FshiLlogarine from "@/components/FshiLlogarine";
 import Prekshme from "@/components/Prekshme";
 import ShiritiPaInternet from "@/components/ShiritiPaInternet";
+import { GradientiSiper } from "@/components/TabEkrani";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import FotoEProfilit from "@/components/FotoEProfilit";
 import JavaEProfilit from "@/components/JavaEProfilit";
@@ -192,7 +192,7 @@ export default function ProfiliIm() {
       contentContainerStyle={styles.faqja}
       contentInsetAdjustmentBehavior="automatic"
     >
-      <LinearGradient colors={[t.theksiButë, t.sfondi]} locations={[0, 1]} style={styles.gradienti} pointerEvents="none" />
+      <GradientiSiper />
       <ShiritiPaInternet />
       {/* Punëdhënësi dhe qendra s'kanë kokë të sistemit (tab-at e tyre janë pa Stack): titulli mbetet në faqe. */}
       {!kerkues && <Titulli>Profili</Titulli>}
@@ -432,7 +432,6 @@ const styles = StyleSheet.create({
   avatari: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   lloji: { alignSelf: "flex-start", borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3, marginTop: 4 },
   faqja: { padding: 18, gap: 12, paddingBottom: 120 },
-  gradienti: { position: "absolute", left: 0, right: 0, top: 0, height: 320 },
   lista: { padding: 0, borderRadius: 14 },
   listaBrenda: { borderRadius: 14, overflow: "hidden" },
   etiketaEGrupit: { paddingHorizontal: 4, marginBottom: -6, marginTop: 2 },

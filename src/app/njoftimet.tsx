@@ -95,8 +95,9 @@ export default function Njoftimet() {
       <Stack.Screen
         options={{
           title: "Njoftimet",
-          headerRight: () =>
-            kaTePalexuara ? (
+          // undefined kur s'ka të palexuara: në iOS 26 një buton që kthen null lë kapsulë bosh.
+          headerRight: kaTePalexuara
+            ? () => (
               <Prekshme
                 accessibilityRole="button"
                 accessibilityLabel="Shëno të gjitha si të lexuara"
@@ -108,7 +109,8 @@ export default function Njoftimet() {
                   Shëno të lexuara
                 </T>
               </Prekshme>
-            ) : null,
+              )
+            : undefined,
         }}
       />
       <SectionList
