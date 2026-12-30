@@ -1,5 +1,13 @@
 # Progresi · Karriera
 
+## Gjendja · 30.12.2026
+
+- **"Vazhdo me Google"** për kërkuesit e punës, te hyrja dhe te regjistrimi ([#68](https://github.com/VocaDev/karriera/pull/68)). Kur Google lidhet për herë të parë me një llogari ekzistuese, fjalëkalimi i vjetër fshihet dhe pajisjet e tjera dalin. U provua në iPhone; në Android ende jo.
+- **Pa llogari, app-i hapet te Sot**, ku është shembulli "Sa je gati?" ([#69](https://github.com/VocaDev/karriera/pull/69)).
+- Butoni "Hyr" në kokë s'ka më kapsulë të dyfishtë në iOS 26.
+- Të gjitha dolën si përditësim nga interneti (EAS Update), pa APK të re.
+- Testet: node 519/519, tsc dhe lint pa gabime.
+
 ## Gjendja · 27.12.2026 · Beta
 
 **Rrjedha kryesore punon nga fillimi në fund në APK:** CV → Punët → A jam gati? → Intervista → Rezultatet. Tabela e plotë me provat: [README](README.md#gjendja-më-27122026).
