@@ -15,6 +15,7 @@ import { TabScroll } from "@/components/TabEkrani";
 import { Butoni, IKONAT, Lista, Rreshti, T } from "@/components/ui";
 import { prekja } from "@/lib/prekja";
 import { ftoPartnerin, kompanitePerQendren, type KompaniPartnere } from "@/lib/qendra";
+import { useRrjeti } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function Partneret() {
@@ -47,6 +48,10 @@ function ListaEPartnereve() {
       ngarko();
     }, [ngarko]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+  });
 
   async function fto(k: KompaniPartnere) {
     setDuke(k.id);

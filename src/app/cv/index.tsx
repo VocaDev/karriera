@@ -301,7 +301,7 @@ export default function CvIndex() {
           </T>
           <T zbehur madhesia={13}>
             {eshteGabimRrjeti(gabimi)
-              ? tekstiIPlote(paInternet("s'kemi ende CV të ruajtura për t'i shfaqur"))
+              ? tekstiIPlote(paInternet("CV-të e tua s'shfaqen tani"))
               : eshteGabimKohe(gabimi)
                 ? `${gabimi} ${VONON.bere}`
                 : gabimi}

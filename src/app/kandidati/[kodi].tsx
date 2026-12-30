@@ -17,6 +17,7 @@ import { merrKandidatetEPozites, type KandidatIPozites } from "@/lib/ftesat";
 import { EMRAT_E_KOVAVE } from "@/lib/kandidatet";
 import { EMRAT_E_FAZAVE } from "@/lib/pipeline";
 import { listoPunetEMia, type Puna } from "@/lib/punet";
+import { useRrjeti } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const IKONA_DERGO = { ios: "paperplane.fill", android: "send" };
@@ -58,6 +59,10 @@ function Raporti() {
       ngarko();
     }, [ngarko]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+  });
 
   // Kodi është për punë (serveri s'e lidh të njëjtin person mes pozitave), prandaj kodi + puna japin një rresht.
   const kandidati = useMemo(() => lista?.find((k) => k.kodi === kodi) ?? null, [lista, kodi]);

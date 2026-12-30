@@ -57,6 +57,21 @@ E bëri një student nga një ekip tjetër, në iPhone-in e ekipit tonë (Expo G
 
 Ende e hapur: e njëjta provë në Android, me APK-në.
 
+## Pa internet dhe pa leje, çdo ekran · 30.12.2026
+
+Prova jonë, jo e përdoruesve: 37 ekrane të kërkuesit, 12 të punëdhënësit dhe të qendrës, dhe mysafiri, me internetin të ndërprerë (version web me të dhëna prove). Pastaj në emulatorin Android me Expo Go: modaliteti "aeroplan" dhe secila leje e refuzuar.
+
+| Rasti | Para | Tani |
+| --- | --- | --- |
+| Hapja pa internet | shumë ekrane mbeteshin rreth 7 sekonda në skelete gri, disa edhe më gjatë me hyrje të skaduar | mesazh i qartë ose kopja e fundit brenda rreth 3 sekondash |
+| Sot pa internet | "S'u lexua" | hapi i radhës, përqindja dhe punët e herës së fundit |
+| Interneti kthehet | te disa ekrane duhej prekur "Provo përsëri" | ekrani rifreskohet vetë |
+| Mikrofoni ose kamera, "Jo tani" | dërgonte te Cilësimet, ku ende s'kishte çka të ndizej | ofron "Lejo mikrofonin" / "Lejo kamerën", ose vazhdon pa to |
+| Leja jepet më vonë te Cilësimet | te vendndodhja mbetej butoni "Lejoje te cilësimet" | njihet pas kthimit, për mikrofonin, kamerën dhe vendndodhjen |
+| Vendndodhja e refuzuar | punonte me listën e qyteteve | njësoj; mesazhi thotë "S'ka problem: zgjidh qytetin tënd më poshtë" |
+
+Ende pa provuar: të njëjtat raste në një telefon të vërtetë me këtë version.
+
 ## Çka mbetet
 
 - Synimi u arrit më 24.12: 5 persona jashtë ekipit e kryen një intervistë të plotë. Vazhdojmë me testues nga ekipe të tjera.

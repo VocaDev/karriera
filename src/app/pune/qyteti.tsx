@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ButoniKryesor } from "@/components/Forma";
 import { useNjoftim } from "@/components/Njoftimet";
@@ -22,7 +22,7 @@ import { useTema } from "@/lib/tema";
 // qytet të ruajtur, ose "Ndrysho". Dy rrugë: vendndodhja një herë (qyteti gjendet në telefon), ose qyteti me dorë.
 // Pa leje, me GPS të fikur ose jashtë Kosovës: lista mbetet rruga. E sheh edhe mysafiri: s'ka nevojë për llogari.
 const MESAZHET = {
-  refuzuar: "Pa leje vendndodhjeje. Zgjidh qytetin tënd më poshtë.",
+  refuzuar: "Pa leje vendndodhjeje. S'ka problem: zgjidh qytetin tënd më poshtë.",
   jashte: "Duket se s'je në Kosovë. Zgjidh qytetin ku kërkon punë.",
   gabim: "S'e gjetëm vendndodhjen (GPS i fikur ose pa sinjal). Zgjidh qytetin më poshtë.",
 } as const;
@@ -38,26 +38,36 @@ export default function ZgjidhQytetin() {
 
   useEffect(() => {
     let aktiv = true;
-    lejaEVendndodhjes().then((l) => aktiv && setLeja(l));
+    const lexo = () => lejaEVendndodhjes().then((l) => {
+      if (!aktiv) return;
+      setLeja(l);
+      if (l === "dhene") setMesazhi((m) => (m === MESAZHET.refuzuar ? null : m)); // u lejua te Cilësimet: mesazhi s'vlen më
+    });
+    void lexo();
+    // Kthimi nga Cilësimet e telefonit: leja mund të ketë ndryshuar.
+    const degjuesi = AppState.addEventListener("change", (s) => {
+      if (s === "active") void lexo();
+    });
     return () => {
       aktiv = false;
+      degjuesi.remove();
     };
   }, []);
+
+  const refuzuarPergjithmone = leja === "refuzuar" && Platform.OS !== "web";
+
+  // Fleta e hapur nga një lidhje direkte s'ka ku të kthehet: hapet lista e punëve.
+  const mbyll = () => (router.canGoBack() ? router.back() : router.replace("/pune"));
 
   function mbaro(emri: string) {
     vendosQytetin(emri);
     vendosAferMeje(true);
     njofto(`Afër meje: ${emri}`, "sukses");
-    router.back();
+    mbyll();
   }
 
   async function perdorVendndodhjen() {
     if (duke_kerkuar) return;
-    // Leja u refuzua përgjithmonë: sistemi s'e pyet më; vetëm cilësimet e telefonit e ndryshojnë.
-    if (leja === "refuzuar" && Platform.OS !== "web") {
-      Linking.openSettings().catch(() => {});
-      return;
-    }
     setDukeKerkuar(true);
     setMesazhi(null);
     const gjetja = await gjejQytetinTim();
@@ -67,12 +77,16 @@ export default function ZgjidhQytetin() {
       mbaro(gjetja.qyteti);
       return;
     }
+    // Leja u refuzua përgjithmonë: sistemi s'e pyet më; vetëm cilësimet e telefonit e ndryshojnë. Kërkesa provohet
+    // gjithmonë e para: pas lejimit te Cilësimet, gjendja e ruajtur mund të thotë ende "refuzuar" (Expo Go në Android).
+    if (gjetja.lloji === "refuzuar" && refuzuarPergjithmone) {
+      Linking.openSettings().catch(() => {});
+      return;
+    }
     prekja.gabim();
     setMesazhi(MESAZHET[gjetja.lloji]);
     if (gjetja.lloji === "refuzuar") setLeja(await lejaEVendndodhjes());
   }
-
-  const refuzuarPergjithmone = leja === "refuzuar" && Platform.OS !== "web";
 
   return (
     <ScrollView
@@ -86,7 +100,7 @@ export default function ZgjidhQytetin() {
           accessibilityLabel="Mbyll"
           hitSlop={8}
           shkalla={0.9}
-          onPress={() => router.back()}
+          onPress={mbyll}
           style={styles.mbyll}
         >
           <Ikona emri={IKONAT.mbyll} madhesia={30} ngjyra={t.zbehur} />

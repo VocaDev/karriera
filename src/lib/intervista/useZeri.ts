@@ -560,6 +560,9 @@ export function useZeri(opts: {
     const l = await lexoLejen();
     if (l === "lejuar") return true;
     if (l === "bllokuar") {
+      // Pas lejimit te Cilësimet gjendja e ruajtur mund të thotë ende "bllokuar" (Expo Go në Android): kërkesa e vërtetë
+      // vendos. Kur është vërtet e bllokuar, sistemi s'hap asnjë dritare.
+      if (await kerkoLejen().catch(() => false)) return true;
       setLeja("refuzuar");
       return false;
     }
@@ -577,11 +580,13 @@ export function useZeri(opts: {
     } catch {
       ok = false;
     }
-    setLeja(ok ? null : "refuzuar");
+    // Android pas refuzimit të parë mund ta pyesë ende; iPhone jo.
+    const ende = !ok && (await lexoLejen().catch(() => "bllokuar" as const)) === "pa_pyetur";
+    setLeja(ok ? null : ende ? "jo_tani" : "refuzuar");
     zgjidhLejen(ok);
   }, [zgjidhLejen]);
   const lejaJo = useCallback(() => {
-    setLeja("refuzuar");
+    setLeja("jo_tani");
     zgjidhLejen(false);
   }, [zgjidhLejen]);
   const lejaHapCilesimet = useCallback(() => {

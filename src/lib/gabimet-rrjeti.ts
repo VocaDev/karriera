@@ -7,7 +7,10 @@ export type GabimISupabase = { name?: string; code?: string; status?: number; me
  * Expo SDK 58 (iOS dhe Android) e mbështjell çdo dështim të fetch-it si "fetch failed: <gabimi i sistemit>"
  * (expo/src/winter/fetch/FetchErrors.ts). Të tjerat janë tekstet e React Native-it dhe të shfletuesit.
  */
-const TEKSTET_PA_INTERNET = ["fetch failed", "network request failed", "failed to fetch", "network error"] as const;
+const TEKSTET_PA_INTERNET = ["fetch failed", "network request failed", "failed to fetch", "network error",
+  // Mesazhi ynë (FILLIMI_PA_INTERNET te mesazhet.ts), kur kalon nëpër librari: "Error: S'ke lidhje me internetin…".
+  "s'ke lidhje me internetin",
+] as const;
 
 export function eshtePaInternet(g: GabimISupabase): boolean {
   if (g.name === "AuthRetryableFetchError") return true;

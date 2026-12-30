@@ -79,16 +79,19 @@ export async function lexoUidTeRuajtur(): Promise<string | null> {
 }
 
 /**
- * Id-ja e përdoruesit për çelësat lokalë (snapshot, lista e punëve): `getSession()` me kufi kohe; nëse varet
- * (pa internet, token i skaduar që s'rifreskohet dot) merret nga sesioni i ruajtur. null = s'ka sesion.
+ * Id-ja e përdoruesit për çelësat lokalë (snapshot, lista e punëve): nga sesioni i ruajtur në telefon, pa pritur
+ * rrjetin (një token i skaduar pa internet do ta vononte çdo kopje lokale). Dalja e fshin sesionin e ruajtur, prandaj
+ * s'kthen kurrë llogarinë e mëparshme. Kur s'gjendet: `getSession()` me kufi kohe. null = s'ka sesion.
  * Është i vetmi vend ku të dhënat lokale pyesin për id-në: asnjë `getSession()` i pambrojtur te leximet pa internet.
  */
 export async function merrUidLokal(): Promise<string | null> {
+  const iRuajtur = await lexoUidTeRuajtur();
+  if (iRuajtur) return iRuajtur;
   try {
     const { data } = await meKohe(supabase.auth.getSession(), KOHA_E_SESIONIT, VONON.profili);
     return data.session?.user.id ?? null;
   } catch {
-    return lexoUidTeRuajtur();
+    return null;
   }
 }
 

@@ -127,9 +127,11 @@ export async function gjejQytetinTim(): Promise<GjetjaEQytetit> {
     const leja = await Location.requestForegroundPermissionsAsync();
     if (!leja.granted) return { lloji: "refuzuar" };
     // E fundit e njohur (deri 30 min e vjetër) mjafton për një qytet dhe s'e ndez GPS-in; përndryshe një lexim i ri.
-    const eFundit = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 5_000 }).catch(
-      () => null,
-    );
+    // Me kufi kohe: në disa telefona pa shërbimet e Google kjo thirrje s'përgjigjet kurrë.
+    const eFundit = await Promise.race([
+      Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 5_000 }).catch(() => null),
+      new Promise<null>((zgjidh) => setTimeout(() => zgjidh(null), 2_000)),
+    ]);
     const pika =
       eFundit ??
       (await Promise.race([
