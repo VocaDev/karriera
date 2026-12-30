@@ -182,12 +182,14 @@ function Ftesa({ id }: { id: string }) {
         options={{
           title: titulli,
           headerLargeTitleEnabled: false,
-          headerRight: () =>
-            ftesa ? (
+          // undefined derisa të lexohet ftesa: në iOS 26 një buton që kthen null lë kapsulë bosh.
+          headerRight: ftesa
+            ? () => (
               <Prekshme onPress={hapMenyne} accessibilityRole="button" accessibilityLabel="Më shumë veprime" hitSlop={8} style={styles.menyja}>
                 <Ikona emri={{ ios: "ellipsis.circle", android: "more_vert" }} madhesia={22} />
               </Prekshme>
-            ) : null,
+              )
+            : undefined,
         }}
       />
       <ScrollView
