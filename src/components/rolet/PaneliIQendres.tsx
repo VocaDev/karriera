@@ -53,7 +53,7 @@ import {
   REKOMANDIMI_PER_HAPIN,
   type RrugaEKohortes,
 } from "@/lib/rolet-logjika";
-import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 const celesiIKohortes = (fusha: FushaE | null, viti: number | null) => JSON.stringify([fusha, viti]);
@@ -135,6 +135,11 @@ export default function PaneliIQendres() {
     void ngarkoRekomandimet();
     return () => { radhaERekomandimeve.current++; };
   }, [ngarkoRekomandimet]));
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+    void ngarkoRekomandimet();
+  });
 
   const kohorta = [fusha ? EMRAT_E_FUSHAVE[fusha] : "Të gjithë studentët", viti ? EMRAT_E_VITEVE[viti] : null].filter(Boolean).join(" · ");
   const meta = { qendra: organizata?.emri ?? "Qendra e karrierës", kohorta, data: new Date().toLocaleDateString("sq-AL") };

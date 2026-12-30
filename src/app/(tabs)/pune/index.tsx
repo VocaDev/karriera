@@ -229,7 +229,6 @@ export default function Punet() {
         });
       return "ok";
     } catch (e) {
-      setGabimi(e instanceof Error ? e.message : "Gabim i panjohur");
       if (ngaPerdoruesi) prekja.gabim();
       const rrjeti = eshteGabimRrjeti(e);
       const vonese = !rrjeti && eshteGabimKohe(e);
@@ -238,6 +237,8 @@ export default function Punet() {
         const ruajtur = await lexoListenEPunes();
         if (ruajtur) setPunet((lista) => lista ?? ruajtur);
       }
+      // Pas listës së ruajtur: gjendja bosh "Pa internet" s'duhet të dalë një çast para saj.
+      setGabimi(e instanceof Error ? e.message : "Gabim i panjohur");
       return rrjeti ? "rrjeti" : vonese ? "vonese" : "gabim";
     }
   }, [mysafir, uid]);
@@ -476,7 +477,7 @@ export default function Punet() {
     </View>
   );
 
-  const paInternetPaListe = punet === null && (!kaInternet || (gabimi !== null && eshteGabimRrjeti(gabimi)));
+  const paInternetPaListe = punet === null && gabimi !== null && (!kaInternet || eshteGabimRrjeti(gabimi));
 
   const kurSkaPune =
     punet === null ? (

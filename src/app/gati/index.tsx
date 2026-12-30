@@ -9,11 +9,14 @@ import Monograma from "@/components/Monograma";
 import Vizatimi from "@/components/Vizatimi";
 import Prekshme from "@/components/Prekshme";
 import { HAPAT, RrugaEVogel } from "@/components/RrugaEGatishmerise";
+import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { IKONAT, Ikona, Karta, T } from "@/components/ui";
 import { gatishmeriaPerPune } from "@/lib/gati";
-import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { paInternet } from "@/lib/mesazhet";
+import { eshteGabimKohe, eshteGabimRrjeti, KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { listoTeRuajturatMePune } from "@/lib/ruajtura";
+import { lexoKeshinETeRuajturave } from "@/lib/ruajtura-kesh";
 import { useTema } from "@/lib/tema";
 
 import { bashkoPunetEMia, type PunaEMia } from "@/components/punetPerGatishmeri";
@@ -33,6 +36,9 @@ export default function GatiEMia() {
       setPunet(bashkoPunetEMia(ruajtura, perqindjet));
       setGabimi(null);
     } catch (e) {
+      // Pa internet: punët e ruajtura që i pe herën e fundit (pa përqindje; ajo hapet te secila punë).
+      const ngaTelefoni = eshteGabimRrjeti(e) || eshteGabimKohe(e) ? await lexoKeshinETeRuajturave() : null;
+      if (ngaTelefoni?.length) setPunet((p) => p ?? bashkoPunetEMia(ngaTelefoni, new Map()));
       setGabimi(e instanceof Error ? e.message : "S'u lexuan punët e tua. Provo përsëri.");
     }
   }, []);
@@ -42,6 +48,10 @@ export default function GatiEMia() {
       lexo();
     }, [lexo]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void lexo();
+  });
 
   return (
     <ScrollView
@@ -60,6 +70,7 @@ export default function GatiEMia() {
       }
     >
       <Stack.Screen options={{ title: "A jam gati?" }} />
+      {punet !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim punët që i pe herën e fundit").cfare} />}
       <T zbehur madhesia={14}>
         Punët që ke ruajtur janë ato për të cilat po përgatitesh. Prek njërën për të parë sa je gati.
       </T>

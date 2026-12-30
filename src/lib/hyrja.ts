@@ -22,6 +22,7 @@ import { pastroDraftetEProfilit } from "@/lib/profili-detajet";
 import { pastroProfilinERuajtur } from "@/lib/profili-kesh";
 import { pastroKeshinEPuneve } from "@/lib/punet-kesh";
 import { pastroKeshinETeRuajturave } from "@/lib/ruajtura-kesh";
+import { pastroSotin } from "@/lib/sot-kesh";
 import { pastroStreakun } from "@/lib/streak-ruajtja";
 import { pastroSnapshot } from "@/lib/snapshot";
 import { pastroTeParet } from "@/lib/te-parat";
@@ -122,6 +123,7 @@ export async function pastroTeDhenatELokale(): Promise<void> {
   await Promise.all([
     pastroKeshinEPuneve(),
     pastroKeshinETeRuajturave(),
+    pastroSotin(),
     pastroProfilinERuajtur(),
     pastroDraftetEProfilit(),
     pastroSnapshot(),

@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, SectionList, StyleSheet, View } from "react-
 
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Butoni, ChipFiltri, Ikona, Karta, T } from "@/components/ui";
 import { rifreskoNjoftimetEPalexuara, useNjoftimetEPalexuara, zeroNjoftimetEPalexuara } from "@/components/njoftimet/useNjoftimetEPalexuara";
@@ -19,8 +20,9 @@ import {
   shenjoTeLexuara,
   type Njoftimi,
 } from "@/lib/njoftimet";
+import { paInternet } from "@/lib/mesazhet";
 import { prekja } from "@/lib/prekja";
-import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { HAPESIRA, RREZJA, useTema } from "@/lib/tema";
 
 export default function Njoftimet() {
@@ -52,6 +54,11 @@ export default function Njoftimet() {
       void lexo();
     }, [lexo]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void lexo();
+    rifreskoNjoftimetEPalexuara();
+  });
 
   const kaTePalexuara = tePalexuara > 0 || !!lista?.some((n) => !n.lexuar);
 
@@ -121,6 +128,8 @@ export default function Njoftimet() {
         keyExtractor={(n) => n.id}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
+          <>
+          {lista !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim njoftimet që i pe herën e fundit").cfare} />}
           <View style={styles.filtrat}>
             {(
               [
@@ -144,6 +153,7 @@ export default function Njoftimet() {
               />
             ))}
           </View>
+          </>
         }
         refreshControl={
           <RefreshControl

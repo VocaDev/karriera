@@ -10,6 +10,7 @@ import { ActionSheetIOS, Alert, Platform, StyleSheet, TextInput, View } from "re
 
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
+import ShiritiPaInternet from "@/components/ShiritiPaInternet";
 import { Pulsi, Vije } from "@/components/Skeleti";
 import { Butoni, ChipFiltri, Faqja, IKONAT, Ikona, Karta, Lista, Rreshti, T } from "@/components/ui";
 import {
@@ -35,7 +36,9 @@ import {
   titulliNgaEmri,
   type LlojiIDokumentit,
 } from "@/lib/dokumentet-logjika";
+import { paInternet } from "@/lib/mesazhet";
 import { prekja } from "@/lib/prekja";
+import { useRrjeti } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, gjurma, hijaELehte, useTema } from "@/lib/tema";
 
 const eshteLloj = (v: unknown): v is LlojiIDokumentit =>
@@ -70,6 +73,10 @@ export default function DosjaIme() {
       void lexo();
     }, [lexo]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void lexo();
+  });
 
   function filloNgarkimin(skedari: SkedariIZgjedhur) {
     const g = gabimiISkedarit(skedari);
@@ -294,6 +301,7 @@ export default function DosjaIme() {
         </Karta>
       )}
 
+      {lista !== null && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim dokumentet që i pe herën e fundit").cfare} />}
       {lista === null && gabimi === null ? (
         <Pulsi>
           <Karta style={styles.skeleti}>

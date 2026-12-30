@@ -39,6 +39,7 @@ import {
 import { GabimPaAktivizim } from "@/lib/organizata";
 import { EMRAT_E_FAZAVE, emriIHapit, FAZAT_AKTIVE, pershkrimiIFazes, type Faza } from "@/lib/pipeline";
 import { prekja } from "@/lib/prekja";
+import { useRrjeti } from "@/lib/rrjeti";
 import { MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
 export default function EkraniIFteses({ id }: { id: string }) {
@@ -70,6 +71,10 @@ function Ftesa({ id }: { id: string }) {
       ngarko();
     }, [ngarko]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+  });
   // Një mesazh sistemi nga pala tjetër (faza e re, zbulimi, bllokimi) do të thotë që koka ka ndryshuar: e rilexojmë.
   const biseda = useBiseda(id, ngarko);
 

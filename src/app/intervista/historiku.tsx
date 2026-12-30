@@ -71,7 +71,7 @@ export default function HistorikuEkrani() {
   return (
     <Faqja rifresko={rifresko}>
       <Titulli>Intervistat e tua</Titulli>
-      <ShiritiPaInternet teksti={tekstiIPlote(PA_INTERNET_HISTORIKU)} />
+      {gjendja.lloji === "gati" && <ShiritiPaInternet teksti={paInternet("po t'i shfaqim intervistat që i pe herën e fundit").cfare} />}
 
       {gjendja.lloji === "ngarkon" && <SkeletiIListes />}
 

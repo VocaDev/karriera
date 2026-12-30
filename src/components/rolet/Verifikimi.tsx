@@ -24,6 +24,7 @@ import {
   type TeDhenatEOrganizates,
 } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
+import { useRrjeti } from "@/lib/rrjeti";
 import { useSesioni } from "@/lib/sesioni";
 import { HAPESIRA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
@@ -55,6 +56,10 @@ export function useOrganizata() {
       ngarko();
     }, [ngarko]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+  });
 
   return { organizata, gjendja, gabimi, rifresko: ngarko, setOrganizata };
 }

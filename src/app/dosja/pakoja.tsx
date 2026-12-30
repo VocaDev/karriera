@@ -19,6 +19,7 @@ import {
 } from "@/lib/dokumentet-logjika";
 import { prekja } from "@/lib/prekja";
 import { gjePunen, type Puna } from "@/lib/punet";
+import { useRrjeti } from "@/lib/rrjeti";
 import { SHKALLA_TEKSTIT, gjurma, useTema } from "@/lib/tema";
 
 /** Teksti i shpalljes ku kërkohen dokumentet: përshkrimi, kërkesat dhe "si të aplikosh". */
@@ -57,6 +58,10 @@ export default function PergatitDokumentet() {
       void lexo();
     }, [lexo]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void lexo();
+  });
 
   if (gabimi !== null && (puna === undefined || dokumentet === null)) {
     return (

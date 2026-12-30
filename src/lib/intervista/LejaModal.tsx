@@ -8,7 +8,11 @@ import { useTema } from "@/lib/tema";
 
 import { Butoni } from "./ui";
 
-export type FazaELejes = "shpjegim" | "refuzuar";
+/**
+ * "jo_tani": s'u dha, por telefoni mund ta pyesë ende (u prek "Jo tani", ose Android pas refuzimit të parë). Te Cilësimet
+ * s'ka çka të ndizet: në iPhone çelësi del vetëm pasi sistemi ka pyetur një herë. "refuzuar": vetëm Cilësimet e ndryshojnë.
+ */
+export type FazaELejes = "shpjegim" | "jo_tani" | "refuzuar";
 export type LlojiILejes = "mikrofon" | "kamera";
 
 const MIKROFONI = { ios: "mic.fill", android: "mic" };
@@ -36,7 +40,8 @@ export function LejaModal({
 }) {
   const t = useTema();
   const kufijte = useSafeAreaInsets();
-  const refuzuar = faza === "refuzuar";
+  const refuzuar = faza === "refuzuar" || faza === "jo_tani";
+  const mundTePyetet = faza === "jo_tani";
   const kamera = lloji === "kamera";
   return (
     <Modal
@@ -52,13 +57,20 @@ export function LejaModal({
               <Ikona emri={kamera ? KAMERA_E_FIKUR : MIKROFONI_I_FIKUR} madhesia={30} ngjyra={t.keq} />
             </View>
             <T pesha="trashe" madhesia={26} style={styles.majtas} accessibilityRole="header">
-              {kamera ? "Kamera është e fikur për Karriera" : "Mikrofoni është i fikur për Karriera"}
+              {mundTePyetet
+                ? kamera ? "Vazhdo pa kamerë" : "Vazhdo pa mikrofon"
+                : kamera ? "Kamera është e fikur për Karriera" : "Mikrofoni është i fikur për Karriera"}
             </T>
             <T zbehur madhesia={15} style={styles.majtas}>
-              {kamera
-                ? "Pa kamerë intervista punon, por pa këshillat për kontaktin me sy. Për ta ndezur:"
-                : `Pa mikrofon intervista punon, por vetëm me shkrim. Për t'iu përgjigjur ${emri} me zë:`}
+              {mundTePyetet
+                ? kamera
+                  ? "Pa kamerë intervista punon, por pa këshillat për kontaktin me sy. Nëse ndërron mendje, lejoje tani ose më vonë te butoni \"Kamera\"."
+                  : `Pa mikrofon intervista punon, por vetëm me shkrim. Nëse do t'i përgjigjesh ${emri} me zë, lejoje mikrofonin.`
+                : kamera
+                  ? "Pa kamerë intervista punon, por pa këshillat për kontaktin me sy. Për ta ndezur:"
+                  : `Pa mikrofon intervista punon, por vetëm me shkrim. Për t'iu përgjigjur ${emri} me zë:`}
             </T>
+            {!mundTePyetet && (
             <View style={[styles.hapat, { backgroundColor: t.karta, borderColor: t.vija }]}>
               {["Hap Cilësimet e telefonit", "Gjej Karriera", kamera ? "Aktivizo Kamerën" : "Aktivizo Mikrofonin"].map((h, i) => (
                 <View key={h} style={styles.hapi}>
@@ -73,6 +85,7 @@ export function LejaModal({
                 </View>
               ))}
             </View>
+            )}
           </View>
         ) : (
           <View style={styles.permbajtja}>
@@ -95,7 +108,11 @@ export function LejaModal({
         <View style={styles.butonat}>
           {refuzuar ? (
             <>
-              <Butoni teksti="Hap Cilësimet" onPress={onHapCilesimet} />
+              {mundTePyetet ? (
+                <Butoni teksti={kamera ? "Lejo kamerën" : "Lejo mikrofonin"} onPress={onVazhdo} />
+              ) : (
+                <Butoni teksti="Hap Cilësimet" onPress={onHapCilesimet} />
+              )}
               <Butoni teksti={kamera ? "Vazhdo vetëm me zë" : "Vazhdo me shkrim"} lloji="dytesor" onPress={onVazhdoMeShkrim} />
             </>
           ) : (

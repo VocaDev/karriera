@@ -6,9 +6,10 @@ import { ActivityIndicator, Share, StyleSheet, View } from "react-native";
 import { useNjoftim } from "@/components/Njoftimet";
 import Prekshme from "@/components/Prekshme";
 import { SkeletiIKartesPerNdarje } from "@/components/SkeletetECv";
-import { Karta, Faqja, T, Titulli } from "@/components/ui";
+import { Butoni, Karta, Faqja, T, Titulli } from "@/components/ui";
 import { analizaEFundit, type AnalizaCV } from "@/lib/cv";
 import { prekja } from "@/lib/prekja";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { useTema } from "@/lib/tema";
 
 // Karta është "poster" i errët në të dy temat (si në bord): ngjyrat e saj janë fikse,
@@ -23,9 +24,19 @@ export default function NdajeCV() {
   const [gjendja, setGjendja] = useState<Gjendja>({ lloji: "duke" });
   const [dukeNdare, setDukeNdare] = useState(false);
 
+  const [rilexo, setRilexo] = useState(0);
+  const provo = () => {
+    setGjendja({ lloji: "duke" });
+    setRilexo((n) => n + 1);
+  };
+  // Interneti u kthye: provon vetë.
+  useRrjeti(() => {
+    if (gjendja.lloji === "gabim") provo();
+  });
+
   useEffect(() => {
     let aktiv = true;
-    analizaEFundit()
+    meKohe(analizaEFundit(), KOHA_E_LEXIMIT)
       .then((r) => {
         if (aktiv) setGjendja({ lloji: "gati", analiza: r?.analiza ?? null });
       })
@@ -35,7 +46,7 @@ export default function NdajeCV() {
     return () => {
       aktiv = false;
     };
-  }, []);
+  }, [rilexo]);
 
   async function ndaj(analiza: AnalizaCV) {
     setDukeNdare(true);
@@ -71,6 +82,7 @@ export default function NdajeCV() {
         <Titulli>Ndaje roast-in</Titulli>
         <Karta style={styles.bosh}>
           <T>{gjendja.lloji === "gabim" ? gjendja.mesazhi : "Ende s'ke asnjë analizë. Ngarko CV-në dhe analizoje."}</T>
+          {gjendja.lloji === "gabim" && <Butoni teksti="Provo përsëri" lloji="soft" onPress={provo} />}
         </Karta>
       </Faqja>
     );

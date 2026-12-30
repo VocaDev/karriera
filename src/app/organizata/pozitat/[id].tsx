@@ -23,7 +23,7 @@ import { prekja } from "@/lib/prekja";
 import { listoPunetEMia, type Puna } from "@/lib/punet";
 import { renditKandidatet, type FiltratEKandidateve } from "@/lib/renditja";
 import { boshlleqetEPozites, teRinjte, type BoshllekIPozites } from "@/lib/rolet-logjika";
-import { KOHA_E_LEXIMIT, meKohe } from "@/lib/rrjeti";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { lexoTeParet, ruajTeParet } from "@/lib/te-parat";
 import { hijaELehte, MIN_PREKJA, SHKALLA_TEKSTIT, useTema } from "@/lib/tema";
 
@@ -112,6 +112,10 @@ function DetajetEPozites({ id }: { id: string }) {
       return () => { leximi.current++; };
     }, [ngarko]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+  });
 
   // Filtri i fundit (indeksi FILTRAT.length) është "Të rinj": shfaqet vetëm kur ka të tillë.
   const vetemTeRinjte = iFiltrit === FILTRAT.length;

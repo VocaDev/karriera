@@ -106,7 +106,10 @@ export function useKamera(opts: {
     }
     const l = await lexoLejenKameres().catch(() => "bllokuar" as const);
     if (!mounted.current) return;
-    if (l === "lejuar") ndiz();
+    // "bllokuar" mund të jetë gjendje e vjetër pas lejimit te Cilësimet (Expo Go në Android): kërkesa e vërtetë vendos.
+    const ok = l === "lejuar" || (l === "bllokuar" && (await kerkoLejenKameres().catch(() => false)));
+    if (!mounted.current) return;
+    if (ok) ndiz();
     else setLeja(l === "bllokuar" ? "refuzuar" : "shpjegim");
   }, [aktive, fik, ndiz]);
 
@@ -118,10 +121,13 @@ export function useKamera(opts: {
       ok = false;
     }
     if (!mounted.current) return;
-    setLeja(ok ? null : "refuzuar");
+    // Android pas refuzimit të parë mund ta pyesë ende; iPhone jo.
+    const ende = !ok && (await lexoLejenKameres().catch(() => "bllokuar" as const)) === "pa_pyetur";
+    if (!mounted.current) return;
+    setLeja(ok ? null : ende ? "jo_tani" : "refuzuar");
     if (ok) ndiz();
   }, [ndiz]);
-  const lejaJo = useCallback(() => setLeja("refuzuar"), []);
+  const lejaJo = useCallback(() => setLeja("jo_tani"), []);
   const lejaHapCilesimet = useCallback(() => {
     setLeja(null);
     Linking.openSettings().catch(() => {});

@@ -26,8 +26,10 @@ import { prekja } from "@/lib/prekja";
 import { paInternet } from "@/lib/mesazhet";
 import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { listoPunet, type Puna } from "@/lib/punet";
+import { lexoListenEPunes, ruajListenEPunes } from "@/lib/punet-kesh";
 import { listoTeRuajturatMePune, type PunaERuajtur } from "@/lib/ruajtura";
 import { useSesioni } from "@/lib/sesioni";
+import { lexoHeroin, lexoSotin, ruajHeroin, ruajSotin } from "@/lib/sot-kesh";
 import { SHKALLA_TEKSTIT, gjurma, hijaEKartes, hijaELehte, useTema } from "@/lib/tema";
 import { tekstiIGjendjes, VECORITE, type Vecoria } from "@/lib/vecorite";
 import { ditaLokale, javaJote } from "@/lib/streak";
@@ -149,12 +151,21 @@ function SotIKerkuesit() {
     const ngaIntervistat = i.status === "fulfilled" ? i.value.map((r) => ditaLokale(new Date(r.data))) : null;
     // Kur historiku s'lexohet, ditët e lexuara më parë mbeten: vargu s'bie nga një lexim i dështuar.
     setDitetEPraktikes((m) => (ngaIntervistat ? [...lokale, ...ngaIntervistat] : [...new Set([...(m ?? []), ...lokale])]));
-    // Një burim që dështon (p.sh. pa internet) e lë atë që e kishim lexuar më parë: ekrani s'zbrazet.
-    setCvt((m) => (c.status === "fulfilled" ? { ok: true, v: c.value } : m?.ok ? m : { ok: false }));
-    setTeRuajturat((m) => (r.status === "fulfilled" ? { ok: true, v: r.value } : m?.ok ? m : { ok: false }));
-    setPunet((m) => (p.status === "fulfilled" ? { ok: true, v: p.value } : m?.ok ? m : { ok: false }));
-    setKontrollet((m) => (g.status === "fulfilled" ? { ok: true, v: g.value } : m?.ok ? m : { ok: false }));
-    setIntervistat((m) => (i.status === "fulfilled" ? { ok: true, v: Math.min(i.value.length, 1) } : m?.ok ? m : { ok: false }));
+    // Një burim që dështon (p.sh. pa internet) e lë atë që e kishim lexuar më parë; kur app-i sapo u hap, atë që e
+    // ruajti ky telefon herën e fundit (sot-kesh.ts): ekrani s'zbrazet.
+    const kaGjendjen = c.status === "fulfilled" && r.status === "fulfilled" && g.status === "fulfilled" && i.status === "fulfilled";
+    const ngaTelefoni = uid && !kaGjendjen ? await lexoSotin(uid) : null;
+    const punetNgaTelefoni = p.status === "rejected" ? await lexoListenEPunes() : null;
+    const zgjidh = <V,>(lexuar: PromiseSettledResult<V>, iRuajtur: V | null | undefined) => (m: Burimi<V>): Burimi<V> =>
+      lexuar.status === "fulfilled" ? { ok: true, v: lexuar.value } : m?.ok ? m : iRuajtur != null ? { ok: true, v: iRuajtur } : { ok: false };
+    const kaIntervista: PromiseSettledResult<number> = i.status === "fulfilled" ? { status: "fulfilled", value: Math.min(i.value.length, 1) } : i;
+    setCvt(zgjidh(c, ngaTelefoni?.cvt));
+    setTeRuajturat(zgjidh(r, ngaTelefoni?.teRuajturat));
+    setPunet(zgjidh(p, punetNgaTelefoni));
+    setKontrollet(zgjidh(g, ngaTelefoni?.kontrollet));
+    setIntervistat(zgjidh(kaIntervista, ngaTelefoni?.intervistat));
+    if (uid && kaGjendjen) void ruajSotin(uid, { cvt: c.value, teRuajturat: r.value, kontrollet: g.value, intervistat: Math.min(i.value.length, 1) });
+    if (p.status === "fulfilled") void ruajListenEPunes(p.value);
     return [c, r, p, g, i].every((x) => x.status === "fulfilled");
   }, [uid]);
 
@@ -328,20 +339,42 @@ function SotIKerkuesit() {
       setRezultati((m) => ({ ...(m?.puna_id === id ? m : { puna_id: id, r: undefined, historia: undefined }), ...ndryshimi }));
     const ndrysho = (f: (m: NonNullable<typeof rezultati>) => NonNullable<typeof rezultati>) =>
       setRezultati((m) => f(m?.puna_id === id ? m : { puna_id: id, r: undefined, historia: undefined }));
-    void meKohe(gatishmeriaEFundit(id), KOHA_E_LEXIMIT).then(
+    const [leximiR, leximiH, leximiI] = [
+      meKohe(gatishmeriaEFundit(id), KOHA_E_LEXIMIT),
+      meKohe(historiaEPunes(id, 8), KOHA_E_LEXIMIT),
+      meKohe(intervistaEFunditPerPune(id), KOHA_E_LEXIMIT),
+    ];
+    // Pa internet: rezultati i kësaj pune që e ruajti telefoni herën e fundit.
+    const ngaTelefoni = () => (uid ? lexoHeroin(uid, id) : Promise.resolve(null));
+    void leximiR.then(
       (r) => { if (aktiv) vendos({ r }); },
-      () => { if (aktiv) ndrysho((m) => ({ ...m, r: m.r === undefined ? null : m.r })); },
+      async () => {
+        const h = await ngaTelefoni();
+        if (aktiv) ndrysho((m) => ({ ...m, r: m.r === undefined ? h?.r ?? null : m.r }));
+      },
     );
-    void meKohe(historiaEPunes(id, 8), KOHA_E_LEXIMIT).then(
+    void leximiH.then(
       (historia) => { if (aktiv) vendos({ historia }); },
-      () => { if (aktiv) ndrysho((m) => ({ ...m, historia: m.historia === undefined ? [] : m.historia })); },
+      async () => {
+        const h = await ngaTelefoni();
+        if (aktiv) ndrysho((m) => ({ ...m, historia: m.historia === undefined ? h?.historia ?? [] : m.historia }));
+      },
     );
-    void meKohe(intervistaEFunditPerPune(id), KOHA_E_LEXIMIT).then(
+    void leximiI.then(
       (data) => { if (aktiv) setIntervistatSipasPunes((m) => new Map(m).set(id, data)); },
-      () => { if (aktiv) setIntervistatSipasPunes((m) => (m.has(id) ? m : new Map(m).set(id, null))); },
+      async () => {
+        const h = await ngaTelefoni();
+        if (aktiv) setIntervistatSipasPunes((m) => (m.has(id) ? m : new Map(m).set(id, h?.intervista ?? null)));
+      },
     );
+    if (uid) {
+      void Promise.all([leximiR, leximiH, leximiI]).then(
+        ([r, historia, intervista]) => ruajHeroin(uid, { puna_id: id, r, historia, intervista }),
+        () => {}, // një lexim dështoi: mbetet ajo që kishim ruajtur
+      );
+    }
     return () => { aktiv = false; };
-  }, [idEPunes, kontrollet, intervistat]);
+  }, [idEPunes, kontrollet, intervistat, uid]);
 
   // "Punët për ty" (bordi 08): së pari punët në proces (me %), pastaj të rejat që i përshtaten profilit; 3 gjithsej.
   const sipasId = new Map((listaEPuneve ?? []).map((p) => [p.id, p]));

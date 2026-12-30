@@ -3,7 +3,7 @@
 // hedh çdo fushë tjetër. Kandidatët e shohin kontrollin "A jam gati?" kundër këtyre kërkesave.
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -18,6 +18,7 @@ import { useDridhja } from "@/lib/levizja";
 import { listaNgaTeksti, ruajPoziten } from "@/lib/organizata";
 import { prekja } from "@/lib/prekja";
 import { listoPunetEMia, type Puna } from "@/lib/punet";
+import { KOHA_E_LEXIMIT, meKohe, useRrjeti } from "@/lib/rrjeti";
 import { useTema } from "@/lib/tema";
 
 const ROLET: Puna["roli"][] = ["SWE", "Asistent/PR", "Tjetër"];
@@ -43,11 +44,12 @@ export default function NdryshoPoziten() {
   const [duke, setDuke] = useState(false);
   const [gabimi, setGabimi] = useState<string | null>(null);
 
-  useEffect(() => {
-    listoPunetEMia()
+  const ngarko = useCallback(() => {
+    meKohe(listoPunetEMia(), KOHA_E_LEXIMIT)
       .then((lista) => {
         const p = lista.find((x) => x.id === id) ?? null;
         setPuna(p);
+        setGabimi(null);
         if (!p) return;
         setTitulli(p.titulli);
         setQyteti(p.qyteti);
@@ -61,10 +63,14 @@ export default function NdryshoPoziten() {
         setPaga(p.kerkesat?.paga ?? "");
       })
       .catch((e) => {
-        setPuna(null);
         setGabimi(e instanceof Error ? e.message : "S'u lexua pozita");
       });
   }, [id]);
+  useEffect(ngarko, [ngarko]);
+  // Interneti u kthye: lexon vetë, por kurrë mbi një formular të hapur.
+  useRrjeti(() => {
+    if (!puna) ngarko();
+  });
 
   const mungon = { titulli: titulli.trim().length < 3, qyteti: qyteti.trim().length < 2 };
   const valid = !mungon.titulli && !mungon.qyteti;
@@ -104,6 +110,9 @@ export default function NdryshoPoziten() {
     }
   }
 
+  if (puna === undefined && gabimi !== null) {
+    return <MesazhiNeQender titulli="S'u lexua pozita" teksti={gabimi} butoni="Provo përsëri" onPress={ngarko} />;
+  }
   if (puna === undefined) {
     return (
       <View style={[styles.faqja, { backgroundColor: t.sfondi }]}>
@@ -118,7 +127,7 @@ export default function NdryshoPoziten() {
     );
   }
   if (puna === null) {
-    return <MesazhiNeQender titulli="Pozita s'u gjet" teksti={gabimi ?? "Ndoshta u fshi, ose s'është e jotja."} />;
+    return <MesazhiNeQender titulli="Pozita s'u gjet" teksti="Ndoshta u fshi, ose s'është e jotja." />;
   }
 
   return (

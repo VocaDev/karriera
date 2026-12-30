@@ -29,6 +29,7 @@ import {
   type RekomandimPerMua,
 } from "@/lib/qendra";
 import { EMRAT_E_FUSHAVE, EMRAT_E_VITEVE, FUSHAT, type Fusha } from "@/lib/raporti-qendres";
+import { useRrjeti } from "@/lib/rrjeti";
 import { useTema } from "@/lib/tema";
 
 const VITET = [1, 2, 3, 4, 5, 6] as const;
@@ -67,6 +68,10 @@ function QendraIme() {
       ngarko();
     }, [ngarko]),
   );
+  // Interneti u kthye: rilexon vetë.
+  useRrjeti(() => {
+    void ngarko();
+  });
 
   function largohu() {
     Alert.alert("Të largohesh nga qendra?", "Gatishmëria jote s'numërohet më te paneli i saj, menjëherë.", [
