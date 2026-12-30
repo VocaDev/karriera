@@ -36,11 +36,11 @@ Pas feedback-ut të Ass. Agon (23.12): zgjedhjet para intervistës u bënë kart
 
 ## Prova pa leje · 30.12.2026
 
-E bëri një student nga një ekip tjetër, në orën e ushtrimeve, në iPhone-in e ekipit tonë (Expo Go).
+E bëri një student nga një ekip tjetër, në iPhone-in e ekipit tonë (Expo Go).
 
 | Çka bëri | Çka prisnim | Çka ndodhi | Rezultati |
 |---|---|---|---|
-| Refuzoi mikrofonin dhe kamerën, pastaj nisi intervistën me zë | app-i shpjegon pse i duhen lejet dhe intervista s'ndalet | doli shpjegimi dhe intervista vazhdoi me shkrim, pa ngecur e pa u mbyllur | kaloi, pa nevojë për rregullim |
+| Intervistë me zë, me mikrofonin dhe kamerën të refuzuar | app-i shpjegon pse i duhen lejet dhe intervista s'ndalet | doli shpjegimi dhe intervista vazhdoi me shkrim | kaloi, pa nevojë për rregullim |
 
 Ende e hapur: e njëjta provë me APK-në, në telefonin e një ekipi tjetër.
 
