@@ -34,6 +34,19 @@ Tetë persona jashtë ekipit e provuan app-in. Shtatë krijuan llogari vetë dhe
 
 Pas feedback-ut të Ass. Agon (23.12): zgjedhjet para intervistës u bënë karta të qarta ([#50](https://github.com/VocaDev/karriera/pull/50)) dhe intervista bëhet përsëri edhe në shqip ([#51](https://github.com/VocaDev/karriera/pull/51)).
 
+## APK-ja në telefonin e një ekipi tjetër · 30.12.2026
+
+E bëri një student nga një ekip tjetër (një nga T6–T7, me llogarinë e tij të 9 dhjetorit), në Samsung-un e vet.
+
+| Çka bëri | Çka ndodhi | Rezultati |
+|---|---|---|
+| Instaloi APK-në nga linku dhe e hapi | u instalua dhe u hap | kaloi |
+| Intervistë e plotë me zë, në shqip | 9 përgjigje, të gjitha me zë; mbaroi dhe mori vlerësimin | kaloi |
+
+Fjalët e tij: "Nuk pata ndonjë pengesë gjatë përdorimit."
+
+Kjo është intervista e parë me zë në shqip nga një përdorues jashtë ekipit.
+
 ## Prova pa leje · 30.12.2026
 
 E bëri një student nga një ekip tjetër, në iPhone-in e ekipit tonë (Expo Go).
@@ -42,12 +55,12 @@ E bëri një student nga një ekip tjetër, në iPhone-in e ekipit tonë (Expo G
 |---|---|---|---|
 | Intervistë me zë, me mikrofonin dhe kamerën të refuzuar | app-i shpjegon pse i duhen lejet dhe intervista s'ndalet | doli shpjegimi dhe intervista vazhdoi me shkrim | kaloi, pa nevojë për rregullim |
 
-Ende e hapur: e njëjta provë me APK-në, në telefonin e një ekipi tjetër.
+Ende e hapur: e njëjta provë në Android, me APK-në.
 
 ## Çka mbetet
 
 - Synimi u arrit më 24.12: 5 persona jashtë ekipit e kryen një intervistë të plotë. Vazhdojmë me testues nga ekipe të tjera.
-- Intervista me zë në shqip dhe gjermanisht s'është provuar ende nga një përdorues jashtë ekipit.
+- Intervista në gjermanisht s'është provuar ende nga një përdorues jashtë ekipit.
 
 ## Raundi 3 (në vazhdim)
 
@@ -61,6 +74,7 @@ Ende e hapur: e njëjta provë me APK-në, në telefonin e një ekipi tjetër.
 |---|---|---|---|---|
 | T6 ose T7 | | 23.12 | anglisht, me zë, e kryer (9 përgjigje, nota 25/100); provën e parë e la në mes | zëri mbaroi në mes (gjetja 7) |
 | një nga T1–T5 | | 24.12 | anglisht, e shkurtër, e kryer (nota 35/100); hera e parë që e mbaron | presim përgjigjet |
+| një nga T6–T7 | Samsung, APK | 30.12 | shqip, me zë, e kryer (9 përgjigje) | asnjë pengesë |
 | T8 | Samsung, APK | 10.12 | anglisht, e kryer | pa shënime të ruajtura |
 | T9 | | | | |
 | T10 | | | | |
